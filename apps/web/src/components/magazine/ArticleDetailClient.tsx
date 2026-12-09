@@ -6,20 +6,27 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
   Calendar,
   CheckCircle2,
   ChevronDown,
   Clock,
+  Eye,
+  Heart,
   List,
+  MessageSquare,
   Ruler,
+  Send,
   Share2,
   ShoppingBag,
   Sparkles,
   Tag,
+  ThumbsDown,
+  ThumbsUp,
   User,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { MagazineArticle } from '@/data/magazine';
+import { ArticleComment, MagazineArticle } from '@/data/magazine';
 import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
@@ -31,7 +38,16 @@ export function ArticleDetailClient({
   relatedArticles: MagazineArticle[];
 }) {
   const [readProgress, setReadProgress] = useState(0);
+  const [tocOpen, setTocOpen] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [liked, setLiked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [helpfulVote, setHelpfulVote] = useState<'yes' | 'no' | null>(null);
+
+  // Interactive Persian Comments
+  const [comments, setComments] = useState<ArticleComment[]>(article.comments || []);
+  const [commentAuthor, setCommentAuthor] = useState('');
+  const [commentBody, setCommentBody] = useState('');
 
   useEffect(() => {
     const onScroll = () => {
@@ -48,6 +64,7 @@ export function ArticleDetailClient({
   const relatedProducts = FALLBACK_PRODUCTS.filter((p) =>
     article.relatedProductSlugs.includes(p.slug),
   );
+  const inlineProduct = relatedProducts[0];
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -56,8 +73,26 @@ export function ArticleDetailClient({
     }
   };
 
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentAuthor.trim() || !commentBody.trim()) {
+      toast.error('لطفاً نام و متن دیدگاه خود را وارد کنید.');
+      return;
+    }
+    const newItem: ArticleComment = {
+      id: `c-${Date.now()}`,
+      author: commentAuthor.trim(),
+      date: new Date().toLocaleDateString('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' }),
+      body: commentBody.trim(),
+    };
+    setComments((prev) => [newItem, ...prev]);
+    setCommentAuthor('');
+    setCommentBody('');
+    toast.success('دیدگاه شما با موفقیت ثبت شد.');
+  };
+
   return (
-    <div className="min-h-screen bg-[#FAFAF9] pb-20">
+    <div className="min-h-screen bg-[#F9F8F6] pb-20">
       {/* Sticky Top Reading Progress Bar */}
       <div className="fixed inset-x-0 top-0 z-50 h-1 bg-transparent">
         <div
@@ -66,11 +101,10 @@ export function ArticleDetailClient({
         />
       </div>
 
-      {/* Article Header */}
+      {/* Centered Iranian Editorial Header */}
       <header className="border-b border-stone-200/80 bg-white pt-8 pb-10">
-        <div className="store-container max-w-5xl">
-          {/* Breadcrumb */}
-          <nav className="mb-5 flex flex-wrap items-center gap-2 text-xs text-stone-400">
+        <div className="store-container max-w-4xl">
+          <nav className="mb-4 flex flex-wrap items-center gap-2 text-xs text-stone-400">
             <Link href="/" className="hover:text-[#e4097f]">
               صفحه اصلی
             </Link>
@@ -82,12 +116,12 @@ export function ArticleDetailClient({
             <span className="font-bold text-[#e4097f]">{article.category}</span>
           </nav>
 
-          <h1 className="text-2xl font-black leading-snug text-[#1C1917] sm:text-3xl lg:text-4xl">
+          <h1 className="text-2xl font-black leading-snug text-[#1C1917] sm:text-3xl lg:text-[34px]">
             {article.title}
           </h1>
-          <p className="mt-4 max-w-3xl text-sm leading-8 text-stone-600">{article.excerpt}</p>
+          <p className="mt-3 text-sm leading-8 text-stone-600">{article.excerpt}</p>
 
-          {/* Meta Bar */}
+          {/* Meta & Quick Interaction Bar */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-stone-100 pt-5">
             <div className="flex flex-wrap items-center gap-4 text-xs text-stone-500">
               <div className="flex items-center gap-2">
@@ -108,77 +142,189 @@ export function ArticleDetailClient({
                 <Clock className="h-3.5 w-3.5 text-stone-400" />
                 {article.readTime}
               </span>
+              <span className="flex items-center gap-1 font-semibold">
+                <Eye className="h-3.5 w-3.5 text-stone-400" />
+                {article.views} بازدید
+              </span>
             </div>
 
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-xs font-bold text-stone-700 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f]"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              اشتراک‌گذاری مقاله
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setLiked((v) => !v);
+                  if (!liked) toast.success('به این مقاله امتیاز مثبت دادید.');
+                }}
+                className={`flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                  liked
+                    ? 'border-pink-200 bg-pink-50 text-[#e4097f]'
+                    : 'border-stone-200 bg-white text-stone-600 hover:border-pink-200'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
+                {(article.initialLikes + (liked ? 1 : 0)).toLocaleString('fa-IR')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookmarked((v) => !v);
+                  toast.info(bookmarked ? 'از نشان‌شده‌ها حذف شد' : 'مقاله برای مطالعه بعدی ذخیره شد');
+                }}
+                aria-label="ذخیره مقاله"
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                  bookmarked
+                    ? 'border-amber-300 bg-amber-50 text-amber-600'
+                    : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'
+                }`}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? 'fill-current' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="اشتراک‌گذاری"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
       {/* Main 2-Column Editorial Layout */}
-      <div className="store-container mt-10 max-w-6xl">
+      <div className="store-container mt-8 max-w-6xl">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Article Body */}
-          <article className="space-y-8 lg:col-span-8">
-            {/* Framed Editorial Cover */}
-            <motion.div
+          {/* Article Body (8 cols) */}
+          <article className="space-y-7 lg:col-span-8">
+            {/* Full-Bleed 16:9 Editorial Hero Image */}
+            <motion.figure
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: LUXURY_EASE }}
-              className="flex items-center justify-center overflow-hidden rounded-3xl border border-stone-200/80 bg-gradient-to-br from-stone-100 via-white to-pink-50/40 p-6 shadow-xs"
+              className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-sm"
             >
-              <img
-                src={article.coverImage}
-                alt={article.title}
-                className="max-h-[440px] w-auto rounded-2xl object-contain shadow-lg"
-              />
-            </motion.div>
+              <div className="aspect-[16/9] w-full overflow-hidden bg-stone-100">
+                <img
+                  src={article.coverImage}
+                  alt={article.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <figcaption className="border-t border-stone-100 bg-stone-50/70 px-5 py-3 text-center text-[11px] font-medium text-stone-500">
+                {article.coverCaption}
+              </figcaption>
+            </motion.figure>
 
-            {/* Structured Content Sections */}
-            <div className="space-y-8 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-9">
-              {article.sections.map((section) => (
-                <section key={section.id} id={section.id} className="scroll-mt-28 space-y-4">
-                  <h2 className="flex items-center gap-2.5 text-xl font-black text-[#1C1917]">
-                    <span className="h-6 w-1.5 rounded-full bg-[#e4097f]" />
-                    {section.heading}
-                  </h2>
-
-                  {section.paragraphs.map((p, idx) => (
-                    <p key={idx} className="text-[14.5px] leading-8 text-stone-700">
-                      {p}
-                    </p>
+            {/* Collapsible "آنچه در این مقاله می‌خوانید" Box (Digikala / Banimode Mag Signature) */}
+            <div className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setTocOpen((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between bg-pink-50/50 px-5 py-3.5 text-xs font-black text-[#1C1917]"
+              >
+                <span className="flex items-center gap-2">
+                  <List className="h-4 w-4 text-[#e4097f]" />
+                  آنچه در این مقاله می‌خوانید
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-[#e4097f] transition-transform ${tocOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {tocOpen && (
+                <ul className="space-y-1.5 px-5 py-4">
+                  {article.sections.map((sec, idx) => (
+                    <li key={sec.id}>
+                      <a
+                        href={`#${sec.id}`}
+                        className="flex items-center gap-2 text-xs font-bold text-stone-600 transition hover:text-[#e4097f]"
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[10px] font-black text-[#e4097f]">
+                          {(idx + 1).toLocaleString('fa-IR')}
+                        </span>
+                        {sec.heading}
+                      </a>
+                    </li>
                   ))}
+                </ul>
+              )}
+            </div>
 
-                  {section.bullets && (
-                    <ul className="space-y-2.5 rounded-2xl bg-stone-50 p-5">
-                      {section.bullets.map((b, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-xs leading-7 font-semibold text-stone-800 sm:text-sm">
-                          <CheckCircle2 className="mt-1.5 h-4 w-4 shrink-0 text-[#e4097f]" />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+            {/* Structured Content Sections + In-Article Shop Banner */}
+            <div className="space-y-8 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-9">
+              {article.sections.map((section, secIndex) => (
+                <React.Fragment key={section.id}>
+                  <section id={section.id} className="scroll-mt-28 space-y-4">
+                    <h2 className="flex items-center gap-2.5 text-xl font-black text-[#1C1917]">
+                      <span className="h-6 w-1.5 rounded-full bg-[#e4097f]" />
+                      {section.heading}
+                    </h2>
 
-                  {section.tip && (
-                    <div className="rounded-2xl border border-amber-200/90 bg-gradient-to-l from-amber-50 to-orange-50/40 p-5">
-                      <div className="mb-1.5 flex items-center gap-2 text-xs font-black text-amber-900">
-                        <Sparkles className="h-4 w-4 text-amber-600" />
-                        {section.tip.title}
-                      </div>
-                      <p className="text-xs leading-7 text-amber-950/90 sm:text-[13px]">
-                        {section.tip.body}
+                    {section.paragraphs.map((p, idx) => (
+                      <p key={idx} className="text-[15px] leading-9 text-stone-700">
+                        {p}
                       </p>
+                    ))}
+
+                    {section.bullets && (
+                      <ul className="space-y-2.5 rounded-2xl bg-stone-50 p-5">
+                        {section.bullets.map((b, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 text-xs leading-7 font-semibold text-stone-800 sm:text-sm"
+                          >
+                            <CheckCircle2 className="mt-1.5 h-4 w-4 shrink-0 text-[#e4097f]" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {section.tip && (
+                      <div className="rounded-2xl border border-amber-200/90 bg-gradient-to-l from-amber-50 to-orange-50/40 p-5">
+                        <div className="mb-1.5 flex items-center gap-2 text-xs font-black text-amber-900">
+                          <Sparkles className="h-4 w-4 text-amber-600" />
+                          {section.tip.title}
+                        </div>
+                        <p className="text-xs leading-7 text-amber-950/90 sm:text-[13px]">
+                          {section.tip.body}
+                        </p>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Embedded In-Article Product Recommendation Card after Section 1 */}
+                  {secIndex === 0 && inlineProduct && (
+                    <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-gradient-to-l from-[#FAFAF9] to-pink-50/40 p-4 sm:flex-row sm:p-5">
+                      <div className="flex items-center gap-4">
+                        <img
+                          src={inlineProduct.imageUrl}
+                          alt={inlineProduct.title}
+                          className="h-24 w-18 shrink-0 rounded-xl object-cover shadow-sm"
+                        />
+                        <div>
+                          <span className="inline-block rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-black text-[#e4097f]">
+                            پیشنهاد خرید مرتبط با این بخش
+                          </span>
+                          <div className="mt-1 text-sm font-black text-stone-900">
+                            {inlineProduct.title}
+                          </div>
+                          <div className="mt-1 text-sm font-black text-[#e4097f]">
+                            {formatToman(inlineProduct.basePrice)}{' '}
+                            <span className="text-[11px] font-normal">تومان</span>
+                          </div>
+                        </div>
+                      </div>
+                      <Link
+                        href={`/product/${inlineProduct.slug}`}
+                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        مشاهده و خرید
+                      </Link>
                     </div>
                   )}
-                </section>
+                </React.Fragment>
               ))}
 
               {/* FAQ Accordion */}
@@ -214,7 +360,47 @@ export function ArticleDetailClient({
                 </div>
               )}
 
-              {/* Tags + Back to Magazine */}
+              {/* Helpful Feedback Box (Iranian Mag UX) */}
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200/80 bg-stone-50 p-5">
+                <div>
+                  <div className="text-sm font-black text-stone-900">آیا این مقاله برایتان مفید بود؟</div>
+                  <div className="mt-0.5 text-xs text-stone-500">
+                    بازخورد شما به ما کمک می‌کند مقالات دقیق‌تری بنویسیم
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHelpfulVote('yes');
+                      toast.success('ممنون از ثبت نظر شما!');
+                    }}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      helpfulVote === 'yes'
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-stone-200 bg-white text-stone-700 hover:border-emerald-500 hover:text-emerald-700'
+                    }`}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" /> بله، مفید بود
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHelpfulVote('no');
+                      toast.info('بازخورد شما ثبت شد؛ سعی می‌کنیم این راهنما را کامل‌تر کنیم.');
+                    }}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      helpfulVote === 'no'
+                        ? 'bg-rose-600 text-white'
+                        : 'border border-stone-200 bg-white text-stone-700 hover:border-rose-400 hover:text-rose-600'
+                    }`}
+                  >
+                    <ThumbsDown className="h-3.5 w-3.5" /> نه چندان
+                  </button>
+                </div>
+              </div>
+
+              {/* Tags + Back Link */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-100 pt-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <Tag className="h-4 w-4 text-stone-400" />
@@ -233,38 +419,70 @@ export function ArticleDetailClient({
                   className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#e4097f] hover:underline"
                 >
                   <ArrowRight className="h-3.5 w-3.5" />
-                  بازگشت به همه مقالات
+                  بازگشت به مجله چارقد
                 </Link>
               </div>
             </div>
+
+            {/* Article Comments Section (دیدگاه کاربران) */}
+            <section className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-8">
+              <h2 className="mb-5 flex items-center gap-2 text-lg font-black text-[#1C1917]">
+                <MessageSquare className="h-5 w-5 text-[#e4097f]" />
+                دیدگاه و پرسش کاربران ({comments.length.toLocaleString('fa-IR')})
+              </h2>
+
+              <form noValidate onSubmit={handleAddComment} className="mb-6 space-y-3 rounded-2xl bg-stone-50 p-4">
+                <input
+                  type="text"
+                  value={commentAuthor}
+                  onChange={(e) => setCommentAuthor(e.target.value)}
+                  placeholder="نام و نام خانوادگی شما"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[#e4097f]"
+                />
+                <textarea
+                  rows={3}
+                  value={commentBody}
+                  onChange={(e) => setCommentBody(e.target.value)}
+                  placeholder="سوال یا تجربه خود را درباره این مقاله بنویسید..."
+                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[#e4097f]"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#c5076d]"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  ارسال دیدگاه
+                </button>
+              </form>
+
+              <div className="space-y-4">
+                {comments.length === 0 ? (
+                  <p className="text-center text-xs text-stone-400">
+                    اولین نفری باشید که درباره این مقاله دیدگاه می‌نویسد.
+                  </p>
+                ) : (
+                  comments.map((c) => (
+                    <div key={c.id} className="rounded-2xl border border-stone-100 p-4 text-xs">
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="font-extrabold text-stone-900">{c.author}</span>
+                        <span className="text-[11px] text-stone-400">{c.date}</span>
+                      </div>
+                      <p className="leading-7 text-stone-600">{c.body}</p>
+                      {c.reply && (
+                        <div className="mt-3 rounded-xl bg-pink-50/70 p-3 text-[11px] font-bold text-[#e4097f]">
+                          پاسخ تحریریه چارقد: {c.reply}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           </article>
 
-          {/* Sticky Sidebar: TOC + Shop the Look + Smart Size CTA */}
+          {/* Sticky Sidebar (4 cols) */}
           <aside className="space-y-6 lg:col-span-4">
             <div className="sticky top-24 space-y-6">
-              {/* Table of Contents */}
-              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-[#1C1917]">
-                  <List className="h-4 w-4 text-[#e4097f]" />
-                  فهرست مطالب این مقاله
-                </h3>
-                <ul className="space-y-1.5">
-                  {article.sections.map((sec, idx) => (
-                    <li key={sec.id}>
-                      <a
-                        href={`#${sec.id}`}
-                        className="flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-bold text-stone-600 transition hover:bg-pink-50 hover:text-[#e4097f]"
-                      >
-                        <span className="font-mono text-[11px] text-[#e4097f]">
-                          {(idx + 1).toLocaleString('fa-IR')}.
-                        </span>
-                        <span>{sec.heading}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
               {/* Shop the Look Related Products */}
               {relatedProducts.length > 0 && (
                 <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
@@ -292,7 +510,7 @@ export function ArticleDetailClient({
                             {formatToman(prod.basePrice)} تومان
                           </div>
                         </div>
-                        <ArrowLeft className="h-4 w-4 shrink-0 text-stone-300 transition group-hover:-translate-x-0.5 group-hover:text-[#e4097f]" />
+                        <ArrowLeft className="h-4 w-4 shrink-0 text-stone-300 group-hover:text-[#e4097f]" />
                       </Link>
                     ))}
                   </div>
@@ -322,7 +540,7 @@ export function ArticleDetailClient({
         {/* Related Articles Section */}
         <section className="mt-14">
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-xl font-black text-[#1C1917]">مقالات مرتبط در مجله چارقد</h2>
+            <h2 className="text-xl font-black text-[#1C1917]">مطالب پیشنهادی مجله چارقد</h2>
             <Link href="/mag" className="text-xs font-extrabold text-[#e4097f] hover:underline">
               مشاهده همه مقالات
             </Link>
@@ -332,21 +550,23 @@ export function ArticleDetailClient({
               <Link
                 key={rel.slug}
                 href={`/mag/${rel.slug}`}
-                className="group overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs transition hover:-translate-y-1 hover:shadow-lg"
+                className="group overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="mb-3 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-stone-50 p-3">
+                <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100">
                   <img
                     src={rel.coverImage}
                     alt={rel.title}
-                    className="h-full w-auto rounded-xl object-contain transition duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 </div>
-                <span className="text-[11px] font-bold text-[#e4097f]">{rel.category}</span>
-                <h3 className="mt-1 text-sm font-black leading-6 text-stone-900 group-hover:text-[#e4097f]">
-                  {rel.title}
-                </h3>
-                <div className="mt-2 text-[11px] text-stone-400">
-                  {rel.readTime} • {rel.publishedAt}
+                <div className="p-4">
+                  <span className="text-[11px] font-bold text-[#e4097f]">{rel.category}</span>
+                  <h3 className="mt-1 text-sm font-black leading-6 text-stone-900 group-hover:text-[#e4097f]">
+                    {rel.title}
+                  </h3>
+                  <div className="mt-2 text-[11px] text-stone-400">
+                    {rel.readTime} • {rel.publishedAt}
+                  </div>
                 </div>
               </Link>
             ))}

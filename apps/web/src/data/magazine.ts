@@ -6,6 +6,14 @@ export interface MagazineSection {
   tip?: { title: string; body: string };
 }
 
+export interface ArticleComment {
+  id: string;
+  author: string;
+  date: string;
+  body: string;
+  reply?: string;
+}
+
 export interface MagazineArticle {
   slug: string;
   title: string;
@@ -13,16 +21,20 @@ export interface MagazineArticle {
   category: string;
   readTime: string;
   publishedAt: string;
+  views: string;
+  initialLikes: number;
   author: {
     name: string;
     role: string;
   };
   coverImage: string;
+  coverCaption: string;
   featured?: boolean;
   tags: string[];
   relatedProductSlugs: string[];
   sections: MagazineSection[];
   faqs: Array<{ question: string; answer: string }>;
+  comments: ArticleComment[];
 }
 
 export const MAGAZINE_CATEGORIES = [
@@ -43,8 +55,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'راهنمای خرید',
     readTime: '۵ دقیقه مطالعه',
     publishedAt: '۱۸ آذر ۱۴۰۵',
+    views: '۴,۸۲۰',
+    initialLikes: 142,
     author: { name: 'سارا موسوی', role: 'طراح ارشد الگوی چارقد' },
-    coverImage: '/images/products/laya-2.webp',
+    coverImage: '/images/mag/chador-size-guide.webp',
+    coverCaption: 'انتخاب دقیق قد چادر و عبا، مهم‌ترین عامل در ایستایی شیک و مزونی استایل حجاب است.',
     featured: true,
     tags: ['راهنمای سایز چادر', 'قدبندی عبا', 'خرید اینترنتی چادر', 'چادر جده'],
     relatedProductSlugs: ['laya-jeddah-abaya', 'nazanin-jeddah-chador', 'bahraini-matte-crepe-chador'],
@@ -93,6 +108,15 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'پارچه‌های اصلی وارداتی چارقد پیش از برش کنترل کیفیت می‌شوند و با شستشو در آب سرد هیچ‌گونه آب‌رفتی ندارند.',
       },
     ],
+    comments: [
+      {
+        id: 'c-1',
+        author: 'زهرا محمدی',
+        date: '۱۹ آذر ۱۴۰۵',
+        body: 'خیلی دقیق و کاربردی بود! قدم ۱۶۳ هست و همیشه بین ۱۶۰ و ۱۶۵ شک داشتم، با همین راهنما عبا لعیا قد ۱۶۵ سفارش دادم و با کفش مجلسی فوق‌العاده شد.',
+        reply: 'مبارکتون باشه خانم محمدی عزیز؛ خوشحالیم که راهنمای سایز چارقد به انتخاب دقیق شما کمک کرد.',
+      },
+    ],
   },
   {
     slug: 'crepe-vs-kenken-fabric',
@@ -102,8 +126,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'شناخت پارچه',
     readTime: '۶ دقیقه مطالعه',
     publishedAt: '۱۵ آذر ۱۴۰۵',
+    views: '۳,۹۴۰',
+    initialLikes: 118,
     author: { name: 'مریم شریفی', role: 'کارشناس نساجی و پارچه' },
-    coverImage: '/images/products/hosna-3.webp',
+    coverImage: '/images/mag/crepe-fabric-guide.webp',
+    coverCaption: 'بافت متراکم و رنگ مشکی پرکلاغی، ویژگی اصلی پارچه‌های کرپ ژرژت و ندا اصل است.',
     tags: ['کرپ ژرژت', 'کن‌کن ندا', 'پارچه چادر مشکی', 'شناخت پارچه'],
     relatedProductSlugs: ['bahraini-matte-crepe-chador', 'laya-jeddah-abaya', 'ahlam-jeweled-abaya'],
     sections: [
@@ -137,6 +164,14 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'پارچه‌های کرپ ژرژت اصل و ندا درجه یک به دلیل بافت فشرده و تکمیل آنتی‌استاتیک، کمترین میزان جذب پرز را دارند.',
       },
     ],
+    comments: [
+      {
+        id: 'c-2',
+        author: 'فاطمه کریمی',
+        date: '۱۶ آذر ۱۴۰۵',
+        body: 'ممنون از مقایسه دقیق کرپ ژرژت و ندا؛ بالاخره متوجه شدم برای محیط کار باید کرپ مات انتخاب کنم.',
+      },
+    ],
   },
   {
     slug: 'jeddah-abaya-styling',
@@ -146,8 +181,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'استایل حجاب',
     readTime: '۴ دقیقه مطالعه',
     publishedAt: '۱۲ آذر ۱۴۰۵',
+    views: '۳,۲۱۰',
+    initialLikes: 96,
     author: { name: 'الهام کریمی', role: 'استایلیست مد و حجاب' },
-    coverImage: '/images/products/ahlam-3.webp',
+    coverImage: '/images/mag/jeddah-abaya-styling.webp',
+    coverCaption: 'ترکیب عبا جده مشکی با شال ابریشم طلایی عسلی و کیف دستی ساختاریافته.',
     tags: ['استایل عبا', 'عبا جده مجلسی', 'ست کردن شال و عبا'],
     relatedProductSlugs: ['ahlam-jeweled-abaya', 'laya-jeddah-abaya', 'jacquard-silk-scarf'],
     sections: [
@@ -172,6 +210,7 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'برای بستن مدل لبنانی و مرتب زیر عبا، قواره ۱۲۰ سبک‌تر است و جمع‌وجورتر می‌ایستد؛ اما اگر پوشش بلندتر روی سینه می‌خواهید، قواره ۱۴۰ انتخاب ایده‌آلی است.',
       },
     ],
+    comments: [],
   },
   {
     slug: 'black-chador-washing-care',
@@ -181,8 +220,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'نگهداری و مراقبت',
     readTime: '۴ دقیقه مطالعه',
     publishedAt: '۹ آذر ۱۴۰۵',
+    views: '۲,۸۹۰',
+    initialLikes: 84,
     author: { name: 'مریم شریفی', role: 'کارشناس نساجی و پارچه' },
-    coverImage: '/images/products/nazanin-3.webp',
+    coverImage: '/images/mag/black-chador-care.webp',
+    coverCaption: 'نگهداری اصولی و بخارکشی ملایم، عمر و درخشش پارچه‌های مشکی را چند برابر می‌کند.',
     tags: ['شستشوی چادر مشکی', 'نگهداری عبا', 'جلوگیری از بور شدن چادر'],
     relatedProductSlugs: ['nazanin-jeddah-chador', 'houria-jeddah-chador'],
     sections: [
@@ -205,6 +247,7 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'خیر؛ دور تند خشک‌کن باعث شکستگی بافت کرپ و آسیب به دوخت مچ‌ها می‌شود. بهتر است پس از آبکشی ملایم، عبا را روی چوب‌لباسی پهن کنید.',
       },
     ],
+    comments: [],
   },
   {
     slug: 'wedding-hijab-trends-1405',
@@ -214,8 +257,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'عقد و عروسی',
     readTime: '۵ دقیقه مطالعه',
     publishedAt: '۵ آذر ۱۴۰۵',
+    views: '۲,۴۵۰',
+    initialLikes: 79,
     author: { name: 'الهام کریمی', role: 'استایلیست مد و حجاب' },
-    coverImage: '/images/products/roya-1.webp',
+    coverImage: '/images/mag/wedding-hijab-trends.webp',
+    coverCaption: 'پارچه‌های سفید نباتی و دانتل مرواریددوزی؛ انتخاب اول عروس‌خانم‌ها در سال ۱۴۰۵.',
     tags: ['چادر عقد', 'حجاب عروس', 'عبا سفید محضر'],
     relatedProductSlugs: ['rose-barani-abaya', 'laya-jeddah-abaya'],
     sections: [
@@ -233,6 +279,7 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'پیشنهاد می‌کنیم حداقل ۱۰ تا ۱۴ روز قبل از مراسم سفارش خود را ثبت کنید تا در صورت نیاز به تنظیم قد یا ارسال پستی، با خیال آسوده آماده باشد.',
       },
     ],
+    comments: [],
   },
   {
     slug: 'summer-breathable-scarves',
@@ -242,8 +289,11 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     category: 'شناخت پارچه',
     readTime: '۳ دقیقه مطالعه',
     publishedAt: '۱ آذر ۱۴۰۵',
+    views: '۱,۹۸۰',
+    initialLikes: 63,
     author: { name: 'سارا موسوی', role: 'طراح ارشد الگوی چارقد' },
-    coverImage: '/images/products/houria-2.webp',
+    coverImage: '/images/mag/summer-scarves-guide.webp',
+    coverCaption: 'شال و روسری‌های ابریشم ژاکارد و نخی تنفس‌پذیر در پالت رنگ‌های آرام و تابستانی.',
     tags: ['روسری خنک', 'ابریشم ژاکارد', 'شال بدون سر خوردن'],
     relatedProductSlugs: ['jacquard-silk-scarf', 'majlesi-scarf-charghad'],
     sections: [
@@ -261,6 +311,7 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
         answer: 'هدبندهای نخی تنفس‌پذیر با کش نرم، بدون ایجاد سردرد، ثبات روسری را دو برابر می‌کنند.',
       },
     ],
+    comments: [],
   },
 ];
 

@@ -100,12 +100,33 @@ body {
   list-style-type: disc;
 }
 
+.product-seo-content ol {
+  @apply mb-4 space-y-2 pr-5 text-sm leading-7 text-ink-body;
+  list-style-type: decimal;
+}
+
+.product-seo-content li::marker {
+  color: var(--brand-primary);
+}
+
 .product-seo-content ul li::marker {
   color: var(--brand-primary);
 }
 
 .product-seo-content strong {
   @apply font-bold text-ink-heading;
+}
+
+.product-seo-content blockquote {
+  @apply my-5 border-r-4 border-brand bg-pink-50 px-4 py-3 text-sm leading-8 text-ink-body;
+}
+
+.product-seo-content a {
+  @apply font-semibold text-brand underline underline-offset-2;
+}
+
+.product-seo-content hr {
+  @apply my-5 border-line-light;
 }
 
 /* ==========================================

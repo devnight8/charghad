@@ -2,16 +2,27 @@
 
 import React, { useEffect, useRef } from 'react';
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
   Heading2,
   Heading3,
+  Highlighter,
   Italic,
   Link2,
   List,
   ListOrdered,
+  Minus,
+  Palette,
   Quote,
+  Redo2,
   RemoveFormatting,
+  Strikethrough,
   Underline,
+  Undo2,
+  Unlink,
 } from 'lucide-react';
 
 interface ProductRichTextEditorProps {
@@ -20,23 +31,131 @@ interface ProductRichTextEditorProps {
 }
 
 const toolbarButtonClass =
-  'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-stone-200 bg-white px-2 text-stone-600 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f]';
+  'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 text-stone-600 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#e4097f]';
+
+const textColors = ['#292524', '#e4097f', '#dc2626', '#2563eb', '#15803d', '#d97706'];
+const highlightColors = ['#fce7f3', '#fef08a', '#dcfce7', '#dbeafe', '#ffedd5', '#ffffff'];
+const allowedTags = new Set([
+  'A',
+  'B',
+  'BLOCKQUOTE',
+  'BR',
+  'EM',
+  'H2',
+  'H3',
+  'I',
+  'LI',
+  'OL',
+  'P',
+  'S',
+  'SPAN',
+  'STRONG',
+  'U',
+  'UL',
+]);
+
+function sanitizePastedHtml(html: string) {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const output = document.createElement('div');
+  const appendSafeNode = (node: Node, parent: ParentNode) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parent.appendChild(document.createTextNode(node.textContent || ''));
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+    if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG'].includes(node.tagName)) return;
+
+    const safeElement = allowedTags.has(node.tagName)
+      ? document.createElement(node.tagName.toLowerCase())
+      : null;
+    if (!safeElement) {
+      node.childNodes.forEach((child) => appendSafeNode(child, parent));
+      return;
+    }
+
+    if (node.tagName === 'A') {
+      const href = node.getAttribute('href')?.trim() || '';
+      if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(href)) {
+        safeElement.setAttribute('href', href);
+      }
+    }
+
+    const safeStyles: string[] = [];
+    const color = node.style.color;
+    const backgroundColor = node.style.backgroundColor;
+    const textAlign = node.style.textAlign;
+    const fontWeight = node.style.fontWeight;
+    const fontStyle = node.style.fontStyle;
+    const textDecoration = node.style.textDecorationLine || node.style.textDecoration;
+    if (color && CSS.supports('color', color)) safeStyles.push(`color:${color}`);
+    if (backgroundColor && CSS.supports('background-color', backgroundColor)) {
+      safeStyles.push(`background-color:${backgroundColor}`);
+    }
+    if (['left', 'right', 'center', 'justify'].includes(textAlign)) {
+      safeStyles.push(`text-align:${textAlign}`);
+    }
+    if (['bold', '600', '700', '800', '900'].includes(fontWeight)) {
+      safeStyles.push(`font-weight:${fontWeight}`);
+    }
+    if (fontStyle === 'italic') safeStyles.push('font-style:italic');
+    if (textDecoration.includes('underline')) safeStyles.push('text-decoration:underline');
+    if (textDecoration.includes('line-through')) safeStyles.push('text-decoration:line-through');
+    if (safeStyles.length) safeElement.setAttribute('style', safeStyles.join(';'));
+
+    node.childNodes.forEach((child) => appendSafeNode(child, safeElement));
+    parent.appendChild(safeElement);
+  };
+
+  parsed.body.childNodes.forEach((node) => appendSafeNode(node, output));
+  return output.innerHTML;
+}
 
 export function ProductRichTextEditor({ value, onChange }: ProductRichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const savedRangeRef = useRef<Range | null>(null);
 
   useEffect(() => {
     const editor = editorRef.current;
     if (editor && editor.innerHTML !== value) editor.innerHTML = value;
   }, [value]);
 
+  const saveSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (
+      editor &&
+      selection?.rangeCount &&
+      editor.contains(selection.anchorNode) &&
+      editor.contains(selection.focusNode)
+    ) {
+      savedRangeRef.current = selection.getRangeAt(0).cloneRange();
+    }
+  };
+
+  const restoreSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    const range = savedRangeRef.current;
+    if (!editor || !selection) return;
+
+    editor.focus();
+    if (range && editor.contains(range.commonAncestorContainer)) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  };
+
   const runCommand = (command: string, commandValue?: string) => {
-    editorRef.current?.focus();
+    restoreSelection();
     document.execCommand(command, false, commandValue);
-    if (editorRef.current) onChange(editorRef.current.innerHTML);
+    if (editorRef.current) {
+      onChange(editorRef.current.innerHTML);
+      saveSelection();
+    }
   };
 
   const insertLink = () => {
+    restoreSelection();
     const href = window.prompt('آدرس پیوند را وارد کنید:');
     if (!href) return;
     const normalizedHref = href.trim();
@@ -47,68 +166,161 @@ export function ProductRichTextEditor({ value, onChange }: ProductRichTextEditor
     runCommand('createLink', normalizedHref);
   };
 
+  const applyColor = (command: 'foreColor' | 'hiliteColor', color: string) => {
+    runCommand(command, color);
+  };
+
+  const renderColorPicker = (
+    label: string,
+    Icon: typeof Palette,
+    command: 'foreColor' | 'hiliteColor',
+    colors: string[],
+  ) => (
+    <details className="relative shrink-0">
+      <summary
+        className={`${toolbarButtonClass} list-none [&::-webkit-details-marker]:hidden`}
+        title={label}
+        aria-label={label}
+      >
+        <Icon className="h-4 w-4" />
+      </summary>
+      <div className="absolute top-11 right-0 z-30 grid w-32 grid-cols-3 gap-1.5 rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+        {colors.map((color) => (
+          <button
+            key={color}
+            type="button"
+            title={color}
+            aria-label={`${label} ${color}`}
+            onMouseDown={(event) => {
+              saveSelection();
+              event.preventDefault();
+            }}
+            onClick={(event) => {
+              applyColor(command, color);
+              event.currentTarget.closest('details')?.removeAttribute('open');
+            }}
+            className="h-7 w-7 rounded-lg border border-stone-200 transition hover:scale-110"
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </div>
+    </details>
+  );
+
+  const button = (
+    label: string,
+    Icon: typeof Bold,
+    action: () => void,
+  ) => (
+    <button
+      key={label}
+      type="button"
+      className={toolbarButtonClass}
+      title={label}
+      aria-label={label}
+      onMouseDown={(event) => {
+        saveSelection();
+        event.preventDefault();
+      }}
+      onClick={action}
+    >
+      <Icon className="h-4 w-4" />
+    </button>
+  );
+
+  const divider = <span className="mx-0.5 h-6 shrink-0 border-l border-stone-200" aria-hidden="true" />;
+  const wordCount = value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
   return (
-    <div className="overflow-hidden rounded-xl border border-stone-200 bg-white focus-within:border-[#e4097f]">
+    <div className="overflow-visible rounded-xl border border-stone-200 bg-white focus-within:border-[#e4097f]">
       <div
         role="toolbar"
         aria-label="قالب‌بندی توضیحات محصول"
-        className="flex flex-wrap items-center gap-1.5 border-b border-stone-200 bg-stone-50 p-2"
+        className="relative z-10 flex flex-wrap items-center gap-1.5 rounded-t-xl border-b border-stone-200 bg-stone-50 p-2"
       >
-        <button type="button" className={toolbarButtonClass} title="متن پررنگ" aria-label="متن پررنگ" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('bold')}>
-          <Bold className="h-4 w-4" />
+        {button('بازگشت', Undo2, () => runCommand('undo'))}
+        {button('انجام دوباره', Redo2, () => runCommand('redo'))}
+        {divider}
+        {button('متن پررنگ', Bold, () => runCommand('bold'))}
+        {button('متن مورب', Italic, () => runCommand('italic'))}
+        {button('زیرخط‌دار', Underline, () => runCommand('underline'))}
+        {button('خط‌خورده', Strikethrough, () => runCommand('strikeThrough'))}
+        {renderColorPicker('رنگ متن', Palette, 'foreColor', textColors)}
+        {renderColorPicker('رنگ پس‌زمینه متن', Highlighter, 'hiliteColor', highlightColors)}
+        {divider}
+        {button('چینش راست', AlignRight, () => runCommand('justifyRight'))}
+        {button('چینش وسط', AlignCenter, () => runCommand('justifyCenter'))}
+        {button('چینش چپ', AlignLeft, () => runCommand('justifyLeft'))}
+        {button('چینش دوطرفه', AlignJustify, () => runCommand('justifyFull'))}
+        {divider}
+        <button
+          type="button"
+          className={`${toolbarButtonClass} px-2.5 text-xs font-bold`}
+          title="پاراگراف معمولی"
+          aria-label="پاراگراف معمولی"
+          onMouseDown={(event) => {
+            saveSelection();
+            event.preventDefault();
+          }}
+          onClick={() => runCommand('formatBlock', 'p')}
+        >
+          پاراگراف
         </button>
-        <button type="button" className={toolbarButtonClass} title="متن مورب" aria-label="متن مورب" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('italic')}>
-          <Italic className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="زیرخط‌دار" aria-label="زیرخط‌دار" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('underline')}>
-          <Underline className="h-4 w-4" />
-        </button>
-        <span className="mx-1 h-5 border-l border-stone-200" />
-        <button type="button" className={toolbarButtonClass} title="تیتر بزرگ" aria-label="تیتر بزرگ" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('formatBlock', 'h2')}>
-          <Heading2 className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="تیتر کوچک" aria-label="تیتر کوچک" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('formatBlock', 'h3')}>
-          <Heading3 className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="پاراگراف معمولی" aria-label="پاراگراف معمولی" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('formatBlock', 'p')}>
-          <span className="text-xs font-black">پاراگراف</span>
-        </button>
-        <span className="mx-1 h-5 border-l border-stone-200" />
-        <button type="button" className={toolbarButtonClass} title="فهرست نشانه‌دار" aria-label="فهرست نشانه‌دار" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('insertUnorderedList')}>
-          <List className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="فهرست شماره‌دار" aria-label="فهرست شماره‌دار" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('insertOrderedList')}>
-          <ListOrdered className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="نقل‌قول" aria-label="نقل‌قول" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('formatBlock', 'blockquote')}>
-          <Quote className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="افزودن پیوند" aria-label="افزودن پیوند" onMouseDown={(event) => event.preventDefault()} onClick={insertLink}>
-          <Link2 className="h-4 w-4" />
-        </button>
-        <button type="button" className={toolbarButtonClass} title="پاک‌کردن قالب‌بندی" aria-label="پاک‌کردن قالب‌بندی" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('removeFormat')}>
-          <RemoveFormatting className="h-4 w-4" />
-        </button>
+        {button('تیتر ۲', Heading2, () => runCommand('formatBlock', 'h2'))}
+        {button('تیتر ۳', Heading3, () => runCommand('formatBlock', 'h3'))}
+        {button('فهرست شماره‌دار', ListOrdered, () => runCommand('insertOrderedList'))}
+        {button('فهرست نشانه‌دار', List, () => runCommand('insertUnorderedList'))}
+        {button('نقل‌قول', Quote, () => runCommand('formatBlock', 'blockquote'))}
+        {button('افزودن جداکننده', Minus, () => runCommand('insertHorizontalRule'))}
+        {button('افزودن پیوند', Link2, insertLink)}
+        {button('حذف پیوند', Unlink, () => runCommand('unlink'))}
+        {button('پاک‌کردن قالب‌بندی', RemoveFormatting, () => runCommand('removeFormat'))}
       </div>
-      <div
-        ref={editorRef}
-        contentEditable
-        suppressContentEditableWarning
-        role="textbox"
-        aria-label="توضیحات کامل محصول"
-        aria-multiline="true"
-        dir="rtl"
-        onInput={(event) => onChange(event.currentTarget.innerHTML)}
-        onPaste={(event) => {
-          event.preventDefault();
-          const text = event.clipboardData.getData('text/plain');
-          document.execCommand('insertText', false, text);
-          if (editorRef.current) onChange(editorRef.current.innerHTML);
-        }}
-        className="min-h-56 px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc [&_a]:text-[#c5076d] [&_a]:underline"
-      />
-      <div className="border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">
-        برای قالب‌بندی، متن را انتخاب کنید و ابزار موردنظر را بزنید. محتوا در سایت با همین قالب نمایش داده می‌شود.
+      <div className="relative">
+        {!value && (
+          <div className="pointer-events-none absolute top-3 right-4 text-sm leading-8 text-stone-400">
+            توضیحات محصول را اینجا بنویسید...
+          </div>
+        )}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-label="توضیحات کامل محصول"
+          aria-multiline="true"
+          dir="rtl"
+          onKeyUp={saveSelection}
+          onMouseUp={saveSelection}
+          onInput={(event) => {
+            saveSelection();
+            onChange(event.currentTarget.innerHTML);
+          }}
+          onPaste={(event) => {
+            event.preventDefault();
+            const html = event.clipboardData.getData('text/html');
+            const text = event.clipboardData.getData('text/plain');
+            if (html) {
+              document.execCommand('insertHTML', false, sanitizePastedHtml(html));
+            } else {
+              document.execCommand('insertText', false, text);
+            }
+            if (editorRef.current) {
+              onChange(editorRef.current.innerHTML);
+              saveSelection();
+            }
+          }}
+          className="min-h-64 rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc [&_a]:text-[#c5076d] [&_a]:underline"
+        />
+      </div>
+      <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">
+        <span>متن و قالب‌بندی پایه هنگام چسباندن از Word حفظ می‌شود؛ محتوای ناامن حذف خواهد شد.</span>
+        <span className="shrink-0">{wordCount.toLocaleString('fa-IR')} کلمه</span>
       </div>
     </div>
   );

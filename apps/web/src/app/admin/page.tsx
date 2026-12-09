@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquare,
+  Moon,
   Package,
   Plus,
   Printer,
@@ -30,6 +31,7 @@ import {
   Sliders,
   Sparkles,
   Star,
+  Sun,
   Tag,
   Trash2,
   TrendingUp,
@@ -41,7 +43,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { formatToman as formatPrice } from '@/lib/catalog';
+import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
   AdminAuditRow,
@@ -191,16 +193,31 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem('charghad_admin_sidebar_collapsed');
       if (saved === '1') setSidebarCollapsed(true);
+      const savedTheme = localStorage.getItem('charghad_admin_dark_mode');
+      if (savedTheme === '1') setDarkMode(true);
     } catch {
       // ignore
     }
   }, []);
+
+  const toggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('charghad_admin_dark_mode', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -583,33 +600,41 @@ export default function AdminDashboardPage() {
 
   const renderSidebarContent = (collapsed = false) => (
     <div className="relative flex h-full flex-col bg-[#141210] text-stone-200">
-      {/* Brand Header */}
-      <div className={`border-b border-white/10 transition-all duration-300 ${collapsed ? 'px-3 py-5' : 'p-5'}`}>
+      {/* Brand Header with Authentic Charghad Wordmark Logo */}
+      <div className={`border-b border-white/10 transition-all duration-300 ${collapsed ? 'px-2.5 py-5' : 'p-5'}`}>
         <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
           <div className="flex items-center gap-3 overflow-hidden">
-            <motion.div
-              layout
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e4097f] to-pink-600 text-base font-black text-white shadow-lg shadow-pink-600/30"
-            >
-              چ
-            </motion.div>
-            <AnimatePresence initial={false}>
-              {!collapsed && (
-                <motion.div
-                  initial={{ opacity: 0, x: 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 8 }}
-                  transition={{ duration: 0.18 }}
-                  className="whitespace-nowrap"
-                >
-                  <div className="text-sm font-black tracking-tight text-white">حجاب‌سرای چارقد</div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-amber-400">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                    پنل مدیریت نسخه حرفه‌ای
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {collapsed ? (
+              <motion.div
+                layout
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-md"
+              >
+                <img
+                  src={SITE_ASSETS.logoUrl}
+                  alt="حجاب‌سرای چارقد"
+                  className="h-6 w-auto object-contain"
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-1.5"
+              >
+                <div className="inline-flex rounded-xl bg-white/95 px-3 py-1.5 shadow-sm">
+                  <img
+                    src={SITE_ASSETS.logoUrl}
+                    alt="حجاب‌سرای چارقد"
+                    className="h-7 w-auto object-contain"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 pr-1 text-[10px] font-bold text-amber-400">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  پنل مدیریت نسخه حرفه‌ای
+                </div>
+              </motion.div>
+            )}
           </div>
           <button
             type="button"
@@ -740,7 +765,7 @@ export default function AdminDashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F5F3]">
+    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'admin-dark' : 'bg-[#F6F5F3]'}`}>
       <div className="flex min-h-screen">
         {/* Desktop Collapsible Animated Dark Sidebar */}
         <motion.aside
@@ -820,6 +845,25 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  aria-label={darkMode ? 'تغییر به حالت روز' : 'تغییر به حالت شب'}
+                  title={darkMode ? 'حالت روز' : 'حالت شب'}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                >
+                  {darkMode ? (
+                    <>
+                      <Sun className="h-4 w-4 text-amber-400" />
+                      <span className="hidden sm:inline">حالت روز</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-4 w-4 text-indigo-500" />
+                      <span className="hidden sm:inline">حالت شب</span>
+                    </>
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={fetchAll}

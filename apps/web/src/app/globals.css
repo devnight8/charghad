@@ -107,3 +107,96 @@ body {
 .product-seo-content strong {
   @apply font-bold text-ink-heading;
 }
+
+/* ==========================================
+   ADMIN PANEL LUXURY DARK MODE (.admin-dark)
+   High-contrast dark surfaces (4.5:1+) across all 14 tabs
+========================================== */
+.admin-dark {
+  background-color: #0b0e14 !important;
+  color: #e2e8f0;
+}
+
+.admin-dark header {
+  background-color: rgba(15, 20, 30, 0.88) !important;
+  border-color: #1f2937 !important;
+}
+
+.admin-dark .bg-white,
+.admin-dark .bg-white\/90 {
+  background-color: #141923 !important;
+  color: #f1f5f9;
+}
+
+.admin-dark .bg-stone-50,
+.admin-dark .bg-stone-50\/80,
+.admin-dark .bg-stone-50\/70,
+.admin-dark .bg-stone-50\/50,
+.admin-dark .bg-gray-50,
+.admin-dark .bg-\[\#FAFAF9\] {
+  background-color: #1b2230 !important;
+}
+
+.admin-dark .bg-stone-100,
+.admin-dark .bg-gray-100 {
+  background-color: #232c3d !important;
+}
+
+.admin-dark .border-stone-200,
+.admin-dark .border-stone-200\/90,
+.admin-dark .border-stone-200\/80,
+.admin-dark .border-stone-100,
+.admin-dark .border-gray-200,
+.admin-dark .border-gray-100 {
+  border-color: #263144 !important;
+}
+
+.admin-dark .divide-stone-100 > :not([hidden]) ~ :not([hidden]),
+.admin-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2937 !important;
+}
+
+.admin-dark .text-stone-900,
+.admin-dark .text-gray-900,
+.admin-dark .text-stone-800,
+.admin-dark .text-gray-800 {
+  color: #f8fafc !important;
+}
+
+.admin-dark .text-stone-700,
+.admin-dark .text-gray-700,
+.admin-dark .text-stone-600,
+.admin-dark .text-gray-600 {
+  color: #cbd5e1 !important;
+}
+
+.admin-dark .text-stone-500,
+.admin-dark .text-gray-500,
+.admin-dark .text-stone-400,
+.admin-dark .text-gray-400 {
+  color: #94a3b8 !important;
+}
+
+.admin-dark input,
+.admin-dark select,
+.admin-dark textarea {
+  background-color: #0f141e !important;
+  border-color: #2c384e !important;
+  color: #f8fafc !important;
+}
+
+.admin-dark input::placeholder,
+.admin-dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+.admin-dark .hover\:bg-stone-50:hover,
+.admin-dark .hover\:bg-stone-50\/70:hover,
+.admin-dark .hover\:bg-stone-100:hover,
+.admin-dark .hover\:bg-gray-50:hover {
+  background-color: #1f2838 !important;
+}
+
+.admin-dark .hover\:bg-pink-50\/25:hover {
+  background-color: rgba(228, 9, 127, 0.08) !important;
+}

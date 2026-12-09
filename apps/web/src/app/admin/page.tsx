@@ -2,15 +2,19 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRightLeft,
   BarChart3,
   CheckCircle2,
+  ChevronLeft,
   Edit3,
+  ExternalLink,
   FileText,
   Layers,
   LayoutDashboard,
+  Menu,
   MessageSquare,
   Package,
   Plus,
@@ -19,9 +23,11 @@ import {
   Settings,
   ShieldAlert,
   ShoppingBag,
+  Sparkles,
   Star,
   Tag,
   Trash2,
+  TrendingUp,
   Truck,
   Users,
   Wallet,
@@ -152,19 +158,20 @@ interface AdminProduct {
   images?: Array<{ url: string }>;
 }
 
-const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING_PAYMENT: { label: 'در انتظار پرداخت', color: 'bg-amber-50 text-amber-800' },
-  PAID: { label: 'پرداخت شده', color: 'bg-blue-50 text-blue-700' },
-  PROCESSING: { label: 'در حال آماده‌سازی', color: 'bg-indigo-50 text-indigo-700' },
-  SHIPPED: { label: 'تحویل به پست', color: 'bg-purple-50 text-purple-700' },
-  DELIVERED: { label: 'تحویل شده', color: 'bg-emerald-50 text-emerald-700' },
-  CANCELLED: { label: 'لغو شده', color: 'bg-rose-50 text-rose-700' },
-  REFUNDED: { label: 'مرجوع شده', color: 'bg-gray-100 text-gray-700' },
+const ORDER_STATUS_LABELS: Record<string, { label: string; color: string; dot: string }> = {
+  PENDING_PAYMENT: { label: 'در انتظار پرداخت', color: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+  PAID: { label: 'پرداخت شده', color: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
+  PROCESSING: { label: 'در حال آماده‌سازی', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
+  SHIPPED: { label: 'تحویل به پست', color: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500' },
+  DELIVERED: { label: 'تحویل شده', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+  CANCELLED: { label: 'لغو شده', color: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
+  REFUNDED: { label: 'مرجوع شده', color: 'bg-stone-100 text-stone-700 border-stone-200', dot: 'bg-stone-500' },
 };
 
 export default function AdminDashboardPage() {
   const { user, token, isAuthenticated, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Core Data
@@ -184,6 +191,7 @@ export default function AdminDashboardPage() {
 
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
+  const [productSearch, setProductSearch] = useState('');
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [printState, setPrintState] = useState<{ order: PrintableOrder; mode: 'invoice' | 'label' } | null>(null);
@@ -283,26 +291,32 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-20 text-center text-sm text-gray-500">
-        در حال بارگذاری پنل مدیریت چارقد...
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#FAFAF9]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-pink-100 border-t-[#e4097f]" />
+          <span className="text-xs font-bold text-stone-500">در حال بارگذاری مرکز فرماندهی چارقد...</span>
+        </div>
       </div>
     );
   }
 
   if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'STAFF')) {
     return (
-      <div className="container mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto mb-3 h-12 w-12 text-[#e4097f]" />
-          <h1 className="mb-2 text-lg font-extrabold text-gray-900">دسترسی ویژه مدیران چارقد</h1>
-          <p className="mb-6 text-xs leading-6 text-gray-500">
-            برای ورود به پنل مدیریت با شماره موبایل مدیر (۰۹۱۶۲۹۱۳۵۰۱) وارد حساب کاربری شوید.
+      <div className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-[#FAFAF9] to-pink-50/40 px-4 py-16">
+        <div className="w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-xl shadow-stone-200/50">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e4097f] to-pink-600 text-white shadow-lg shadow-pink-500/25">
+            <ShieldAlert className="h-8 w-8" />
+          </div>
+          <h1 className="mb-2 text-xl font-black text-stone-900">دسترسی ویژه مدیران چارقد</h1>
+          <p className="mb-6 text-xs leading-6 text-stone-500">
+            برای ورود به پنل مدیریت فروشگاه، ابتدا با شماره موبایل مدیر (<b className="font-mono text-stone-800">09162913501</b>) وارد حساب کاربری شوید.
           </p>
           <Link
             href="/my-account"
-            className="inline-block rounded-xl bg-[#e4097f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#c5076d]"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1C1917] px-7 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#e4097f]"
           >
-            ورود به حساب کاربری
+            ورود به حساب مدیریت
+            <ChevronLeft className="h-4 w-4" />
           </Link>
         </div>
       </div>
@@ -341,9 +355,7 @@ export default function AdminDashboardPage() {
       toast.error('عنوان محصول را وارد کنید.');
       return;
     }
-    const slug =
-      newProd.slug.trim() ||
-      `product-${Date.now()}`;
+    const slug = newProd.slug.trim() || `product-${Date.now()}`;
     const res = await fetch(`${API_BASE}/products`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -457,595 +469,858 @@ export default function AdminDashboardPage() {
   const filteredOrders =
     orderFilter === 'ALL' ? orders : orders.filter((o) => o.status === orderFilter);
 
-  const maxDailyRev = Math.max(
-    ...(analytics?.dailySales.map((d) => d.revenue) || [1]),
-    1,
+  const filteredProducts = products.filter(
+    (p) =>
+      !productSearch.trim() ||
+      p.title.includes(productSearch.trim()) ||
+      p.slug.toLowerCase().includes(productSearch.trim().toLowerCase()),
   );
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: React.ReactNode; badge?: number }> = [
-    { id: 'overview', label: 'داشبورد و آنالیتیکس', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'products', label: 'محصولات و سئو', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
-    { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
-    { id: 'orders', label: 'سفارش‌ها و چاپ', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders },
-    { id: 'returns', label: 'مرجوعی و تعویض سایز', icon: <ArrowRightLeft className="h-4 w-4" />, badge: stats?.openReturns },
-    { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets },
-    { id: 'customers', label: 'مشتریان و دسترسی‌ها', icon: <Users className="h-4 w-4" /> },
-    { id: 'reviews', label: 'نظرات', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews },
-    { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
-    { id: 'system', label: 'بنرها، ۳۰۱، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
+  const maxDailyRev = Math.max(...(analytics?.dailySales.map((d) => d.revenue) || [1]), 1);
+
+  const navGroups: Array<{
+    title: string;
+    items: Array<{ id: AdminTab; label: string; icon: React.ReactNode; badge?: number }>;
+  }> = [
+    {
+      title: 'عملیات روزانه',
+      items: [
+        { id: 'overview', label: 'داشبورد و آنالیتیکس', icon: <LayoutDashboard className="h-4 w-4" /> },
+        { id: 'orders', label: 'سفارش‌ها و چاپ', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders },
+        { id: 'returns', label: 'مرجوعی و تعویض سایز', icon: <ArrowRightLeft className="h-4 w-4" />, badge: stats?.openReturns },
+      ],
+    },
+    {
+      title: 'کاتالوگ و انبار',
+      items: [
+        { id: 'products', label: 'محصولات و سئو', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
+        { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
+        { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
+      ],
+    },
+    {
+      title: 'مشتریان و پشتیبانی',
+      items: [
+        { id: 'customers', label: 'مشتریان و دسترسی‌ها', icon: <Users className="h-4 w-4" /> },
+        { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets },
+        { id: 'reviews', label: 'مدیریت نظرات', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews },
+      ],
+    },
+    {
+      title: 'سیستم و یکپارچه‌سازی',
+      items: [
+        { id: 'system', label: 'بنرها، ۳۰۱، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
+      ],
+    },
   ];
 
+  const activeTabMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
+
+  const renderSidebarContent = () => (
+    <div className="flex h-full flex-col bg-[#141210] text-stone-200">
+      {/* Brand Header */}
+      <div className="border-b border-white/10 p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#e4097f] to-pink-600 text-base font-black text-white shadow-lg shadow-pink-600/30">
+              چ
+            </div>
+            <div>
+              <div className="text-sm font-black tracking-tight text-white">حجاب‌سرای چارقد</div>
+              <div className="flex items-center gap-1.5 text-[10px] text-amber-400">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                پنل مدیریت نسخه حرفه‌ای
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="rounded-lg p-1 text-stone-400 hover:bg-white/10 lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Navigation Groups */}
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {navGroups.map((group) => (
+          <div key={group.title}>
+            <div className="mb-2 px-3 text-[10px] font-bold tracking-wider text-stone-500">
+              {group.title}
+            </div>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileNavOpen(false);
+                    }}
+                    className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-l from-[#e4097f] to-[#b80766] text-white shadow-lg shadow-pink-600/20'
+                        : 'text-stone-400 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className={isActive ? 'text-white' : 'text-stone-500 group-hover:text-pink-400'}>
+                        {item.icon}
+                      </span>
+                      {item.label}
+                    </span>
+                    {item.badge ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                          isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-pink-300'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer Admin Card */}
+      <div className="border-t border-white/10 p-4">
+        <div className="rounded-2xl bg-white/5 p-3">
+          <div className="flex items-center justify-between text-xs">
+            <div>
+              <div className="font-bold text-white">
+                {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'مدیر چارقد'}
+              </div>
+              <div className="font-mono text-[10px] text-stone-400">{user?.phone}</div>
+            </div>
+            <span className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
+              {user?.role}
+            </span>
+          </div>
+          <Link
+            href="/"
+            className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-[11px] font-bold text-stone-200 transition hover:bg-white/15"
+          >
+            مشاهده فروشگاه زنده
+            <ExternalLink className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-16">
-      <div className="container mx-auto max-w-7xl px-4 pt-6">
-        {/* Top Admin Header */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-[#e4097f] px-2.5 py-1 text-[11px] font-black text-white">
-                پنل مدیریت چارقد
-              </span>
-              <span className="text-xs text-gray-500">
-                متصل به PostgreSQL زنده | نقش: <b>{user?.role}</b>
-              </span>
+    <div className="min-h-screen bg-[#F6F5F3]">
+      <div className="flex min-h-screen">
+        {/* Desktop Persistent Dark Sidebar */}
+        <aside className="sticky top-0 hidden h-screen w-68 shrink-0 lg:block">
+          {renderSidebarContent()}
+        </aside>
+
+        {/* Mobile Drawer Sidebar */}
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <div className="fixed inset-0 z-50 flex lg:hidden">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileNavOpen(false)}
+                className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              />
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 26, stiffness: 280 }}
+                className="relative z-10 h-full w-72 shadow-2xl"
+              >
+                {renderSidebarContent()}
+              </motion.div>
             </div>
-            <h1 className="mt-1.5 text-xl font-black text-gray-900">
-              مرکز فرماندهی فروشگاه حجاب‌سرای چارقد
-            </h1>
-          </div>
+          )}
+        </AnimatePresence>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={fetchAll}
-              disabled={refreshing}
-              className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              بروزرسانی زنده
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAddProduct(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
-            >
-              <Plus className="h-4 w-4" />
-              افزودن محصول
-            </button>
-          </div>
-        </div>
-
-        {/* Tab Bar */}
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
-          {navItems.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
-                activeTab === tab.id
-                  ? 'bg-[#1C1917] text-white shadow-sm'
-                  : 'border border-gray-200 bg-white text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-              {tab.badge ? (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
-                    activeTab === tab.id ? 'bg-[#e4097f] text-white' : 'bg-pink-50 text-[#e4097f]'
-                  }`}
+        {/* Main Workspace */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Sticky Top Command Bar */}
+          <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/85 px-4 py-3.5 backdrop-blur-md sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(true)}
+                  className="rounded-xl border border-stone-200 p-2 text-stone-700 hover:bg-stone-50 lg:hidden"
                 >
-                  {tab.badge}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
+                  <Menu className="h-5 w-5" />
+                </button>
+                <div>
+                  <h1 className="flex items-center gap-2 text-base font-black text-stone-900 sm:text-lg">
+                    <span className="text-[#e4097f]">{activeTabMeta?.icon}</span>
+                    {activeTabMeta?.label}
+                  </h1>
+                  <p className="text-[11px] text-stone-500">
+                    متصل به دیتابیس زنده PostgreSQL • {new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </p>
+                </div>
+              </div>
 
-        {/* 1. OVERVIEW & ANALYTICS */}
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="text-xs text-gray-500">کل فروش ثبت‌شده</div>
-                <div className="mt-2 text-xl font-black text-gray-900">
-                  {formatPrice(stats?.totalRevenue ?? 0)}{' '}
-                  <span className="text-xs font-normal text-gray-500">تومان</span>
-                </div>
-                <div className="mt-1 text-[11px] text-emerald-600">
-                  میانگین هر سفارش (AOV): {formatPrice(stats?.avgOrderValue ?? 0)} تومان
-                </div>
-              </div>
-              <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="text-xs text-gray-500">سفارش‌های باز / کل</div>
-                <div className="mt-2 text-xl font-black text-[#e4097f]">
-                  {stats?.pendingOrders ?? 0}{' '}
-                  <span className="text-xs font-normal text-gray-400">از {stats?.totalOrders ?? 0}</span>
-                </div>
-                <div className="mt-1 text-[11px] text-gray-500">
-                  {stats?.openReturns ?? 0} مرجوعی باز | {stats?.openTickets ?? 0} تیکت باز
-                </div>
-              </div>
-              <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="text-xs text-gray-500">محصولات فعال / کم‌موجودی</div>
-                <div className="mt-2 text-xl font-black text-gray-900">
-                  {stats?.totalProducts ?? 0}
-                </div>
-                <div className="mt-1 text-[11px] text-amber-600">
-                  {stats?.lowStockProducts ?? 0} محصول در آستانه اتمام موجودی
-                </div>
-              </div>
-              <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="text-xs text-gray-500">مشتریان / نظرات منتظر</div>
-                <div className="mt-2 text-xl font-black text-gray-900">
-                  {stats?.totalCustomers ?? 0}
-                </div>
-                <div className="mt-1 text-[11px] text-indigo-600">
-                  {stats?.pendingReviews ?? 0} نظر در انتظار تایید
-                </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchAll}
+                  disabled={refreshing}
+                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#e4097f]' : ''}`} />
+                  <span className="hidden sm:inline">بروزرسانی</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddProduct(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-4 py-2 text-xs font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110"
+                >
+                  <Plus className="h-4 w-4" />
+                  محصول جدید
+                </button>
               </div>
             </div>
+          </header>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {/* 7-Day Sales Chart */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-2">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                    <BarChart3 className="h-4 w-4 text-[#e4097f]" />
-                    نمودار فروش ۷ روز اخیر
-                  </h2>
-                  <span className="text-[11px] text-gray-400">مبالغ به تومان</span>
-                </div>
-                <div className="flex h-48 items-end gap-3 pt-4">
-                  {(analytics?.dailySales || []).map((d, idx) => {
-                    const pct = Math.max(8, Math.round((d.revenue / maxDailyRev) * 100));
-                    return (
-                      <div key={idx} className="group flex flex-1 flex-col items-center gap-2">
-                        <div className="text-[10px] font-bold text-gray-500 opacity-0 transition group-hover:opacity-100">
-                          {d.orders} سفارش
+          {/* Animated Tab Content */}
+          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18 }}
+              >
+                {/* 1. OVERVIEW & ANALYTICS */}
+                {activeTab === 'overview' && (
+                  <div className="space-y-6">
+                    {/* Luxury KPI Cards */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#e4097f] to-pink-400" />
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="text-xs font-semibold text-stone-500">فروش کل فروشگاه</div>
+                            <div className="mt-2 text-2xl font-black text-stone-900">
+                              {formatPrice(stats?.totalRevenue ?? 0)}
+                              <span className="mr-1 text-xs font-medium text-stone-400">تومان</span>
+                            </div>
+                          </div>
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+                            <TrendingUp className="h-5 w-5" />
+                          </div>
                         </div>
-                        <div className="relative flex h-36 w-full items-end justify-center rounded-xl bg-gray-50 p-1">
-                          <div
-                            style={{ height: `${pct}%` }}
-                            className="w-full rounded-lg bg-gradient-to-t from-[#e4097f] to-pink-400 transition-all"
-                            title={`${formatPrice(d.revenue)} تومان`}
-                          />
+                        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-emerald-600">
+                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5">AOV</span>
+                          میانگین هر سفارش: {formatPrice(stats?.avgOrderValue ?? 0)} تومان
                         </div>
-                        <div className="text-[11px] font-bold text-gray-600">{d.date}</div>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
 
-              {/* Top Demanded Sizes + Low Stock Alerts */}
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                  <h3 className="mb-3 text-sm font-extrabold text-gray-900">پرفروش‌ترین قد و سایزها</h3>
-                  {analytics?.topSizes?.length ? (
-                    <div className="space-y-2">
-                      {analytics.topSizes.map((s) => (
-                        <div key={s.label} className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-gray-700">{s.label}</span>
-                          <span className="rounded-full bg-pink-50 px-2.5 py-0.5 font-black text-[#e4097f]">
-                            {s.count} عدد
+                      <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-indigo-500 to-violet-400" />
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="text-xs font-semibold text-stone-500">سفارش‌های جاری</div>
+                            <div className="mt-2 text-2xl font-black text-stone-900">
+                              {stats?.pendingOrders ?? 0}
+                              <span className="mr-1 text-xs font-medium text-stone-400">از {stats?.totalOrders ?? 0} سفارش</span>
+                            </div>
+                          </div>
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                            <ShoppingBag className="h-5 w-5" />
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-3 text-[11px] font-semibold text-stone-500">
+                          <span>{stats?.openReturns ?? 0} مرجوعی باز</span>
+                          <span>•</span>
+                          <span>{stats?.openTickets ?? 0} تیکت باز</span>
+                        </div>
+                      </div>
+
+                      <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-amber-500 to-yellow-400" />
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="text-xs font-semibold text-stone-500">کاتالوگ فعال</div>
+                            <div className="mt-2 text-2xl font-black text-stone-900">
+                              {stats?.totalProducts ?? 0}
+                              <span className="mr-1 text-xs font-medium text-stone-400">محصول</span>
+                            </div>
+                          </div>
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                            <Package className="h-5 w-5" />
+                          </div>
+                        </div>
+                        <div className="mt-3 text-[11px] font-bold text-amber-700">
+                          {stats?.lowStockProducts ?? 0} محصول در آستانه اتمام موجودی
+                        </div>
+                      </div>
+
+                      <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-emerald-500 to-teal-400" />
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="text-xs font-semibold text-stone-500">مشتریان ثبت‌نام‌شده</div>
+                            <div className="mt-2 text-2xl font-black text-stone-900">
+                              {stats?.totalCustomers ?? 0}
+                              <span className="mr-1 text-xs font-medium text-stone-400">عضو</span>
+                            </div>
+                          </div>
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                            <Users className="h-5 w-5" />
+                          </div>
+                        </div>
+                        <div className="mt-3 text-[11px] font-bold text-stone-500">
+                          {stats?.pendingReviews ?? 0} دیدگاه در انتظار تایید
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Chart + Right Insights */}
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                      <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs lg:col-span-2">
+                        <div className="mb-6 flex items-center justify-between">
+                          <div>
+                            <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
+                              <BarChart3 className="h-4 w-4 text-[#e4097f]" />
+                              روند فروش ۷ روز اخیر
+                            </h2>
+                            <p className="mt-0.5 text-[11px] text-stone-400">مقایسه درآمد روزانه و تعداد سفارش‌ها</p>
+                          </div>
+                          <span className="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-600">
+                            واحد: تومان
                           </span>
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-gray-400">با ثبت اولین سفارش‌ها، آمار سایزها نمایش داده می‌شود.</p>
-                  )}
-                </div>
-
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
-                  <h3 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold text-amber-900">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" />
-                    هشدار اتمام موجودی تنوع‌ها
-                  </h3>
-                  <div className="max-h-40 space-y-2 overflow-y-auto">
-                    {(analytics?.lowStockVariants || []).slice(0, 6).map((v) => (
-                      <div key={v.id} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs">
-                        <div>
-                          <div className="font-bold text-gray-900">{v.productTitle}</div>
-                          <div className="text-[10px] text-gray-500">{v.variantLabel}</div>
-                        </div>
-                        <span className="rounded-full bg-rose-100 px-2 py-0.5 font-black text-rose-700">
-                          {v.stock} عدد
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 2. PRODUCTS & SEO */}
-        {activeTab === 'products' && (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-            <table className="w-full text-right text-xs">
-              <thead className="border-b border-gray-100 bg-gray-50 text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">محصول</th>
-                  <th className="px-4 py-3">قیمت پایه</th>
-                  <th className="px-4 py-3">موجودی کل</th>
-                  <th className="px-4 py-3">وضعیت سئو</th>
-                  <th className="px-4 py-3">عملیات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {products.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={p.images?.[0]?.url || '/images/products/laya-2.webp'}
-                          alt={p.title}
-                          className="h-12 w-9 rounded-lg object-cover"
-                        />
-                        <div>
-                          <div className="font-bold text-gray-900">{p.title}</div>
-                          <div className="font-mono text-[10px] text-gray-400">/{p.slug}</div>
+                        <div className="relative flex h-56 items-end gap-3 border-b border-stone-100 pb-2 pt-8">
+                          {(analytics?.dailySales || []).map((d, idx) => {
+                            const pct = Math.max(10, Math.round((d.revenue / maxDailyRev) * 100));
+                            return (
+                              <div key={idx} className="group relative flex flex-1 flex-col items-center gap-2">
+                                <div className="pointer-events-none absolute -top-8 z-10 whitespace-nowrap rounded-lg bg-[#1C1917] px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-md transition group-hover:opacity-100">
+                                  {formatPrice(d.revenue)} تومان ({d.orders} سفارش)
+                                </div>
+                                <div className="flex h-44 w-full items-end justify-center rounded-2xl bg-stone-50 p-1.5">
+                                  <motion.div
+                                    initial={{ height: 0 }}
+                                    animate={{ height: `${pct}%` }}
+                                    transition={{ duration: 0.45, delay: idx * 0.05 }}
+                                    className="w-full rounded-xl bg-gradient-to-t from-[#e4097f] via-pink-500 to-rose-400 shadow-sm group-hover:brightness-110"
+                                  />
+                                </div>
+                                <span className="text-[11px] font-bold text-stone-600">{d.date}</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 font-bold">{formatPrice(p.basePrice)} تومان</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 font-bold ${
-                          p.totalStock <= 3 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
-                        }`}
-                      >
-                        {p.totalStock} عدد
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-[11px] text-gray-500">
-                      {p.seoTitle ? 'سئو تنظیم شده ✓' : 'پیش‌فرض'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingProd(p);
-                          setSeoForm({
-                            title: p.title,
-                            basePrice: String(p.basePrice),
-                            seoTitle: p.seoTitle || '',
-                            seoDescription: p.seoDescription || '',
-                            isSpecialOffer: Boolean(p.isSpecialOffer),
-                          });
-                        }}
-                        className="flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" /> ویرایش / سئو
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
 
-        {/* 3. BULK STOCK & PRICE EDITOR */}
-        {activeTab === 'bulk-stock' && token && (
-          <BulkStockTab variants={variants} apiBase={API_BASE} token={token} onSaved={fetchAll} />
-        )}
+                      <div className="space-y-4">
+                        <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+                          <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">
+                            <Sparkles className="h-4 w-4 text-amber-500" />
+                            پرفروش‌ترین قد و سایزها
+                          </h3>
+                          {analytics?.topSizes?.length ? (
+                            <div className="space-y-2.5">
+                              {analytics.topSizes.map((s) => (
+                                <div key={s.label} className="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2 text-xs">
+                                  <span className="font-bold text-stone-700">{s.label}</span>
+                                  <span className="rounded-lg bg-pink-100 px-2.5 py-0.5 font-black text-[#e4097f]">
+                                    {s.count} عدد
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="rounded-xl bg-stone-50 p-4 text-center text-xs text-stone-400">
+                              پس از ثبت سفارش‌ها، آمار سایزهای محبوب نمایش داده می‌شود.
+                            </p>
+                          )}
+                        </div>
 
-        {/* 4. ORDERS & PRINTING */}
-        {activeTab === 'orders' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setOrderFilter(st)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
-                    orderFilter === st ? 'bg-[#e4097f] text-white' : 'border border-gray-200 bg-white text-gray-600'
-                  }`}
-                >
-                  {st === 'ALL' ? 'همه سفارش‌ها' : ORDER_STATUS_LABELS[st].label}
-                </button>
-              ))}
-            </div>
+                        <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50/40 p-5">
+                          <div className="mb-3 flex items-center justify-between">
+                            <h3 className="flex items-center gap-1.5 text-sm font-black text-amber-950">
+                              <AlertTriangle className="h-4 w-4 text-amber-600" />
+                              هشدار اتمام موجودی
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('bulk-stock')}
+                              className="text-[11px] font-bold text-[#e4097f] hover:underline"
+                            >
+                              شارژ سریع
+                            </button>
+                          </div>
+                          <div className="max-h-44 space-y-2 overflow-y-auto">
+                            {(analytics?.lowStockVariants || []).slice(0, 6).map((v) => (
+                              <div key={v.id} className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-xs shadow-2xs">
+                                <div className="min-w-0">
+                                  <div className="truncate font-bold text-stone-900">{v.productTitle}</div>
+                                  <div className="text-[10px] text-stone-500">{v.variantLabel}</div>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-rose-100 px-2.5 py-0.5 font-black text-rose-700">
+                                  {v.stock} عدد
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-            {filteredOrders.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
-                سفارشی با این وضعیت وجود ندارد.
-              </div>
-            ) : (
-              filteredOrders.map((order) => (
-                <div key={order.id} className="rounded-2xl border border-gray-200 bg-white p-5">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-black text-gray-900">{order.orderNumber}</span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          ORDER_STATUS_LABELS[order.status]?.color || 'bg-gray-100 text-gray-700'
-                        }`}
-                      >
-                        {ORDER_STATUS_LABELS[order.status]?.label || order.status}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                {/* 2. PRODUCTS & SEO */}
+                {activeTab === 'products' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
+                      <input
+                        type="text"
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="جستجو در محصولات بر اساس عنوان یا نامک..."
+                        className="w-full max-w-sm rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
+                      />
+                      <span className="text-xs font-bold text-stone-500">
+                        نمایش {filteredProducts.length} محصول
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPrintState({ order, mode: 'label' })}
-                        className="flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-800 hover:bg-gray-100"
-                      >
-                        <Printer className="h-3.5 w-3.5 text-[#e4097f]" />
-                        برچسب پستی
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPrintState({ order, mode: 'invoice' })}
-                        className="flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-800 hover:bg-gray-100"
-                      >
-                        <FileText className="h-3.5 w-3.5 text-emerald-600" />
-                        فاکتور رسمی
-                      </button>
-                      <span className="text-sm font-black text-[#e4097f]">
-                        {formatPrice(order.totalAmount)} تومان
-                      </span>
+                    <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-right text-xs">
+                          <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
+                            <tr>
+                              <th className="px-5 py-3.5">محصول</th>
+                              <th className="px-5 py-3.5">قیمت پایه</th>
+                              <th className="px-5 py-3.5">موجودی کل</th>
+                              <th className="px-5 py-3.5">وضعیت سئو</th>
+                              <th className="px-5 py-3.5 text-left">عملیات</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {filteredProducts.map((p) => (
+                              <tr key={p.id} className="transition hover:bg-pink-50/25">
+                                <td className="px-5 py-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <img
+                                      src={p.images?.[0]?.url || '/images/products/laya-2.webp'}
+                                      alt={p.title}
+                                      className="h-14 w-10 rounded-xl border border-stone-100 object-cover shadow-2xs"
+                                    />
+                                    <div>
+                                      <div className="font-extrabold text-stone-900">{p.title}</div>
+                                      <div className="mt-0.5 font-mono text-[10px] text-stone-400">/{p.slug}</div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-5 py-3.5 font-black text-stone-900">
+                                  {formatPrice(p.basePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+                                      p.totalStock <= 3 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                                    }`}
+                                  >
+                                    <span className={`h-1.5 w-1.5 rounded-full ${p.totalStock <= 3 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+                                    {p.totalStock} عدد
+                                  </span>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${p.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
+                                    {p.seoTitle ? 'سئو بهینه شده ✓' : 'پیش‌فرض'}
+                                  </span>
+                                </td>
+                                <td className="px-5 py-3.5 text-left">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingProd(p);
+                                      setSeoForm({
+                                        title: p.title,
+                                        basePrice: String(p.basePrice),
+                                        seoTitle: p.seoTitle || '',
+                                        seoDescription: p.seoDescription || '',
+                                        isSpecialOffer: Boolean(p.isSpecialOffer),
+                                      });
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                                  >
+                                    <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
+                )}
 
-                  <div className="mb-3 flex flex-wrap gap-2 text-xs text-gray-600">
-                    {order.items.map((item) => (
-                      <span key={item.id} className="rounded-lg bg-gray-50 px-2.5 py-1">
-                        {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''} × {item.quantity}
-                      </span>
-                    ))}
-                  </div>
+                {/* 3. BULK STOCK & PRICE EDITOR */}
+                {activeTab === 'bulk-stock' && token && (
+                  <BulkStockTab variants={variants} apiBase={API_BASE} token={token} onSaved={fetchAll} />
+                )}
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="کد رهگیری پستی..."
-                      value={trackingInputs[order.id] ?? order.trackingCode ?? ''}
-                      onChange={(e) => setTrackingInputs((p) => ({ ...p, [order.id]: e.target.value }))}
-                      className="w-56 rounded-xl border border-gray-200 px-3 py-1.5 text-xs outline-none focus:border-[#e4097f]"
-                    />
-                    <select
-                      value={order.status}
-                      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                      className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#e4097f]"
-                    >
-                      {Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => updateOrderStatus(order.id, 'SHIPPED')}
-                      className="flex items-center gap-1 rounded-xl bg-gray-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800"
-                    >
-                      <Truck className="h-3.5 w-3.5" /> ثبت ارسال پستی
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* 5. RETURNS / RMA */}
-        {activeTab === 'returns' && token && (
-          <AdminReturnsTab returns={returns} apiBase={API_BASE} token={token} onRefresh={fetchAll} />
-        )}
-
-        {/* 6. SUPPORT TICKETS */}
-        {activeTab === 'tickets' && token && (
-          <AdminTicketsTab tickets={tickets} apiBase={API_BASE} token={token} onRefresh={fetchAll} />
-        )}
-
-        {/* 7. CUSTOMERS, WALLET & RBAC */}
-        {activeTab === 'customers' && (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-            <table className="w-full text-right text-xs">
-              <thead className="border-b border-gray-100 bg-gray-50 text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">کاربر</th>
-                  <th className="px-4 py-3">سایز پیشنهادی</th>
-                  <th className="px-4 py-3">کیف پول / امتیاز</th>
-                  <th className="px-4 py-3">نقش (RBAC)</th>
-                  <th className="px-4 py-3">شارژ کیف پول (تومان)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-gray-900">
-                        {[c.firstName, c.lastName].filter(Boolean).join(' ') || 'کاربر چارقد'}
-                      </div>
-                      <div className="font-mono text-[11px] text-gray-500">
-                        {c.phone} | {c._count.orders} سفارش
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {c.recommendedSize ? (
-                        <span className="rounded-lg bg-pink-50 px-2 py-0.5 font-bold text-[#e4097f]">
-                          قد {c.recommendedSize}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-emerald-700">{formatPrice(c.walletBalance)} تومان</div>
-                      <div className="text-[10px] text-gray-400">{c.loyaltyPoints} امتیاز</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <select
-                        value={c.role}
-                        onChange={(e) => handleRoleChange(c.id, e.target.value as AdminCustomer['role'])}
-                        className="rounded-lg border border-gray-200 px-2 py-1 text-xs font-bold"
-                      >
-                        <option value="CUSTOMER">مشتری (CUSTOMER)</option>
-                        <option value="STAFF">اپراتور/انبار (STAFF)</option>
-                        <option value="ADMIN">مدیر کل (ADMIN)</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          placeholder="مثلاً 100000"
-                          value={walletAmounts[c.id] || ''}
-                          onChange={(e) => setWalletAmounts((p) => ({ ...p, [c.id]: e.target.value }))}
-                          className="w-28 rounded-lg border border-gray-200 px-2 py-1 text-xs"
-                        />
+                {/* 4. ORDERS & PRINTING */}
+                {activeTab === 'orders' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
+                      {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
                         <button
+                          key={st}
                           type="button"
-                          onClick={() => handleCreditWallet(c.id)}
-                          className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          onClick={() => setOrderFilter(st)}
+                          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                            orderFilter === st
+                              ? 'bg-[#1C1917] text-white shadow-xs'
+                              : 'text-stone-600 hover:bg-stone-100'
+                          }`}
                         >
-                          <Wallet className="h-3 w-3" /> اعمال
+                          {st === 'ALL' ? 'همه سفارش‌ها' : ORDER_STATUS_LABELS[st].label}
                         </button>
+                      ))}
+                    </div>
+
+                    {filteredOrders.length === 0 ? (
+                      <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center">
+                        <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-stone-300" />
+                        <p className="text-sm font-bold text-stone-500">سفارشی با این فیلتر یافت نشد.</p>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    ) : (
+                      filteredOrders.map((order) => {
+                        const meta = ORDER_STATUS_LABELS[order.status];
+                        return (
+                          <div key={order.id} className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:shadow-md">
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <span className="rounded-xl bg-stone-100 px-3 py-1 font-mono text-sm font-black text-stone-900">
+                                  {order.orderNumber}
+                                </span>
+                                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${meta?.color || 'bg-stone-100 text-stone-700'}`}>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${meta?.dot || 'bg-stone-500'}`} />
+                                  {meta?.label || order.status}
+                                </span>
+                                <span className="text-xs text-stone-400">
+                                  {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                                </span>
+                              </div>
 
-        {/* 8. REVIEWS */}
-        {activeTab === 'reviews' && (
-          <div className="space-y-3">
-            {reviews.map((r) => (
-              <div key={r.id} className="rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="text-sm font-bold text-gray-900">
-                    {r.product.title} — <span className="text-amber-500">★ {r.rating}</span>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setPrintState({ order, mode: 'label' })}
+                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f]"
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                  برچسب پستی
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPrintState({ order, mode: 'invoice' })}
+                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                >
+                                  <FileText className="h-3.5 w-3.5" />
+                                  فاکتور رسمی
+                                </button>
+                                <span className="mr-2 text-base font-black text-[#e4097f]">
+                                  {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="mb-4 flex flex-wrap gap-2 text-xs">
+                              {order.items.map((item) => (
+                                <span key={item.id} className="rounded-xl border border-stone-100 bg-stone-50 px-3 py-1.5 font-semibold text-stone-700">
+                                  {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''} × <b>{item.quantity}</b>
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <input
+                                type="text"
+                                placeholder="کد رهگیری پستی..."
+                                value={trackingInputs[order.id] ?? order.trackingCode ?? ''}
+                                onChange={(e) => setTrackingInputs((p) => ({ ...p, [order.id]: e.target.value }))}
+                                className="w-60 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                              />
+                              <select
+                                value={order.status}
+                                onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                                className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
+                              >
+                                {Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => (
+                                  <option key={k} value={k}>
+                                    {v.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => updateOrderStatus(order.id, 'SHIPPED')}
+                                className="flex items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                              >
+                                <Truck className="h-3.5 w-3.5" /> ثبت ارسال پستی
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold">
-                    {r.status}
-                  </span>
-                </div>
-                <p className="mb-3 text-xs text-gray-600">{r.body}</p>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    type="text"
-                    placeholder="پاسخ رسمی فروشگاه..."
-                    value={replyInputs[r.id] ?? r.storeReply ?? ''}
-                    onChange={(e) => setReplyInputs((p) => ({ ...p, [r.id]: e.target.value }))}
-                    className="flex-1 rounded-xl border border-gray-200 px-3 py-1.5 text-xs outline-none focus:border-[#e4097f]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => moderateReview(r.id, 'APPROVED')}
-                    className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> تایید
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moderateReview(r.id, 'REJECTED')}
-                    className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700"
-                  >
-                    <XCircle className="h-3.5 w-3.5" /> رد
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                )}
 
-        {/* 9. COUPONS */}
-        {activeTab === 'coupons' && (
-          <div className="space-y-4">
-            <form
-              noValidate
-              onSubmit={handleCreateCoupon}
-              className="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white p-4"
-            >
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
-                placeholder="کد تخفیف (مثلاً EID1405)"
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs uppercase outline-none focus:border-[#e4097f]"
-              />
-              <select
-                value={couponType}
-                onChange={(e) => setCouponType(e.target.value as 'PERCENT' | 'FIXED')}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold"
-              >
-                <option value="PERCENT">درصدی (%)</option>
-                <option value="FIXED">مبلغ ثابت (تومان)</option>
-              </select>
-              <input
-                type="number"
-                value={couponValue}
-                onChange={(e) => setCouponValue(e.target.value)}
-                placeholder="مقدار"
-                className="w-28 rounded-xl border border-gray-200 px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
-              >
-                ساخت کد تخفیف
-              </button>
-            </form>
+                {/* 5. RETURNS / RMA */}
+                {activeTab === 'returns' && token && (
+                  <AdminReturnsTab returns={returns} apiBase={API_BASE} token={token} onRefresh={fetchAll} />
+                )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {coupons.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4">
-                  <div>
-                    <div className="font-mono text-sm font-black text-[#e4097f]">{c.code}</div>
-                    <div className="text-xs text-gray-500">
-                      {c.type === 'PERCENT' ? `${c.value}% تخفیف` : `${formatPrice(c.value)} تومان`} | {c.usedCount} استفاده
+                {/* 6. SUPPORT TICKETS */}
+                {activeTab === 'tickets' && token && (
+                  <AdminTicketsTab tickets={tickets} apiBase={API_BASE} token={token} onRefresh={fetchAll} />
+                )}
+
+                {/* 7. CUSTOMERS, WALLET & RBAC */}
+                {activeTab === 'customers' && (
+                  <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-right text-xs">
+                        <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
+                          <tr>
+                            <th className="px-5 py-3.5">کاربر</th>
+                            <th className="px-5 py-3.5">قد پیشنهادی</th>
+                            <th className="px-5 py-3.5">کیف پول / امتیاز</th>
+                            <th className="px-5 py-3.5">نقش (RBAC)</th>
+                            <th className="px-5 py-3.5">شارژ کیف پول (تومان)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                          {customers.map((c) => (
+                            <tr key={c.id} className="transition hover:bg-stone-50/70">
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-100 to-amber-100 font-black text-[#e4097f]">
+                                    {(c.firstName || 'ک')[0]}
+                                  </div>
+                                  <div>
+                                    <div className="font-extrabold text-stone-900">
+                                      {[c.firstName, c.lastName].filter(Boolean).join(' ') || 'کاربر چارقد'}
+                                    </div>
+                                    <div className="font-mono text-[11px] text-stone-400">
+                                      {c.phone} • {c._count.orders} سفارش
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-5 py-3.5">
+                                {c.recommendedSize ? (
+                                  <span className="rounded-lg bg-pink-50 px-2.5 py-1 font-bold text-[#e4097f]">
+                                    قد {c.recommendedSize}
+                                  </span>
+                                ) : (
+                                  <span className="text-stone-300">—</span>
+                                )}
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <div className="font-black text-emerald-700">{formatPrice(c.walletBalance)} تومان</div>
+                                <div className="text-[10px] text-amber-600">{c.loyaltyPoints} امتیاز باشگاه</div>
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <select
+                                  value={c.role}
+                                  onChange={(e) => handleRoleChange(c.id, e.target.value as AdminCustomer['role'])}
+                                  className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#e4097f]"
+                                >
+                                  <option value="CUSTOMER">مشتری (CUSTOMER)</option>
+                                  <option value="STAFF">اپراتور/انبار (STAFF)</option>
+                                  <option value="ADMIN">مدیر کل (ADMIN)</option>
+                                </select>
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="number"
+                                    placeholder="مثلاً 100000"
+                                    value={walletAmounts[c.id] || ''}
+                                    onChange={(e) => setWalletAmounts((p) => ({ ...p, [c.id]: e.target.value }))}
+                                    className="w-28 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#e4097f]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCreditWallet(c.id)}
+                                    className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                                  >
+                                    <Wallet className="h-3 w-3" /> اعمال
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
-                  <button type="button" onClick={() => handleDeleteCoupon(c.id)} className="text-rose-500 hover:text-rose-700">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                )}
 
-        {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}
-        {activeTab === 'system' && token && (
-          <AdminSystemTab
-            banners={banners}
-            redirects={redirects}
-            auditLogs={auditLogs}
-            orders={orders}
-            apiBase={API_BASE}
-            token={token}
-            onRefresh={fetchAll}
-          />
-        )}
+                {/* 8. REVIEWS */}
+                {activeTab === 'reviews' && (
+                  <div className="space-y-3">
+                    {reviews.length === 0 ? (
+                      <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center text-sm text-stone-400">
+                        هنوز دیدگاهی ثبت نشده است.
+                      </div>
+                    ) : (
+                      reviews.map((r) => (
+                        <div key={r.id} className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+                          <div className="mb-2 flex items-center justify-between">
+                            <div className="text-sm font-extrabold text-stone-900">
+                              {r.product.title} — <span className="text-amber-500">★ {r.rating}</span>
+                            </div>
+                            <span className="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-700">
+                              {r.status}
+                            </span>
+                          </div>
+                          <p className="mb-4 text-xs leading-6 text-stone-600">{r.body}</p>
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              type="text"
+                              placeholder="پاسخ رسمی فروشگاه..."
+                              value={replyInputs[r.id] ?? r.storeReply ?? ''}
+                              onChange={(e) => setReplyInputs((p) => ({ ...p, [r.id]: e.target.value }))}
+                              className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => moderateReview(r.id, 'APPROVED')}
+                              className="flex items-center gap-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" /> تایید
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moderateReview(r.id, 'REJECTED')}
+                              className="flex items-center gap-1 rounded-xl bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            >
+                              <XCircle className="h-3.5 w-3.5" /> رد
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* 9. COUPONS */}
+                {activeTab === 'coupons' && (
+                  <div className="space-y-4">
+                    <form
+                      noValidate
+                      onSubmit={handleCreateCoupon}
+                      className="flex flex-wrap items-center gap-2.5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs"
+                    >
+                      <input
+                        type="text"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value)}
+                        placeholder="کد تخفیف (مثلاً EID1405)"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase outline-none focus:border-[#e4097f] focus:bg-white"
+                      />
+                      <select
+                        value={couponType}
+                        onChange={(e) => setCouponType(e.target.value as 'PERCENT' | 'FIXED')}
+                        className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold"
+                      >
+                        <option value="PERCENT">درصدی (%)</option>
+                        <option value="FIXED">مبلغ ثابت (تومان)</option>
+                      </select>
+                      <input
+                        type="number"
+                        value={couponValue}
+                        onChange={(e) => setCouponValue(e.target.value)}
+                        placeholder="مقدار"
+                        className="w-28 rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#c5076d]"
+                      >
+                        ساخت کد تخفیف
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {coupons.map((c) => (
+                        <div key={c.id} className="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+                          <div className="absolute inset-y-0 right-0 w-1.5 bg-[#e4097f]" />
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-mono text-base font-black tracking-wider text-[#e4097f]">{c.code}</div>
+                              <div className="mt-1 text-xs font-semibold text-stone-600">
+                                {c.type === 'PERCENT' ? `${c.value}% تخفیف` : `${formatPrice(c.value)} تومان`}
+                              </div>
+                              <div className="mt-1 text-[11px] text-stone-400">{c.usedCount} بار استفاده شده</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCoupon(c.id)}
+                              className="rounded-xl bg-rose-50 p-2 text-rose-500 transition hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}
+                {activeTab === 'system' && token && (
+                  <AdminSystemTab
+                    banners={banners}
+                    redirects={redirects}
+                    auditLogs={auditLogs}
+                    orders={orders}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
       </div>
 
       {/* Add Product Modal */}
       {showAddProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             noValidate
             onSubmit={handleAddProduct}
-            className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-6 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-gray-900">افزودن محصول جدید</h3>
-              <button type="button" onClick={() => setShowAddProduct(false)}>
-                <X className="h-5 w-5 text-gray-500" />
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 className="text-base font-black text-stone-900">افزودن محصول جدید به کاتالوگ</h3>
+              <button type="button" onClick={() => setShowAddProduct(false)} className="rounded-lg p-1 hover:bg-stone-100">
+                <X className="h-5 w-5 text-stone-500" />
               </button>
             </div>
             <input
@@ -1053,7 +1328,7 @@ export default function AdminDashboardPage() {
               placeholder="عنوان محصول (مثلاً عبا مدل سحر)"
               value={newProd.title}
               onChange={(e) => setNewProd({ ...newProd, title: e.target.value })}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
             <input
               type="text"
@@ -1061,22 +1336,22 @@ export default function AdminDashboardPage() {
               dir="ltr"
               value={newProd.slug}
               onChange={(e) => setNewProd({ ...newProd, slug: e.target.value })}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <input
                 type="number"
                 placeholder="قیمت (تومان)"
                 value={newProd.basePrice}
                 onChange={(e) => setNewProd({ ...newProd, basePrice: e.target.value })}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs"
+                className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
               />
               <input
                 type="number"
                 placeholder="موجودی"
                 value={newProd.totalStock}
                 onChange={(e) => setNewProd({ ...newProd, totalStock: e.target.value })}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs"
+                className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
               />
             </div>
             <input
@@ -1085,11 +1360,11 @@ export default function AdminDashboardPage() {
               dir="ltr"
               value={newProd.imageUrl}
               onChange={(e) => setNewProd({ ...newProd, imageUrl: e.target.value })}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#e4097f] py-2.5 text-xs font-bold text-white hover:bg-[#c5076d]"
+              className="w-full rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
             >
               ذخیره محصول در دیتابیس
             </button>
@@ -1099,16 +1374,16 @@ export default function AdminDashboardPage() {
 
       {/* Edit Product SEO Modal */}
       {editingProd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             noValidate
             onSubmit={handleSaveSeo}
-            className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-6 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-gray-900">ویرایش سریع و سئو محصول</h3>
-              <button type="button" onClick={() => setEditingProd(null)}>
-                <X className="h-5 w-5 text-gray-500" />
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 className="text-base font-black text-stone-900">ویرایش سریع و سئو محصول</h3>
+              <button type="button" onClick={() => setEditingProd(null)} className="rounded-lg p-1 hover:bg-stone-100">
+                <X className="h-5 w-5 text-stone-500" />
               </button>
             </div>
             <input
@@ -1116,30 +1391,30 @@ export default function AdminDashboardPage() {
               value={seoForm.title}
               onChange={(e) => setSeoForm({ ...seoForm, title: e.target.value })}
               placeholder="عنوان محصول"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
             <input
               type="number"
               value={seoForm.basePrice}
               onChange={(e) => setSeoForm({ ...seoForm, basePrice: e.target.value })}
               placeholder="قیمت پایه (تومان)"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
             <input
               type="text"
               value={seoForm.seoTitle}
               onChange={(e) => setSeoForm({ ...seoForm, seoTitle: e.target.value })}
               placeholder="عنوان سئو (Meta Title)"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
             <textarea
               rows={3}
               value={seoForm.seoDescription}
               onChange={(e) => setSeoForm({ ...seoForm, seoDescription: e.target.value })}
               placeholder="توضیحات متا (Meta Description)"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
-            <label className="flex items-center gap-2 text-xs font-bold text-gray-700">
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
               <input
                 type="checkbox"
                 checked={seoForm.isSpecialOffer}
@@ -1149,7 +1424,7 @@ export default function AdminDashboardPage() {
             </label>
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#1C1917] py-2.5 text-xs font-bold text-white hover:bg-gray-800"
+              className="w-full rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f]"
             >
               ذخیره تغییرات سئو
             </button>

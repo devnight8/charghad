@@ -312,50 +312,53 @@ export function V2Header() {
               })}
             </nav>
 
-            {/* Right Interactive Action Cluster */}
-            <div className="flex shrink-0 items-center gap-2">
+            {/* Minimal Luxury Utility Icons */}
+            <div className="flex shrink-0 items-center gap-1">
               <motion.button
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="جستجوی محصولات"
-                className="flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-stone-200 bg-[#FAFAF9] px-3 text-xs font-semibold text-stone-600 transition hover:border-brand hover:text-[#1C1917]"
+                title="جستجو"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-brand"
               >
-                <Search className="h-4 w-4 text-brand" />
-                <span className="hidden xl:inline">جستجو...</span>
+                <Search className="h-[18px] w-[18px]" strokeWidth={1.8} />
               </motion.button>
 
               <Link
-                href="/wishlist"
+                href="/my-account"
                 aria-label="علاقه‌مندی‌ها"
-                className="hidden h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 transition hover:border-brand hover:text-brand sm:flex"
+                title="علاقه‌مندی‌ها"
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-brand sm:flex"
               >
-                <Heart className="h-4 w-4" />
+                <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} />
               </Link>
 
               <Link
                 href="/my-account"
-                className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3.5 text-xs font-bold text-[#1C1917] transition hover:border-[#1C1917] sm:flex"
+                aria-label="حساب کاربری"
+                title="حساب کاربری"
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-[#1C1917] sm:flex"
               >
-                <User className="h-4 w-4" />
-                <span className="hidden md:inline">ورود</span>
+                <User className="h-[18px] w-[18px]" strokeWidth={1.8} />
               </Link>
+
+              <span className="mx-1 hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true" />
 
               <motion.button
                 key={totalQuantity}
-                initial={{ scale: 0.94 }}
+                initial={{ scale: 0.92 }}
                 animate={{ scale: 1 }}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 22 }}
                 type="button"
                 onClick={openDrawer}
-                className="flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-l from-[#1C1917] to-[#2e1724] px-4 text-xs font-bold text-white shadow-md transition hover:from-brand hover:to-brand-hover"
+                aria-label="سبد خرید"
+                title="سبد خرید"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#1C1917] transition hover:bg-pink-50 hover:text-brand"
               >
-                <ShoppingBag className="h-4 w-4" />
-                <span className="hidden sm:inline">سبد خرید</span>
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-black text-white">
+                <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black leading-none text-white shadow-xs">
                   {totalQuantity.toLocaleString('fa-IR')}
                 </span>
               </motion.button>

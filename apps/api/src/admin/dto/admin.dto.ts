@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  AttributeDisplayType,
   BannerPlacement,
   CouponType,
   ReturnRequestStatus,
@@ -197,6 +198,10 @@ export class UpsertCategoryAdminDto {
 
   @IsOptional()
   @IsString()
+  parentId?: string | null;
+
+  @IsOptional()
+  @IsString()
   imageUrl?: string;
 
   @IsOptional()
@@ -272,4 +277,27 @@ export class CreateVideoTestimonialDto {
 
   @IsString()
   posterUrl!: string;
+}
+
+export class CreateAttributeDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  slug!: string;
+
+  @IsEnum(AttributeDisplayType)
+  displayType!: AttributeDisplayType;
+}
+
+export class CreateAttributeValueDto {
+  @IsString()
+  label!: string;
+
+  @IsString()
+  slug!: string;
+
+  @IsOptional()
+  @IsString()
+  hexColor?: string;
 }

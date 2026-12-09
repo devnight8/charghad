@@ -29,6 +29,8 @@ import {
   AdjustWalletDto,
   AdminReplyTicketDto,
   BulkUpdateVariantsDto,
+  CreateAttributeDto,
+  CreateAttributeValueDto,
   CreateBannerDto,
   CreateCouponDto,
   CreateRedirectDto,
@@ -732,6 +734,7 @@ export class AdminController {
       data: {
         name: dto.name,
         slug: dto.slug.trim().toLowerCase(),
+        parentId: dto.parentId || null,
         imageUrl: dto.imageUrl,
         badgeText: dto.badgeText,
         description: dto.description,
@@ -757,6 +760,7 @@ export class AdminController {
       data: {
         name: dto.name,
         slug: dto.slug.trim().toLowerCase(),
+        ...(dto.parentId !== undefined ? { parentId: dto.parentId || null } : {}),
         imageUrl: dto.imageUrl,
         badgeText: dto.badgeText,
         description: dto.description,
@@ -873,5 +877,73 @@ export class AdminController {
     const vid = await this.prisma.videoTestimonial.delete({ where: { id } });
     await this.logAction(req, 'VIDEO_DELETED', 'CMS', id, `حذف ویدیو: ${vid.title}`);
     return vid;
+  }
+
+  // ==========================================
+  // PRODUCT ATTRIBUTES & VALUES CRUD (سایز، رنگ، جنس پارچه و...)
+  // ==========================================
+  @Get('attributes')
+  @ApiOperation({ summary: '[Admin] List all product attributes and their values' })
+  listAttributes() {
+    return this.prisma.attribute.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: {
+        values: { orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }] },
+      },
+    });
+  }
+
+  @Post('attributes')
+  @ApiOperation({ summary: '[Admin] Create a new product attribute (e.g. جنس پارچه، رنگ، قدبندی)' })
+  async createAttribute(@Request() req: AuthReq, @Body() dto: CreateAttributeDto) {
+    const attr = await this.prisma.attribute.create({
+      data: {
+        name: dto.name.trim(),
+        slug: dto.slug.trim().toLowerCase(),
+        displayType: dto.displayType,
+      },
+      include: { values: true },
+    });
+    await this.logAction(req, 'ATTRIBUTE_CREATED', 'ATTRIBUTE', attr.id, `تعریف ویژگی جدید: ${attr.name}`);
+    return attr;
+  }
+
+  @Delete('attributes/:id')
+  @ApiOperation({ summary: '[Admin] Delete a product attribute and all its values' })
+  async deleteAttribute(@Request() req: AuthReq, @Param('id') id: string) {
+    const attr = await this.prisma.attribute.delete({ where: { id } });
+    await this.logAction(req, 'ATTRIBUTE_DELETED', 'ATTRIBUTE', id, `حذف ویژگی: ${attr.name}`);
+    return attr;
+  }
+
+  @Post('attributes/:id/values')
+  @ApiOperation({ summary: '[Admin] Add a new value to an attribute (with optional hex color)' })
+  async createAttributeValue(
+    @Request() req: AuthReq,
+    @Param('id') attributeId: string,
+    @Body() dto: CreateAttributeValueDto,
+  ) {
+    const val = await this.prisma.attributeValue.create({
+      data: {
+        attributeId,
+        label: dto.label.trim(),
+        slug: dto.slug.trim().toLowerCase(),
+        hexColor: dto.hexColor || null,
+      },
+    });
+    await this.logAction(
+      req,
+      'ATTRIBUTE_VALUE_CREATED',
+      'ATTRIBUTE',
+      attributeId,
+      `افزودن مقدار «${val.label}» به ویژگی`,
+    );
+    return val;
+  }
+
+  @Delete('attributes/values/:valueId')
+  @ApiOperation({ summary: '[Admin] Delete an attribute value' })
+  deleteAttributeValue(@Param('valueId') valueId: string) {
+    return this.prisma.attributeValue.delete({ where: { id: valueId } });
   }
 }

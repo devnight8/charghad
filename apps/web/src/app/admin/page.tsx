@@ -29,6 +29,7 @@ import {
   ShieldAlert,
   ShoppingBag,
   Sliders,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -66,6 +67,10 @@ import {
   AdminSiteSettingsTab,
   AdminVideoRow,
 } from '@/components/admin/AdminCmsAndSeoTabs';
+import {
+  AdminAttributeRow,
+  AdminAttributesTab,
+} from '@/components/admin/AdminAttributesTab';
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -74,6 +79,7 @@ type AdminTab =
   | 'overview'
   | 'products'
   | 'categories-seo'
+  | 'attributes'
   | 'bulk-stock'
   | 'orders'
   | 'returns'
@@ -247,6 +253,7 @@ export default function AdminDashboardPage() {
   const [auditLogs, setAuditLogs] = useState<AdminAuditRow[]>([]);
   const [siteSettings, setSiteSettings] = useState<Record<string, Record<string, unknown>>>({});
   const [categoriesList, setCategoriesList] = useState<AdminCategoryRow[]>([]);
+  const [attributesList, setAttributesList] = useState<AdminAttributeRow[]>([]);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostRow[]>([]);
   const [videosList, setVideosList] = useState<AdminVideoRow[]>([]);
 
@@ -266,6 +273,8 @@ export default function AdminDashboardPage() {
     compareAtPrice: '',
     totalStock: '10',
     imageUrl: '/images/products/laya-2.webp',
+    categoryIds: [] as string[],
+    attributeValueIds: [] as string[],
   });
 
   // Edit SEO Modal
@@ -307,6 +316,7 @@ export default function AdminDashboardPage() {
         auditRes,
         settingsRes,
         catsRes,
+        attrsRes,
         postsRes,
         vidsRes,
       ] = await Promise.all([
@@ -325,6 +335,7 @@ export default function AdminDashboardPage() {
         fetch(`${API_BASE}/admin/audit-logs`, { headers }),
         fetch(`${API_BASE}/admin/settings`, { headers }),
         fetch(`${API_BASE}/admin/categories`, { headers }),
+        fetch(`${API_BASE}/admin/attributes`, { headers }),
         fetch(`${API_BASE}/admin/posts`, { headers }),
         fetch(`${API_BASE}/admin/videos`, { headers }),
       ]);
@@ -347,6 +358,7 @@ export default function AdminDashboardPage() {
       if (auditRes.ok) setAuditLogs(await auditRes.json());
       if (settingsRes.ok) setSiteSettings(await settingsRes.json());
       if (catsRes.ok) setCategoriesList(await catsRes.json());
+      if (attrsRes.ok) setAttributesList(await attrsRes.json());
       if (postsRes.ok) setBlogPosts(await postsRes.json());
       if (vidsRes.ok) setVideosList(await vidsRes.json());
     } catch {
@@ -429,23 +441,46 @@ export default function AdminDashboardPage() {
       return;
     }
     const slug = newProd.slug.trim() || `product-${Date.now()}`;
+    const basePriceNum = Number(newProd.basePrice) || 1000000;
+    const stockNum = Number(newProd.totalStock) || 5;
+    const variantsPayload =
+      newProd.attributeValueIds.length > 0
+        ? newProd.attributeValueIds.map((valId, idx) => ({
+            sku: `${slug.toUpperCase()}-${idx + 1}`,
+            price: basePriceNum,
+            stock: stockNum,
+            attributeValueIds: [valId],
+          }))
+        : undefined;
+
     const res = await fetch(`${API_BASE}/products`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         title: newProd.title.trim(),
         slug,
-        basePrice: Number(newProd.basePrice) || 1000000,
+        basePrice: basePriceNum,
         compareAtPrice: newProd.compareAtPrice ? Number(newProd.compareAtPrice) : undefined,
-        totalStock: Number(newProd.totalStock) || 5,
+        totalStock: variantsPayload ? stockNum * variantsPayload.length : stockNum,
         status: 'PUBLISHED',
+        categoryIds: newProd.categoryIds.length > 0 ? newProd.categoryIds : undefined,
+        variants: variantsPayload,
         images: [{ url: newProd.imageUrl || '/images/products/laya-2.webp', isPrimary: true }],
       }),
     });
     if (res.ok) {
-      toast.success('محصول جدید با موفقیت ثبت شد.');
+      toast.success('محصول جدید با دسته‌بندی و ویژگی‌های انتخاب‌شده ثبت شد.');
       setShowAddProduct(false);
-      setNewProd({ title: '', slug: '', basePrice: '12500000', compareAtPrice: '', totalStock: '10', imageUrl: '/images/products/laya-2.webp' });
+      setNewProd({
+        title: '',
+        slug: '',
+        basePrice: '12500000',
+        compareAtPrice: '',
+        totalStock: '10',
+        imageUrl: '/images/products/laya-2.webp',
+        categoryIds: [],
+        attributeValueIds: [],
+      });
       fetchAll();
     } else {
       toast.error('خطا در ثبت محصول (ممکن است نامک تکراری باشد).');
@@ -568,6 +603,7 @@ export default function AdminDashboardPage() {
       items: [
         { id: 'products', label: 'محصولات و سئو', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
         { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
+        { id: 'attributes', label: 'ویژگی‌ها و مقادیر', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
         { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
       ],
@@ -1554,6 +1590,16 @@ export default function AdminDashboardPage() {
                   />
                 )}
 
+                {/* 11b. PRODUCT ATTRIBUTES & VALUES */}
+                {activeTab === 'attributes' && token && (
+                  <AdminAttributesTab
+                    attributes={attributesList}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
                 {/* 12. GLOBAL SEO STUDIO */}
                 {activeTab === 'seo-studio' && token && (
                   <AdminSeoStudioTab
@@ -1591,17 +1637,17 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Add Product Modal */}
+      {/* Add Product Modal (with Categories & Attributes picker) */}
       {showAddProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             noValidate
             onSubmit={handleAddProduct}
-            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg space-y-3.5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-black text-stone-900">افزودن محصول جدید به کاتالوگ</h3>
-              <button type="button" onClick={() => setShowAddProduct(false)} className="rounded-lg p-1 hover:bg-stone-100">
+              <button type="button" onClick={() => setShowAddProduct(false)} className="cursor-pointer rounded-lg p-1 hover:bg-stone-100">
                 <X className="h-5 w-5 text-stone-500" />
               </button>
             </div>
@@ -1630,7 +1676,7 @@ export default function AdminDashboardPage() {
               />
               <input
                 type="number"
-                placeholder="موجودی"
+                placeholder="موجودی هر تنوع"
                 value={newProd.totalStock}
                 onChange={(e) => setNewProd({ ...newProd, totalStock: e.target.value })}
                 className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
@@ -1644,9 +1690,87 @@ export default function AdminDashboardPage() {
               onChange={(e) => setNewProd({ ...newProd, imageUrl: e.target.value })}
               className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
             />
+
+            {/* Multi-select Categories */}
+            {categoriesList.length > 0 && (
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-stone-700">دسته‌بندی‌های محصول</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {categoriesList.map((cat) => {
+                    const selected = newProd.categoryIds.includes(cat.id);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() =>
+                          setNewProd((p) => ({
+                            ...p,
+                            categoryIds: selected
+                              ? p.categoryIds.filter((id) => id !== cat.id)
+                              : [...p.categoryIds, cat.id],
+                          }))
+                        }
+                        className={`cursor-pointer rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+                          selected
+                            ? 'bg-[#e4097f] text-white'
+                            : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[#e4097f]'
+                        }`}
+                      >
+                        {cat.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Multi-select Attribute Values (Variants) */}
+            {attributesList.length > 0 && (
+              <div className="space-y-2.5">
+                <label className="block text-xs font-bold text-stone-700">ویژگی‌ها و تنوع‌های محصول</label>
+                {attributesList.map((attr) => (
+                  <div key={attr.id} className="rounded-xl border border-stone-100 bg-stone-50/70 p-2.5">
+                    <div className="mb-1.5 text-[11px] font-extrabold text-stone-600">{attr.name}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {attr.values.map((val) => {
+                        const selected = newProd.attributeValueIds.includes(val.id);
+                        return (
+                          <button
+                            key={val.id}
+                            type="button"
+                            onClick={() =>
+                              setNewProd((p) => ({
+                                ...p,
+                                attributeValueIds: selected
+                                  ? p.attributeValueIds.filter((id) => id !== val.id)
+                                  : [...p.attributeValueIds, val.id],
+                              }))
+                            }
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                              selected
+                                ? 'bg-[#1C1917] text-white'
+                                : 'border border-stone-200 bg-white text-stone-700 hover:border-[#e4097f]'
+                            }`}
+                          >
+                            {val.hexColor && (
+                              <span
+                                className="h-3 w-3 rounded-full border border-black/15"
+                                style={{ backgroundColor: val.hexColor }}
+                              />
+                            )}
+                            {val.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
+              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
             >
               ذخیره محصول در دیتابیس
             </button>

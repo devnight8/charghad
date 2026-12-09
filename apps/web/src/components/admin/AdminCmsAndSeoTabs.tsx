@@ -23,6 +23,7 @@ export interface AdminCategoryRow {
   id: string;
   name: string;
   slug: string;
+  parentId?: string | null;
   imageUrl?: string | null;
   badgeText?: string | null;
   description?: string | null;
@@ -438,6 +439,7 @@ export function AdminCategoriesSeoTab({
   const [form, setForm] = useState({
     name: '',
     slug: '',
+    parentId: '',
     badgeText: '',
     imageUrl: '',
     seoTitle: '',
@@ -452,6 +454,7 @@ export function AdminCategoriesSeoTab({
     setForm({
       name: '',
       slug: '',
+      parentId: '',
       badgeText: 'بیش از ۳۰ مدل جدید',
       imageUrl: '/images/products/laya-2.webp',
       seoTitle: '',
@@ -467,6 +470,7 @@ export function AdminCategoriesSeoTab({
     setForm({
       name: cat.name,
       slug: cat.slug,
+      parentId: cat.parentId || '',
       badgeText: cat.badgeText || '',
       imageUrl: cat.imageUrl || '',
       seoTitle: cat.seoTitle || '',
@@ -626,6 +630,23 @@ export function AdminCategoriesSeoTab({
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-700">دسته والد (اختیاری برای زیردسته)</label>
+                <select
+                  value={form.parentId}
+                  onChange={(e) => setForm({ ...form, parentId: e.target.value })}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
+                >
+                  <option value="">دسته اصلی (بدون والد)</option>
+                  {categories
+                    .filter((c) => c.id !== editing?.id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-stone-700">برچسب زیرعنوان (Badge)</label>

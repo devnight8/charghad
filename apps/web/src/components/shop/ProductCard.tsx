@@ -3,16 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { toast } from 'sonner';
-import { Check, Eye, Heart, Plus, Scale, Star } from 'lucide-react';
+import { Check, Plus, Star } from 'lucide-react';
 import { StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
 
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
-  const { wishlistIds, toggleWishlist } = useAuth();
-  const isSaved = wishlistIds.includes(product.id);
   const inStockVariants = product.variants.filter((v) => v.stock > 0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
@@ -48,7 +44,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
     <motion.div
       whileHover={{ y: -4 }}
       transition={{ duration: 0.25 }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line-light/90 bg-white shadow-sm transition-shadow hover:shadow-xl"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl"
     >
       {/* Exact 3:4 Portrait Thumbnail (Matches 257x342 Full Fit) */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface">
@@ -61,45 +57,19 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           />
         </Link>
 
-        {/* Discount Badge */}
-        {product.discountPercent ? (
-          <span className="absolute top-3 left-3 rounded-md bg-brand px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-            -{product.discountPercent.toLocaleString('fa-IR')}٪
-          </span>
-        ) : null}
+        {/* Subtle Editorial Badges */}
+        <div className="absolute top-3 right-3 flex flex-col gap-1.5">
+          {product.discountPercent ? (
+            <span className="rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+              {product.discountPercent.toLocaleString('fa-IR')}٪ تخفیف
+            </span>
+          ) : null}
+        </div>
 
-        {/* Top-Right Hover Action Icons (Compare, Quick View, Wishlist) */}
-        <div className="absolute top-3 right-3 flex flex-col gap-1.5 opacity-0 transition duration-200 group-hover:opacity-100">
-          <button
-            type="button"
-            onClick={() => toggleWishlist(product.id, product.title)}
-            title="افزودن به علاقه‌مندی"
-            aria-label="افزودن به علاقه‌مندی"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow transition ${
-              isSaved
-                ? 'bg-brand text-white'
-                : 'bg-white text-ink-title hover:bg-brand hover:text-white'
-            }`}
-          >
-            <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-          </button>
-          <Link
-            href={`/product/${product.slug}`}
-            title="مشاهده سریع"
-            aria-label="مشاهده سریع"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-ink-title shadow hover:bg-brand hover:text-white"
-          >
-            <Eye className="h-4 w-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => toast.info(`«${product.title}» به لیست مقایسه اضافه شد`)}
-            title="مقایسه"
-            aria-label="مقایسه"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white text-ink-title shadow hover:bg-brand hover:text-white"
-          >
-            <Scale className="h-4 w-4" />
-          </button>
+        {/* Rating Pill */}
+        <div className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#1C1917] shadow-sm backdrop-blur-sm">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+          <span>{product.ratingAvg.toLocaleString('fa-IR')}</span>
         </div>
 
         {/* Hover-Reveal Single-Line Size/Color Bar */}
@@ -162,45 +132,28 @@ export function ProductCard({ product }: { product: StoreProduct }) {
 
       {/* Product Info */}
       <div className="flex flex-1 flex-col p-4">
-        <span className="text-[11px] font-medium text-ink-muted">{product.categoryName}</span>
+        <span className="text-[11px] font-medium text-stone-400">{product.categoryName}</span>
         <Link
           href={`/product/${product.slug}`}
-          className="mt-0.5 line-clamp-2 text-sm font-bold text-ink-title transition hover:text-brand"
+          className="mt-1 line-clamp-1 text-sm font-bold text-[#1C1917] transition hover:text-brand"
         >
           {product.title}
         </Link>
-
-        {/* 5-Star Rating */}
-        <div className="mt-2 flex items-center gap-1">
-          <div className="flex items-center text-star">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Star
-                key={i}
-                className={`h-3.5 w-3.5 ${
-                  i < Math.round(product.ratingAvg) ? 'fill-current' : 'text-gray-300'
-                }`}
-              />
-            ))}
-          </div>
-          <span className="text-[11px] text-ink-muted">
-            ({product.ratingCount.toLocaleString('fa-IR')})
-          </span>
-        </div>
 
         {/* Price */}
         <div className="mt-auto pt-3">
           {product.totalStock > 0 ? (
             <div className="flex items-baseline justify-between gap-2">
               {product.compareAtPrice ? (
-                <span className="text-xs text-ink-muted line-through">
+                <span className="text-xs text-stone-400 line-through">
                   {formatToman(product.compareAtPrice)}
                 </span>
               ) : (
                 <span />
               )}
-              <span className="text-sm font-extrabold text-brand">
+              <span className="text-sm font-black text-[#1C1917]">
                 {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
-                <span className="text-[11px] font-normal">تومان</span>
+                <span className="text-[11px] font-normal text-stone-500">تومان</span>
               </span>
             </div>
           ) : (
@@ -217,7 +170,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition ${
               justAdded
                 ? 'bg-emerald-600 text-white'
-                : 'bg-surface text-ink-heading hover:bg-brand hover:text-white'
+                : 'bg-[#1C1917] text-white hover:bg-brand'
             }`}
           >
             {justAdded ? (

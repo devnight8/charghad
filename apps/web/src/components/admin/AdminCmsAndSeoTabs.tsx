@@ -1,9 +1,10 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  Copy,
   Edit3,
   ExternalLink,
   FolderTree,
@@ -87,7 +88,7 @@ function SerpPreviewCard({
       <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-stone-500">
         <span className="flex items-center gap-1.5">
           <Search className="h-3.5 w-3.5 text-[#e4097f]" />
-          پیش‌نمایش زنده نتیجه گوگل (Google SERP)
+          Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ø²Ù†Ø¯Ù‡ Ù†ØªÛŒØ¬Ù‡ Ú¯ÙˆÚ¯Ù„ (Google SERP)
         </span>
         <div className="flex items-center gap-2">
           <span
@@ -97,7 +98,7 @@ function SerpPreviewCard({
                 : 'bg-amber-50 text-amber-700'
             }`}
           >
-            عنوان: {titleLen}/60
+            Ø¹Ù†ÙˆØ§Ù†: {titleLen}/60
           </span>
           <span
             className={`rounded-md px-2 py-0.5 text-[10px] ${
@@ -106,7 +107,7 @@ function SerpPreviewCard({
                 : 'bg-amber-50 text-amber-700'
             }`}
           >
-            متا: {descLen}/160
+            Ù…ØªØ§: {descLen}/160
           </span>
         </div>
       </div>
@@ -116,11 +117,11 @@ function SerpPreviewCard({
           https://charghadhejab.com{slugPath}
         </div>
         <div className="mt-1 text-base font-bold text-[#1a0dab]">
-          {title || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر مشکی، عبا و روسری'}
+          {title || 'Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯ | ÙØ±ÙˆØ´Ú¯Ø§Ù‡ ØªØ®ØµØµÛŒ Ú†Ø§Ø¯Ø± Ù…Ø´Ú©ÛŒØŒ Ø¹Ø¨Ø§ Ùˆ Ø±ÙˆØ³Ø±ÛŒ'}
         </div>
         <p className="mt-1 line-clamp-2 text-xs leading-6 text-[#4d5156]">
           {description ||
-            'خرید اینترنتی انواع چادر مشکی مجلسی، عبا جده، مانتو عبایی و شال و روسری با ضمانت اصالت پارچه و ارسال سریع به سراسر ایران.'}
+            'Ø®Ø±ÛŒØ¯ Ø§ÛŒÙ†ØªØ±Ù†ØªÛŒ Ø§Ù†ÙˆØ§Ø¹ Ú†Ø§Ø¯Ø± Ù…Ø´Ú©ÛŒ Ù…Ø¬Ù„Ø³ÛŒØŒ Ø¹Ø¨Ø§ Ø¬Ø¯Ù‡ØŒ Ù…Ø§Ù†ØªÙˆ Ø¹Ø¨Ø§ÛŒÛŒ Ùˆ Ø´Ø§Ù„ Ùˆ Ø±ÙˆØ³Ø±ÛŒ Ø¨Ø§ Ø¶Ù…Ø§Ù†Øª Ø§ØµØ§Ù„Øª Ù¾Ø§Ø±Ú†Ù‡ Ùˆ Ø§Ø±Ø³Ø§Ù„ Ø³Ø±ÛŒØ¹ Ø¨Ù‡ Ø³Ø±Ø§Ø³Ø± Ø§ÛŒØ±Ø§Ù†.'}
         </p>
       </div>
     </div>
@@ -145,15 +146,15 @@ export function AdminSeoStudioTab({
 }) {
   const initialSeo = (settings.seo || {}) as Record<string, string | boolean>;
   const [siteTitle, setSiteTitle] = useState(
-    String(initialSeo.siteTitle || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری'),
+    String(initialSeo.siteTitle || 'Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯ | ÙØ±ÙˆØ´Ú¯Ø§Ù‡ ØªØ®ØµØµÛŒ Ú†Ø§Ø¯Ø±ØŒ Ø¹Ø¨Ø§ Ùˆ Ø±ÙˆØ³Ø±ÛŒ'),
   );
   const [titleTemplate, setTitleTemplate] = useState(
-    String(initialSeo.titleTemplate || '%s | حجاب‌سرای چارقد'),
+    String(initialSeo.titleTemplate || '%s | Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯'),
   );
   const [metaDescription, setMetaDescription] = useState(
     String(
       initialSeo.metaDescription ||
-        'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت کیفیت پارچه، دوخت مزونی و ۷ روز ضمانت تعویض سایز.',
+        'Ø®Ø±ÛŒØ¯ Ø§ÛŒÙ†ØªØ±Ù†ØªÛŒ Ú†Ø§Ø¯Ø± Ù…Ø´Ú©ÛŒØŒ Ø¹Ø¨Ø§ Ø¬Ø¯Ù‡ØŒ Ù…Ø§Ù†ØªÙˆ Ø¹Ø¨Ø§ÛŒÛŒ Ùˆ Ø±ÙˆØ³Ø±ÛŒ Ø§Ø¨Ø±ÛŒØ´Ù… Ø¨Ø§ Ø¶Ù…Ø§Ù†Øª Ú©ÛŒÙÛŒØª Ù¾Ø§Ø±Ú†Ù‡ØŒ Ø¯ÙˆØ®Øª Ù…Ø²ÙˆÙ†ÛŒ Ùˆ Û· Ø±ÙˆØ² Ø¶Ù…Ø§Ù†Øª ØªØ¹ÙˆÛŒØ¶ Ø³Ø§ÛŒØ².',
     ),
   );
   const [gscCode, setGscCode] = useState(String(initialSeo.gscCode || ''));
@@ -188,17 +189,17 @@ export function AdminSeoStudioTab({
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           key: 'seo',
           value: { siteTitle, titleTemplate, metaDescription, gscCode, gaId, ogImage, robotsTxt },
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success('تنظیمات استودیو سئو در دیتابیس ذخیره شد.');
+      toast.success('ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø§Ø³ØªÙˆØ¯ÛŒÙˆ Ø³Ø¦Ùˆ Ø¯Ø± Ø¯ÛŒØªØ§Ø¨ÛŒØ³ Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯.');
       onRefresh();
     } catch {
-      toast.error('خطا در ذخیره تنظیمات سئو.');
+      toast.error('Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡ ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø³Ø¦Ùˆ.');
     } finally {
       setSaving(false);
     }
@@ -207,30 +208,30 @@ export function AdminSeoStudioTab({
   const addRedirect = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fromPath.trim() || !toPath.trim()) {
-      toast.error('مسیر قدیم و جدید را وارد کنید.');
+      toast.error('Ù…Ø³ÛŒØ± Ù‚Ø¯ÛŒÙ… Ùˆ Ø¬Ø¯ÛŒØ¯ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.');
       return;
     }
     const res = await fetch(`${apiBase}/admin/redirects`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ fromPath: fromPath.trim(), toPath: toPath.trim(), statusCode: 301 }),
     });
     if (res.ok) {
-      toast.success('ریدایرکت ۳۰۱ ثبت شد.');
+      toast.success('Ø±ÛŒØ¯Ø§ÛŒØ±Ú©Øª Û³Û°Û± Ø«Ø¨Øª Ø´Ø¯.');
       setFromPath('');
       setToPath('');
       onRefresh();
     } else {
-      toast.error('مسیر مبدا تکراری است.');
+      toast.error('Ù…Ø³ÛŒØ± Ù…Ø¨Ø¯Ø§ ØªÚ©Ø±Ø§Ø±ÛŒ Ø§Ø³Øª.');
     }
   };
 
   const deleteRedirect = async (id: string) => {
     await fetch(`${apiBase}/admin/redirects/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: 'Bearer ' + token },
     });
-    toast.success('ریدایرکت حذف شد.');
+    toast.success('Ø±ÛŒØ¯Ø§ÛŒØ±Ú©Øª Ø­Ø°Ù Ø´Ø¯.');
     onRefresh();
   };
 
@@ -240,7 +241,7 @@ export function AdminSeoStudioTab({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-xs">
         <div className="flex items-center gap-2 font-bold text-emerald-900">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          نقشه سایت خودکار (sitemap.xml) و robots.txt فعال هستند
+          Ù†Ù‚Ø´Ù‡ Ø³Ø§ÛŒØª Ø®ÙˆØ¯Ú©Ø§Ø± (sitemap.xml) Ùˆ robots.txt ÙØ¹Ø§Ù„ Ù‡Ø³ØªÙ†Ø¯
         </div>
         <div className="flex items-center gap-2">
           <a
@@ -249,7 +250,7 @@ export function AdminSeoStudioTab({
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[#e4097f]"
           >
-            مشاهده sitemap.xml <ExternalLink className="h-3 w-3" />
+            Ù…Ø´Ø§Ù‡Ø¯Ù‡ sitemap.xml <ExternalLink className="h-3 w-3" />
           </a>
           <a
             href="/robots.txt"
@@ -257,7 +258,7 @@ export function AdminSeoStudioTab({
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[#e4097f]"
           >
-            مشاهده robots.txt <ExternalLink className="h-3 w-3" />
+            Ù…Ø´Ø§Ù‡Ø¯Ù‡ robots.txt <ExternalLink className="h-3 w-3" />
           </a>
         </div>
       </div>
@@ -272,10 +273,10 @@ export function AdminSeoStudioTab({
           <div>
             <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
               <Globe className="h-5 w-5 text-[#e4097f]" />
-              تنظیمات جامع سئو و متاتگ‌های کل سایت
+              ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø¬Ø§Ù…Ø¹ Ø³Ø¦Ùˆ Ùˆ Ù…ØªØ§ØªÚ¯â€ŒÙ‡Ø§ÛŒ Ú©Ù„ Ø³Ø§ÛŒØª
             </h2>
             <p className="mt-0.5 text-xs text-stone-500">
-              تغییرات شما مستقیماً در عنوان صفحات، متای گوگل و فایل robots.txt ذخیره می‌شود
+              ØªØºÛŒÛŒØ±Ø§Øª Ø´Ù…Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¯Ø± Ø¹Ù†ÙˆØ§Ù† ØµÙØ­Ø§ØªØŒ Ù…ØªØ§ÛŒ Ú¯ÙˆÚ¯Ù„ Ùˆ ÙØ§ÛŒÙ„ robots.txt Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
             </p>
           </div>
           <button
@@ -284,7 +285,7 @@ export function AdminSeoStudioTab({
             className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4097f] disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سئو'}
+            {saving ? 'Ø¯Ø± Ø­Ø§Ù„ Ø°Ø®ÛŒØ±Ù‡...' : 'Ø°Ø®ÛŒØ±Ù‡ ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø³Ø¦Ùˆ'}
           </button>
         </div>
 
@@ -292,40 +293,40 @@ export function AdminSeoStudioTab({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">عنوان سئوی صفحه اصلی (Meta Title)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">Ø¹Ù†ÙˆØ§Ù† Ø³Ø¦ÙˆÛŒ ØµÙØ­Ù‡ Ø§ØµÙ„ÛŒ (Meta Title)</label>
             <input
               type="text"
               value={siteTitle}
               onChange={(e) => setSiteTitle(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white focus:ring-2 focus:ring-pink-500/15"
             />
-            <p className="mt-1 text-[11px] text-stone-400">بهترین طول برای نمایش کامل در گوگل: ۵۰ تا ۶۰ کاراکتر</p>
+            <p className="mt-1 text-[11px] text-stone-400">Ø¨Ù‡ØªØ±ÛŒÙ† Ø·ÙˆÙ„ Ø¨Ø±Ø§ÛŒ Ù†Ù…Ø§ÛŒØ´ Ú©Ø§Ù…Ù„ Ø¯Ø± Ú¯ÙˆÚ¯Ù„: ÛµÛ° ØªØ§ Û¶Û° Ú©Ø§Ø±Ø§Ú©ØªØ±</p>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">الگوی عنوان سایر صفحات</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">Ø§Ù„Ú¯ÙˆÛŒ Ø¹Ù†ÙˆØ§Ù† Ø³Ø§ÛŒØ± ØµÙØ­Ø§Øª</label>
             <input
               type="text"
               value={titleTemplate}
               onChange={(e) => setTitleTemplate(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
             />
-            <p className="mt-1 text-[11px] text-stone-400">نمونه: %s | حجاب‌سرای چارقد</p>
+            <p className="mt-1 text-[11px] text-stone-400">Ù†Ù…ÙˆÙ†Ù‡: %s | Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯</p>
           </div>
 
           <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">توضیحات متای صفحه اصلی (Meta Description)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">ØªÙˆØ¶ÛŒØ­Ø§Øª Ù…ØªØ§ÛŒ ØµÙØ­Ù‡ Ø§ØµÙ„ÛŒ (Meta Description)</label>
             <textarea
               rows={2}
               value={metaDescription}
               onChange={(e) => setMetaDescription(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs leading-6 text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
             />
-            <p className="mt-1 text-[11px] text-stone-400">بهترین طول: ۱۲۰ تا ۱۵۵ کاراکتر شامل کلمات کلیدی اصلی</p>
+            <p className="mt-1 text-[11px] text-stone-400">Ø¨Ù‡ØªØ±ÛŒÙ† Ø·ÙˆÙ„: Û±Û²Û° ØªØ§ Û±ÛµÛµ Ú©Ø§Ø±Ø§Ú©ØªØ± Ø´Ø§Ù…Ù„ Ú©Ù„Ù…Ø§Øª Ú©Ù„ÛŒØ¯ÛŒ Ø§ØµÙ„ÛŒ</p>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">کد تایید سرچ کنسول گوگل (Google Verification)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">Ú©Ø¯ ØªØ§ÛŒÛŒØ¯ Ø³Ø±Ú† Ú©Ù†Ø³ÙˆÙ„ Ú¯ÙˆÚ¯Ù„ (Google Verification)</label>
             <input
               type="text"
               dir="ltr"
@@ -337,19 +338,19 @@ export function AdminSeoStudioTab({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">شناسه Google Analytics / Tag Manager</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">Ø´Ù†Ø§Ø³Ù‡ Google Analytics / Tag Manager</label>
             <input
               type="text"
               dir="ltr"
               value={gaId}
               onChange={(e) => setGaId(e.target.value)}
-              placeholder="G-XXXXXXXXXX یا GTM-XXXX"
+              placeholder="G-XXXXXXXXXX ÛŒØ§ GTM-XXXX"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">تصویر پیش‌فرض اشتراک‌گذاری (OpenGraph Image)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">ØªØµÙˆÛŒØ± Ù¾ÛŒØ´â€ŒÙØ±Ø¶ Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ (OpenGraph Image)</label>
             <input
               type="text"
               dir="ltr"
@@ -360,7 +361,7 @@ export function AdminSeoStudioTab({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">قوانین فایل robots.txt</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">Ù‚ÙˆØ§Ù†ÛŒÙ† ÙØ§ÛŒÙ„ robots.txt</label>
             <textarea
               rows={3}
               dir="ltr"
@@ -376,7 +377,7 @@ export function AdminSeoStudioTab({
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">
           <Link2 className="h-4 w-4 text-[#e4097f]" />
-          مدیریت ریدایرکت‌های ۳۰۱ (حفظ رتبه‌های گوگل پس از مهاجرت)
+          Ù…Ø¯ÛŒØ±ÛŒØª Ø±ÛŒØ¯Ø§ÛŒØ±Ú©Øªâ€ŒÙ‡Ø§ÛŒ Û³Û°Û± (Ø­ÙØ¸ Ø±ØªØ¨Ù‡â€ŒÙ‡Ø§ÛŒ Ú¯ÙˆÚ¯Ù„ Ù¾Ø³ Ø§Ø² Ù…Ù‡Ø§Ø¬Ø±Øª)
         </h3>
         <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <input
@@ -399,22 +400,22 @@ export function AdminSeoStudioTab({
             type="submit"
             className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#c5076d]"
           >
-            <Plus className="h-4 w-4" /> افزودن ریدایرکت ۳۰۱
+            <Plus className="h-4 w-4" /> Ø§ÙØ²ÙˆØ¯Ù† Ø±ÛŒØ¯Ø§ÛŒØ±Ú©Øª Û³Û°Û±
           </button>
         </form>
         <div className="space-y-2">
           {redirects.length === 0 ? (
-            <p className="text-xs text-stone-400">هنوز ریدایرکتی ثبت نشده است.</p>
+            <p className="text-xs text-stone-400">Ù‡Ù†ÙˆØ² Ø±ÛŒØ¯Ø§ÛŒØ±Ú©ØªÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
           ) : (
             redirects.map((r) => (
               <div key={r.id} className="flex items-center justify-between rounded-xl border border-stone-100 bg-stone-50/70 px-4 py-2.5 text-xs">
                 <div className="font-mono text-[11px]" dir="ltr">
-                  <span className="text-stone-500">{r.fromPath}</span> → <b className="text-emerald-700">{r.toPath}</b>
+                  <span className="text-stone-500">{r.fromPath}</span> â†’ <b className="text-emerald-700">{r.toPath}</b>
                 </div>
                 <button
                   type="button"
                   onClick={() => deleteRedirect(r.id)}
-                  aria-label="حذف ریدایرکت"
+                  aria-label="Ø­Ø°Ù Ø±ÛŒØ¯Ø§ÛŒØ±Ú©Øª"
                   className="cursor-pointer rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -463,7 +464,7 @@ export function AdminCategoriesSeoTab({
       name: '',
       slug: '',
       parentId: '',
-      badgeText: 'بیش از ۳۰ مدل جدید',
+      badgeText: 'Ø¨ÛŒØ´ Ø§Ø² Û³Û° Ù…Ø¯Ù„ Ø¬Ø¯ÛŒØ¯',
       imageUrl: '/images/products/laya-2.webp',
       seoTitle: '',
       seoDescription: '',
@@ -491,33 +492,33 @@ export function AdminCategoriesSeoTab({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.slug.trim()) {
-      toast.error('نام و نامک انگلیسی دسته‌بندی الزامی است.');
+      toast.error('Ù†Ø§Ù… Ùˆ Ù†Ø§Ù…Ú© Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.');
       return;
     }
     const url = editing ? `${apiBase}/admin/categories/${editing.id}` : `${apiBase}/admin/categories`;
     const method = editing ? 'PATCH' : 'POST';
     const res = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ ...form, sortOrder: Number(form.sortOrder) || 0 }),
     });
     if (res.ok) {
-      toast.success(editing ? 'دسته‌بندی و سئو بروزرسانی شد.' : 'دسته‌بندی جدید ساخته شد.');
+      toast.success(editing ? 'Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ùˆ Ø³Ø¦Ùˆ Ø¨Ø±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯.' : 'Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø¬Ø¯ÛŒØ¯ Ø³Ø§Ø®ØªÙ‡ Ø´Ø¯.');
       setEditing(null);
       setCreating(false);
       onRefresh();
     } else {
-      toast.error('خطا در ذخیره دسته‌بندی (نامک نباید تکراری باشد).');
+      toast.error('Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ (Ù†Ø§Ù…Ú© Ù†Ø¨Ø§ÛŒØ¯ ØªÚ©Ø±Ø§Ø±ÛŒ Ø¨Ø§Ø´Ø¯).');
     }
   };
 
   const handleDelete = async (id: string) => {
     const res = await fetch(`${apiBase}/admin/categories/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: 'Bearer ' + token },
     });
     if (res.ok) {
-      toast.success('دسته‌بندی حذف شد.');
+      toast.success('Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø­Ø°Ù Ø´Ø¯.');
       onRefresh();
     }
   };
@@ -528,16 +529,16 @@ export function AdminCategoriesSeoTab({
         <div>
           <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
             <FolderTree className="h-4 w-4 text-[#e4097f]" />
-            مدیریت دسته‌بندی‌های فروشگاه و سئو هر دسته
+            Ù…Ø¯ÛŒØ±ÛŒØª Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒÙ‡Ø§ÛŒ ÙØ±ÙˆØ´Ú¯Ø§Ù‡ Ùˆ Ø³Ø¦Ùˆ Ù‡Ø± Ø¯Ø³ØªÙ‡
           </h2>
-          <p className="text-[11px] text-stone-500">{categories.length} دسته‌بندی ثبت‌شده در PostgreSQL</p>
+          <p className="text-[11px] text-stone-500">{categories.length} Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø¯Ø± PostgreSQL</p>
         </div>
         <button
           type="button"
           onClick={openNew}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
         >
-          <Plus className="h-4 w-4" /> افزودن دسته‌بندی جدید
+          <Plus className="h-4 w-4" /> Ø§ÙØ²ÙˆØ¯Ù† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø¬Ø¯ÛŒØ¯
         </button>
       </div>
 
@@ -546,11 +547,11 @@ export function AdminCategoriesSeoTab({
           <table className="w-full text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
               <tr>
-                <th className="px-5 py-3.5">دسته‌بندی</th>
-                <th className="px-5 py-3.5">نامک (URL)</th>
-                <th className="px-5 py-3.5">وضعیت سئو</th>
-                <th className="px-5 py-3.5">محصولات</th>
-                <th className="px-5 py-3.5 text-left">عملیات</th>
+                <th className="px-5 py-3.5">Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ</th>
+                <th className="px-5 py-3.5">Ù†Ø§Ù…Ú© (URL)</th>
+                <th className="px-5 py-3.5">ÙˆØ¶Ø¹ÛŒØª Ø³Ø¦Ùˆ</th>
+                <th className="px-5 py-3.5">Ù…Ø­ØµÙˆÙ„Ø§Øª</th>
+                <th className="px-5 py-3.5 text-left">Ø¹Ù…Ù„ÛŒØ§Øª</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -566,7 +567,7 @@ export function AdminCategoriesSeoTab({
                         cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                       }`}
                     >
-                      {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
+                      {cat.seoTitle ? 'Ø³Ø¦Ùˆ ØªÙ†Ø¸ÛŒÙ…â€ŒØ´Ø¯Ù‡ âœ“' : 'Ù†ÛŒØ§Ø² Ø¨Ù‡ Ù…ØªØ§ØªÚ¯'}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
@@ -577,12 +578,12 @@ export function AdminCategoriesSeoTab({
                         onClick={() => openEdit(cat)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
                       >
-                        <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
+                        <Edit3 className="h-3.5 w-3.5" /> ÙˆÛŒØ±Ø§ÛŒØ´ Ùˆ Ø³Ø¦Ùˆ
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(cat.id)}
-                        aria-label="حذف دسته‌بندی"
+                        aria-label="Ø­Ø°Ù Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ"
                         className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -605,7 +606,7 @@ export function AdminCategoriesSeoTab({
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-black text-stone-900">
-                {editing ? `ویرایش دسته‌بندی: ${editing.name}` : 'ایجاد دسته‌بندی جدید'}
+                {editing ? `ÙˆÛŒØ±Ø§ÛŒØ´ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ: ${editing.name}` : 'Ø§ÛŒØ¬Ø§Ø¯ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø¬Ø¯ÛŒØ¯'}
               </h3>
               <button
                 type="button"
@@ -621,7 +622,7 @@ export function AdminCategoriesSeoTab({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">نام دسته‌بندی</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ù†Ø§Ù… Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ</label>
                 <input
                   type="text"
                   value={form.name}
@@ -630,7 +631,7 @@ export function AdminCategoriesSeoTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">نامک انگلیسی (Slug)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ù†Ø§Ù…Ú© Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ (Slug)</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -640,13 +641,13 @@ export function AdminCategoriesSeoTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">دسته والد (اختیاری برای زیردسته)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¯Ø³ØªÙ‡ ÙˆØ§Ù„Ø¯ (Ø§Ø®ØªÛŒØ§Ø±ÛŒ Ø¨Ø±Ø§ÛŒ Ø²ÛŒØ±Ø¯Ø³ØªÙ‡)</label>
                 <select
                   value={form.parentId}
                   onChange={(e) => setForm({ ...form, parentId: e.target.value })}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
                 >
-                  <option value="">دسته اصلی (بدون والد)</option>
+                  <option value="">Ø¯Ø³ØªÙ‡ Ø§ØµÙ„ÛŒ (Ø¨Ø¯ÙˆÙ† ÙˆØ§Ù„Ø¯)</option>
                   {categories
                     .filter((c) => c.id !== editing?.id)
                     .map((c) => (
@@ -657,7 +658,7 @@ export function AdminCategoriesSeoTab({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">برچسب زیرعنوان (Badge)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¨Ø±Ú†Ø³Ø¨ Ø²ÛŒØ±Ø¹Ù†ÙˆØ§Ù† (Badge)</label>
                 <input
                   type="text"
                   value={form.badgeText}
@@ -666,7 +667,7 @@ export function AdminCategoriesSeoTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">آدرس تصویر</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¢Ø¯Ø±Ø³ ØªØµÙˆÛŒØ±</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -678,13 +679,13 @@ export function AdminCategoriesSeoTab({
             </div>
 
             <SerpPreviewCard
-              title={form.seoTitle || `خرید ${form.name} | حجاب‌سرای چارقد`}
+              title={form.seoTitle || `Ø®Ø±ÛŒØ¯ ${form.name} | Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯`}
               description={form.seoDescription}
               slugPath={`/${form.slug || 'category'}`}
             />
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">عنوان سئو دسته‌بندی (Meta Title)</label>
+              <label className="mb-1 block text-xs font-bold text-stone-700">Ø¹Ù†ÙˆØ§Ù† Ø³Ø¦Ùˆ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ (Meta Title)</label>
               <input
                 type="text"
                 value={form.seoTitle}
@@ -693,7 +694,7 @@ export function AdminCategoriesSeoTab({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">توضیحات متا دسته‌بندی (Meta Description)</label>
+              <label className="mb-1 block text-xs font-bold text-stone-700">ØªÙˆØ¶ÛŒØ­Ø§Øª Ù…ØªØ§ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ (Meta Description)</label>
               <textarea
                 rows={2}
                 value={form.seoDescription}
@@ -706,7 +707,7 @@ export function AdminCategoriesSeoTab({
               type="submit"
               className="w-full cursor-pointer rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f]"
             >
-              ذخیره دسته‌بندی و سئو
+              Ø°Ø®ÛŒØ±Ù‡ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ùˆ Ø³Ø¦Ùˆ
             </button>
           </form>
         </div>
@@ -734,7 +735,7 @@ export function AdminMagazineCmsTab({
   const [form, setForm] = useState({
     title: '',
     slug: '',
-    categoryName: 'راهنمای خرید',
+    categoryName: 'Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø®Ø±ÛŒØ¯',
     coverImageUrl: '/images/mag/chador-size-guide.webp',
     excerpt: '',
     content: '',
@@ -748,7 +749,7 @@ export function AdminMagazineCmsTab({
     setForm({
       title: '',
       slug: '',
-      categoryName: 'راهنمای خرید',
+      categoryName: 'Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø®Ø±ÛŒØ¯',
       coverImageUrl: '/images/mag/chador-size-guide.webp',
       excerpt: '',
       content: '',
@@ -764,7 +765,7 @@ export function AdminMagazineCmsTab({
     setForm({
       title: p.title,
       slug: p.slug,
-      categoryName: p.categoryName || 'راهنمای خرید',
+      categoryName: p.categoryName || 'Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø®Ø±ÛŒØ¯',
       coverImageUrl: p.coverImageUrl || '/images/mag/chador-size-guide.webp',
       excerpt: p.excerpt || '',
       content: p.content,
@@ -778,31 +779,31 @@ export function AdminMagazineCmsTab({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.slug.trim() || !form.content.trim()) {
-      toast.error('عنوان، نامک و متن مقاله الزامی است.');
+      toast.error('Ø¹Ù†ÙˆØ§Ù†ØŒ Ù†Ø§Ù…Ú© Ùˆ Ù…ØªÙ† Ù…Ù‚Ø§Ù„Ù‡ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.');
       return;
     }
     const url = editing ? `${apiBase}/admin/posts/${editing.id}` : `${apiBase}/admin/posts`;
     const method = editing ? 'PATCH' : 'POST';
     const res = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify(form),
     });
     if (res.ok) {
-      toast.success(editing ? 'مقاله بروزرسانی شد.' : 'مقاله جدید در مجله ثبت شد.');
+      toast.success(editing ? 'Ù…Ù‚Ø§Ù„Ù‡ Ø¨Ø±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯.' : 'Ù…Ù‚Ø§Ù„Ù‡ Ø¬Ø¯ÛŒØ¯ Ø¯Ø± Ù…Ø¬Ù„Ù‡ Ø«Ø¨Øª Ø´Ø¯.');
       setOpenModal(false);
       onRefresh();
     } else {
-      toast.error('خطا در ذخیره مقاله (نامک تکراری است).');
+      toast.error('Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡ Ù…Ù‚Ø§Ù„Ù‡ (Ù†Ø§Ù…Ú© ØªÚ©Ø±Ø§Ø±ÛŒ Ø§Ø³Øª).');
     }
   };
 
   const handleDelete = async (id: string) => {
     await fetch(`${apiBase}/admin/posts/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: 'Bearer ' + token },
     });
-    toast.success('مقاله حذف شد.');
+    toast.success('Ù…Ù‚Ø§Ù„Ù‡ Ø­Ø°Ù Ø´Ø¯.');
     onRefresh();
   };
 
@@ -812,16 +813,16 @@ export function AdminMagazineCmsTab({
         <div>
           <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
             <BookOpen className="h-4 w-4 text-[#e4097f]" />
-            مدیریت مقالات مجله چارقد و سئو بلاگ
+            Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ù‚Ø§Ù„Ø§Øª Ù…Ø¬Ù„Ù‡ Ú†Ø§Ø±Ù‚Ø¯ Ùˆ Ø³Ø¦Ùˆ Ø¨Ù„Ø§Ú¯
           </h2>
-          <p className="text-[11px] text-stone-500">انتشار، ویرایش و بهینه‌سازی سئو مقالات مجله</p>
+          <p className="text-[11px] text-stone-500">Ø§Ù†ØªØ´Ø§Ø±ØŒ ÙˆÛŒØ±Ø§ÛŒØ´ Ùˆ Ø¨Ù‡ÛŒÙ†Ù‡â€ŒØ³Ø§Ø²ÛŒ Ø³Ø¦Ùˆ Ù…Ù‚Ø§Ù„Ø§Øª Ù…Ø¬Ù„Ù‡</p>
         </div>
         <button
           type="button"
           onClick={startNew}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
         >
-          <Plus className="h-4 w-4" /> نوشتن مقاله جدید
+          <Plus className="h-4 w-4" /> Ù†ÙˆØ´ØªÙ† Ù…Ù‚Ø§Ù„Ù‡ Ø¬Ø¯ÛŒØ¯
         </button>
       </div>
 
@@ -829,7 +830,7 @@ export function AdminMagazineCmsTab({
         <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center">
           <BookOpen className="mx-auto mb-2 h-10 w-10 text-stone-300" />
           <p className="text-xs font-bold text-stone-500">
-            هنوز مقاله‌ای در دیتابیس ثبت نشده (۶ مقاله پیش‌فرض روی /mag فعال هستند). می‌توانید مقاله جدید منتشر کنید.
+            Ù‡Ù†ÙˆØ² Ù…Ù‚Ø§Ù„Ù‡â€ŒØ§ÛŒ Ø¯Ø± Ø¯ÛŒØªØ§Ø¨ÛŒØ³ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ (Û¶ Ù…Ù‚Ø§Ù„Ù‡ Ù¾ÛŒØ´â€ŒÙØ±Ø¶ Ø±ÙˆÛŒ /mag ÙØ¹Ø§Ù„ Ù‡Ø³ØªÙ†Ø¯). Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ Ù…Ù‚Ø§Ù„Ù‡ Ø¬Ø¯ÛŒØ¯ Ù…Ù†ØªØ´Ø± Ú©Ù†ÛŒØ¯.
           </p>
         </div>
       ) : (
@@ -844,7 +845,7 @@ export function AdminMagazineCmsTab({
                 />
                 <div>
                   <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
-                    {p.categoryName || 'مجله'}
+                    {p.categoryName || 'Ù…Ø¬Ù„Ù‡'}
                   </span>
                   <div className="mt-1 text-xs font-extrabold text-stone-900">{p.title}</div>
                   <div className="mt-0.5 font-mono text-[10px] text-stone-400">/mag/{p.slug}</div>
@@ -880,7 +881,7 @@ export function AdminMagazineCmsTab({
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-black text-stone-900">
-                {editing ? 'ویرایش مقاله مجله' : 'انتشار مقاله جدید سئو‌شده'}
+                {editing ? 'ÙˆÛŒØ±Ø§ÛŒØ´ Ù…Ù‚Ø§Ù„Ù‡ Ù…Ø¬Ù„Ù‡' : 'Ø§Ù†ØªØ´Ø§Ø± Ù…Ù‚Ø§Ù„Ù‡ Ø¬Ø¯ÛŒØ¯ Ø³Ø¦Ùˆâ€ŒØ´Ø¯Ù‡'}
               </h3>
               <button type="button" onClick={() => setOpenModal(false)} className="cursor-pointer rounded-lg p-1 hover:bg-stone-100">
                 <X className="h-5 w-5 text-stone-500" />
@@ -889,7 +890,7 @@ export function AdminMagazineCmsTab({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">عنوان مقاله (H1)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¹Ù†ÙˆØ§Ù† Ù…Ù‚Ø§Ù„Ù‡ (H1)</label>
                 <input
                   type="text"
                   value={form.title}
@@ -898,7 +899,7 @@ export function AdminMagazineCmsTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">نامک انگلیسی (Slug)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ù†Ø§Ù…Ú© Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ (Slug)</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -909,21 +910,21 @@ export function AdminMagazineCmsTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">دسته‌بندی مقاله</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ù…Ù‚Ø§Ù„Ù‡</label>
                 <select
                   value={form.categoryName}
                   onChange={(e) => setForm({ ...form, categoryName: e.target.value })}
                   className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold"
                 >
-                  <option value="راهنمای خرید">راهنمای خرید</option>
-                  <option value="شناخت پارچه">شناخت پارچه</option>
-                  <option value="استایل حجاب">استایل حجاب</option>
-                  <option value="نگهداری و مراقبت">نگهداری و مراقبت</option>
-                  <option value="عقد و عروسی">عقد و عروسی</option>
+                  <option value="Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø®Ø±ÛŒØ¯">Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø®Ø±ÛŒØ¯</option>
+                  <option value="Ø´Ù†Ø§Ø®Øª Ù¾Ø§Ø±Ú†Ù‡">Ø´Ù†Ø§Ø®Øª Ù¾Ø§Ø±Ú†Ù‡</option>
+                  <option value="Ø§Ø³ØªØ§ÛŒÙ„ Ø­Ø¬Ø§Ø¨">Ø§Ø³ØªØ§ÛŒÙ„ Ø­Ø¬Ø§Ø¨</option>
+                  <option value="Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ Ùˆ Ù…Ø±Ø§Ù‚Ø¨Øª">Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ Ùˆ Ù…Ø±Ø§Ù‚Ø¨Øª</option>
+                  <option value="Ø¹Ù‚Ø¯ Ùˆ Ø¹Ø±ÙˆØ³ÛŒ">Ø¹Ù‚Ø¯ Ùˆ Ø¹Ø±ÙˆØ³ÛŒ</option>
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">مسیر تصویر کاور</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ù…Ø³ÛŒØ± ØªØµÙˆÛŒØ± Ú©Ø§ÙˆØ±</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -933,7 +934,7 @@ export function AdminMagazineCmsTab({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">خلاصه مقاله</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø®Ù„Ø§ØµÙ‡ Ù…Ù‚Ø§Ù„Ù‡</label>
                 <textarea
                   rows={2}
                   value={form.excerpt}
@@ -942,7 +943,7 @@ export function AdminMagazineCmsTab({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">متن کامل مقاله (پشتیبانی از HTML / هدینگ‌ها)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ù…ØªÙ† Ú©Ø§Ù…Ù„ Ù…Ù‚Ø§Ù„Ù‡ (Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ Ø§Ø² HTML / Ù‡Ø¯ÛŒÙ†Ú¯â€ŒÙ‡Ø§)</label>
                 <textarea
                   rows={5}
                   value={form.content}
@@ -960,7 +961,7 @@ export function AdminMagazineCmsTab({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">عنوان سئو مقاله (Meta Title)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">Ø¹Ù†ÙˆØ§Ù† Ø³Ø¦Ùˆ Ù…Ù‚Ø§Ù„Ù‡ (Meta Title)</label>
                 <input
                   type="text"
                   value={form.seoTitle}
@@ -969,7 +970,7 @@ export function AdminMagazineCmsTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">توضیحات متا (Meta Description)</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">ØªÙˆØ¶ÛŒØ­Ø§Øª Ù…ØªØ§ (Meta Description)</label>
                 <input
                   type="text"
                   value={form.seoDescription}
@@ -983,7 +984,7 @@ export function AdminMagazineCmsTab({
               type="submit"
               className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md"
             >
-              ذخیره و انتشار مقاله
+              Ø°Ø®ÛŒØ±Ù‡ Ùˆ Ø§Ù†ØªØ´Ø§Ø± Ù…Ù‚Ø§Ù„Ù‡
             </button>
           </form>
         </div>
@@ -1009,9 +1010,9 @@ export function AdminSiteSettingsTab({
   onRefresh: () => void;
 }) {
   const gen = (settings.general || {}) as Record<string, string | number>;
-  const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
+  const [brandName, setBrandName] = useState(String(gen.brandName || 'Ø­Ø¬Ø§Ø¨â€ŒØ³Ø±Ø§ÛŒ Ú†Ø§Ø±Ù‚Ø¯'));
   const [promoText, setPromoText] = useState(
-    String(gen.promoText || 'ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان به سراسر ایران'),
+    String(gen.promoText || 'Ø§Ø±Ø³Ø§Ù„ Ø±Ø§ÛŒÚ¯Ø§Ù† Ø¨Ø±Ø§ÛŒ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù„Ø§ÛŒ Û² Ù…ÛŒÙ„ÛŒÙˆÙ† ØªÙˆÙ…Ø§Ù† Ø¨Ù‡ Ø³Ø±Ø§Ø³Ø± Ø§ÛŒØ±Ø§Ù†'),
   );
   const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || '09162913501'));
   const [phoneSecondary, setPhoneSecondary] = useState(String(gen.phoneSecondary || '06132221234'));
@@ -1041,7 +1042,7 @@ export function AdminSiteSettingsTab({
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           key: 'general',
           value: {
@@ -1059,10 +1060,10 @@ export function AdminSiteSettingsTab({
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success('تنظیمات عمومی، تماس و ارسال فروشگاه ذخیره شد.');
+      toast.success('ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø¹Ù…ÙˆÙ…ÛŒØŒ ØªÙ…Ø§Ø³ Ùˆ Ø§Ø±Ø³Ø§Ù„ ÙØ±ÙˆØ´Ú¯Ø§Ù‡ Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯.');
       onRefresh();
     } catch {
-      toast.error('خطا در ذخیره تنظیمات.');
+      toast.error('Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡ ØªÙ†Ø¸ÛŒÙ…Ø§Øª.');
     } finally {
       setSaving(false);
     }
@@ -1071,12 +1072,12 @@ export function AdminSiteSettingsTab({
   const addVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vidTitle.trim()) {
-      toast.error('عنوان ویدیو را وارد کنید.');
+      toast.error('Ø¹Ù†ÙˆØ§Ù† ÙˆÛŒØ¯ÛŒÙˆ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.');
       return;
     }
     const res = await fetch(`${apiBase}/admin/videos`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({
         title: vidTitle,
         customerName: vidCustomer,
@@ -1091,7 +1092,7 @@ export function AdminSiteSettingsTab({
       }),
     });
     if (res.ok) {
-      toast.success('ویدیو تجربه خریدار جدید اضافه شد.');
+      toast.success('ÙˆÛŒØ¯ÛŒÙˆ ØªØ¬Ø±Ø¨Ù‡ Ø®Ø±ÛŒØ¯Ø§Ø± Ø¬Ø¯ÛŒØ¯ Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯.');
       setVidTitle('');
       setVidCustomer('');
       setVidCity('');
@@ -1107,23 +1108,45 @@ export function AdminSiteSettingsTab({
   const updateVideo = async (video: AdminVideoRow, patch: Partial<AdminVideoRow>) => {
     const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ ...video, ...patch }),
     });
     if (!res.ok) {
-      toast.error('خطا در به‌روزرسانی ویدیو');
+      toast.error('Ø®Ø·Ø§ Ø¯Ø± Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ ÙˆÛŒØ¯ÛŒÙˆ');
       return;
     }
-    toast.success('ویدیو به‌روزرسانی شد');
+    toast.success('ÙˆÛŒØ¯ÛŒÙˆ Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯');
+    onRefresh();
+  };
+
+  const copyVideoUrl = async (videoUrl: string) => {
+    try {
+      await navigator.clipboard.writeText(videoUrl);
+      toast.success('Ù„ÛŒÙ†Ú© ÙˆÛŒØ¯ÛŒÙˆ Ú©Ù¾ÛŒ Ø´Ø¯');
+    } catch {
+      toast.error('Ú©Ù¾ÛŒ Ù„ÛŒÙ†Ú© Ø¨Ø§ Ù…Ø±ÙˆØ±Ú¯Ø± Ø§Ù…Ú©Ø§Ù†â€ŒÙ¾Ø°ÛŒØ± Ù†Ø¨ÙˆØ¯');
+    }
+  };
+
+  const duplicateVideo = async (id: string) => {
+    const res = await fetch(`${apiBase}/admin/videos/${id}/copy`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!res.ok) {
+      toast.error('Ú©Ù¾ÛŒ ÙˆÛŒØ¯ÛŒÙˆ Ø§Ù†Ø¬Ø§Ù… Ù†Ø´Ø¯');
+      return;
+    }
+    toast.success('Ú©Ù¾ÛŒ ÙˆÛŒØ¯ÛŒÙˆ Ø¨Ù‡ Ø­Ø§Ù„Øª ØºÛŒØ±ÙØ¹Ø§Ù„ Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯');
     onRefresh();
   };
 
   const deleteVideo = async (id: string) => {
     await fetch(`${apiBase}/admin/videos/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: 'Bearer ' + token },
     });
-    toast.success('ویدیو حذف شد.');
+    toast.success('ÙˆÛŒØ¯ÛŒÙˆ Ø­Ø°Ù Ø´Ø¯.');
     onRefresh();
   };
 
@@ -1137,7 +1160,7 @@ export function AdminSiteSettingsTab({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
             <Sliders className="h-5 w-5 text-[#e4097f]" />
-            تنظیمات کامل وب‌سایت (هدر، تماس، شبکه‌های اجتماعی و ارسال)
+            ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ú©Ø§Ù…Ù„ ÙˆØ¨â€ŒØ³Ø§ÛŒØª (Ù‡Ø¯Ø±ØŒ ØªÙ…Ø§Ø³ØŒ Ø´Ø¨Ú©Ù‡â€ŒÙ‡Ø§ÛŒ Ø§Ø¬ØªÙ…Ø§Ø¹ÛŒ Ùˆ Ø§Ø±Ø³Ø§Ù„)
           </h2>
           <button
             type="submit"
@@ -1145,13 +1168,13 @@ export function AdminSiteSettingsTab({
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e4097f]"
           >
             <Save className="h-4 w-4" />
-            {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سایت'}
+            {saving ? 'Ø¯Ø± Ø­Ø§Ù„ Ø°Ø®ÛŒØ±Ù‡...' : 'Ø°Ø®ÛŒØ±Ù‡ ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø³Ø§ÛŒØª'}
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">نام برند / فروشگاه</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù†Ø§Ù… Ø¨Ø±Ù†Ø¯ / ÙØ±ÙˆØ´Ú¯Ø§Ù‡</label>
             <input
               type="text"
               value={brandName}
@@ -1160,7 +1183,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">متن نوار اعلانات بالای هدر (Promo Bar)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù…ØªÙ† Ù†ÙˆØ§Ø± Ø§Ø¹Ù„Ø§Ù†Ø§Øª Ø¨Ø§Ù„Ø§ÛŒ Ù‡Ø¯Ø± (Promo Bar)</label>
             <input
               type="text"
               value={promoText}
@@ -1169,7 +1192,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">شماره تماس اصلی پشتیبانی</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ø´Ù…Ø§Ø±Ù‡ ØªÙ…Ø§Ø³ Ø§ØµÙ„ÛŒ Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ</label>
             <input
               type="text"
               dir="ltr"
@@ -1179,7 +1202,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">شماره تماس دوم</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ø´Ù…Ø§Ø±Ù‡ ØªÙ…Ø§Ø³ Ø¯ÙˆÙ…</label>
             <input
               type="text"
               dir="ltr"
@@ -1189,7 +1212,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">هزینه پست پیشتاز (تومان)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù‡Ø²ÛŒÙ†Ù‡ Ù¾Ø³Øª Ù¾ÛŒØ´ØªØ§Ø² (ØªÙˆÙ…Ø§Ù†)</label>
             <input
               type="number"
               value={pishtazCost}
@@ -1198,7 +1221,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">سقف ارسال رایگان (تومان)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ø³Ù‚Ù Ø§Ø±Ø³Ø§Ù„ Ø±Ø§ÛŒÚ¯Ø§Ù† (ØªÙˆÙ…Ø§Ù†)</label>
             <input
               type="number"
               value={freeShippingMin}
@@ -1207,7 +1230,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک اینستاگرام</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù„ÛŒÙ†Ú© Ø§ÛŒÙ†Ø³ØªØ§Ú¯Ø±Ø§Ù…</label>
             <input
               type="text"
               dir="ltr"
@@ -1217,7 +1240,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک تلگرام</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù„ÛŒÙ†Ú© ØªÙ„Ú¯Ø±Ø§Ù…</label>
             <input
               type="text"
               dir="ltr"
@@ -1227,7 +1250,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک کانال ایتا</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù„ÛŒÙ†Ú© Ú©Ø§Ù†Ø§Ù„ Ø§ÛŒØªØ§</label>
             <input
               type="text"
               dir="ltr"
@@ -1237,7 +1260,7 @@ export function AdminSiteSettingsTab({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک روبیکا</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Ù„ÛŒÙ†Ú© Ø±ÙˆØ¨ÛŒÚ©Ø§</label>
             <input
               type="text"
               dir="ltr"
@@ -1253,28 +1276,28 @@ export function AdminSiteSettingsTab({
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
           <Video className="h-4 w-4 text-[#e4097f]" />
-          مدیریت ویدیوهای تجربه خریداران (صفحه اول)
+          Ù…Ø¯ÛŒØ±ÛŒØª ÙˆÛŒØ¯ÛŒÙˆÙ‡Ø§ÛŒ ØªØ¬Ø±Ø¨Ù‡ Ø®Ø±ÛŒØ¯Ø§Ø±Ø§Ù† (ØµÙØ­Ù‡ Ø§ÙˆÙ„)
         </h3>
         <form noValidate onSubmit={addVideo} className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
             value={vidTitle}
             onChange={(e) => setVidTitle(e.target.value)}
-            placeholder="عنوان (مثلاً رضایت خانم احمدی)"
+            placeholder="Ø¹Ù†ÙˆØ§Ù† (Ù…Ø«Ù„Ø§Ù‹ Ø±Ø¶Ø§ÛŒØª Ø®Ø§Ù†Ù… Ø§Ø­Ù…Ø¯ÛŒ)"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
           <input
             type="text"
             value={vidCustomer}
             onChange={(e) => setVidCustomer(e.target.value)}
-            placeholder="نام خریدار"
+            placeholder="Ù†Ø§Ù… Ø®Ø±ÛŒØ¯Ø§Ø±"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
           <input
             type="text"
             value={vidCity}
             onChange={(e) => setVidCity(e.target.value)}
-            placeholder="شهر"
+            placeholder="Ø´Ù‡Ø±"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
           <input
@@ -1305,7 +1328,7 @@ export function AdminSiteSettingsTab({
             type="text"
             value={vidProductTitle}
             onChange={(e) => setVidProductTitle(e.target.value)}
-            placeholder="عنوان محصول مرتبط"
+            placeholder="Ø¹Ù†ÙˆØ§Ù† Ù…Ø­ØµÙˆÙ„ Ù…Ø±ØªØ¨Ø·"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
           <input
@@ -1320,7 +1343,7 @@ export function AdminSiteSettingsTab({
             rows={2}
             value={vidQuote}
             onChange={(e) => setVidQuote(e.target.value)}
-            placeholder="نظر یا نقل‌قول خریدار"
+            placeholder="Ù†Ø¸Ø± ÛŒØ§ Ù†Ù‚Ù„â€ŒÙ‚ÙˆÙ„ Ø®Ø±ÛŒØ¯Ø§Ø±"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
           />
           <select
@@ -1329,19 +1352,19 @@ export function AdminSiteSettingsTab({
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           >
             {[5, 4, 3, 2, 1].map((rating) => (
-              <option key={rating} value={rating}>{rating} ستاره</option>
+              <option key={rating} value={rating}>{rating} Ø³ØªØ§Ø±Ù‡</option>
             ))}
           </select>
           <button
             type="submit"
             className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
           >
-            <Plus className="h-4 w-4" /> افزودن ویدیو
+            <Plus className="h-4 w-4" /> Ø§ÙØ²ÙˆØ¯Ù† ÙˆÛŒØ¯ÛŒÙˆ
           </button>
         </form>
         <div className="space-y-2">
           {videos.length === 0 ? (
-            <p className="text-xs text-stone-400">ویدیوی سفارشی ثبت نشده (۶ ویدیوی پیش‌فرض فعال هستند).</p>
+            <p className="text-xs text-stone-400">ÙˆÛŒØ¯ÛŒÙˆÛŒ Ø³ÙØ§Ø±Ø´ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ (Û¶ ÙˆÛŒØ¯ÛŒÙˆÛŒ Ù¾ÛŒØ´â€ŒÙØ±Ø¶ ÙØ¹Ø§Ù„ Ù‡Ø³ØªÙ†Ø¯).</p>
           ) : (
             videos.map((v) => (
               <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-100 p-3 text-xs">
@@ -1352,7 +1375,7 @@ export function AdminSiteSettingsTab({
                     <div className="mt-0.5 truncate font-mono text-[10px] text-stone-400">{v.videoUrl}</div>
                     {v.customerName && (
                       <div className="mt-0.5 text-[10px] text-stone-500">
-                        {v.customerName}{v.city ? ` • ${v.city}` : ''}
+                        {v.customerName}{v.city ? ` â€¢ ${v.city}` : ''}
                       </div>
                     )}
                   </div>
@@ -1365,16 +1388,32 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideo(v, { isActive: e.target.checked })}
                       className="h-4 w-4 accent-[#e4097f]"
                     />
-                    فعال
+                    ÙØ¹Ø§Ù„
                   </label>
                   <input
                     type="number"
                     min={0}
                     value={v.sortOrder ?? 0}
                     onChange={(e) => updateVideo(v, { sortOrder: Number(e.target.value) })}
-                    title="ترتیب نمایش"
+                    title="ØªØ±ØªÛŒØ¨ Ù†Ù…Ø§ÛŒØ´"
                     className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-center text-xs"
                   />
+                  <button
+                    type="button"
+                    onClick={() => copyVideoUrl(v.videoUrl)}
+                    title="Ú©Ù¾ÛŒ Ù„ÛŒÙ†Ú© ÙˆÛŒØ¯ÛŒÙˆ"
+                    className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-brand"
+                  >
+                    <Link2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => duplicateVideo(v.id)}
+                    title="Ø³Ø§Ø®Øª Ú©Ù¾ÛŒ ÙˆÛŒØ¯ÛŒÙˆ"
+                    className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-sky-50 hover:text-sky-600"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
                   <button type="button" onClick={() => deleteVideo(v.id)} className="cursor-pointer rounded-lg p-2 text-rose-500 hover:bg-rose-50">
                     <Trash2 className="h-4 w-4" />
                   </button>

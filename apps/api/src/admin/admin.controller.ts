@@ -906,6 +906,38 @@ export class AdminController {
     return vid;
   }
 
+  @Post('videos/:id/copy')
+  @ApiOperation({ summary: '[Admin] Duplicate a customer video testimonial' })
+  async copyVideo(@Request() req: AuthReq, @Param('id') id: string) {
+    const source = await this.prisma.videoTestimonial.findUnique({ where: { id } });
+    if (!source) {
+      throw new NotFoundException('ویدیو یافت نشد.');
+    }
+
+    const lastVideo = await this.prisma.videoTestimonial.findFirst({
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
+    });
+    const copied = await this.prisma.videoTestimonial.create({
+      data: {
+        title: `${source.title} - کپی`,
+        customerName: source.customerName,
+        city: source.city,
+        quote: source.quote,
+        duration: source.duration,
+        videoUrl: source.videoUrl,
+        posterUrl: source.posterUrl,
+        productTitle: source.productTitle,
+        productSlug: source.productSlug,
+        rating: source.rating,
+        sortOrder: (lastVideo?.sortOrder ?? 0) + 1,
+        isActive: false,
+      },
+    });
+    await this.logAction(req, 'VIDEO_COPIED', 'CMS', copied.id, `کپی ویدیو رضایت: ${source.title}`);
+    return copied;
+  }
+
   @Delete('videos/:id')
   @ApiOperation({ summary: '[Admin] Delete a customer video testimonial' })
   async deleteVideo(@Request() req: AuthReq, @Param('id') id: string) {

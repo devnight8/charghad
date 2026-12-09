@@ -382,86 +382,40 @@ export function V2Header() {
               className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-3xl border border-stone-200/90 bg-white/98 shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
             >
               <div className="grid grid-cols-12">
-                {/* Right Column: V2 = 2-Column Clickable | V1 = Single-Column Hover-Intent */}
-                <div
-                  className={`${
-                    isV2 ? 'col-span-4 p-4' : 'col-span-3 p-3'
-                  } border-l border-stone-200/80 bg-[#FAFAF9]`}
-                >
+                {/* Right Column: 2-Column Clickable Categories (Unified V2 Mega-Menu) */}
+                <div className="col-span-4 border-l border-stone-200/80 bg-[#FAFAF9] p-4">
                   <p className="mb-2.5 px-2 text-[11px] font-black text-[#A16207]">
-                    {isV2
-                      ? 'دسته‌بندی‌ها (برای مشاهده زیردسته‌ها کلیک کنید)'
-                      : 'دسته‌بندی‌های فروشگاه چارقد'}
+                    دسته‌بندی‌ها (برای مشاهده زیردسته‌ها کلیک کنید)
                   </p>
 
-                  {isV2 ? (
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {FALLBACK_CATEGORIES.map((cat) => {
-                        const active = cat.slug === activeMegaCategory.slug;
-                        return (
-                          <button
-                            key={cat.slug}
-                            type="button"
-                            onClick={() => setActiveMegaCatSlug(cat.slug)}
-                            className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-right text-xs font-bold transition ${
-                              active
-                                ? 'bg-[#1C1917] text-white shadow-sm'
-                                : 'text-stone-700 hover:bg-white hover:text-brand'
-                            }`}
-                          >
-                            <img
-                              src={cat.imageUrl}
-                              alt={cat.name}
-                              className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/10"
-                            />
-                            <span className="truncate">{cat.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex max-h-[380px] flex-col gap-0.5 overflow-y-auto pl-1 [scrollbar-width:thin]">
-                      {FALLBACK_CATEGORIES.map((cat) => {
-                        const active = cat.slug === activeMegaCategory.slug;
-                        return (
-                          <Link
-                            key={cat.slug}
-                            href={`/${cat.slug}`}
-                            onMouseEnter={() => handleCategoryHover(cat.slug)}
-                            onMouseLeave={cancelCategoryHover}
-                            onClick={() => setMegaOpen(false)}
-                            className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
-                              active
-                                ? 'bg-[#1C1917] text-white shadow-sm'
-                                : 'text-stone-700 hover:bg-white hover:text-brand'
-                            }`}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              <img
-                                src={cat.imageUrl}
-                                alt={cat.name}
-                                className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/10"
-                              />
-                              <span className="truncate">{cat.name}</span>
-                            </span>
-                            <ChevronLeft
-                              className={`h-3.5 w-3.5 shrink-0 transition ${
-                                active ? 'text-amber-300 opacity-100' : 'opacity-30'
-                              }`}
-                            />
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {FALLBACK_CATEGORIES.map((cat) => {
+                      const active = cat.slug === activeMegaCategory.slug;
+                      return (
+                        <button
+                          key={cat.slug}
+                          type="button"
+                          onClick={() => setActiveMegaCatSlug(cat.slug)}
+                          className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-right text-xs font-bold transition ${
+                            active
+                              ? 'bg-[#1C1917] text-white shadow-sm'
+                              : 'text-stone-700 hover:bg-white hover:text-brand'
+                          }`}
+                        >
+                          <img
+                            src={cat.imageUrl}
+                            alt={cat.name}
+                            className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/10"
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Left Column: Dynamic Live Preview Panel */}
-                <div
-                  className={`${
-                    isV2 ? 'col-span-8' : 'col-span-9'
-                  } flex flex-col justify-between p-6`}
-                >
+                <div className="col-span-8 flex flex-col justify-between p-6">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeMegaCategory.slug}

@@ -6,11 +6,13 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   Database,
+  Eye,
   History,
   Image as ImageIcon,
   Layers,
   Link2,
   MessageSquare,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -61,10 +63,19 @@ export interface AdminBannerRow {
   placement: 'HERO_SLIDER' | 'PROMO_2COL' | 'PROMO_3COL';
   title?: string | null;
   subtitle?: string | null;
+  ctaText?: string | null;
   ctaUrl?: string | null;
   imageUrl: string;
+  mobileImageUrl?: string | null;
+  sortOrder: number;
   isActive: boolean;
 }
+
+const BANNER_PLACEMENT_LABELS: Record<AdminBannerRow['placement'], string> = {
+  HERO_SLIDER: 'اسلایدر اصلی',
+  PROMO_2COL: 'بنرهای دو ستونه',
+  PROMO_3COL: 'بنرهای سه ستونه',
+};
 
 export interface AdminRedirectRow {
   id: string;
@@ -487,38 +498,115 @@ export function AdminSystemTab({
   onRefresh,
 }: CmsAndSystemProps) {
   const [bannerTitle, setBannerTitle] = useState('');
-  const [bannerImage, setBannerImage] = useState('/images/products/laya-2.webp');
+  const [bannerImage, setBannerImage] = useState('');
   const [bannerUrl, setBannerUrl] = useState('/shop');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerCtaText, setBannerCtaText] = useState('');
+  const [bannerMobileImage, setBannerMobileImage] = useState('');
+  const [bannerPlacement, setBannerPlacement] = useState<AdminBannerRow['placement']>('HERO_SLIDER');
+  const [bannerSortOrder, setBannerSortOrder] = useState('');
+  const [bannerIsActive, setBannerIsActive] = useState(true);
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
+  const [previewBanner, setPreviewBanner] = useState<AdminBannerRow | null>(null);
+  const [savingBanner, setSavingBanner] = useState(false);
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
 
   const addBanner = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bannerImage.trim()) return;
-    const res = await fetch(`${apiBase}/admin/banners`, {
-      method: 'POST',
+    if (!bannerImage.trim()) {
+      toast.error('آدرس تصویر دسکتاپ را وارد کنید.');
+      return;
+    }
+    setSavingBanner(true);
+    try {
+    const res = await fetch(
+      editingBannerId ? `${apiBase}/admin/banners/${editingBannerId}` : `${apiBase}/admin/banners`,
+      {
+      method: editingBannerId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        placement: 'HERO_SLIDER',
-        title: bannerTitle || 'بنر جدید چارقد',
-        imageUrl: bannerImage,
-        ctaUrl: bannerUrl,
+        placement: bannerPlacement,
+        title: bannerTitle.trim() || null,
+        subtitle: bannerSubtitle.trim() || null,
+        ctaText: bannerCtaText.trim() || null,
+        imageUrl: bannerImage.trim(),
+        mobileImageUrl: bannerMobileImage.trim() || null,
+        ctaUrl: bannerUrl.trim() || null,
+        sortOrder: bannerSortOrder.trim() ? Number(bannerSortOrder) : undefined,
+        isActive: bannerIsActive,
       }),
-    });
+      },
+    );
     if (res.ok) {
-      toast.success('بنر جدید به CMS صفحه اول اضافه شد.');
+      toast.success(editingBannerId ? 'تغییرات بنر ذخیره شد.' : 'بنر به صفحه اصلی اضافه شد.');
       setBannerTitle('');
+      setBannerImage('');
       onRefresh();
+      window.dispatchEvent(new Event('site-config:refresh'));
+      setBannerUrl('/shop');
+      setBannerSubtitle('');
+      setBannerCtaText('');
+      setBannerMobileImage('');
+      setBannerPlacement('HERO_SLIDER');
+      setBannerSortOrder('');
+      setBannerIsActive(true);
+      setEditingBannerId(null);
+    } else {
+      toast.error(`ذخیره بنر انجام نشد (کد ${res.status}).`);
+    }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+    } finally {
+      setSavingBanner(false);
     }
   };
 
   const deleteBanner = async (id: string) => {
-    await fetch(`${apiBase}/admin/banners/${id}`, {
+    if (!window.confirm('این بنر برای همیشه حذف شود؟')) return;
+    const res = await fetch(`${apiBase}/admin/banners/${id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (!res.ok) {
+      toast.error(`حذف بنر انجام نشد (کد ${res.status}).`);
+      return;
+    }
     toast.success('بنر حذف شد.');
     onRefresh();
+    window.dispatchEvent(new Event('site-config:refresh'));
+  };
+
+  const editBanner = (banner: AdminBannerRow) => {
+    setEditingBannerId(banner.id);
+    setBannerPlacement(banner.placement);
+    setBannerTitle(banner.title || '');
+    setBannerSubtitle(banner.subtitle || '');
+    setBannerCtaText(banner.ctaText || '');
+    setBannerUrl(banner.ctaUrl || '');
+    setBannerImage(banner.imageUrl);
+    setBannerMobileImage(banner.mobileImageUrl || '');
+    setBannerSortOrder(String(banner.sortOrder ?? 0));
+    setBannerIsActive(banner.isActive);
+  };
+
+  const toggleBanner = async (banner: AdminBannerRow) => {
+    try {
+      const res = await fetch(`${apiBase}/admin/banners/${banner.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ isActive: !banner.isActive }),
+      });
+      if (!res.ok) {
+        toast.error(`وضعیت بنر تغییر نکرد (کد ${res.status}).`);
+        return;
+      }
+      toast.success(banner.isActive ? 'بنر از سایت غیرفعال شد.' : 'بنر در سایت فعال شد.');
+      onRefresh();
+      window.dispatchEvent(new Event('site-config:refresh'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+    }
   };
 
   const addRedirect = async (e: React.FormEvent) => {
@@ -570,48 +658,167 @@ export function AdminSystemTab({
           <ImageIcon className="h-4 w-4 text-[#e4097f]" />
           مدیریت بنرهای صفحه اول (CMS)
         </h3>
-        <form noValidate onSubmit={addBanner} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <input
-            type="text"
-            value={bannerTitle}
-            onChange={(e) => setBannerTitle(e.target.value)}
-            placeholder="عنوان بنر"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
-          />
-          <input
-            type="text"
-            value={bannerImage}
-            onChange={(e) => setBannerImage(e.target.value)}
-            placeholder="آدرس تصویر"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
-          />
-          <button
-            type="submit"
-            className="flex items-center justify-center gap-1 rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:bg-gray-800"
-          >
-            <Plus className="h-3.5 w-3.5" /> افزودن بنر
-          </button>
+        <form noValidate onSubmit={addBanner} className="mb-5 space-y-3 rounded-xl bg-gray-50 p-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <select
+              value={bannerPlacement}
+              onChange={(e) => setBannerPlacement(e.target.value as AdminBannerRow['placement'])}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            >
+              {Object.entries(BANNER_PLACEMENT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={bannerTitle}
+              onChange={(e) => setBannerTitle(e.target.value)}
+              placeholder="عنوان بنر"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={bannerSubtitle}
+              onChange={(e) => setBannerSubtitle(e.target.value)}
+              placeholder="توضیحات کوتاه"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={bannerImage}
+              onChange={(e) => setBannerImage(e.target.value)}
+              placeholder="آدرس تصویر دسکتاپ *"
+              dir="ltr"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={bannerMobileImage}
+              onChange={(e) => setBannerMobileImage(e.target.value)}
+              placeholder="آدرس تصویر موبایل (اختیاری)"
+              dir="ltr"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={bannerCtaText}
+              onChange={(e) => setBannerCtaText(e.target.value)}
+              placeholder="متن دکمه"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={bannerUrl}
+              onChange={(e) => setBannerUrl(e.target.value)}
+              placeholder="لینک مقصد (مثلاً /shop)"
+              dir="ltr"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="number"
+              min={0}
+              value={bannerSortOrder}
+              onChange={(e) => setBannerSortOrder(e.target.value)}
+              placeholder="ترتیب (خالی = انتهای فهرست)"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs text-gray-700">
+              <input
+                type="checkbox"
+                checked={bannerIsActive}
+                onChange={(e) => setBannerIsActive(e.target.checked)}
+                className="h-4 w-4 accent-[#e4097f]"
+              />
+              نمایش در سایت
+            </label>
+            <div className="flex gap-2">
+              {editingBannerId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingBannerId(null);
+                    setBannerTitle('');
+                    setBannerSubtitle('');
+                    setBannerCtaText('');
+                    setBannerUrl('/shop');
+                    setBannerImage('');
+                    setBannerMobileImage('');
+                    setBannerPlacement('HERO_SLIDER');
+                    setBannerSortOrder('');
+                    setBannerIsActive(true);
+                  }}
+                  className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-600"
+                >
+                  انصراف از ویرایش
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingBanner}
+                className="flex items-center justify-center gap-1 rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 disabled:opacity-50"
+              >
+                {editingBannerId ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {savingBanner ? 'در حال ذخیره...' : editingBannerId ? 'ذخیره تغییرات' : 'افزودن بنر'}
+              </button>
+            </div>
+          </div>
+          {bannerImage && (
+            <img src={bannerMobileImage || bannerImage} alt="پیش‌نمایش بنر" className="h-28 w-full rounded-lg object-cover" />
+          )}
         </form>
         <div className="space-y-2">
           {banners.length === 0 ? (
-            <p className="text-xs text-gray-400">بنر سفارشی ثبت نشده (بنرهای پیش‌فرض فعال هستند).</p>
+            <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-500">بنر CMS ثبت نشده؛ تصاویر پیش‌فرض سایت نمایش داده می‌شوند.</p>
           ) : (
             banners.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-xl border border-gray-100 p-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <img src={b.imageUrl} alt={b.title || ''} className="h-10 w-10 rounded-lg object-cover" />
-                  <div>
-                    <div className="font-bold text-gray-900">{b.title || b.placement}</div>
-                    <div className="text-[11px] text-gray-500">{b.ctaUrl || '/shop'}</div>
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-2.5 text-xs">
+                <div className="flex min-w-0 items-center gap-3">
+                  <img src={b.imageUrl} alt={b.title || ''} className="h-14 w-20 rounded-lg object-cover" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-gray-900">{b.title || 'بنر بدون عنوان'}</div>
+                    <div className="mt-1 text-[10px] text-gray-500">
+                      {BANNER_PLACEMENT_LABELS[b.placement]} · ترتیب {b.sortOrder}
+                    </div>
+                    <div className={`mt-1 text-[10px] font-bold ${b.isActive ? 'text-emerald-600' : 'text-gray-400'}`}>
+                      {b.isActive ? 'فعال در سایت' : 'غیرفعال'}
+                    </div>
                   </div>
                 </div>
-                <button type="button" onClick={() => deleteBanner(b.id)} className="text-rose-500 hover:text-rose-700">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => setPreviewBanner(b)} title="پیش‌نمایش" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+                    <Eye className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => editBanner(b)} title="ویرایش" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <label className="flex items-center gap-1 text-[10px] text-gray-600">
+                    <input type="checkbox" checked={b.isActive} onChange={() => toggleBanner(b)} className="h-4 w-4 accent-[#e4097f]" />
+                    فعال
+                  </label>
+                  <button type="button" onClick={() => deleteBanner(b.id)} title="حذف بنر" className="rounded-lg p-2 text-rose-500 hover:bg-rose-50">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))
           )}
         </div>
+        {previewBanner && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setPreviewBanner(null)}>
+            <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+              <img src={previewBanner.imageUrl} alt={previewBanner.title || 'پیش‌نمایش بنر'} className="max-h-[65vh] w-full object-contain bg-gray-950" />
+              <div className="flex items-center justify-between gap-4 p-4">
+                <div>
+                  <div className="font-bold text-gray-900">{previewBanner.title || 'بنر بدون عنوان'}</div>
+                  <div className="mt-1 text-xs text-gray-500">{previewBanner.subtitle}</div>
+                </div>
+                <span className="shrink-0 rounded-full bg-gray-100 px-3 py-1 text-[11px]">{BANNER_PLACEMENT_LABELS[previewBanner.placement]}</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 301 SEO Redirects */}

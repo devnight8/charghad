@@ -41,6 +41,7 @@ import {
   Truck,
   Users,
   Wallet,
+  Video,
   X,
   XCircle,
 } from 'lucide-react';
@@ -92,6 +93,7 @@ type AdminTab =
   | 'magazine-cms'
   | 'seo-studio'
   | 'site-settings'
+  | 'videos'
   | 'system';
 
 interface StatsData {
@@ -788,12 +790,13 @@ export default function AdminDashboardPage() {
       items: [
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
         { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
-        { id: 'site-settings', label: 'ظاهر سایت و ویدیوها', icon: <Sliders className="h-4 w-4" /> },
+        { id: 'videos', label: 'ویدیوهای تجربه مشتری', icon: <Video className="h-4 w-4" /> },
       ],
     },
     {
       title: 'سیستم و یکپارچه‌سازی',
       items: [
+        { id: 'site-settings', label: 'تنظیمات عمومی سایت', icon: <Sliders className="h-4 w-4" /> },
         { id: 'system', label: 'بنرها، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
       ],
     },
@@ -1970,6 +1973,18 @@ export default function AdminDashboardPage() {
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                    mode="settings"
+                  />
+                )}
+
+                {activeTab === 'videos' && token && (
+                  <AdminSiteSettingsTab
+                    settings={siteSettings}
+                    videos={videosList}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                    mode="videos"
                   />
                 )}
               </motion.div>

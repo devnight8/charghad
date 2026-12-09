@@ -24,6 +24,7 @@ import { ProductCard } from '@/components/shop/ProductCard';
 import { SmartSizeFinder } from '@/components/v2/SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import {
   LUXURY_EASE,
   Reveal,
@@ -84,6 +85,7 @@ const V1_HERO_SLIDES = [
 ];
 
 export function HomeClient() {
+  const { banners } = useSiteConfig();
   const [newTab, setNewTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
 
@@ -103,6 +105,39 @@ export function HomeClient() {
   ).slice(0, 4);
 
   const specialProducts = FALLBACK_PRODUCTS.filter((p) => p.isSpecialOffer).slice(0, 4);
+  const promoRow1 = banners.some((banner) => banner.placement === 'PROMO_2COL')
+    ? banners
+        .filter((banner) => banner.placement === 'PROMO_2COL')
+        .map((banner) => ({
+          id: banner.id,
+          title: banner.title || 'کالکشن چارقد',
+          subtitle: banner.subtitle || '',
+          href: banner.ctaUrl || '/shop',
+          imageUrl: banner.imageUrl,
+          mobileImageUrl: banner.mobileImageUrl,
+          ctaText: banner.ctaText || 'مشاهده کالکشن',
+        }))
+    : SITE_ASSETS.promoRow1.map((banner, index) => ({
+        ...banner,
+        id: `default-promo-2col-${index}`,
+        mobileImageUrl: null,
+        ctaText: 'مشاهده کالکشن',
+      }));
+  const promoRow2 = banners.some((banner) => banner.placement === 'PROMO_3COL')
+    ? banners
+        .filter((banner) => banner.placement === 'PROMO_3COL')
+        .map((banner) => ({
+          id: banner.id,
+          title: banner.title || 'کالکشن چارقد',
+          href: banner.ctaUrl || '/shop',
+          imageUrl: banner.imageUrl,
+          mobileImageUrl: banner.mobileImageUrl,
+        }))
+    : SITE_ASSETS.promoRow2.map((banner, index) => ({
+        ...banner,
+        id: `default-promo-3col-${index}`,
+        mobileImageUrl: null,
+      }));
 
   return (
     <div className="space-y-14 py-6">
@@ -229,24 +264,27 @@ export function HomeClient() {
       {/* 5. Promo Banner Row 1 (2 Columns) */}
       <section className="store-container">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {SITE_ASSETS.promoRow1.map((banner) => (
+          {promoRow1.map((banner) => (
             <Link
-              key={banner.title}
+              key={banner.id}
               href={banner.href}
               className="group relative h-64 overflow-hidden rounded-2xl bg-surface shadow-sm md:h-72"
             >
-              <img
-                src={banner.imageUrl}
-                alt={banner.title}
-                className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
-                loading="lazy"
-              />
+              <picture className="absolute inset-0">
+                {banner.mobileImageUrl && <source media="(max-width: 640px)" srcSet={banner.mobileImageUrl} />}
+                <img
+                  src={banner.imageUrl}
+                  alt={banner.title}
+                  className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+                  loading="lazy"
+                />
+              </picture>
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
               <div className="absolute right-6 bottom-6 left-6 text-white">
                 <h3 className="text-lg font-extrabold">{banner.title}</h3>
                 <p className="mt-1 text-xs text-white/85">{banner.subtitle}</p>
                 <span className="mt-3 inline-flex items-center gap-1 rounded-pill bg-brand px-4 py-1.5 text-xs font-bold text-white">
-                  مشاهده کالکشن
+                  {banner.ctaText}
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -261,18 +299,21 @@ export function HomeClient() {
       {/* 7. Promo Banner Row 2 (3 Columns) */}
       <section className="store-container">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {SITE_ASSETS.promoRow2.map((banner) => (
+          {promoRow2.map((banner) => (
             <Link
-              key={banner.title}
+              key={banner.id}
               href={banner.href}
               className="group relative aspect-square overflow-hidden rounded-2xl bg-surface shadow-sm sm:aspect-[4/3]"
             >
-              <img
-                src={banner.imageUrl}
-                alt={banner.title}
-                className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
-                loading="lazy"
-              />
+              <picture className="absolute inset-0">
+                {banner.mobileImageUrl && <source media="(max-width: 640px)" srcSet={banner.mobileImageUrl} />}
+                <img
+                  src={banner.imageUrl}
+                  alt={banner.title}
+                  className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                  loading="lazy"
+                />
+              </picture>
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
               <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between text-white">
                 <h3 className="text-sm font-extrabold">{banner.title}</h3>

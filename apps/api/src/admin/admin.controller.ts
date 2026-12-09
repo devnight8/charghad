@@ -35,10 +35,12 @@ import {
   CreateCouponDto,
   CreateRedirectDto,
   CreateVideoTestimonialDto,
+  UpdateBannerDto,
   UpdateProductSeoDto,
   UpdateReturnRequestDto,
   UpdateTicketStatusDto,
   UpdateUserRoleDto,
+  UpdateVideoTestimonialDto,
   UpsertBlogPostDto,
   UpsertCategoryAdminDto,
   UpsertSiteSettingDto,
@@ -603,6 +605,11 @@ export class AdminController {
   @Post('banners')
   @ApiOperation({ summary: '[Admin] Create a homepage CMS banner' })
   async createBanner(@Request() req: AuthReq, @Body() dto: CreateBannerDto) {
+    const lastBanner = await this.prisma.banner.findFirst({
+      where: { placement: dto.placement },
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
+    });
     const banner = await this.prisma.banner.create({
       data: {
         placement: dto.placement,
@@ -611,11 +618,27 @@ export class AdminController {
         ctaText: dto.ctaText,
         ctaUrl: dto.ctaUrl,
         imageUrl: dto.imageUrl,
-        sortOrder: dto.sortOrder ?? 0,
-        isActive: true,
+        mobileImageUrl: dto.mobileImageUrl,
+        sortOrder: dto.sortOrder ?? (lastBanner?.sortOrder ?? -10) + 10,
+        isActive: dto.isActive ?? true,
       },
     });
     await this.logAction(req, 'BANNER_CREATED', 'CMS', banner.id, `ایجاد بنر جدید: ${dto.title || dto.placement}`);
+    return banner;
+  }
+
+  @Patch('banners/:id')
+  @ApiOperation({ summary: '[Admin] Update a homepage CMS banner' })
+  async updateBanner(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpdateBannerDto,
+  ) {
+    const banner = await this.prisma.banner.update({
+      where: { id },
+      data: dto,
+    });
+    await this.logAction(req, 'BANNER_UPDATED', 'CMS', id, `بروزرسانی بنر: ${banner.title || id}`);
     return banner;
   }
 
@@ -884,23 +907,10 @@ export class AdminController {
 
   @Patch('videos/:id')
   @ApiOperation({ summary: '[Admin] Update a customer video testimonial' })
-  async updateVideo(@Request() req: AuthReq, @Param('id') id: string, @Body() dto: CreateVideoTestimonialDto) {
+  async updateVideo(@Request() req: AuthReq, @Param('id') id: string, @Body() dto: UpdateVideoTestimonialDto) {
     const vid = await this.prisma.videoTestimonial.update({
       where: { id },
-      data: {
-        title: dto.title,
-        customerName: dto.customerName,
-        city: dto.city,
-        quote: dto.quote,
-        duration: dto.duration,
-        videoUrl: dto.videoUrl,
-        posterUrl: dto.posterUrl,
-        productTitle: dto.productTitle,
-        productSlug: dto.productSlug,
-        rating: dto.rating,
-        sortOrder: dto.sortOrder,
-        isActive: dto.isActive,
-      },
+      data: dto,
     });
     await this.logAction(req, 'VIDEO_UPDATED', 'CMS', vid.id, `ویرایش ویدیو رضایت: ${vid.title}`);
     return vid;

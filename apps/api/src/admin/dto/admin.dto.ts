@@ -108,19 +108,19 @@ export class CreateBannerDto {
 
   @IsOptional()
   @IsString()
-  title?: string;
+  title?: string | null;
 
   @IsOptional()
   @IsString()
-  subtitle?: string;
+  subtitle?: string | null;
 
   @IsOptional()
   @IsString()
-  ctaText?: string;
+  ctaText?: string | null;
 
   @IsOptional()
   @IsString()
-  ctaUrl?: string;
+  ctaUrl?: string | null;
 
   @IsString()
   imageUrl!: string;
@@ -128,6 +128,52 @@ export class CreateBannerDto {
   @IsOptional()
   @IsInt()
   sortOrder?: number;
+
+  @IsOptional()
+  @IsString()
+  mobileImageUrl?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateBannerDto {
+  @IsOptional()
+  @IsEnum(BannerPlacement)
+  placement?: BannerPlacement;
+
+  @IsOptional()
+  @IsString()
+  title?: string | null;
+
+  @IsOptional()
+  @IsString()
+  subtitle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  ctaText?: string | null;
+
+  @IsOptional()
+  @IsString()
+  ctaUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  mobileImageUrl?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class CreateRedirectDto {
@@ -290,6 +336,59 @@ export class CreateVideoTestimonialDto {
 
   @IsString()
   posterUrl!: string;
+
+  @IsOptional()
+  @IsString()
+  productTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  productSlug?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class UpdateVideoTestimonialDto {
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  customerName?: string;
+
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @IsOptional()
+  @IsString()
+  quote?: string;
+
+  @IsOptional()
+  @IsString()
+  duration?: string | null;
+
+  @IsOptional()
+  @IsString()
+  videoUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  posterUrl?: string;
 
   @IsOptional()
   @IsString()

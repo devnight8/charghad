@@ -6,6 +6,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import Fade from 'embla-carousel-fade';
 import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 
 export interface HeroSlideItem {
   id: string;
@@ -17,6 +18,7 @@ export interface HeroSlideItem {
   secondaryText?: string;
   secondaryHref?: string;
   image: string;
+  mobileImage?: string | null;
 }
 
 const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
@@ -58,57 +60,32 @@ const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
   },
 ];
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
 export function EmblaHeroSlider() {
   const [slides, setSlides] = useState<HeroSlideItem[]>(DEFAULT_HERO_SLIDES);
+  const { banners } = useSiteConfig();
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, direction: 'rtl' },
     [Fade(), Autoplay({ delay: 5500, stopOnInteraction: false, stopOnMouseEnter: true })],
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Optionally sync custom HERO_SLIDER banners created in Admin CMS
   useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/site-config`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active || !Array.isArray(data?.banners)) return;
-        const heroBanners = data.banners.filter(
-          (b: { placement?: string; imageUrl?: string }) =>
-            b.placement === 'HERO_SLIDER' && b.imageUrl,
-        );
-        if (heroBanners.length >= 2) {
-          setSlides(
-            heroBanners.map(
-              (b: {
-                id: string;
-                title?: string;
-                subtitle?: string;
-                ctaText?: string;
-                ctaUrl?: string;
-                imageUrl: string;
-              }) => ({
-                id: b.id,
-                badge: 'کالکشن ویژه چارقد',
-                title: b.title || 'حجاب‌سرای چارقد',
-                subtitle: b.subtitle || 'زیبایی و وقار با دوخت مزونی اختصاصی',
-                ctaText: b.ctaText || 'مشاهده کالکشن',
-                ctaHref: b.ctaUrl || '/shop',
-                image: b.imageUrl,
-              }),
-            ),
-          );
-        }
-      })
-      .catch(() => {
-        // Keep curated defaults
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    const heroBanners = banners.filter((banner) => banner.placement === 'HERO_SLIDER' && banner.imageUrl);
+    setSlides(
+      heroBanners.length
+        ? heroBanners.map((banner) => ({
+            id: banner.id,
+            badge: 'کالکشن ویژه چارقد',
+            title: banner.title || 'حجاب‌سرای چارقد',
+            subtitle: banner.subtitle || 'زیبایی و وقار با دوخت مزونی اختصاصی',
+            ctaText: banner.ctaText || 'مشاهده کالکشن',
+            ctaHref: banner.ctaUrl || '/shop',
+            image: banner.imageUrl,
+            mobileImage: banner.mobileImageUrl,
+          }))
+        : DEFAULT_HERO_SLIDES,
+    );
+  }, [banners]);
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
@@ -132,13 +109,16 @@ export function EmblaHeroSlider() {
             {slides.map((slide, idx) => (
               <div key={slide.id} className="relative min-w-0 flex-[0_0_100%]">
                 <div className="relative h-[430px] w-full bg-stone-900 sm:h-[510px]">
-                  <img
-                    src={slide.image}
-                    alt={slide.title}
-                    className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
-                      selectedIndex === idx ? 'scale-105' : 'scale-100'
-                    }`}
-                  />
+                  <picture className="absolute inset-0">
+                    {slide.mobileImage && <source media="(max-width: 640px)" srcSet={slide.mobileImage} />}
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
+                        selectedIndex === idx ? 'scale-105' : 'scale-100'
+                      }`}
+                    />
+                  </picture>
                   <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/45 to-black/15" />
 
                   <div className="absolute inset-0 flex items-center p-7 pb-16 sm:p-14">

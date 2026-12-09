@@ -1002,12 +1002,14 @@ export function AdminSiteSettingsTab({
   apiBase,
   token,
   onRefresh,
+  mode = 'settings',
 }: {
   settings: Record<string, Record<string, unknown>>;
   videos: AdminVideoRow[];
   apiBase: string;
   token: string;
   onRefresh: () => void;
+  mode?: 'settings' | 'videos';
 }) {
   const gen = (settings.general || {}) as Record<string, string | number>;
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
@@ -1102,21 +1104,27 @@ export function AdminSiteSettingsTab({
       setVidProductSlug('');
       setVidRating(5);
       onRefresh();
+      window.dispatchEvent(new Event('site-config:refresh'));
     }
   };
 
   const updateVideo = async (video: AdminVideoRow, patch: Partial<AdminVideoRow>) => {
-    const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ ...video, ...patch }),
-    });
-    if (!res.ok) {
-      toast.error('خطا در به‌روزرسانی ویدیو');
-      return;
+    try {
+      const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        toast.error(`به‌روزرسانی ویدیو انجام نشد (کد ${res.status}).`);
+        return;
+      }
+      toast.success('ویدیو به‌روزرسانی شد');
+      onRefresh();
+      window.dispatchEvent(new Event('site-config:refresh'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
     }
-    toast.success('ویدیو به‌روزرسانی شد');
-    onRefresh();
   };
 
   const copyVideoUrl = async (videoUrl: string) => {
@@ -1139,19 +1147,26 @@ export function AdminSiteSettingsTab({
     }
     toast.success('کپی ویدیو به حالت غیرفعال اضافه شد');
     onRefresh();
+    window.dispatchEvent(new Event('site-config:refresh'));
   };
 
   const deleteVideo = async (id: string) => {
-    await fetch(`${apiBase}/admin/videos/${id}`, {
+    const res = await fetch(`${apiBase}/admin/videos/${id}`, {
       method: 'DELETE',
       headers: { Authorization: 'Bearer ' + token },
     });
+    if (!res.ok) {
+      toast.error(`حذف ویدیو انجام نشد (کد ${res.status}).`);
+      return;
+    }
     toast.success('ویدیو حذف شد.');
     onRefresh();
+    window.dispatchEvent(new Event('site-config:refresh'));
   };
 
   return (
     <div className="space-y-6">
+      {mode === 'settings' && (
       <form
         noValidate
         onSubmit={handleSaveGeneral}
@@ -1271,8 +1286,10 @@ export function AdminSiteSettingsTab({
           </div>
         </div>
       </form>
+      )}
 
       {/* Video Testimonials CMS */}
+      {mode === 'videos' && (
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
           <Video className="h-4 w-4 text-[#e4097f]" />
@@ -1423,6 +1440,7 @@ export function AdminSiteSettingsTab({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

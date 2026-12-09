@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "db:apply-product-seo": "tsx prisma/apply-product-seo.ts",
     "db:import-wp": "tsx prisma/import-woocommerce.ts"
   },
   "dependencies": {

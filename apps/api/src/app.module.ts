@@ -14,6 +14,7 @@ import { WishlistModule } from './wishlist/wishlist.module';
 import { AccountModule } from './account/account.module';
 import { SmsModule } from './sms/sms.module';
 import { PaymentsModule } from './payments/payments.module';
+import { SiteConfigModule } from './site-config/site-config.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PaymentsModule } from './payments/payments.module';
     AccountModule,
     SmsModule,
     PaymentsModule,
+    SiteConfigModule,
   ],
   controllers: [HealthController],
 })

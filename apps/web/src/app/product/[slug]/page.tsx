@@ -1,6 +1,32 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await fetchLiveProductBySlug(decodeURIComponent(slug));
+  if (!product) {
+    return { title: 'محصول یافت نشد' };
+  }
+  return {
+    title: product.title,
+    description:
+      product.shortDescription ||
+      `خرید اینترنتی ${product.title} با ضمانت اصالت پارچه و دوخت مزونی از حجاب‌سرای چارقد.`,
+    openGraph: {
+      title: product.title,
+      description: product.shortDescription || product.title,
+      images: [product.imageUrl],
+    },
+  };
+}
 
 export default async function ProductPage({
   params,
@@ -15,5 +41,70 @@ export default async function ProductPage({
     notFound();
   }
 
-  return <ProductDetailView product={product} />;
+  // Product + Offer + AggregateRating JSON-LD Schema for Google Rich Snippets
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    image: product.gallery?.length ? product.gallery : [product.imageUrl],
+    description: product.shortDescription || product.title,
+    sku: product.variants?.[0]?.sku || product.slug,
+    brand: {
+      '@type': 'Brand',
+      name: 'حجاب‌سرای چارقد',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}/product/${product.slug}`,
+      priceCurrency: 'IRR',
+      price: product.basePrice * 10,
+      availability:
+        product.totalStock > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+    },
+    ...(product.ratingCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: product.ratingAvg,
+            reviewCount: product.ratingCount,
+          },
+        }
+      : {}),
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'صفحه اصلی', item: `${SITE_URL}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: product.categoryName || 'فروشگاه',
+        item: `${SITE_URL}/${product.categorySlug || 'shop'}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: product.title,
+        item: `${SITE_URL}/product/${product.slug}`,
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <ProductDetailView product={product} />
+    </>
+  );
 }

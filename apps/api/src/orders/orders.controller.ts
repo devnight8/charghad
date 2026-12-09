@@ -36,6 +36,30 @@ export class OrdersController {
     };
   }
 
+  @Post('direct-checkout')
+  @ApiOperation({ summary: 'Create order directly from storefront cart with optional wallet deduction' })
+  directCheckout(
+    @Request() req: { user: { userId: string } },
+    @Body()
+    body: {
+      items: Array<{
+        productId: string;
+        slug?: string;
+        title: string;
+        variantLabel?: string;
+        unitPrice: number;
+        quantity: number;
+      }>;
+      addressSnapshot: Record<string, unknown>;
+      shippingMethod?: string;
+      couponCode?: string;
+      useWallet?: boolean;
+      customerNote?: string;
+    },
+  ) {
+    return this.ordersService.directCheckout(req.user.userId, body);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Create order from current cart (atomic stock decrement)' })
   createOrder(@Request() req: { user: { userId: string } }, @Body() dto: CreateOrderDto) {

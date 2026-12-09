@@ -26,6 +26,7 @@ import {
   formatToman,
 } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
 const PROMO_MESSAGES = [
@@ -115,6 +116,15 @@ export function V2Header() {
   const isV2 = pathname.startsWith('/v2');
   const homeHref = isV2 ? '/v2' : '/';
   const { totalQuantity, openDrawer } = useCart();
+  const { general } = useSiteConfig();
+  const promoMessages = useMemo(
+    () => [
+      general.promoText,
+      'ضمانت ۷ روزه تعویض سایز و قدبندی بدون دردسر',
+      `مشاوره رایگان انتخاب پارچه و قد چادر: ${general.phonePrimary}`,
+    ],
+    [general.promoText, general.phonePrimary],
+  );
 
   const [scrolled, setScrolled] = useState(false);
   const [promoIdx, setPromoIdx] = useState(0);
@@ -212,18 +222,18 @@ export function V2Header() {
                 transition={{ duration: 0.35, ease: LUXURY_EASE }}
                 className="truncate text-center font-medium text-stone-100"
               >
-                {PROMO_MESSAGES[promoIdx]}
+                {promoMessages[promoIdx % promoMessages.length]}
               </motion.p>
             </AnimatePresence>
           </div>
 
           <a
-            href={`tel:${BRAND_CONFIG.phonePrimary}`}
+            href={`tel:${general.phonePrimary}`}
             dir="ltr"
             className="hidden items-center gap-1.5 font-semibold text-stone-300 transition hover:text-amber-300 md:flex"
           >
             <Phone className="h-3 w-3 text-amber-400" />
-            <span>{BRAND_CONFIG.phonePrimary}</span>
+            <span>{general.phonePrimary}</span>
           </a>
         </div>
       </div>

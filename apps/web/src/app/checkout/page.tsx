@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   CheckCircle2,
@@ -10,27 +11,37 @@ import {
   Package,
   ShieldCheck,
   Truck,
+  Wallet,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { LocalOrder, useAuth } from '@/context/AuthContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { formatToman } from '@/lib/catalog';
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
 export default function CheckoutPage() {
+  const router = useRouter();
   const { items, subtotal, clearCart } = useCart();
-  const { addresses, createLocalOrder } = useAuth();
+  const { user, token, addresses, createLocalOrder, refreshProfile } = useAuth();
+  const { general } = useSiteConfig();
 
   const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
   const [shippingMethod, setShippingMethod] = useState<'post_pishtaz' | 'tipax'>('post_pishtaz');
   const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
+  const [useWallet, setUseWallet] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<LocalOrder | null>(null);
 
-  const freeShipping = subtotal >= 2_000_000;
-  const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : 65_000;
-  const totalAmount = subtotal + shippingCost;
+  const freeShipping = subtotal >= general.freeShippingMin;
+  const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : general.pishtazCost;
+  const grossTotal = subtotal + shippingCost;
+  const walletAvailable = user?.walletBalance ?? 0;
+  const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
+  const totalAmount = Math.max(0, grossTotal - walletDeduction);
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     const chosenAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
     if (!chosenAddress) {
       toast.error('لطفاً ابتدا یک آدرس در حساب کاربری ثبت کنید');
@@ -42,11 +53,85 @@ export default function CheckoutPage() {
     }
 
     setSubmitting(true);
+
+    // 1. Live Backend Order + Payment Gateway Flow (when authenticated with real JWT)
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            items: items.map((i) => ({
+              productId: i.productId,
+              slug: i.slug,
+              title: i.title,
+              variantLabel: i.variantLabel,
+              unitPrice: i.unitPrice,
+              quantity: i.quantity,
+            })),
+            addressSnapshot: chosenAddress,
+            shippingMethod,
+            useWallet,
+            customerNote: note || undefined,
+          }),
+        });
+
+        if (!orderRes.ok) {
+          const err = await orderRes.json().catch(() => ({}));
+          throw new Error(err.message || 'خطا در ثبت سفارش');
+        }
+
+        const { order, payableAmount } = await orderRes.json();
+
+        // If 100% paid via Wallet Balance
+        if (payableAmount === 0) {
+          clearCart();
+          await refreshProfile();
+          toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
+          router.push(
+            `/checkout/result?status=success&orderNumber=${encodeURIComponent(order.orderNumber)}&refId=WALLET&amount=${grossTotal}`,
+          );
+          return;
+        }
+
+        // Request payment session from Zarinpal / Zibal / Sandbox
+        const payRes = await fetch(`${API_BASE}/payments/request`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ orderId: order.id, gateway }),
+        });
+
+        if (!payRes.ok) {
+          throw new Error('خطا در اتصال به درگاه پرداخت');
+        }
+
+        const payData = await payRes.json();
+        clearCart();
+        if (payData.paymentUrl) {
+          toast.info('در حال انتقال به درگاه پرداخت امن...');
+          window.location.href = payData.paymentUrl;
+          return;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'خطا در ارتباط با سرور پرداخت';
+        toast.error(msg);
+        setSubmitting(false);
+        return;
+      }
+    }
+
+    // 2. Fallback local order when browsing as guest without login
     setTimeout(() => {
       const order = createLocalOrder({
         status: 'PAID',
         subtotal,
-        discountAmount: 0,
+        discountAmount: walletDeduction,
         shippingCost,
         totalAmount,
         paymentGateway: gateway,
@@ -65,7 +150,7 @@ export default function CheckoutPage() {
       setCompletedOrder(order);
       setSubmitting(false);
       toast.success(`سفارش ${order.orderNumber} با موفقیت ثبت و پرداخت شد!`);
-    }, 650);
+    }, 550);
   };
 
   if (completedOrder) {
@@ -207,7 +292,9 @@ export default function CheckoutPage() {
                 >
                   <p className="text-sm font-bold text-ink-heading">پست پیشتاز سراسری</p>
                   <p className="mt-1 text-xs text-emerald-700">
-                    {freeShipping ? 'ارسال رایگان (خرید بالای ۲ میلیون)' : '۶۵,۰۰۰ تومان'}
+                    {freeShipping
+                      ? `ارسال رایگان (خرید بالای ${formatToman(general.freeShippingMin)} تومان)`
+                      : `${formatToman(general.pishtazCost)} تومان`}
                   </p>
                 </button>
                 <button
@@ -231,6 +318,34 @@ export default function CheckoutPage() {
                 <CreditCard className="h-5 w-5 text-brand" />
                 <span>۳. انتخاب درگاه پرداخت اینترنتی</span>
               </h2>
+              {/* Optional Wallet Balance Payment Toggle */}
+              {walletAvailable > 0 && (
+                <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={useWallet}
+                      onChange={(e) => setUseWallet(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-600"
+                    />
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                        <Wallet className="h-4 w-4 text-emerald-600" />
+                        استفاده از موجودی کیف پول چارقد
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-emerald-700">
+                        موجودی قابل استفاده: <b>{formatToman(walletAvailable)} تومان</b>
+                      </p>
+                    </div>
+                  </div>
+                  {useWallet && (
+                    <span className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white">
+                      -{formatToman(walletDeduction)} تومان
+                    </span>
+                  )}
+                </label>
+              )}
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   { id: 'zarinpal', label: 'درگاه زرین‌پال', sub: 'کلیه کارت‌های عضو شتاب' },
@@ -299,6 +414,12 @@ export default function CheckoutPage() {
                     {shippingCost === 0 ? 'رایگان / پس‌کرایه' : `${formatToman(shippingCost)} تومان`}
                   </span>
                 </div>
+                {walletDeduction > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>کسر از کیف پول</span>
+                    <span className="font-bold">-{formatToman(walletDeduction)} تومان</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-t border-line-light pt-3 text-sm">
                   <span className="font-extrabold text-ink-heading">مبلغ قابل پرداخت</span>
                   <span className="text-lg font-black text-brand">

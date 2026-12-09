@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CouponType, OrderStatus, UserRole } from '@prisma/client';
+import { CouponType, OrderStatus, UserRole, WalletTxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
@@ -42,6 +42,143 @@ export class OrdersService {
     discountAmount = Math.min(discountAmount, subtotal);
 
     return { coupon, discountAmount };
+  }
+
+  async directCheckout(
+    userId: string,
+    payload: {
+      items: Array<{
+        productId: string;
+        slug?: string;
+        title: string;
+        variantLabel?: string;
+        unitPrice: number;
+        quantity: number;
+      }>;
+      addressSnapshot: Record<string, unknown>;
+      shippingMethod?: string;
+      couponCode?: string;
+      useWallet?: boolean;
+      customerNote?: string;
+    },
+  ) {
+    if (!payload.items || payload.items.length === 0) {
+      throw new BadRequestException('سبد خرید شما خالی است.');
+    }
+
+    const subtotal = payload.items.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity,
+      0,
+    );
+
+    let discountAmount = 0;
+    let appliedCouponId: string | null = null;
+    let appliedCouponCode: string | null = null;
+    if (payload.couponCode) {
+      const validated = await this.validateCoupon(payload.couponCode, subtotal);
+      discountAmount = validated.discountAmount;
+      appliedCouponId = validated.coupon.id;
+      appliedCouponCode = validated.coupon.code;
+    }
+
+    // Read live shipping settings from Admin SiteSetting
+    const generalRow = await this.prisma.siteSetting.findUnique({ where: { key: 'general' } });
+    const gen = (generalRow?.value as Record<string, number> | null) || {};
+    const freeThreshold = Number(gen.freeShippingMin) || 2_000_000;
+    const pishtazFee = Number(gen.pishtazCost) || 65_000;
+
+    const shippingCost =
+      payload.shippingMethod === 'tipax'
+        ? 0
+        : subtotal - discountAmount >= freeThreshold
+          ? 0
+          : pishtazFee;
+
+    const grossTotal = Math.max(0, subtotal - discountAmount + shippingCost);
+    const orderNumber = `CHG-${Date.now().toString().slice(-8)}`;
+
+    // Resolve valid Product IDs in DB (fallback to first published product if item used mock id)
+    const fallbackProduct = await this.prisma.product.findFirst({ select: { id: true } });
+
+    return this.prisma.$transaction(async (tx) => {
+      let walletUsed = 0;
+      if (payload.useWallet) {
+        const u = await tx.user.findUnique({
+          where: { id: userId },
+          select: { walletBalance: true },
+        });
+        const available = u?.walletBalance ?? 0;
+        if (available > 0) {
+          walletUsed = Math.min(available, grossTotal);
+          await tx.user.update({
+            where: { id: userId },
+            data: { walletBalance: { decrement: walletUsed } },
+          });
+          await tx.walletTransaction.create({
+            data: {
+              userId,
+              amount: -walletUsed,
+              type: WalletTxType.DEBIT,
+              description: `استفاده از کیف پول بابت سفارش ${orderNumber}`,
+            },
+          });
+        }
+      }
+
+      const payableAmount = Math.max(0, grossTotal - walletUsed);
+
+      if (appliedCouponId) {
+        await tx.coupon.update({
+          where: { id: appliedCouponId },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+
+      const resolvedItems: Array<{
+        productId: string;
+        titleSnapshot: string;
+        variantLabelSnapshot: string | null;
+        unitPrice: number;
+        quantity: number;
+        totalPrice: number;
+      }> = [];
+      for (const item of payload.items) {
+        const dbProd = await tx.product.findFirst({
+          where: { OR: [{ id: item.productId }, ...(item.slug ? [{ slug: item.slug }] : [])] },
+          select: { id: true },
+        });
+        const productId = dbProd?.id || fallbackProduct?.id;
+        if (!productId) continue;
+        resolvedItems.push({
+          productId,
+          titleSnapshot: item.title,
+          variantLabelSnapshot: item.variantLabel || null,
+          unitPrice: item.unitPrice,
+          quantity: item.quantity,
+          totalPrice: item.unitPrice * item.quantity,
+        });
+      }
+
+      const order = await tx.order.create({
+        data: {
+          orderNumber,
+          userId,
+          status: payableAmount === 0 ? OrderStatus.PAID : OrderStatus.PENDING_PAYMENT,
+          subtotal,
+          discountAmount: discountAmount + walletUsed,
+          shippingCost,
+          totalAmount: payableAmount,
+          couponCode: appliedCouponCode,
+          shippingMethod: payload.shippingMethod || 'post_pishtaz',
+          customerNote: payload.customerNote,
+          addressSnapshot: payload.addressSnapshot as object,
+          items: { create: resolvedItems },
+        },
+        include: { items: true },
+      });
+
+      return { order, walletUsed, payableAmount };
+    });
   }
 
   async createOrder(userId: string, dto: CreateOrderDto) {

@@ -1,29 +1,33 @@
+'use client';
+
 import Link from 'next/link';
 import { Phone, MapPin, ShieldCheck } from 'lucide-react';
-import { BRAND_CONFIG } from '@charghad/shared';
 import { SITE_ASSETS } from '@/lib/catalog';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 
 export function Footer() {
+  const { general } = useSiteConfig();
+
   return (
     <footer className="mt-16 pb-14 lg:pb-0">
       {/* Elevated White Contact & Social Bar */}
       <div className="store-container relative z-10 -mb-8">
         <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-line-light bg-white px-6 py-5 shadow-md md:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-4 text-sm font-semibold text-ink-heading">
-            <a href={`tel:${BRAND_CONFIG.phonePrimary}`} dir="ltr" className="flex items-center gap-1.5 hover:text-brand">
+            <a href={`tel:${general.phonePrimary}`} dir="ltr" className="flex items-center gap-1.5 hover:text-brand">
               <Phone className="h-4 w-4 text-brand" />
-              {BRAND_CONFIG.phonePrimary}
+              {general.phonePrimary}
             </a>
             <span className="text-line">|</span>
-            <a href={`tel:${BRAND_CONFIG.phoneSecondary}`} dir="ltr" className="flex items-center gap-1.5 hover:text-brand">
+            <a href={`tel:${general.phoneSecondary}`} dir="ltr" className="flex items-center gap-1.5 hover:text-brand">
               <Phone className="h-4 w-4 text-brand" />
-              {BRAND_CONFIG.phoneSecondary}
+              {general.phoneSecondary}
             </a>
           </div>
 
           <img
             src={SITE_ASSETS.logoUrl}
-            alt={BRAND_CONFIG.name}
+            alt={general.brandName}
             className="h-12 w-auto object-contain"
           />
 
@@ -31,7 +35,7 @@ export function Footer() {
           <div className="flex items-center gap-1">
             {/* Instagram */}
             <a
-              href="https://instagram.com"
+              href={general.instagram}
               target="_blank"
               rel="noreferrer"
               title="اینستاگرام"
@@ -47,7 +51,7 @@ export function Footer() {
 
             {/* Telegram */}
             <a
-              href="https://t.me"
+              href={general.telegram}
               target="_blank"
               rel="noreferrer"
               title="تلگرام"
@@ -61,7 +65,7 @@ export function Footer() {
 
             {/* WhatsApp */}
             <a
-              href={`https://wa.me/98${BRAND_CONFIG.phonePrimary.replace(/^0/, '')}`}
+              href={`https://wa.me/98${general.phonePrimary.replace(/^0/, '')}`}
               target="_blank"
               rel="noreferrer"
               title="واتساپ"
@@ -73,9 +77,9 @@ export function Footer() {
               </svg>
             </a>
 
-            {/* Eitaa (Official Styled Mark) */}
+            {/* Eitaa */}
             <a
-              href="https://eitaa.com"
+              href={general.eitaa}
               target="_blank"
               rel="noreferrer"
               title="ایتا"
@@ -87,9 +91,9 @@ export function Footer() {
               </svg>
             </a>
 
-            {/* Rubika (Official Styled Hex-Knot Mark) */}
+            {/* Rubika */}
             <a
-              href="https://rubika.ir"
+              href={general.rubika}
               target="_blank"
               rel="noreferrer"
               title="روبیکا"
@@ -127,7 +131,7 @@ export function Footer() {
         <div className="store-container grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: About */}
           <div>
-            <h3 className="mb-3 text-base font-bold text-white">درباره {BRAND_CONFIG.name}</h3>
+            <h3 className="mb-3 text-base font-bold text-white">درباره {general.brandName}</h3>
             <p className="text-sm leading-7 text-gray-300">
               فروشگاه تخصصی محصولات حجاب، چادرهای مجلسی و روزمره، عبا، شال و روسری با ضمانت کیفیت پارچه و دوخت مزونی.
             </p>
@@ -154,7 +158,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-brand" />
-                <span dir="ltr">{BRAND_CONFIG.phonePrimary}</span>
+                <span dir="ltr">{general.phonePrimary}</span>
               </li>
             </ul>
           </div>
@@ -172,7 +176,7 @@ export function Footer() {
 
       {/* Bottom Brand Copyright Bar (#e4097f) */}
       <div className="bg-brand py-3 text-center text-xs font-medium text-white">
-        تمامی حقوق مادی و معنوی این وب‌سایت متعلق به {BRAND_CONFIG.name} می‌باشد.
+        تمامی حقوق مادی و معنوی این وب‌سایت متعلق به {general.brandName} می‌باشد.
       </div>
     </footer>
   );

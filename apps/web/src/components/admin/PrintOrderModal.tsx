@@ -1,0 +1,233 @@
+'use client';
+
+import React from 'react';
+import { Printer, X } from 'lucide-react';
+import { formatToman as formatPrice } from '@/lib/catalog';
+
+export interface PrintableOrder {
+  id: string;
+  orderNumber: string;
+  totalAmount: number;
+  subtotal?: number;
+  discountAmount?: number;
+  shippingCost?: number;
+  shippingMethod?: string;
+  trackingCode?: string | null;
+  createdAt: string;
+  addressSnapshot?: {
+    recipientName?: string;
+    recipientPhone?: string;
+    province?: string;
+    city?: string;
+    postalCode?: string;
+    fullAddress?: string;
+  };
+  user?: { phone: string; firstName?: string | null; lastName?: string | null };
+  items: Array<{
+    id: string;
+    titleSnapshot: string;
+    variantLabelSnapshot?: string | null;
+    quantity: number;
+    unitPrice?: number;
+    totalPrice: number;
+  }>;
+}
+
+interface Props {
+  order: PrintableOrder | null;
+  mode: 'invoice' | 'label';
+  onClose: () => void;
+}
+
+export function PrintOrderModal({ order, mode, onClose }: Props) {
+  if (!order) return null;
+
+  const addr = order.addressSnapshot || {};
+  const customerName =
+    addr.recipientName ||
+    [order.user?.firstName, order.user?.lastName].filter(Boolean).join(' ') ||
+    'مشتری گرامی';
+  const customerPhone = addr.recipientPhone || order.user?.phone || '—';
+
+  const handlePrint = () => {
+    const el = document.getElementById('charghad-print-sheet');
+    if (!el) return;
+    const win = window.open('', '_blank', 'width=850,height=700');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`<!DOCTYPE html>
+      <html lang="fa" dir="rtl">
+      <head>
+        <meta charset="utf-8" />
+        <title>${mode === 'invoice' ? 'فاکتور رسمی' : 'برچسب پستی'} - ${order.orderNumber}</title>
+        <style>
+          body { font-family: Tahoma, system-ui, sans-serif; direction: rtl; margin: 20px; color: #111; }
+          table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+          th, td { border: 1px solid #d4d4d8; padding: 8px; text-align: right; }
+          th { background: #f4f4f5; }
+          .box { border: 2px solid #18181b; border-radius: 12px; padding: 16px; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e4e4e7; padding-bottom: 12px; margin-bottom: 12px; }
+          .muted { color: #52525b; font-size: 12px; }
+          .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #fdf2f8; color: #be185d; font-weight: bold; font-size: 12px; }
+        </style>
+      </head>
+      <body>${el.innerHTML}</body>
+      </html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      win.print();
+    }, 250);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+          <h3 className="text-base font-extrabold text-gray-900">
+            {mode === 'invoice'
+              ? `پیش‌نمایش فاکتور رسمی — ${order.orderNumber}`
+              : `پیش‌نمایش برچسب ارسال پستی — ${order.orderNumber}`}
+          </h3>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+            >
+              <Printer className="h-4 w-4" />
+              چاپ مستقیم
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div id="charghad-print-sheet" className="max-h-[70vh] overflow-y-auto">
+          {mode === 'label' ? (
+            <div className="box rounded-xl border-2 border-gray-900 p-5 text-sm">
+              <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
+                <div>
+                  <div className="text-base font-black text-[#e4097f]">حجاب‌سرای چارقد</div>
+                  <div className="muted text-xs text-gray-500">charghadhejab.com | پشتیبانی: ۰۹۱۶۲۹۱۳۵۰۱</div>
+                </div>
+                <div className="text-left">
+                  <div className="font-mono text-sm font-bold">{order.orderNumber}</div>
+                  <div className="text-xs text-gray-500">
+                    {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-4 rounded-xl bg-gray-50 p-4 leading-7">
+                <div className="mb-1 text-xs font-bold text-gray-500">گیرنده:</div>
+                <div className="text-base font-extrabold text-gray-900">{customerName}</div>
+                <div>
+                  استان: <b>{addr.province || '—'}</b> | شهر: <b>{addr.city || '—'}</b>
+                </div>
+                <div>آدرس کامل: {addr.fullAddress || 'ثبت نشده'}</div>
+                <div className="mt-2 flex flex-wrap gap-6 text-xs font-bold">
+                  <span>کد پستی: {addr.postalCode || '—'}</span>
+                  <span>موبایل: {customerPhone}</span>
+                  <span>روش ارسال: {order.shippingMethod === 'tipax' ? 'تیپاکس' : 'پست پیشتاز'}</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-dashed border-gray-300 p-3 text-xs">
+                <div className="mb-1.5 font-bold text-gray-700">محتویات بسته (چک‌لیست انبار):</div>
+                <ul className="space-y-1">
+                  {order.items.map((item) => (
+                    <li key={item.id}>
+                      • {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''} —{' '}
+                      <b>{item.quantity} عدد</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <div className="box rounded-xl border border-gray-200 p-5 text-sm">
+              <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
+                <div>
+                  <div className="text-lg font-black text-[#e4097f]">فروشگاه اینترنتی حجاب‌سرای چارقد</div>
+                  <div className="muted text-xs text-gray-500">فاکتور فروش رسمی مشتری</div>
+                </div>
+                <div className="text-left text-xs">
+                  <div>
+                    شماره سفارش: <b className="font-mono">{order.orderNumber}</b>
+                  </div>
+                  <div>تاریخ: {new Date(order.createdAt).toLocaleDateString('fa-IR')}</div>
+                  {order.trackingCode && <div>کد رهگیری: {order.trackingCode}</div>}
+                </div>
+              </div>
+
+              <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-xs">
+                <div>
+                  <span className="text-gray-500">خریدار: </span>
+                  <b>{customerName}</b>
+                </div>
+                <div>
+                  <span className="text-gray-500">تلفن: </span>
+                  <b>{customerPhone}</b>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-gray-500">نشانی ارسال: </span>
+                  {addr.province}، {addr.city}، {addr.fullAddress} (کدپستی: {addr.postalCode || '—'})
+                </div>
+              </div>
+
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="border border-gray-200 p-2 text-right">ردیف</th>
+                    <th className="border border-gray-200 p-2 text-right">شرح کالا و سایز</th>
+                    <th className="border border-gray-200 p-2 text-center">تعداد</th>
+                    <th className="border border-gray-200 p-2 text-left">مبلغ کل (تومان)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td className="border border-gray-200 p-2">{idx + 1}</td>
+                      <td className="border border-gray-200 p-2 font-bold">
+                        {item.titleSnapshot}
+                        {item.variantLabelSnapshot && (
+                          <span className="mr-1 font-normal text-gray-500">
+                            ({item.variantLabelSnapshot})
+                          </span>
+                        )}
+                      </td>
+                      <td className="border border-gray-200 p-2 text-center">{item.quantity}</td>
+                      <td className="border border-gray-200 p-2 text-left font-bold">
+                        {formatPrice(item.totalPrice)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="mt-4 flex flex-col items-end space-y-1 text-xs">
+                {order.discountAmount ? (
+                  <div className="text-emerald-700">
+                    تخفیف اعمال‌شده: {formatPrice(order.discountAmount)} تومان
+                  </div>
+                ) : null}
+                <div>هزینه ارسال: {order.shippingCost ? `${formatPrice(order.shippingCost)} تومان` : 'رایگان'}</div>
+                <div className="mt-1 rounded-lg bg-pink-50 px-3 py-1.5 text-sm font-black text-[#e4097f]">
+                  مبلغ قابل پرداخت / پرداخت‌شده: {formatPrice(order.totalAmount)} تومان
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -10,6 +10,12 @@ export interface AuthUser {
   lastName?: string;
   email?: string;
   role: 'CUSTOMER' | 'ADMIN' | 'STAFF';
+  walletBalance?: number;
+  loyaltyPoints?: number;
+  heightCm?: number | null;
+  recommendedSize?: string | null;
+  fitPreference?: string | null;
+  preferredStyle?: string | null;
 }
 
 export interface UserAddress {
@@ -58,12 +64,20 @@ export interface LocalOrder {
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
   addresses: UserAddress[];
   orders: LocalOrder[];
   wishlistIds: string[];
   sendOtp: (phone: string) => Promise<{ ok: boolean; devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<boolean>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
+  saveSizeProfile: (data: {
+    heightCm: number;
+    fitPreference: string;
+    preferredStyle: string;
+  }) => Promise<string | null>;
+  refreshProfile: () => Promise<void>;
   logout: () => void;
   addAddress: (addr: Omit<UserAddress, 'id'>) => UserAddress;
   removeAddress: (id: string) => void;
@@ -97,6 +111,7 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [addresses, setAddresses] = useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [orders, setOrders] = useState<LocalOrder[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-laya', 'prod-nazanin']);
@@ -118,6 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (savedWish) setWishlistIds(JSON.parse(savedWish));
     } catch {
       // Ignore storage read errors
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
@@ -230,6 +247,85 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     toast.success('اطلاعات حساب کاربری ذخیره شد');
   };
 
+  const refreshProfile = async () => {
+    if (!token || token.startsWith('dev-jwt-')) return;
+    try {
+      const res = await fetch(`${API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const me = await res.json();
+        if (me && me.id) {
+          persistUser(
+            {
+              id: me.id,
+              phone: me.phone,
+              firstName: me.firstName,
+              lastName: me.lastName,
+              email: me.email,
+              role: me.role,
+              walletBalance: me.walletBalance,
+              loyaltyPoints: me.loyaltyPoints,
+              heightCm: me.heightCm,
+              recommendedSize: me.recommendedSize,
+              fitPreference: me.fitPreference,
+              preferredStyle: me.preferredStyle,
+            },
+            token,
+          );
+        }
+      }
+    } catch {
+      // ignore offline
+    }
+  };
+
+  const saveSizeProfile = async (data: {
+    heightCm: number;
+    fitPreference: string;
+    preferredStyle: string;
+  }): Promise<string | null> => {
+    if (!user) return null;
+    let effective = data.heightCm;
+    if (data.fitPreference === 'TALL_HEELS') effective += 5;
+    if (data.fitPreference === 'LOOSE') effective += 3;
+    let recommendedSize = '170';
+    if (effective <= 152) recommendedSize = '150';
+    else if (effective <= 158) recommendedSize = '155';
+    else if (effective <= 164) recommendedSize = '160';
+    else if (effective <= 169) recommendedSize = '165';
+
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        const res = await fetch(`${API_URL}/account/size-profile`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          const saved = await res.json();
+          recommendedSize = saved.recommendedSize || recommendedSize;
+        }
+      } catch {
+        // fallback local calculation
+      }
+    }
+
+    const updated: AuthUser = {
+      ...user,
+      heightCm: data.heightCm,
+      fitPreference: data.fitPreference,
+      preferredStyle: data.preferredStyle,
+      recommendedSize,
+    };
+    persistUser(updated, token);
+    toast.success(`پروفایل سایز شما ذخیره شد — قد پیشنهادی: ${recommendedSize}`);
+    return recommendedSize;
+  };
+
   const toggleWishlist = (productId: string, title?: string) => {
     setWishlistIds((prev) => {
       const exists = prev.includes(productId);
@@ -322,12 +418,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         token,
+        isAuthenticated: Boolean(user && token),
+        isLoading,
         addresses,
         orders,
         wishlistIds,
         sendOtp,
         verifyOtp,
         updateProfile,
+        saveSizeProfile,
+        refreshProfile,
         logout,
         addAddress,
         removeAddress,

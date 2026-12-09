@@ -75,27 +75,63 @@ enum BannerPlacement {
   PROMO_3COL
 }
 
+enum WalletTxType {
+  CREDIT
+  DEBIT
+  REFUND
+  LOYALTY_REDEEM
+}
+
+enum ReturnRequestType {
+  EXCHANGE_SIZE
+  RETURN_REFUND
+}
+
+enum ReturnRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
 // ==========================================
 // USERS & AUTH (Mobile OTP + JWT)
 // ==========================================
 
 model User {
-  id             String    @id @default(cuid())
-  phone          String    @unique
-  email          String?   @unique
-  firstName      String?
-  lastName       String?
-  role           UserRole  @default(CUSTOMER)
-  isActive       Boolean   @default(true)
-  accountingCode String?   @unique // Future Parsik customer code
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  phone           String    @unique
+  email           String?   @unique
+  firstName       String?
+  lastName        String?
+  role            UserRole  @default(CUSTOMER)
+  isActive        Boolean   @default(true)
+  accountingCode  String?   @unique // Future Parsik customer code
+  walletBalance   Int       @default(0) // Toman
+  loyaltyPoints   Int       @default(0)
+  heightCm        Int?
+  recommendedSize String?
+  fitPreference   String? // STANDARD | LOOSE | TALL_HEELS
+  preferredStyle  String? // CHADOR | ABAYA | BOTH
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  addresses Address[]
-  orders    Order[]
-  reviews   Review[]
-  wishlist  WishlistItem[]
-  cart      Cart?
+  addresses          Address[]
+  orders             Order[]
+  reviews            Review[]
+  wishlist           WishlistItem[]
+  cart               Cart?
+  walletTransactions WalletTransaction[]
+  returnRequests     ReturnRequest[]
+  stockAlerts        StockAlert[]
+  tickets            SupportTicket[]
+  auditLogs          AuditLog[]
 
   @@index([phone])
 }
@@ -234,9 +270,10 @@ model Product {
   images     ProductImage[]
   variants   ProductVariant[]
   reviews    Review[]
-  wishlist   WishlistItem[]
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  wishlist    WishlistItem[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  stockAlerts StockAlert[]
 
   @@index([status, isSpecialOffer])
   @@index([status, createdAt])
@@ -406,9 +443,11 @@ model Order {
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
-  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items    OrderItem[]
-  payments Payment[]
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items          OrderItem[]
+  payments       Payment[]
+  returnRequests ReturnRequest[]
+  tickets        SupportTicket[]
 
   @@index([userId, createdAt])
   @@index([status])
@@ -508,4 +547,106 @@ model SeoRedirect {
   toPath     String
   statusCode Int      @default(301)
   createdAt  DateTime @default(now())
+}
+
+// ==========================================
+// WALLET, LOYALTY, RETURNS (RMA), STOCK ALERTS, TICKETS & AUDIT LOG
+// ==========================================
+
+model WalletTransaction {
+  id          String       @id @default(cuid())
+  userId      String
+  amount      Int // Positive for credit, negative for debit
+  type        WalletTxType
+  description String
+  referenceId String?
+  createdAt   DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ReturnRequest {
+  id            String              @id @default(cuid())
+  orderId       String
+  userId        String
+  type          ReturnRequestType   @default(EXCHANGE_SIZE)
+  reason        String
+  requestedSize String?
+  status        ReturnRequestStatus @default(PENDING)
+  adminNote     String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+  @@index([status])
+}
+
+model StockAlert {
+  id           String    @id @default(cuid())
+  userId       String
+  productId    String
+  variantId    String?
+  variantLabel String?
+  phone        String
+  notifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, variantLabel])
+  @@index([productId])
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  userId    String
+  orderId   String?
+  subject   String
+  category  String       @default("پیگیری سفارش")
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order    Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  messages SupportTicketMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model SupportTicketMessage {
+  id         String   @id @default(cuid())
+  ticketId   String
+  senderRole String // CUSTOMER | ADMIN
+  senderName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String
+  action     String // e.g. BULK_STOCK_UPDATE, ORDER_STATUS_CHANGED, COUPON_CREATED
+  entityType String // PRODUCT, ORDER, COUPON, RETURN, TICKET, CMS, REDIRECT
+  entityId   String?
+  details    String
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType])
 }

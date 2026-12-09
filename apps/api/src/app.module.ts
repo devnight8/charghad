@@ -11,6 +11,7 @@ import { OrdersModule } from './orders/orders.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { AdminModule } from './admin/admin.module';
 import { WishlistModule } from './wishlist/wishlist.module';
+import { AccountModule } from './account/account.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { WishlistModule } from './wishlist/wishlist.module';
     ReviewsModule,
     AdminModule,
     WishlistModule,
+    AccountModule,
   ],
   controllers: [HealthController],
 })

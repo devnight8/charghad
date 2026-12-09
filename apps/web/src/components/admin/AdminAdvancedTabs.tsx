@@ -1,0 +1,721 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  CheckCircle2,
+  Database,
+  History,
+  Image as ImageIcon,
+  Layers,
+  Link2,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Save,
+  Send,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { formatToman as formatPrice } from '@/lib/catalog';
+
+export interface AdminVariantRow {
+  id: string;
+  productId: string;
+  productTitle: string;
+  productSlug: string;
+  sku: string;
+  price: number;
+  compareAtPrice?: number | null;
+  stock: number;
+  variantLabel: string;
+}
+
+export interface AdminReturnRow {
+  id: string;
+  type: 'EXCHANGE_SIZE' | 'RETURN_REFUND';
+  reason: string;
+  requestedSize?: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
+  adminNote?: string | null;
+  createdAt: string;
+  user: { id: string; phone: string; firstName?: string | null; lastName?: string | null };
+  order: { id: string; orderNumber: string; totalAmount: number };
+}
+
+export interface AdminTicketRow {
+  id: string;
+  subject: string;
+  category: string;
+  status: 'OPEN' | 'ANSWERED' | 'CLOSED';
+  updatedAt: string;
+  user: { phone: string; firstName?: string | null; lastName?: string | null };
+  order?: { orderNumber: string } | null;
+  messages: Array<{ id: string; senderRole: string; senderName: string; body: string; createdAt: string }>;
+}
+
+export interface AdminBannerRow {
+  id: string;
+  placement: 'HERO_SLIDER' | 'PROMO_2COL' | 'PROMO_3COL';
+  title?: string | null;
+  subtitle?: string | null;
+  ctaUrl?: string | null;
+  imageUrl: string;
+  isActive: boolean;
+}
+
+export interface AdminRedirectRow {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: number;
+}
+
+export interface AdminAuditRow {
+  id: string;
+  actorName: string;
+  action: string;
+  entityType: string;
+  details: string;
+  createdAt: string;
+}
+
+interface BulkStockProps {
+  variants: AdminVariantRow[];
+  apiBase: string;
+  token: string;
+  onSaved: () => void;
+}
+
+export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockProps) {
+  const [search, setSearch] = useState('');
+  const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [edits, setEdits] = useState<Record<string, { price: number; stock: number }>>({});
+  const [saving, setSaving] = useState(false);
+
+  const filtered = variants.filter((v) => {
+    const matchText =
+      !search.trim() ||
+      v.productTitle.includes(search.trim()) ||
+      v.sku.toLowerCase().includes(search.trim().toLowerCase()) ||
+      v.variantLabel.includes(search.trim());
+    const currentStock = edits[v.id]?.stock ?? v.stock;
+    return matchText && (!onlyLowStock || currentStock <= 3);
+  });
+
+  const dirtyIds = Object.keys(edits);
+
+  const handleSaveBulk = async () => {
+    if (dirtyIds.length === 0) {
+      toast.info('تغییری برای ذخیره وجود ندارد.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const items = dirtyIds.map((id) => {
+        const orig = variants.find((v) => v.id === id)!;
+        return {
+          id,
+          price: edits[id].price,
+          compareAtPrice: orig.compareAtPrice ?? null,
+          stock: edits[id].stock,
+        };
+      });
+      const res = await fetch(`${apiBase}/admin/variants/bulk`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ items }),
+      });
+      if (!res.ok) throw new Error('خطا در ذخیره گروهی');
+      toast.success(`${items.length} تنوع با موفقیت بروزرسانی شد.`);
+      setEdits({});
+      onSaved();
+    } catch {
+      toast.error('خطا در ذخیره تغییرات گروهی.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="جستجو بر اساس نام محصول، سایز یا SKU..."
+            className="w-72 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          />
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+            <input
+              type="checkbox"
+              checked={onlyLowStock}
+              onChange={(e) => setOnlyLowStock(e.target.checked)}
+            />
+            <AlertTriangle className="h-3.5 w-3.5" />
+            فقط کم‌موجودی‌ها (۳ عدد و کمتر)
+          </label>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSaveBulk}
+          disabled={saving || dirtyIds.length === 0}
+          className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d] disabled:opacity-40"
+        >
+          <Save className="h-4 w-4" />
+          ذخیره گروهی تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length})` : ''}
+        </button>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+        <table className="w-full text-right text-xs">
+          <thead className="border-b border-gray-100 bg-gray-50 text-gray-500">
+            <tr>
+              <th className="px-4 py-3">محصول</th>
+              <th className="px-4 py-3">تنوع (قد / رنگ)</th>
+              <th className="px-4 py-3">SKU</th>
+              <th className="px-4 py-3">قیمت (تومان)</th>
+              <th className="px-4 py-3">موجودی انبار</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {filtered.map((v) => {
+              const priceVal = edits[v.id]?.price ?? v.price;
+              const stockVal = edits[v.id]?.stock ?? v.stock;
+              const isDirty = Boolean(edits[v.id]);
+              return (
+                <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : 'hover:bg-gray-50/60'}>
+                  <td className="px-4 py-2.5 font-bold text-gray-900">{v.productTitle}</td>
+                  <td className="px-4 py-2.5">
+                    <span className="rounded-lg bg-gray-100 px-2 py-0.5 font-bold text-gray-700">
+                      {v.variantLabel}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-[11px] text-gray-500">{v.sku}</td>
+                  <td className="px-4 py-2.5">
+                    <input
+                      type="number"
+                      value={priceVal}
+                      onChange={(e) =>
+                        setEdits((prev) => ({
+                          ...prev,
+                          [v.id]: { price: Number(e.target.value), stock: stockVal },
+                        }))
+                      }
+                      className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 font-bold outline-none focus:border-[#e4097f]"
+                    />
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={stockVal}
+                        onChange={(e) =>
+                          setEdits((prev) => ({
+                            ...prev,
+                            [v.id]: { price: priceVal, stock: Math.max(0, Number(e.target.value)) },
+                          }))
+                        }
+                        className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold outline-none focus:border-[#e4097f] ${
+                          stockVal <= 3 ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-gray-200'
+                        }`}
+                      />
+                      {stockVal === 0 && (
+                        <span className="text-[10px] font-bold text-rose-600">ناموجود</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+interface ReturnsTabProps {
+  returns: AdminReturnRow[];
+  apiBase: string;
+  token: string;
+  onRefresh: () => void;
+}
+
+export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsTabProps) {
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [refunds, setRefunds] = useState<Record<string, string>>({});
+
+  const updateReturn = async (id: string, status: AdminReturnRow['status']) => {
+    const refundAmount = Number(refunds[id] || 0);
+    const res = await fetch(`${apiBase}/admin/returns/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        status,
+        adminNote: notes[id] || undefined,
+        refundToWalletAmount: status === 'COMPLETED' && refundAmount > 0 ? refundAmount : undefined,
+      }),
+    });
+    if (res.ok) {
+      toast.success('وضعیت درخواست مرجوعی/تعویض بروزرسانی شد.');
+      onRefresh();
+    } else {
+      toast.error('خطا در بروزرسانی درخواست.');
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {returns.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+          هنوز درخواست مرجوعی یا تعویض سایزی ثبت نشده است.
+        </div>
+      ) : (
+        returns.map((r) => (
+          <div key={r.id} className="rounded-2xl border border-gray-200 bg-white p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ArrowRightLeft className="h-4 w-4 text-[#e4097f]" />
+                <span className="text-sm font-extrabold text-gray-900">
+                  {r.type === 'EXCHANGE_SIZE' ? 'درخواست تعویض سایز' : 'درخواست مرجوعی و بازگشت وجه'}
+                </span>
+                <span className="rounded-lg bg-gray-100 px-2 py-0.5 font-mono text-xs font-bold">
+                  {r.order.orderNumber}
+                </span>
+                {r.requestedSize && (
+                  <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-xs font-bold text-[#e4097f]">
+                    سایز درخواستی: {r.requestedSize}
+                  </span>
+                )}
+              </div>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                {r.status}
+              </span>
+            </div>
+
+            <p className="mb-3 text-xs text-gray-600">
+              مشتری: <b>{[r.user.firstName, r.user.lastName].filter(Boolean).join(' ') || r.user.phone}</b> ({r.user.phone}) — علت: {r.reason}
+            </p>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <input
+                type="text"
+                placeholder="یادداشت مدیر برای مشتری..."
+                value={notes[r.id] ?? r.adminNote ?? ''}
+                onChange={(e) => setNotes((p) => ({ ...p, [r.id]: e.target.value }))}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+              />
+              <input
+                type="number"
+                placeholder="مبلغ بازگشت به کیف پول (تومان - اختیاری)"
+                value={refunds[r.id] ?? ''}
+                onChange={(e) => setRefunds((p) => ({ ...p, [r.id]: e.target.value }))}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => updateReturn(r.id, 'APPROVED')}
+                  className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" /> تایید
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateReturn(r.id, 'COMPLETED')}
+                  className="rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:bg-gray-800"
+                >
+                  تکمیل + واریز
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateReturn(r.id, 'REJECTED')}
+                  className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> رد
+                </button>
+              </div>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+interface TicketsTabProps {
+  tickets: AdminTicketRow[];
+  apiBase: string;
+  token: string;
+  onRefresh: () => void;
+}
+
+export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsTabProps) {
+  const [replyText, setReplyText] = useState<Record<string, string>>({});
+
+  const sendReply = async (id: string) => {
+    const body = (replyText[id] || '').trim();
+    if (!body) {
+      toast.error('متن پاسخ را وارد کنید.');
+      return;
+    }
+    const res = await fetch(`${apiBase}/admin/tickets/${id}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ body }),
+    });
+    if (res.ok) {
+      toast.success('پاسخ پشتیبانی ارسال شد.');
+      setReplyText((p) => ({ ...p, [id]: '' }));
+      onRefresh();
+    }
+  };
+
+  const closeTicket = async (id: string) => {
+    await fetch(`${apiBase}/admin/tickets/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status: 'CLOSED' }),
+    });
+    toast.success('تیکت بسته شد.');
+    onRefresh();
+  };
+
+  return (
+    <div className="space-y-4">
+      {tickets.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+          تیکت پشتیبانی ثبت نشده است.
+        </div>
+      ) : (
+        tickets.map((t) => (
+          <div key={t.id} className="rounded-2xl border border-gray-200 bg-white p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
+                  <MessageSquare className="h-4 w-4 text-[#e4097f]" />
+                  {t.subject}
+                  <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">
+                    {t.category}
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-gray-500">
+                  مشتری: {t.user.phone} {t.order ? `| سفارش ${t.order.orderNumber}` : ''}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-[#e4097f]">
+                  {t.status}
+                </span>
+                {t.status !== 'CLOSED' && (
+                  <button
+                    type="button"
+                    onClick={() => closeTicket(t.id)}
+                    className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-bold text-gray-600 hover:bg-gray-50"
+                  >
+                    بستن تیکت
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mb-3 max-h-48 space-y-2 overflow-y-auto rounded-xl bg-gray-50 p-3">
+              {t.messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`rounded-xl p-2.5 text-xs ${
+                    m.senderRole === 'ADMIN'
+                      ? 'mr-8 bg-[#1C1917] text-white'
+                      : 'ml-8 border border-gray-200 bg-white text-gray-800'
+                  }`}
+                >
+                  <div className="mb-1 text-[10px] opacity-70">{m.senderName}</div>
+                  {m.body}
+                </div>
+              ))}
+            </div>
+
+            {t.status !== 'CLOSED' && (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={replyText[t.id] || ''}
+                  onChange={(e) => setReplyText((p) => ({ ...p, [t.id]: e.target.value }))}
+                  placeholder="پاسخ پشتیبانی را بنویسید..."
+                  className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                />
+                <button
+                  type="button"
+                  onClick={() => sendReply(t.id)}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+                >
+                  <Send className="h-3.5 w-3.5" /> ارسال پاسخ
+                </button>
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+interface CmsAndSystemProps {
+  banners: AdminBannerRow[];
+  redirects: AdminRedirectRow[];
+  auditLogs: AdminAuditRow[];
+  orders: Array<{ id: string; orderNumber: string; totalAmount: number; accountingSyncStatus?: string }>;
+  apiBase: string;
+  token: string;
+  onRefresh: () => void;
+}
+
+export function AdminSystemTab({
+  banners,
+  redirects,
+  auditLogs,
+  orders,
+  apiBase,
+  token,
+  onRefresh,
+}: CmsAndSystemProps) {
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerImage, setBannerImage] = useState('/images/products/laya-2.webp');
+  const [bannerUrl, setBannerUrl] = useState('/shop');
+  const [fromPath, setFromPath] = useState('');
+  const [toPath, setToPath] = useState('');
+
+  const addBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bannerImage.trim()) return;
+    const res = await fetch(`${apiBase}/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        placement: 'HERO_SLIDER',
+        title: bannerTitle || 'بنر جدید چارقد',
+        imageUrl: bannerImage,
+        ctaUrl: bannerUrl,
+      }),
+    });
+    if (res.ok) {
+      toast.success('بنر جدید به CMS صفحه اول اضافه شد.');
+      setBannerTitle('');
+      onRefresh();
+    }
+  };
+
+  const deleteBanner = async (id: string) => {
+    await fetch(`${apiBase}/admin/banners/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    toast.success('بنر حذف شد.');
+    onRefresh();
+  };
+
+  const addRedirect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fromPath.trim() || !toPath.trim()) {
+      toast.error('مسیر مبدا و مقصد را وارد کنید.');
+      return;
+    }
+    const res = await fetch(`${apiBase}/admin/redirects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ fromPath, toPath, statusCode: 301 }),
+    });
+    if (res.ok) {
+      toast.success('ریدایرکت ۳۰۱ ثبت شد.');
+      setFromPath('');
+      setToPath('');
+      onRefresh();
+    } else {
+      toast.error('مسیر مبدا تکراری است.');
+    }
+  };
+
+  const deleteRedirect = async (id: string) => {
+    await fetch(`${apiBase}/admin/redirects/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    toast.success('ریدایرکت حذف شد.');
+    onRefresh();
+  };
+
+  const retryParsik = async (orderId: string) => {
+    const res = await fetch(`${apiBase}/admin/parsik-sync/${orderId}/retry`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      toast.success('سفارش در صف ارسال مجدد به پارسیک حساب قرار گرفت.');
+      onRefresh();
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* CMS Banners */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
+          <ImageIcon className="h-4 w-4 text-[#e4097f]" />
+          مدیریت بنرهای صفحه اول (CMS)
+        </h3>
+        <form noValidate onSubmit={addBanner} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <input
+            type="text"
+            value={bannerTitle}
+            onChange={(e) => setBannerTitle(e.target.value)}
+            placeholder="عنوان بنر"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          />
+          <input
+            type="text"
+            value={bannerImage}
+            onChange={(e) => setBannerImage(e.target.value)}
+            placeholder="آدرس تصویر"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          />
+          <button
+            type="submit"
+            className="flex items-center justify-center gap-1 rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:bg-gray-800"
+          >
+            <Plus className="h-3.5 w-3.5" /> افزودن بنر
+          </button>
+        </form>
+        <div className="space-y-2">
+          {banners.length === 0 ? (
+            <p className="text-xs text-gray-400">بنر سفارشی ثبت نشده (بنرهای پیش‌فرض فعال هستند).</p>
+          ) : (
+            banners.map((b) => (
+              <div key={b.id} className="flex items-center justify-between rounded-xl border border-gray-100 p-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <img src={b.imageUrl} alt={b.title || ''} className="h-10 w-10 rounded-lg object-cover" />
+                  <div>
+                    <div className="font-bold text-gray-900">{b.title || b.placement}</div>
+                    <div className="text-[11px] text-gray-500">{b.ctaUrl || '/shop'}</div>
+                  </div>
+                </div>
+                <button type="button" onClick={() => deleteBanner(b.id)} className="text-rose-500 hover:text-rose-700">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* 301 SEO Redirects */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
+          <Link2 className="h-4 w-4 text-[#e4097f]" />
+          مدیریت ریدایرکت‌های ۳۰۱ سئو (مهاجرت از وردپرس)
+        </h3>
+        <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <input
+            type="text"
+            value={fromPath}
+            onChange={(e) => setFromPath(e.target.value)}
+            placeholder="مسیر قدیم (/product/old)"
+            dir="ltr"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          />
+          <input
+            type="text"
+            value={toPath}
+            onChange={(e) => setToPath(e.target.value)}
+            placeholder="مسیر جدید (/product/new)"
+            dir="ltr"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          />
+          <button
+            type="submit"
+            className="flex items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-3 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+          >
+            <Plus className="h-3.5 w-3.5" /> ثبت ۳۰۱
+          </button>
+        </form>
+        <div className="space-y-2">
+          {redirects.length === 0 ? (
+            <p className="text-xs text-gray-400">هنوز ریدایرکتی ثبت نشده است.</p>
+          ) : (
+            redirects.map((r) => (
+              <div key={r.id} className="flex items-center justify-between rounded-xl border border-gray-100 px-3 py-2 text-xs">
+                <div className="font-mono text-[11px]" dir="ltr">
+                  <span className="text-gray-500">{r.fromPath}</span> → <b className="text-emerald-700">{r.toPath}</b>
+                </div>
+                <button type="button" onClick={() => deleteRedirect(r.id)} className="text-rose-500 hover:text-rose-700">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Parsik Accounting Sync Monitor */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
+          <Database className="h-4 w-4 text-[#e4097f]" />
+          مانیتورینگ همگام‌سازی پارسیک حساب
+        </h3>
+        <div className="max-h-60 space-y-2 overflow-y-auto">
+          {orders.slice(0, 10).map((o) => (
+            <div key={o.id} className="flex items-center justify-between rounded-xl border border-gray-100 px-3 py-2 text-xs">
+              <div>
+                <span className="font-mono font-bold">{o.orderNumber}</span>
+                <span className="mr-2 text-gray-500">{formatPrice(o.totalAmount)} تومان</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700">
+                  {o.accountingSyncStatus || 'NOT_REQUIRED'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => retryParsik(o.id)}
+                  className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                >
+                  <RefreshCw className="h-3 w-3" /> ارسال مجدد
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Admin Audit Log */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
+          <History className="h-4 w-4 text-[#e4097f]" />
+          لاگ عملیات مدیران (Audit Log)
+        </h3>
+        <div className="max-h-60 space-y-2 overflow-y-auto">
+          {auditLogs.length === 0 ? (
+            <p className="text-xs text-gray-400">هنوز عملیاتی ثبت نشده است.</p>
+          ) : (
+            auditLogs.map((log) => (
+              <div key={log.id} className="rounded-xl border border-gray-100 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-gray-900">{log.actorName}</span>
+                  <span className="text-[10px] text-gray-400">
+                    {new Date(log.createdAt).toLocaleString('fa-IR')}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-gray-600">{log.details}</p>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

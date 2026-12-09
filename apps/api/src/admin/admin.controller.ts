@@ -1,11 +1,46 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { OrderStatus, ProductStatus, ReviewStatus, UserRole } from '@prisma/client';
+import {
+  AccountingSyncStatus,
+  OrderStatus,
+  ProductStatus,
+  ReturnRequestStatus,
+  ReviewStatus,
+  TicketStatus,
+  UserRole,
+  WalletTxType,
+} from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateCouponDto } from './dto/admin.dto';
+import {
+  AdjustWalletDto,
+  AdminReplyTicketDto,
+  BulkUpdateVariantsDto,
+  CreateBannerDto,
+  CreateCouponDto,
+  CreateRedirectDto,
+  UpdateProductSeoDto,
+  UpdateReturnRequestDto,
+  UpdateTicketStatusDto,
+  UpdateUserRoleDto,
+} from './dto/admin.dto';
+
+interface AuthReq {
+  user: { userId: string; phone?: string; role: UserRole };
+}
 
 @ApiTags('Admin')
 @ApiBearerAuth()
@@ -14,6 +49,37 @@ import { CreateCouponDto } from './dto/admin.dto';
 @Controller('admin')
 export class AdminController {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async logAction(
+    req: AuthReq,
+    action: string,
+    entityType: string,
+    entityId: string | null,
+    details: string,
+  ) {
+    try {
+      const actor = await this.prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { firstName: true, lastName: true, phone: true },
+      });
+      const actorName =
+        [actor?.firstName, actor?.lastName].filter(Boolean).join(' ') ||
+        actor?.phone ||
+        'مدیر سیستم';
+      await this.prisma.auditLog.create({
+        data: {
+          actorId: req.user.userId,
+          actorName,
+          action,
+          entityType,
+          entityId,
+          details,
+        },
+      });
+    } catch {
+      // Audit logging should never block primary operations
+    }
+  }
 
   @Get('stats')
   @ApiOperation({ summary: '[Admin] Get live store KPIs from PostgreSQL' })
@@ -25,39 +91,256 @@ export class AdminController {
       totalOrders,
       pendingOrders,
       pendingReviews,
+      openReturns,
+      openTickets,
       revenueAgg,
     ] = await Promise.all([
       this.prisma.product.count({ where: { status: ProductStatus.PUBLISHED } }),
-      this.prisma.product.count({ where: { status: ProductStatus.PUBLISHED, totalStock: { lte: 3 } } }),
+      this.prisma.product.count({
+        where: { status: ProductStatus.PUBLISHED, totalStock: { lte: 3 } },
+      }),
       this.prisma.user.count({ where: { role: UserRole.CUSTOMER } }),
       this.prisma.order.count(),
       this.prisma.order.count({
-        where: { status: { in: [OrderStatus.PENDING_PAYMENT, OrderStatus.PAID, OrderStatus.PROCESSING] } },
+        where: {
+          status: {
+            in: [
+              OrderStatus.PENDING_PAYMENT,
+              OrderStatus.PAID,
+              OrderStatus.PROCESSING,
+            ],
+          },
+        },
       }),
       this.prisma.review.count({ where: { status: ReviewStatus.PENDING } }),
+      this.prisma.returnRequest.count({
+        where: { status: ReturnRequestStatus.PENDING },
+      }),
+      this.prisma.supportTicket.count({
+        where: { status: TicketStatus.OPEN },
+      }),
       this.prisma.order.aggregate({
         where: { status: { not: OrderStatus.CANCELLED } },
         _sum: { totalAmount: true },
       }),
     ]);
 
+    const totalRevenue = revenueAgg._sum.totalAmount ?? 0;
+    const avgOrderValue =
+      totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+
     return {
-      totalRevenue: revenueAgg._sum.totalAmount ?? 0,
+      totalRevenue,
+      avgOrderValue,
       totalProducts,
       lowStockProducts,
       totalCustomers,
       totalOrders,
       pendingOrders,
       pendingReviews,
+      openReturns,
+      openTickets,
     };
   }
 
+  @Get('analytics')
+  @ApiOperation({ summary: '[Admin] Sales chart series, top sizes & low stock variants' })
+  async getAnalytics() {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
+    const [recentOrders, lowStockVariants, topProducts] = await Promise.all([
+      this.prisma.order.findMany({
+        where: {
+          createdAt: { gte: sevenDaysAgo },
+          status: { not: OrderStatus.CANCELLED },
+        },
+        select: { createdAt: true, totalAmount: true, items: true },
+      }),
+      this.prisma.productVariant.findMany({
+        where: { stock: { lte: 3 }, isActive: true },
+        orderBy: { stock: 'asc' },
+        take: 12,
+        include: {
+          product: { select: { id: true, title: true, slug: true } },
+          attributes: { include: { attributeValue: true } },
+        },
+      }),
+      this.prisma.product.findMany({
+        where: { status: ProductStatus.PUBLISHED },
+        orderBy: [{ soldCount: 'desc' }, { ratingAvg: 'desc' }],
+        take: 5,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          basePrice: true,
+          soldCount: true,
+          totalStock: true,
+        },
+      }),
+    ]);
+
+    // Build 7-day buckets
+    const dailyMap = new Map<string, { date: string; revenue: number; orders: number }>();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(sevenDaysAgo);
+      d.setDate(d.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      dailyMap.set(key, {
+        date: d.toLocaleDateString('fa-IR', { month: 'short', day: 'numeric' }),
+        revenue: 0,
+        orders: 0,
+      });
+    }
+
+    const sizeCounter = new Map<string, number>();
+    for (const o of recentOrders) {
+      const key = o.createdAt.toISOString().slice(0, 10);
+      const bucket = dailyMap.get(key);
+      if (bucket) {
+        bucket.revenue += o.totalAmount;
+        bucket.orders += 1;
+      }
+      for (const item of o.items) {
+        const label = item.variantLabelSnapshot || 'استاندارد';
+        sizeCounter.set(label, (sizeCounter.get(label) || 0) + item.quantity);
+      }
+    }
+
+    const topSizes = Array.from(sizeCounter.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    return {
+      dailySales: Array.from(dailyMap.values()),
+      lowStockVariants: lowStockVariants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        stock: v.stock,
+        price: v.price,
+        productTitle: v.product.title,
+        productSlug: v.product.slug,
+        variantLabel: v.attributes.map((a) => a.attributeValue.label).join(' / ') || 'تک‌سایز',
+      })),
+      topProducts,
+      topSizes,
+    };
+  }
+
+  // ==========================================
+  // BULK VARIANT STOCK & PRICE EDITOR
+  // ==========================================
+  @Get('variants')
+  @ApiOperation({ summary: '[Admin] List all product variants for bulk stock/price editor' })
+  async listVariants() {
+    const variants = await this.prisma.productVariant.findMany({
+      orderBy: [{ product: { title: 'asc' } }, { sku: 'asc' }],
+      take: 300,
+      include: {
+        product: { select: { id: true, title: true, slug: true } },
+        attributes: { include: { attributeValue: true } },
+      },
+    });
+    return variants.map((v) => ({
+      id: v.id,
+      productId: v.productId,
+      productTitle: v.product.title,
+      productSlug: v.product.slug,
+      sku: v.sku,
+      price: v.price,
+      compareAtPrice: v.compareAtPrice,
+      stock: v.stock,
+      variantLabel: v.attributes.map((a) => a.attributeValue.label).join(' / ') || 'تک‌سایز',
+    }));
+  }
+
+  @Patch('variants/bulk')
+  @ApiOperation({ summary: '[Admin] Bulk update variant prices & stock counts' })
+  async bulkUpdateVariants(@Request() req: AuthReq, @Body() dto: BulkUpdateVariantsDto) {
+    const affectedProductIds = new Set<string>();
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const item of dto.items) {
+        const updated = await tx.productVariant.update({
+          where: { id: item.id },
+          data: {
+            price: item.price,
+            compareAtPrice: item.compareAtPrice ?? null,
+            stock: item.stock,
+          },
+          select: { productId: true },
+        });
+        affectedProductIds.add(updated.productId);
+      }
+
+      for (const productId of affectedProductIds) {
+        const vars = await tx.productVariant.findMany({
+          where: { productId, isActive: true },
+          select: { stock: true, price: true },
+        });
+        const totalStock = vars.reduce((s, v) => s + v.stock, 0);
+        const minPrice = vars.length > 0 ? Math.min(...vars.map((v) => v.price)) : undefined;
+        await tx.product.update({
+          where: { id: productId },
+          data: {
+            totalStock,
+            ...(minPrice !== undefined ? { basePrice: minPrice } : {}),
+          },
+        });
+      }
+    });
+
+    await this.logAction(
+      req,
+      'BULK_STOCK_UPDATE',
+      'PRODUCT',
+      null,
+      `ویرایش گروهی ${dto.items.length} تنوع محصول (قیمت و موجودی)`,
+    );
+
+    return { updatedCount: dto.items.length, affectedProducts: affectedProductIds.size };
+  }
+
+  @Patch('products/:id/seo')
+  @ApiOperation({ summary: '[Admin] Update product quick fields & SEO metadata' })
+  async updateProductSeo(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpdateProductSeoDto,
+  ) {
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.basePrice !== undefined ? { basePrice: dto.basePrice } : {}),
+        ...(dto.compareAtPrice !== undefined ? { compareAtPrice: dto.compareAtPrice } : {}),
+        ...(dto.seoTitle !== undefined ? { seoTitle: dto.seoTitle } : {}),
+        ...(dto.seoDescription !== undefined ? { seoDescription: dto.seoDescription } : {}),
+        ...(dto.isSpecialOffer !== undefined ? { isSpecialOffer: dto.isSpecialOffer } : {}),
+      },
+    });
+    await this.logAction(
+      req,
+      'PRODUCT_SEO_UPDATED',
+      'PRODUCT',
+      id,
+      `بروزرسانی سئو/اطلاعات محصول: ${product.title}`,
+    );
+    return product;
+  }
+
+  // ==========================================
+  // ORDERS, CUSTOMERS, REVIEWS, COUPONS
+  // ==========================================
   @Get('orders')
   @ApiOperation({ summary: '[Admin] List all store orders with customer & items' })
   listOrders() {
     return this.prisma.order.findMany({
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 150,
       include: {
         user: { select: { id: true, phone: true, firstName: true, lastName: true } },
         items: true,
@@ -67,11 +350,11 @@ export class AdminController {
   }
 
   @Get('customers')
-  @ApiOperation({ summary: '[Admin] List registered customers with order counts' })
+  @ApiOperation({ summary: '[Admin] List registered customers with order counts, wallet & role' })
   listCustomers() {
     return this.prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 150,
       select: {
         id: true,
         phone: true,
@@ -79,10 +362,70 @@ export class AdminController {
         lastName: true,
         email: true,
         role: true,
+        walletBalance: true,
+        loyaltyPoints: true,
+        recommendedSize: true,
         createdAt: true,
         _count: { select: { orders: true, addresses: true } },
       },
     });
+  }
+
+  @Patch('users/:id/role')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: '[Admin] Update user RBAC role (CUSTOMER / STAFF / ADMIN)' })
+  async updateUserRole(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpdateUserRoleDto,
+  ) {
+    const user = await this.prisma.user.update({
+      where: { id },
+      data: { role: dto.role },
+      select: { id: true, phone: true, role: true },
+    });
+    await this.logAction(
+      req,
+      'USER_ROLE_CHANGED',
+      'USER',
+      id,
+      `تغییر نقش کاربر ${user.phone} به ${dto.role}`,
+    );
+    return user;
+  }
+
+  @Post('users/:id/wallet')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: '[Admin] Credit or debit customer wallet' })
+  async adjustUserWallet(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: AdjustWalletDto,
+  ) {
+    const result = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id },
+        data: { walletBalance: { increment: dto.amount } },
+        select: { id: true, phone: true, walletBalance: true },
+      });
+      await tx.walletTransaction.create({
+        data: {
+          userId: id,
+          amount: dto.amount,
+          type: dto.amount >= 0 ? WalletTxType.CREDIT : WalletTxType.DEBIT,
+          description: dto.description,
+        },
+      });
+      return updated;
+    });
+    await this.logAction(
+      req,
+      'WALLET_ADJUSTED',
+      'USER',
+      id,
+      `تغییر کیف پول ${result.phone} به مبلغ ${dto.amount.toLocaleString('fa-IR')} تومان (${dto.description})`,
+    );
+    return result;
   }
 
   @Get('reviews')
@@ -106,8 +449,8 @@ export class AdminController {
 
   @Post('coupons')
   @ApiOperation({ summary: '[Admin] Create a new discount coupon' })
-  createCoupon(@Body() dto: CreateCouponDto) {
-    return this.prisma.coupon.create({
+  async createCoupon(@Request() req: AuthReq, @Body() dto: CreateCouponDto) {
+    const coupon = await this.prisma.coupon.create({
       data: {
         code: dto.code.trim().toUpperCase(),
         type: dto.type,
@@ -118,11 +461,219 @@ export class AdminController {
         isActive: true,
       },
     });
+    await this.logAction(req, 'COUPON_CREATED', 'COUPON', coupon.id, `ایجاد کد تخفیف ${coupon.code}`);
+    return coupon;
   }
 
   @Delete('coupons/:id')
   @ApiOperation({ summary: '[Admin] Delete a discount coupon' })
-  deleteCoupon(@Param('id') id: string) {
-    return this.prisma.coupon.delete({ where: { id } });
+  async deleteCoupon(@Request() req: AuthReq, @Param('id') id: string) {
+    const coupon = await this.prisma.coupon.delete({ where: { id } });
+    await this.logAction(req, 'COUPON_DELETED', 'COUPON', id, `حذف کد تخفیف ${coupon.code}`);
+    return coupon;
+  }
+
+  // ==========================================
+  // RETURNS & SIZE EXCHANGES (RMA)
+  // ==========================================
+  @Get('returns')
+  @ApiOperation({ summary: '[Admin] List all return & size-exchange requests' })
+  listReturns() {
+    return this.prisma.returnRequest.findMany({
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+      include: {
+        user: { select: { id: true, phone: true, firstName: true, lastName: true } },
+        order: { select: { id: true, orderNumber: true, totalAmount: true } },
+      },
+    });
+  }
+
+  @Patch('returns/:id')
+  @ApiOperation({ summary: '[Admin] Approve/Reject return request & optional wallet refund' })
+  async updateReturn(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpdateReturnRequestDto,
+  ) {
+    const existing = await this.prisma.returnRequest.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('درخواست مرجوعی یافت نشد.');
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const rma = await tx.returnRequest.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          adminNote: dto.adminNote,
+        },
+      });
+      if (dto.refundToWalletAmount && dto.refundToWalletAmount > 0) {
+        await tx.user.update({
+          where: { id: existing.userId },
+          data: { walletBalance: { increment: dto.refundToWalletAmount } },
+        });
+        await tx.walletTransaction.create({
+          data: {
+            userId: existing.userId,
+            amount: dto.refundToWalletAmount,
+            type: WalletTxType.REFUND,
+            description: `بازگشت وجه بابت درخواست مرجوعی`,
+            referenceId: existing.orderId,
+          },
+        });
+      }
+      return rma;
+    });
+
+    await this.logAction(
+      req,
+      'RETURN_UPDATED',
+      'RETURN',
+      id,
+      `تغییر وضعیت درخواست مرجوعی/تعویض به ${dto.status}`,
+    );
+    return updated;
+  }
+
+  // ==========================================
+  // SUPPORT TICKETS
+  // ==========================================
+  @Get('tickets')
+  @ApiOperation({ summary: '[Admin] List all customer support tickets' })
+  listTickets() {
+    return this.prisma.supportTicket.findMany({
+      orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
+      include: {
+        user: { select: { id: true, phone: true, firstName: true, lastName: true } },
+        order: { select: { id: true, orderNumber: true } },
+        messages: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+  }
+
+  @Post('tickets/:id/reply')
+  @ApiOperation({ summary: '[Admin] Reply to a customer support ticket' })
+  async replyTicket(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: AdminReplyTicketDto,
+  ) {
+    const msg = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.supportTicketMessage.create({
+        data: {
+          ticketId: id,
+          senderRole: 'ADMIN',
+          senderName: 'پشتیبانی حجاب‌سرای چارقد',
+          body: dto.body,
+        },
+      });
+      await tx.supportTicket.update({
+        where: { id },
+        data: { status: TicketStatus.ANSWERED },
+      });
+      return created;
+    });
+    await this.logAction(req, 'TICKET_REPLIED', 'TICKET', id, `پاسخ به تیکت پشتیبانی`);
+    return msg;
+  }
+
+  @Patch('tickets/:id/status')
+  @ApiOperation({ summary: '[Admin] Change support ticket status' })
+  updateTicketStatus(@Param('id') id: string, @Body() dto: UpdateTicketStatusDto) {
+    return this.prisma.supportTicket.update({
+      where: { id },
+      data: { status: dto.status },
+    });
+  }
+
+  // ==========================================
+  // CMS BANNERS & 301 SEO REDIRECTS
+  // ==========================================
+  @Get('banners')
+  @ApiOperation({ summary: '[Admin] List homepage CMS banners' })
+  listBanners() {
+    return this.prisma.banner.findMany({ orderBy: [{ placement: 'asc' }, { sortOrder: 'asc' }] });
+  }
+
+  @Post('banners')
+  @ApiOperation({ summary: '[Admin] Create a homepage CMS banner' })
+  async createBanner(@Request() req: AuthReq, @Body() dto: CreateBannerDto) {
+    const banner = await this.prisma.banner.create({
+      data: {
+        placement: dto.placement,
+        title: dto.title,
+        subtitle: dto.subtitle,
+        ctaText: dto.ctaText,
+        ctaUrl: dto.ctaUrl,
+        imageUrl: dto.imageUrl,
+        sortOrder: dto.sortOrder ?? 0,
+        isActive: true,
+      },
+    });
+    await this.logAction(req, 'BANNER_CREATED', 'CMS', banner.id, `ایجاد بنر جدید: ${dto.title || dto.placement}`);
+    return banner;
+  }
+
+  @Delete('banners/:id')
+  @ApiOperation({ summary: '[Admin] Delete a CMS banner' })
+  async deleteBanner(@Request() req: AuthReq, @Param('id') id: string) {
+    const b = await this.prisma.banner.delete({ where: { id } });
+    await this.logAction(req, 'BANNER_DELETED', 'CMS', id, `حذف بنر ${b.title || id}`);
+    return b;
+  }
+
+  @Get('redirects')
+  @ApiOperation({ summary: '[Admin] List 301 SEO redirects' })
+  listRedirects() {
+    return this.prisma.seoRedirect.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  @Post('redirects')
+  @ApiOperation({ summary: '[Admin] Create a 301 SEO redirect' })
+  async createRedirect(@Request() req: AuthReq, @Body() dto: CreateRedirectDto) {
+    const r = await this.prisma.seoRedirect.create({
+      data: {
+        fromPath: dto.fromPath.startsWith('/') ? dto.fromPath : `/${dto.fromPath}`,
+        toPath: dto.toPath.startsWith('/') ? dto.toPath : `/${dto.toPath}`,
+        statusCode: dto.statusCode ?? 301,
+      },
+    });
+    await this.logAction(req, 'REDIRECT_CREATED', 'REDIRECT', r.id, `ریدایرکت ${r.fromPath} -> ${r.toPath}`);
+    return r;
+  }
+
+  @Delete('redirects/:id')
+  @ApiOperation({ summary: '[Admin] Delete a 301 SEO redirect' })
+  deleteRedirect(@Param('id') id: string) {
+    return this.prisma.seoRedirect.delete({ where: { id } });
+  }
+
+  // ==========================================
+  // AUDIT LOGS & PARSIK SYNC MONITOR
+  // ==========================================
+  @Get('audit-logs')
+  @ApiOperation({ summary: '[Admin] List recent admin audit logs' })
+  listAuditLogs() {
+    return this.prisma.auditLog.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  @Post('parsik-sync/:orderId/retry')
+  @ApiOperation({ summary: '[Admin] Queue an order for Parsik Accounting sync retry' })
+  async retryParsikSync(@Request() req: AuthReq, @Param('orderId') orderId: string) {
+    const order = await this.prisma.order.update({
+      where: { id: orderId },
+      data: { accountingSyncStatus: AccountingSyncStatus.PENDING },
+      select: { id: true, orderNumber: true, accountingSyncStatus: true },
+    });
+    await this.logAction(
+      req,
+      'PARSIK_SYNC_QUEUED',
+      'ORDER',
+      orderId,
+      `ارسال مجدد سفارش ${order.orderNumber} به صف همگام‌سازی پارسیک حساب`,
+    );
+    return order;
   }
 }

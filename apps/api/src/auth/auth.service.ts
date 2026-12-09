@@ -104,6 +104,12 @@ export class AuthService {
         lastName: user.lastName,
         email: user.email,
         role: user.role,
+        walletBalance: user.walletBalance,
+        loyaltyPoints: user.loyaltyPoints,
+        heightCm: user.heightCm,
+        recommendedSize: user.recommendedSize,
+        fitPreference: user.fitPreference,
+        preferredStyle: user.preferredStyle,
       },
     };
   }
@@ -118,6 +124,12 @@ export class AuthService {
         lastName: true,
         email: true,
         role: true,
+        walletBalance: true,
+        loyaltyPoints: true,
+        heightCm: true,
+        recommendedSize: true,
+        fitPreference: true,
+        preferredStyle: true,
         addresses: { orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] },
       },
     });

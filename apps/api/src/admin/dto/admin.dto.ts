@@ -1,6 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { CouponType } from '@prisma/client';
-import { IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import {
+  BannerPlacement,
+  CouponType,
+  ReturnRequestStatus,
+  TicketStatus,
+  UserRole,
+} from '@prisma/client';
+import {
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateCouponDto {
   @ApiProperty({ example: 'EID20' })
@@ -33,4 +49,134 @@ export class CreateCouponDto {
   @IsInt()
   @Min(1)
   usageLimit?: number;
+}
+
+export class BulkVariantItemDto {
+  @IsString()
+  id!: string;
+
+  @IsInt()
+  @Min(0)
+  price!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  compareAtPrice?: number | null;
+
+  @IsInt()
+  @Min(0)
+  stock!: number;
+}
+
+export class BulkUpdateVariantsDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BulkVariantItemDto)
+  items!: BulkVariantItemDto[];
+}
+
+export class UpdateReturnRequestDto {
+  @IsEnum(ReturnRequestStatus)
+  status!: ReturnRequestStatus;
+
+  @IsOptional()
+  @IsString()
+  adminNote?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  refundToWalletAmount?: number;
+}
+
+export class AdminReplyTicketDto {
+  @IsString()
+  body!: string;
+}
+
+export class UpdateTicketStatusDto {
+  @IsEnum(TicketStatus)
+  status!: TicketStatus;
+}
+
+export class CreateBannerDto {
+  @IsEnum(BannerPlacement)
+  placement!: BannerPlacement;
+
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  subtitle?: string;
+
+  @IsOptional()
+  @IsString()
+  ctaText?: string;
+
+  @IsOptional()
+  @IsString()
+  ctaUrl?: string;
+
+  @IsString()
+  imageUrl!: string;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+}
+
+export class CreateRedirectDto {
+  @IsString()
+  fromPath!: string;
+
+  @IsString()
+  toPath!: string;
+
+  @IsOptional()
+  @IsInt()
+  statusCode?: number;
+}
+
+export class UpdateUserRoleDto {
+  @IsEnum(UserRole)
+  role!: UserRole;
+}
+
+export class AdjustWalletDto {
+  @IsInt()
+  amount!: number;
+
+  @IsString()
+  description!: string;
+}
+
+export class UpdateProductSeoDto {
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  basePrice?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  compareAtPrice?: number | null;
+
+  @IsOptional()
+  @IsString()
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isSpecialOffer?: boolean;
 }

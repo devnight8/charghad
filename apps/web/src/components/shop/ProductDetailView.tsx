@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
+  Bell,
   CheckCircle2,
   Maximize2,
   Minus,
@@ -12,6 +13,7 @@ import {
   Ruler,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Star,
   ThumbsDown,
   ThumbsUp,
@@ -20,7 +22,10 @@ import {
 } from 'lucide-react';
 import { FALLBACK_PRODUCTS, ProductReviewItem, StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { ProductCard } from './ProductCard';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 const FEATURE_HIGHLIGHTS = [
   'ضمانت اصالت پارچه',
@@ -33,6 +38,8 @@ const FEATURE_HIGHLIGHTS = [
 
 export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
+  const { user, token, isAuthenticated } = useAuth();
+  const [alertSaved, setAlertSaved] = useState(false);
 
   // Select first in-stock variant by default
   const firstAvailable = product.variants.find((v) => v.stock > 0) || product.variants[0];
@@ -249,6 +256,22 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             )}
           </div>
 
+          {/* Smart Size Profile Recommendation Banner */}
+          {user?.recommendedSize && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-pink-100 bg-pink-50/70 px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2 font-bold text-ink-heading">
+                <Sparkles className="h-4 w-4 text-brand" />
+                <span>
+                  سایز پیشنهادی بر اساس پروفایل قد شما ({user.heightCm} سانتی‌متر):{' '}
+                  <b className="text-brand">قد {user.recommendedSize}</b>
+                </span>
+              </div>
+              <Link href="/my-account" className="text-[11px] font-bold text-brand underline">
+                تغییر قد
+              </Link>
+            </div>
+          )}
+
           {/* Variants Selector (Matches Charghad pills with inline stock & color swatches) */}
           {product.variants.length > 0 && (
             <div className="space-y-3">
@@ -275,22 +298,28 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   const outOfStock = variant.stock <= 0;
                   const colorAttr = variant.attributes.find((a) => a.displayType === 'COLOR_SWATCH');
                   const labelText = variant.attributes.map((a) => a.label).join(' / ');
+                  const isRecommended =
+                    Boolean(user?.recommendedSize) && labelText.includes(user!.recommendedSize!);
 
                   return (
                     <button
                       key={variant.id}
                       type="button"
-                      disabled={outOfStock}
                       onClick={() => {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
+                        setAlertSaved(false);
                       }}
                       className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
-                        outOfStock
-                          ? 'cursor-not-allowed border-line-light bg-surface text-ink-muted line-through opacity-60'
-                          : isSelected
-                            ? 'border-black bg-black text-white shadow-sm'
-                            : 'border-line bg-white text-ink-heading hover:border-brand'
+                        isSelected
+                          ? outOfStock
+                            ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
+                            : 'border-black bg-black text-white shadow-sm'
+                          : outOfStock
+                            ? 'border-line-light bg-surface text-ink-muted line-through opacity-75 hover:border-amber-400'
+                            : isRecommended
+                              ? 'border-brand bg-pink-50/50 text-brand ring-1 ring-brand/30'
+                              : 'border-line bg-white text-ink-heading hover:border-brand'
                       }`}
                     >
                       {colorAttr?.hexColor && (
@@ -344,15 +373,57 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               </button>
             </div>
 
-            <button
-              type="button"
-              disabled={activeStock <= 0}
-              onClick={handleAddToCart}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-8 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              <ShoppingBag className="h-5 w-5" />
-              <span>{activeStock > 0 ? 'افزودن به سبد خرید' : 'ناموجود در انبار'}</span>
-            </button>
+            {activeStock > 0 ? (
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-8 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover"
+              >
+                <ShoppingBag className="h-5 w-5" />
+                <span>افزودن به سبد خرید</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={alertSaved}
+                onClick={async () => {
+                  if (!isAuthenticated || !token) {
+                    toast.info('برای ثبت خبرم‌کن موجودی، ابتدا وارد حساب کاربری شوید.');
+                    return;
+                  }
+                  try {
+                    const res = await fetch(`${API_BASE}/account/stock-alerts`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                      },
+                      body: JSON.stringify({
+                        productId: product.id,
+                        variantId: selectedVariant?.id,
+                        variantLabel: variantLabel || 'همه سایزها',
+                      }),
+                    });
+                    if (res.ok) {
+                      setAlertSaved(true);
+                      toast.success('ثبت شد! به محض موجود شدن این سایز به شما اطلاع می‌دهیم.');
+                    } else {
+                      toast.error('خطا در ثبت اطلاع‌رسانی.');
+                    }
+                  } catch {
+                    toast.error('ارتباط با سرور برقرار نشد.');
+                  }
+                }}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-amber-600 px-8 text-sm font-bold text-white shadow-sm transition hover:bg-amber-700 disabled:bg-emerald-600"
+              >
+                <Bell className="h-5 w-5" />
+                <span>
+                  {alertSaved
+                    ? 'درخواست اطلاع‌رسانی موجودی ثبت شد ✓'
+                    : 'این سایز ناموجود است — موجود شد خبرم کن'}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* 2x3 Feature Highlights Grid (Matches Charghad PDP) */}

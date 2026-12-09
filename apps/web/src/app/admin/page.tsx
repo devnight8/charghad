@@ -753,7 +753,7 @@ export default function AdminDashboardPage() {
     items: Array<{ id: AdminTab; label: string; icon: React.ReactNode; badge?: number }>;
   }> = [
     {
-      title: 'عملیات روزانه',
+      title: 'فروش و سفارش‌ها',
       items: [
         { id: 'overview', label: 'داشبورد و آنالیتیکس', icon: <LayoutDashboard className="h-4 w-4" /> },
         { id: 'orders', label: 'سفارش‌ها و چاپ', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders },
@@ -763,27 +763,32 @@ export default function AdminDashboardPage() {
     {
       title: 'کاتالوگ و انبار',
       items: [
-        { id: 'products', label: 'محصولات و سئو', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
-        { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
+        { id: 'products', label: 'محصولات و کاتالوگ', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
+        { id: 'categories-seo', label: 'دسته‌بندی‌ها', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
         { id: 'attributes', label: 'ویژگی‌ها و مقادیر', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
+      ],
+    },
+    {
+      title: 'بازاریابی و وفاداری',
+      items: [
         { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
       ],
     },
     {
-      title: 'محتوا، سئو و مدیریت سایت',
+      title: 'مشتریان و ارتباطات',
       items: [
-        { id: 'seo-studio', label: 'استودیو سئو کل سایت', icon: <Globe className="h-4 w-4" /> },
-        { id: 'magazine-cms', label: 'مجله و مقالات سئو', icon: <BookOpen className="h-4 w-4" /> },
-        { id: 'site-settings', label: 'تنظیمات سایت و ویدیوها', icon: <Sliders className="h-4 w-4" /> },
+        { id: 'customers', label: 'مشتریان و حساب‌ها', icon: <Users className="h-4 w-4" /> },
+        { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets },
+        { id: 'reviews', label: 'مدیریت نظرات', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews },
       ],
     },
     {
-      title: 'مشتریان و پشتیبانی',
+      title: 'محتوا و سئو',
       items: [
-        { id: 'customers', label: 'مشتریان و دسترسی‌ها', icon: <Users className="h-4 w-4" /> },
-        { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets },
-        { id: 'reviews', label: 'مدیریت نظرات', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews },
+        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
+        { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'site-settings', label: 'ظاهر سایت و ویدیوها', icon: <Sliders className="h-4 w-4" /> },
       ],
     },
     {

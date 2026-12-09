@@ -21,6 +21,7 @@ import { V2Footer } from './V2Footer';
 import { QuickAddProductCard } from './QuickAddProductCard';
 import { SmartSizeFinder } from './SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
+import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import {
   LUXURY_EASE,
   Reveal,
@@ -56,48 +57,8 @@ const BENTO_MAIN = [
 ];
 
 export function V2HomeClient() {
-  const [heroIdx, setHeroIdx] = useState(0);
   const [activeTab, setActiveTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
-
-  const heroSlides = [
-    {
-      kicker: 'کالکشن پاییز و زمستان ۱۴۰۵',
-      titleLine1: 'وقارِ مینیمال،',
-      titleLine2: 'زیباییِ ماندگار.',
-      subtitle: 'چادر، عبا و روسری‌های دوخت مزونی چارقد با تضمین اصالت پارچه.',
-      imageUrl: SITE_ASSETS.heroSlides[0].imageUrl,
-      tagTitle: 'عبا جده مدل لعیا',
-      tagHref: '/product/laya-jeddah-abaya',
-    },
-    {
-      kicker: 'کالکشن چادرهای مجلسی',
-      titleLine1: 'اصالتِ مشکی،',
-      titleLine2: 'ریزشِ بی‌نقص.',
-      subtitle: 'پارچه‌های کرپ مات کره‌ای و کن‌کن ژاپنی با قدبندی دقیق ۱۵۰ تا ۱۷۵.',
-      imageUrl: SITE_ASSETS.heroSlides[1].imageUrl,
-      tagTitle: 'چادر بحرینی کرپ مات',
-      tagHref: '/product/bahraini-matte-crepe-chador',
-    },
-    {
-      kicker: 'استایل روزمره و خاص',
-      titleLine1: 'سادگیِ اصیل،',
-      titleLine2: 'انتخابِ بانوی خاص.',
-      subtitle: 'ترکیب ظرافت دوخت ایرانی با طراحی مدرن و راحت برای هر روز.',
-      imageUrl: SITE_ASSETS.heroSlides[2].imageUrl,
-      tagTitle: 'مشاهده همه مدل‌ها',
-      tagHref: '/shop',
-    },
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroIdx((prev) => (prev + 1) % heroSlides.length);
-    }, 6500);
-    return () => clearInterval(timer);
-  }, [heroSlides.length]);
-
-  const currentHero = heroSlides[heroIdx];
 
   const filteredProducts = FALLBACK_PRODUCTS.filter((p) =>
     activeTab === 'all' ? true : p.homeTab === activeTab,
@@ -111,116 +72,9 @@ export function V2HomeClient() {
     <div className="min-h-screen bg-[#FAFAF9]">
       <V2Header />
 
-      <div className="space-y-20 pb-8">
-        {/* 1. Ultra-Minimal Editorial Luxury Hero */}
-        <section className="relative overflow-hidden bg-[#FAFAF9]">
-          <div className="store-container grid min-h-[580px] grid-cols-1 items-center gap-12 py-10 lg:grid-cols-12 lg:py-16">
-            {/* Minimalist Editorial Typography */}
-            <div className="flex flex-col justify-between space-y-10 lg:col-span-5">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={heroIdx}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.5, ease: LUXURY_EASE }}
-                  className="space-y-6"
-                >
-                  <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-[#A16207]">
-                    <span className="h-px w-8 bg-[#A16207]/60" />
-                    <span>{currentHero.kicker}</span>
-                  </div>
-
-                  <h1 className="text-4xl font-black leading-[1.3] tracking-tight text-[#1C1917] sm:text-5xl xl:text-[54px]">
-                    {currentHero.titleLine1}
-                    <br />
-                    <span className="font-light text-stone-500">{currentHero.titleLine2}</span>
-                  </h1>
-
-                  <p className="max-w-md text-sm leading-8 text-stone-500 sm:text-[15px]">
-                    {currentHero.subtitle}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-6 pt-3">
-                    <Link
-                      href="/shop"
-                      className="group inline-flex items-center gap-2.5 rounded-full bg-[#1C1917] px-7 py-3.5 text-xs font-bold text-white transition duration-300 hover:bg-brand"
-                    >
-                      <span>مشاهده کالکشن</span>
-                      <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" />
-                    </Link>
-
-                    <a
-                      href="#smart-size-finder"
-                      className="text-xs font-bold text-stone-700 underline decoration-stone-300 underline-offset-8 transition hover:text-brand hover:decoration-brand"
-                    >
-                      یافتن قد مناسب من
-                    </a>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              {/* Minimal Editorial Slide Index (۰۱ / ۰۲ / ۰۳) */}
-              <div className="flex items-center gap-4 pt-4">
-                {heroSlides.map((slide, idx) => {
-                  const active = idx === heroIdx;
-                  return (
-                    <button
-                      key={slide.kicker}
-                      type="button"
-                      onClick={() => setHeroIdx(idx)}
-                      className="group flex cursor-pointer items-center gap-2 text-xs font-bold"
-                    >
-                      <span
-                        className={`transition-colors ${
-                          active ? 'text-[#1C1917]' : 'text-stone-400 group-hover:text-stone-600'
-                        }`}
-                      >
-                        ۰{(idx + 1).toLocaleString('fa-IR')}
-                      </span>
-                      <span
-                        className={`h-[2px] rounded-full transition-all duration-500 ${
-                          active ? 'w-10 bg-brand' : 'w-4 bg-stone-300 group-hover:bg-stone-400'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Clean Full-Height Framed Lookbook Visual */}
-            <div className="relative lg:col-span-7">
-              <div className="relative h-[440px] w-full overflow-hidden rounded-[2rem] bg-stone-200/70 shadow-[0_30px_70px_-25px_rgba(28,25,23,0.22)] sm:h-[560px]">
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={currentHero.imageUrl}
-                    src={currentHero.imageUrl}
-                    alt={currentHero.titleLine1}
-                    initial={{ opacity: 0, scale: 1.04 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.7, ease: LUXURY_EASE }}
-                    className="h-full w-full object-cover object-top"
-                  />
-                </AnimatePresence>
-
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
-
-                {/* Whisper-Quiet Frosted Pill Caption */}
-                <Link
-                  href={currentHero.tagHref}
-                  className="group absolute right-5 bottom-5 inline-flex items-center gap-3 rounded-full border border-white/40 bg-white/80 py-2 pr-4 pl-2.5 text-xs font-bold text-[#1C1917] shadow-lg backdrop-blur-md transition hover:bg-white"
-                >
-                  <span>{currentHero.tagTitle}</span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1C1917] text-white transition group-hover:bg-brand">
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+      <div className="space-y-20 pt-6 pb-8">
+        {/* 1. Embla Carousel Fade Hero Slider */}
+        <EmblaHeroSlider />
 
         {/* 2. Luxury Bento Category Showcase + All 12 Category Pills */}
         <section className="store-container space-y-6">

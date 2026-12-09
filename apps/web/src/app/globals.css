@@ -200,12 +200,3 @@ body {
 .admin-dark .hover\:bg-pink-50\/25:hover {
   background-color: rgba(228, 9, 127, 0.08) !important;
 }
-
-/* Charghad brand styling for Swiper Hero */
-.charghad-swiper {
-  --swiper-theme-color: #e4097f;
-  --swiper-navigation-color: #ffffff;
-  --swiper-navigation-size: 22px;
-  --swiper-pagination-bullet-inactive-color: #ffffff;
-  --swiper-pagination-bullet-inactive-opacity: 0.45;
-}

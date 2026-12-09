@@ -10,6 +10,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronLeft,
+  ChevronRight,
   Edit3,
   ExternalLink,
   FileText,
@@ -189,7 +190,29 @@ export default function AdminDashboardPage() {
   const { user, token, isAuthenticated, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('charghad_admin_sidebar_collapsed');
+      if (saved === '1') setSidebarCollapsed(true);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('charghad_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   // Core Data
   const [stats, setStats] = useState<StatsData | null>(null);
@@ -558,40 +581,66 @@ export default function AdminDashboardPage() {
 
   const activeTabMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
 
-  const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#141210] text-stone-200">
+  const renderSidebarContent = (collapsed = false) => (
+    <div className="relative flex h-full flex-col bg-[#141210] text-stone-200">
       {/* Brand Header */}
-      <div className="border-b border-white/10 p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#e4097f] to-pink-600 text-base font-black text-white shadow-lg shadow-pink-600/30">
+      <div className={`border-b border-white/10 transition-all duration-300 ${collapsed ? 'px-3 py-5' : 'p-5'}`}>
+        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
+          <div className="flex items-center gap-3 overflow-hidden">
+            <motion.div
+              layout
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e4097f] to-pink-600 text-base font-black text-white shadow-lg shadow-pink-600/30"
+            >
               چ
-            </div>
-            <div>
-              <div className="text-sm font-black tracking-tight text-white">حجاب‌سرای چارقد</div>
-              <div className="flex items-center gap-1.5 text-[10px] text-amber-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                پنل مدیریت نسخه حرفه‌ای
-              </div>
-            </div>
+            </motion.div>
+            <AnimatePresence initial={false}>
+              {!collapsed && (
+                <motion.div
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 8 }}
+                  transition={{ duration: 0.18 }}
+                  className="whitespace-nowrap"
+                >
+                  <div className="text-sm font-black tracking-tight text-white">حجاب‌سرای چارقد</div>
+                  <div className="flex items-center gap-1.5 text-[10px] text-amber-400">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    پنل مدیریت نسخه حرفه‌ای
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="rounded-lg p-1 text-stone-400 hover:bg-white/10 lg:hidden"
+            className="cursor-pointer rounded-lg p-1 text-stone-400 hover:bg-white/10 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* Navigation Groups */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      {/* Navigation Groups (Hidden native scrollbar for clean look) */}
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {navGroups.map((group) => (
           <div key={group.title}>
-            <div className="mb-2 px-3 text-[10px] font-bold tracking-wider text-stone-500">
-              {group.title}
-            </div>
+            <AnimatePresence initial={false}>
+              {!collapsed ? (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.16 }}
+                  className="mb-2 overflow-hidden whitespace-nowrap px-3 text-[10px] font-bold tracking-wider text-stone-500"
+                >
+                  {group.title}
+                </motion.div>
+              ) : (
+                <div className="mx-auto mb-2 h-px w-6 bg-white/10" />
+              )}
+            </AnimatePresence>
+
             <div className="space-y-1">
               {group.items.map((item) => {
                 const isActive = activeTab === item.id;
@@ -599,30 +648,51 @@ export default function AdminDashboardPage() {
                   <button
                     key={item.id}
                     type="button"
+                    title={collapsed ? item.label : undefined}
+                    aria-label={item.label}
                     onClick={() => {
                       setActiveTab(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold transition-all ${
+                    className={`group relative flex w-full cursor-pointer items-center rounded-xl text-xs font-bold transition-all ${
+                      collapsed ? 'h-11 justify-center px-0' : 'justify-between px-3 py-2.5'
+                    } ${
                       isActive
                         ? 'bg-gradient-to-l from-[#e4097f] to-[#b80766] text-white shadow-lg shadow-pink-600/20'
                         : 'text-stone-400 hover:bg-white/5 hover:text-white'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className={isActive ? 'text-white' : 'text-stone-500 group-hover:text-pink-400'}>
+                    <span className="flex items-center gap-2.5 overflow-hidden">
+                      <span className={`shrink-0 ${isActive ? 'text-white' : 'text-stone-500 group-hover:text-pink-400'}`}>
                         {item.icon}
                       </span>
-                      {item.label}
+                      <AnimatePresence initial={false}>
+                        {!collapsed && (
+                          <motion.span
+                            initial={{ opacity: 0, x: 6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 6 }}
+                            transition={{ duration: 0.15 }}
+                            className="whitespace-nowrap"
+                          >
+                            {item.label}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </span>
-                    {item.badge ? (
+
+                    {!collapsed && item.badge ? (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
                           isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-pink-300'
                         }`}
                       >
                         {item.badge}
                       </span>
+                    ) : null}
+
+                    {collapsed && item.badge ? (
+                      <span className="absolute top-1.5 left-1.5 h-2 w-2 rounded-full bg-[#e4097f] ring-2 ring-[#141210]" />
                     ) : null}
                   </button>
                 );
@@ -633,27 +703,38 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Footer Admin Card */}
-      <div className="border-t border-white/10 p-4">
-        <div className="rounded-2xl bg-white/5 p-3">
-          <div className="flex items-center justify-between text-xs">
-            <div>
-              <div className="font-bold text-white">
-                {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'مدیر چارقد'}
-              </div>
-              <div className="font-mono text-[10px] text-stone-400">{user?.phone}</div>
-            </div>
-            <span className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
-              {user?.role}
-            </span>
-          </div>
+      <div className={`border-t border-white/10 transition-all ${collapsed ? 'p-3' : 'p-4'}`}>
+        {collapsed ? (
           <Link
             href="/"
-            className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-[11px] font-bold text-stone-200 transition hover:bg-white/15"
+            title="مشاهده فروشگاه زنده"
+            aria-label="مشاهده فروشگاه زنده"
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-stone-200 transition hover:bg-[#e4097f] hover:text-white"
           >
-            مشاهده فروشگاه زنده
-            <ExternalLink className="h-3 w-3" />
+            <ExternalLink className="h-4 w-4" />
           </Link>
-        </div>
+        ) : (
+          <div className="rounded-2xl bg-white/5 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <div className="min-w-0">
+                <div className="truncate font-bold text-white">
+                  {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'مدیر چارقد'}
+                </div>
+                <div className="font-mono text-[10px] text-stone-400">{user?.phone}</div>
+              </div>
+              <span className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
+                {user?.role}
+              </span>
+            </div>
+            <Link
+              href="/"
+              className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-[11px] font-bold text-stone-200 transition hover:bg-white/15"
+            >
+              مشاهده فروشگاه زنده
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -661,10 +742,34 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#F6F5F3]">
       <div className="flex min-h-screen">
-        {/* Desktop Persistent Dark Sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-68 shrink-0 lg:block">
-          {renderSidebarContent()}
-        </aside>
+        {/* Desktop Collapsible Animated Dark Sidebar */}
+        <motion.aside
+          initial={false}
+          animate={{ width: sidebarCollapsed ? 80 : 272 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+          className="sticky top-0 z-40 hidden h-screen shrink-0 lg:block"
+        >
+          {renderSidebarContent(sidebarCollapsed)}
+
+          {/* Floating Animated Collapse/Expand Handle */}
+          <motion.button
+            type="button"
+            onClick={toggleSidebar}
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
+            aria-label={sidebarCollapsed ? 'باز کردن منوی مدیریت' : 'جمع کردن منوی مدیریت'}
+            title={sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'}
+            className="absolute top-7 -left-3.5 z-50 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-md transition hover:border-[#e4097f] hover:text-[#e4097f]"
+          >
+            <motion.span
+              animate={{ rotate: sidebarCollapsed ? 180 : 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+              className="flex items-center justify-center"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </motion.span>
+          </motion.button>
+        </motion.aside>
 
         {/* Mobile Drawer Sidebar */}
         <AnimatePresence>

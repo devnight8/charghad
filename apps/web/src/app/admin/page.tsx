@@ -599,38 +599,51 @@ export default function AdminDashboardPage() {
   const activeTabMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
 
   const renderSidebarContent = (collapsed = false) => (
-    <div className="relative flex h-full flex-col bg-[#141210] text-stone-200">
-      {/* Brand Header with Authentic Charghad Wordmark Logo */}
-      <div className={`border-b border-white/10 transition-all duration-300 ${collapsed ? 'px-2.5 py-5' : 'p-5'}`}>
-        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
-          <div className="flex items-center gap-3 overflow-hidden">
+    <div
+      className={`relative flex h-full flex-col border-l transition-colors duration-300 ${
+        darkMode
+          ? 'border-[#1f2937] bg-[#10141D] text-stone-200'
+          : 'border-stone-200/90 bg-white text-stone-800'
+      }`}
+    >
+      {/* Full-Width Brand Logo Header */}
+      <div
+        className={`border-b transition-all duration-300 ${
+          darkMode ? 'border-white/10' : 'border-stone-100'
+        } ${collapsed ? 'px-2 py-4' : 'px-4 py-5'}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-full overflow-hidden">
             {collapsed ? (
-              <motion.div
-                layout
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-md"
-              >
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#e4097f]/10 p-1.5">
                 <img
                   src={SITE_ASSETS.logoUrl}
                   alt="حجاب‌سرای چارقد"
-                  className="h-6 w-auto object-contain"
+                  className="h-6 w-full object-contain"
                 />
-              </motion.div>
+              </div>
             ) : (
               <motion.div
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 0.18 }}
-                className="space-y-1.5"
+                className="flex w-full flex-col items-center gap-2"
               >
-                <div className="inline-flex rounded-xl bg-white/95 px-3 py-1.5 shadow-sm">
+                <div className="flex w-full items-center justify-center py-1">
                   <img
                     src={SITE_ASSETS.logoUrl}
                     alt="حجاب‌سرای چارقد"
-                    className="h-7 w-auto object-contain"
+                    className={`h-11 w-full object-contain transition ${
+                      darkMode ? 'brightness-125 contrast-110' : ''
+                    }`}
                   />
                 </div>
-                <div className="flex items-center gap-1.5 pr-1 text-[10px] font-bold text-amber-400">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                <div
+                  className={`flex items-center gap-1.5 text-[10px] font-bold ${
+                    darkMode ? 'text-amber-400' : 'text-stone-500'
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                   پنل مدیریت نسخه حرفه‌ای
                 </div>
               </motion.div>
@@ -639,7 +652,9 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="cursor-pointer rounded-lg p-1 text-stone-400 hover:bg-white/10 lg:hidden"
+            className={`cursor-pointer rounded-lg p-1 lg:hidden ${
+              darkMode ? 'text-stone-400 hover:bg-white/10' : 'text-stone-500 hover:bg-stone-100'
+            }`}
           >
             <X className="h-5 w-5" />
           </button>
@@ -657,12 +672,14 @@ export default function AdminDashboardPage() {
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.16 }}
-                  className="mb-2 overflow-hidden whitespace-nowrap px-3 text-[10px] font-bold tracking-wider text-stone-500"
+                  className={`mb-2 overflow-hidden whitespace-nowrap px-3 text-[10px] font-bold tracking-wider ${
+                    darkMode ? 'text-stone-500' : 'text-stone-400'
+                  }`}
                 >
                   {group.title}
                 </motion.div>
               ) : (
-                <div className="mx-auto mb-2 h-px w-6 bg-white/10" />
+                <div className={`mx-auto mb-2 h-px w-6 ${darkMode ? 'bg-white/10' : 'bg-stone-200'}`} />
               )}
             </AnimatePresence>
 
@@ -684,11 +701,21 @@ export default function AdminDashboardPage() {
                     } ${
                       isActive
                         ? 'bg-gradient-to-l from-[#e4097f] to-[#b80766] text-white shadow-lg shadow-pink-600/20'
-                        : 'text-stone-400 hover:bg-white/5 hover:text-white'
+                        : darkMode
+                          ? 'text-stone-300 hover:bg-white/5 hover:text-white'
+                          : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 overflow-hidden">
-                      <span className={`shrink-0 ${isActive ? 'text-white' : 'text-stone-500 group-hover:text-pink-400'}`}>
+                      <span
+                        className={`shrink-0 ${
+                          isActive
+                            ? 'text-white'
+                            : darkMode
+                              ? 'text-stone-500 group-hover:text-pink-400'
+                              : 'text-stone-400 group-hover:text-[#e4097f]'
+                        }`}
+                      >
                         {item.icon}
                       </span>
                       <AnimatePresence initial={false}>
@@ -709,7 +736,11 @@ export default function AdminDashboardPage() {
                     {!collapsed && item.badge ? (
                       <span
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-pink-300'
+                          isActive
+                            ? 'bg-white/20 text-white'
+                            : darkMode
+                              ? 'bg-white/10 text-pink-300'
+                              : 'bg-pink-50 text-[#e4097f]'
                         }`}
                       >
                         {item.badge}
@@ -717,7 +748,11 @@ export default function AdminDashboardPage() {
                     ) : null}
 
                     {collapsed && item.badge ? (
-                      <span className="absolute top-1.5 left-1.5 h-2 w-2 rounded-full bg-[#e4097f] ring-2 ring-[#141210]" />
+                      <span
+                        className={`absolute top-1.5 left-1.5 h-2 w-2 rounded-full bg-[#e4097f] ring-2 ${
+                          darkMode ? 'ring-[#10141D]' : 'ring-white'
+                        }`}
+                      />
                     ) : null}
                   </button>
                 );
@@ -728,32 +763,46 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Footer Admin Card */}
-      <div className={`border-t border-white/10 transition-all ${collapsed ? 'p-3' : 'p-4'}`}>
+      <div
+        className={`border-t transition-all ${
+          darkMode ? 'border-white/10' : 'border-stone-100'
+        } ${collapsed ? 'p-3' : 'p-4'}`}
+      >
         {collapsed ? (
           <Link
             href="/"
             title="مشاهده فروشگاه زنده"
             aria-label="مشاهده فروشگاه زنده"
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-stone-200 transition hover:bg-[#e4097f] hover:text-white"
+            className={`mx-auto flex h-10 w-10 items-center justify-center rounded-xl transition hover:bg-[#e4097f] hover:text-white ${
+              darkMode ? 'bg-white/10 text-stone-200' : 'bg-stone-100 text-stone-700'
+            }`}
           >
             <ExternalLink className="h-4 w-4" />
           </Link>
         ) : (
-          <div className="rounded-2xl bg-white/5 p-3">
+          <div className={`rounded-2xl p-3 ${darkMode ? 'bg-white/5' : 'bg-stone-50 border border-stone-200/70'}`}>
             <div className="flex items-center justify-between text-xs">
               <div className="min-w-0">
-                <div className="truncate font-bold text-white">
+                <div className={`truncate font-bold ${darkMode ? 'text-white' : 'text-stone-900'}`}>
                   {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'مدیر چارقد'}
                 </div>
                 <div className="font-mono text-[10px] text-stone-400">{user?.phone}</div>
               </div>
-              <span className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
+              <span
+                className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
+                  darkMode ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-800'
+                }`}
+              >
                 {user?.role}
               </span>
             </div>
             <Link
               href="/"
-              className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-[11px] font-bold text-stone-200 transition hover:bg-white/15"
+              className={`mt-2.5 flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
+                darkMode
+                  ? 'bg-white/10 text-stone-200 hover:bg-white/15'
+                  : 'bg-white text-stone-700 border border-stone-200 hover:border-[#e4097f] hover:text-[#e4097f]'
+              }`}
             >
               مشاهده فروشگاه زنده
               <ExternalLink className="h-3 w-3" />

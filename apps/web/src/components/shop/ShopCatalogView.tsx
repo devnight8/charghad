@@ -1,8 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SlidersHorizontal, RotateCcw } from 'lucide-react';
+import {
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import {
   FALLBACK_CATEGORIES,
   StoreCategory,
@@ -10,16 +13,11 @@ import {
   formatToman,
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
+import { fetchLiveProducts } from '@/lib/api';
 
 const LENGTH_OPTIONS = ['150', '155', '160', '165', '170', '175'];
 const DIMENSION_OPTIONS = [
-  { slug: '75', label: '۷۵' },
-  { slug: '85', label: '۸۵' },
-  { slug: '95', label: '۹۵' },
-  { slug: '100', label: '۱۰۰' },
-  { slug: '110', label: '۱۱۰' },
   { slug: '120', label: '۱۲۰' },
-  { slug: '130', label: '۱۳۰' },
   { slug: '140', label: '۱۴۰' },
 ];
 
@@ -36,14 +34,44 @@ export function ShopCatalogView({
   initialSpecialOffer?: boolean;
   initialLength?: string;
 }) {
+  const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>(initialProducts);
   const [selectedLength, setSelectedLength] = useState<string>(initialLength);
   const [selectedDimension, setSelectedDimension] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<number>(20000000);
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeFilterCount =
+    Number(Boolean(selectedLength)) +
+    Number(Boolean(selectedDimension)) +
+    Number(Boolean(onlySpecial)) +
+    Number(maxPrice < 20000000);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timeout = window.setTimeout(async () => {
+      const filtered = await fetchLiveProducts({
+        category: category?.slug,
+        search: initialSearch,
+        specialOffer: onlySpecial,
+        length: selectedLength,
+        dimension: selectedDimension,
+        maxPrice,
+        sort,
+        limit: 48,
+      });
+      if (!cancelled) setCatalogProducts(filtered);
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
 
   const products = useMemo(() => {
-    let list = [...initialProducts];
+    let list = [...catalogProducts];
     if (category?.slug) {
       list = list.filter((p) => p.categorySlug === category.slug);
     }
@@ -77,10 +105,11 @@ export function ShopCatalogView({
 
     if (sort === 'price_asc') list.sort((a, b) => a.basePrice - b.basePrice);
     if (sort === 'price_desc') list.sort((a, b) => b.basePrice - a.basePrice);
+    if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
     return list;
-  }, [initialProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+  }, [catalogProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
 
   const resetFilters = () => {
     setSelectedLength('');
@@ -131,7 +160,7 @@ export function ShopCatalogView({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Right Sidebar Filters (Matching charghadhejab.com) */}
-        <aside className="space-y-5 lg:col-span-3">
+        <aside className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 lg:block lg:col-span-3`}>
           <div className="rounded-xl border border-line-light bg-white p-4">
             <div className="mb-4 flex items-center justify-between border-b border-line-light pb-3">
               <div className="flex items-center gap-2 text-sm font-bold text-ink-heading">
@@ -230,24 +259,60 @@ export function ShopCatalogView({
         {/* Main Products Grid */}
         <div className="lg:col-span-9">
           {/* Toolbar: Count + Sort */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-light bg-white px-4 py-3">
-            <span className="text-xs font-medium text-ink-body">
-              نمایش <strong className="text-ink-heading">{products.length.toLocaleString('fa-IR')}</strong> محصول
-            </span>
+          <div className="mb-5 overflow-hidden rounded-2xl border border-line-light bg-white shadow-[0_6px_24px_rgba(30,24,24,0.04)]">
+            <div dir="rtl" className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="text-xs font-semibold text-ink-muted">مرتب‌سازی:</span>
+                <div
+                  className="flex max-w-full items-center gap-1 overflow-x-auto"
+                  role="group"
+                  aria-label="مرتب‌سازی محصولات"
+                >
+                  {[
+                    { value: 'newest', label: 'جدیدترین' },
+                    { value: 'popular', label: 'محبوبیت' },
+                    { value: 'rating', label: 'بیشترین امتیاز' },
+                    { value: 'price_asc', label: 'ارزان‌ترین' },
+                    { value: 'price_desc', label: 'گران‌ترین' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setSort(option.value)}
+                      aria-pressed={sort === option.value}
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                        sort === option.value
+                          ? 'bg-brand/10 text-brand'
+                          : 'text-ink-muted hover:bg-surface hover:text-ink-heading'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-ink-muted">مرتب‌سازی:</span>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="rounded-md border border-line bg-surface px-3 py-1.5 font-semibold text-ink-heading focus:border-brand focus:outline-none"
-              >
-                <option value="newest">جدیدترین</option>
-                <option value="popular">محبوبیت</option>
-                <option value="rating">بیشترین امتیاز</option>
-                <option value="price_asc">ارزان‌ترین</option>
-                <option value="price_desc">گران‌ترین</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="relative flex h-9 items-center gap-2 rounded-lg border border-line-light bg-surface px-3 text-xs font-bold text-ink-heading transition hover:border-brand/40 lg:hidden"
+                >
+                  <SlidersHorizontal className="h-4 w-4 text-brand" />
+                  فیلترها
+                  {activeFilterCount > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] text-white">
+                      {activeFilterCount.toLocaleString('fa-IR')}
+                    </span>
+                  )}
+                </button>
+                <span className="whitespace-nowrap text-xs text-ink-muted">
+                  <strong className="text-sm font-black text-ink-heading">
+                    {products.length.toLocaleString('fa-IR')}
+                  </strong>{' '}
+                  محصول
+                </span>
+              </div>
             </div>
           </div>
 

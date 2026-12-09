@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -23,7 +23,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, clearCart } = useCart();
-  const { user, token, addresses, createLocalOrder, refreshProfile } = useAuth();
+  const { user, token, addresses, addAddress, createLocalOrder, refreshProfile } = useAuth();
   const { general } = useSiteConfig();
 
   const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
@@ -33,6 +33,20 @@ export default function CheckoutPage() {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<LocalOrder | null>(null);
+  const [showAddressForm, setShowAddressForm] = useState(addresses.length === 0);
+  const [addrTitle, setAddrTitle] = useState('منزل');
+  const [addrRecipient, setAddrRecipient] = useState(user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '');
+  const [addrPhone, setAddrPhone] = useState(user?.phone || '');
+  const [addrProvince, setAddrProvince] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrPostal, setAddrPostal] = useState('');
+  const [addrFull, setAddrFull] = useState('');
+
+  useEffect(() => {
+    if (addresses.length > 0 && !selectedAddressId) {
+      setSelectedAddressId(addresses.find((address) => address.isDefault)?.id || addresses[0].id);
+    }
+  }, [addresses, selectedAddressId]);
 
   const freeShipping = subtotal >= general.freeShippingMin;
   const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : general.pishtazCost;
@@ -40,6 +54,36 @@ export default function CheckoutPage() {
   const walletAvailable = user?.walletBalance ?? 0;
   const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
   const totalAmount = Math.max(0, grossTotal - walletDeduction);
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !addrRecipient.trim() ||
+      !/^09\d{9}$/.test(addrPhone.trim()) ||
+      !addrProvince.trim() ||
+      !addrCity.trim() ||
+      !/^\d{10}$/.test(addrPostal.trim()) ||
+      !addrFull.trim()
+    ) {
+      toast.error('تمام فیلدهای آدرس و اطلاعات گیرنده را به‌درستی وارد کنید');
+      return;
+    }
+
+    const created = await addAddress({
+      title: addrTitle.trim() || 'منزل',
+      recipientName: addrRecipient.trim(),
+      recipientPhone: addrPhone.trim(),
+      province: addrProvince.trim(),
+      city: addrCity.trim(),
+      postalCode: addrPostal.trim(),
+      fullAddress: addrFull.trim(),
+      isDefault: addresses.length === 0,
+    });
+    if (!created) return;
+
+    setSelectedAddressId(created.id);
+    setShowAddressForm(false);
+  };
 
   const handlePlaceOrder = async () => {
     const chosenAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
@@ -272,6 +316,86 @@ export default function CheckoutPage() {
                   );
                 })}
               </div>
+
+              {!showAddressForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddressForm(true)}
+                  className="mt-3 w-full rounded-xl border border-dashed border-brand/50 py-3 text-xs font-bold text-brand hover:bg-pink-50"
+                >
+                  + افزودن آدرس جدید
+                </button>
+              )}
+
+              {showAddressForm && (
+                <form
+                  onSubmit={handleSaveAddress}
+                  className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-line-light bg-surface/40 p-4 sm:grid-cols-2"
+                >
+                  <input
+                    required
+                    value={addrTitle}
+                    onChange={(e) => setAddrTitle(e.target.value)}
+                    placeholder="عنوان آدرس (منزل / محل کار)"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    value={addrRecipient}
+                    onChange={(e) => setAddrRecipient(e.target.value)}
+                    placeholder="نام و نام خانوادگی گیرنده"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    dir="ltr"
+                    inputMode="tel"
+                    maxLength={11}
+                    value={addrPhone}
+                    onChange={(e) => setAddrPhone(e.target.value)}
+                    placeholder="شماره تماس گیرنده"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    value={addrProvince}
+                    onChange={(e) => setAddrProvince(e.target.value)}
+                    placeholder="استان"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    value={addrCity}
+                    onChange={(e) => setAddrCity(e.target.value)}
+                    placeholder="شهر"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={addrPostal}
+                    onChange={(e) => setAddrPostal(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="کد پستی ۱۰ رقمی"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <textarea
+                    required
+                    rows={3}
+                    value={addrFull}
+                    onChange={(e) => setAddrFull(e.target.value)}
+                    placeholder="نشانی کامل: خیابان، کوچه، پلاک، واحد"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand sm:col-span-2"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-brand py-3 text-xs font-bold text-white hover:bg-brand-hover sm:col-span-2"
+                  >
+                    ذخیره آدرس و استفاده برای این سفارش
+                  </button>
+                </form>
+              )}
             </div>
 
             {/* 2. Shipping Method */}

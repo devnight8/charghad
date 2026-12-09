@@ -174,6 +174,7 @@ export interface StoreProduct {
   homeTab?: 'chador' | 'manto' | 'scarf';
   ratingAvg: number;
   ratingCount: number;
+  soldCount?: number;
   categorySlug: string;
   categoryName: string;
   variants: ProductVariantItem[];

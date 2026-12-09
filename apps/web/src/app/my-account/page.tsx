@@ -335,19 +335,28 @@ export default function MyAccountPage() {
     toast.success('اقلام سفارش مجدداً به سبد خرید اضافه شد.');
   };
 
-  const handleAddAddress = (e: React.FormEvent) => {
+  const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addrRecipient.trim() || !addrFull.trim()) {
-      toast.error('نام گیرنده و نشانی کامل را وارد کنید.');
+    if (!addrRecipient.trim() || !addrProvince.trim() || !addrCity.trim() || !addrFull.trim()) {
+      toast.error('نام گیرنده، استان، شهر و نشانی کامل را وارد کنید.');
       return;
     }
-    addAddress({
+    const phone = addrPhone.trim() || user.phone;
+    if (!/^09\d{9}$/.test(phone)) {
+      toast.error('شماره موبایل گیرنده معتبر نیست');
+      return;
+    }
+    if (!/^\d{10}$/.test(addrPostal.trim())) {
+      toast.error('کد پستی باید ۱۰ رقم باشد');
+      return;
+    }
+    await addAddress({
       title: addrTitle || 'منزل',
       recipientName: addrRecipient,
-      recipientPhone: addrPhone || user.phone,
+      recipientPhone: phone,
       province: addrProvince,
       city: addrCity,
-      postalCode: addrPostal || '1234567890',
+      postalCode: addrPostal.trim(),
       fullAddress: addrFull,
       isDefault: addresses.length === 0,
     });
@@ -744,6 +753,7 @@ export default function MyAccountPage() {
                     >
                       <input
                         type="text"
+                        required
                         value={addrTitle}
                         onChange={(e) => setAddrTitle(e.target.value)}
                         placeholder="عنوان (منزل / محل کار)"
@@ -751,6 +761,7 @@ export default function MyAccountPage() {
                       />
                       <input
                         type="text"
+                        required
                         value={addrRecipient}
                         onChange={(e) => setAddrRecipient(e.target.value)}
                         placeholder="نام و نام خانوادگی گیرنده"
@@ -758,6 +769,7 @@ export default function MyAccountPage() {
                       />
                       <input
                         type="text"
+                        required
                         value={addrProvince}
                         onChange={(e) => setAddrProvince(e.target.value)}
                         placeholder="استان"
@@ -765,6 +777,7 @@ export default function MyAccountPage() {
                       />
                       <input
                         type="text"
+                        required
                         value={addrCity}
                         onChange={(e) => setAddrCity(e.target.value)}
                         placeholder="شهر"
@@ -772,6 +785,9 @@ export default function MyAccountPage() {
                       />
                       <input
                         type="text"
+                        required
+                        dir="ltr"
+                        inputMode="tel"
                         value={addrPhone}
                         onChange={(e) => setAddrPhone(e.target.value)}
                         placeholder="شماره تماس گیرنده"
@@ -779,13 +795,18 @@ export default function MyAccountPage() {
                       />
                       <input
                         type="text"
+                        required
+                        dir="ltr"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={addrPostal}
-                        onChange={(e) => setAddrPostal(e.target.value)}
+                        onChange={(e) => setAddrPostal(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="کد پستی ۱۰ رقمی"
                         className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                       />
                       <textarea
                         rows={2}
+                        required
                         value={addrFull}
                         onChange={(e) => setAddrFull(e.target.value)}
                         placeholder="نشانی کامل پستی..."

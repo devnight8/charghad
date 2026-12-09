@@ -35,6 +35,8 @@ export class ProductsController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'specialOffer', required: false, type: Boolean })
+  @ApiQuery({ name: 'length', required: false })
+  @ApiQuery({ name: 'dimension', required: false })
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
   @ApiQuery({ name: 'sort', required: false, enum: ['newest', 'popular', 'rating', 'price_asc', 'price_desc'] })
@@ -44,6 +46,8 @@ export class ProductsController {
     @Query('category') category?: string,
     @Query('search') search?: string,
     @Query('specialOffer') specialOffer?: string,
+    @Query('length') length?: string,
+    @Query('dimension') dimension?: string,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('sort') sort?: string,
@@ -54,6 +58,8 @@ export class ProductsController {
       categorySlug: category,
       search,
       specialOffer: specialOffer === 'true',
+      length,
+      dimension,
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       sort,

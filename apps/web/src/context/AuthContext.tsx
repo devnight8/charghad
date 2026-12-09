@@ -79,8 +79,8 @@ interface AuthContextValue {
   }) => Promise<string | null>;
   refreshProfile: () => Promise<void>;
   logout: () => void;
-  addAddress: (addr: Omit<UserAddress, 'id'>) => UserAddress;
-  removeAddress: (id: string) => void;
+  addAddress: (addr: Omit<UserAddress, 'id'>) => Promise<UserAddress | null>;
+  removeAddress: (id: string) => Promise<void>;
   toggleWishlist: (productId: string, title?: string) => void;
   createLocalOrder: (order: Omit<LocalOrder, 'id' | 'orderNumber' | 'createdAt'>) => LocalOrder;
   updateOrderStatus: (orderId: string, status: LocalOrderStatus, trackingCode?: string) => void;
@@ -250,8 +250,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = async () => {
     if (!token || token.startsWith('dev-jwt-')) return;
     try {
+      const headers = { Authorization: `Bearer ${token}` };
       const res = await fetch(`${API_URL}/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers,
       });
       if (res.ok) {
         const me = await res.json();
@@ -274,6 +275,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             token,
           );
         }
+      }
+
+      const addressRes = await fetch(`${API_URL}/addresses`, { headers });
+      if (addressRes.ok) {
+        const remoteAddresses = (await addressRes.json()) as UserAddress[];
+        setAddresses(remoteAddresses);
+        localStorage.setItem(ADDR_KEY, JSON.stringify(remoteAddresses));
       }
     } catch {
       // ignore offline
@@ -351,9 +359,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     toast.info('از حساب کاربری خارج شدید');
   };
 
-  const addAddress = (addr: Omit<UserAddress, 'id'>): UserAddress => {
-    const created: UserAddress = { ...addr, id: `addr-${Date.now()}` };
-    const next = addr.isDefault
+  const addAddress = async (addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
+    let created: UserAddress = { ...addr, id: `addr-${Date.now()}` };
+
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        const res = await fetch(`${API_URL}/addresses`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(addr),
+        });
+        if (res.ok) {
+          created = await res.json();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          toast.error(typeof err.message === 'string' ? err.message : 'اطلاعات آدرس نامعتبر است');
+          return null;
+        }
+      } catch {
+        toast.error('آدرس روی سرور ذخیره نشد؛ نسخه موقت روی این دستگاه ذخیره می‌شود');
+      }
+    }
+
+    const next = created.isDefault
       ? [created, ...addresses.map((a) => ({ ...a, isDefault: false }))]
       : [created, ...addresses];
     setAddresses(next);
@@ -366,7 +397,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return created;
   };
 
-  const removeAddress = (id: string) => {
+  const removeAddress = async (id: string) => {
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        await fetch(`${API_URL}/addresses/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // fallback local removal
+      }
+    }
     const next = addresses.filter((a) => a.id !== id);
     setAddresses(next);
     try {

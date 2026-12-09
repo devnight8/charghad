@@ -7,6 +7,8 @@ export interface ProductQueryParams {
   categorySlug?: string;
   search?: string;
   specialOffer?: boolean;
+  length?: string;
+  dimension?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: string;
@@ -41,6 +43,46 @@ export class ProductsService {
                 category: { slug: params.categorySlug },
               },
             },
+          }
+        : {}),
+      ...(params.length || params.dimension
+        ? {
+            AND: [
+              ...(params.length
+                ? [{
+                    variants: {
+                      some: {
+                        isActive: true,
+                        attributes: {
+                          some: {
+                            attributeValue: {
+                              slug: params.length,
+                              attribute: { slug: 'length-type' },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  }]
+                : []),
+              ...(params.dimension
+                ? [{
+                    variants: {
+                      some: {
+                        isActive: true,
+                        attributes: {
+                          some: {
+                            attributeValue: {
+                              slug: params.dimension,
+                              attribute: { slug: 'dimension' },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  }]
+                : []),
+            ],
           }
         : {}),
       ...(params.minPrice !== undefined || params.maxPrice !== undefined

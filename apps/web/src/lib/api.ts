@@ -22,6 +22,7 @@ interface ApiProductRaw {
   isSpecialOffer?: boolean;
   ratingAvg: number;
   ratingCount: number;
+  soldCount?: number;
   images?: { url: string }[];
   categories?: { category: { slug: string; name: string } }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
@@ -69,6 +70,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     isSpecialOffer: raw.isSpecialOffer,
     ratingAvg: raw.ratingAvg || 5.0,
     ratingCount: raw.ratingCount || 0,
+    soldCount: raw.soldCount || 0,
     categorySlug: primaryCat?.slug || fallbackMatch?.categorySlug || 'chador',
     categoryName: primaryCat?.name || fallbackMatch?.categoryName || 'چادر',
     sizeGuideTitle: raw.sizeGuide?.title || fallbackMatch?.sizeGuideTitle,
@@ -124,6 +126,10 @@ export async function fetchLiveProducts(params?: {
   category?: string;
   search?: string;
   specialOffer?: boolean;
+  length?: string;
+  dimension?: string;
+  maxPrice?: number;
+  sort?: string;
   limit?: number;
 }): Promise<StoreProduct[]> {
   try {
@@ -131,6 +137,10 @@ export async function fetchLiveProducts(params?: {
     if (params?.category) qs.set('category', params.category);
     if (params?.search) qs.set('search', params.search);
     if (params?.specialOffer) qs.set('specialOffer', 'true');
+    if (params?.length) qs.set('length', params.length);
+    if (params?.dimension) qs.set('dimension', params.dimension);
+    if (params?.maxPrice) qs.set('maxPrice', String(params.maxPrice));
+    if (params?.sort) qs.set('sort', params.sort);
     qs.set('limit', String(params?.limit || 48));
 
     const res = await fetch(`${API_BASE}/products?${qs.toString()}`, {

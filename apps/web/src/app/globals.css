@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-DemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/fonts/iransansx/IRANSansXFaNum-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --brand-primary: #e4097f;
+  --brand-primary-hover: #cc087d;
+  --surface-bg: #f7f7f7;
+  --footer-bg: #32373c;
+  --ink-heading: #242424;
+  --ink-title: #333333;
+  --ink-body: #777777;
+}
+
+html,
+body {
+  font-family: 'IRANSansX', Tahoma, sans-serif;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--ink-body);
+}
+
+.store-container {
+  @apply mx-auto w-full max-w-store px-4;
+}
+
+/* Rich SEO Product Description Typography */
+.product-seo-content h2 {
+  @apply mt-8 mb-3 border-r-4 border-brand pr-3 text-lg font-extrabold text-ink-heading first:mt-0 sm:text-xl;
+}
+
+.product-seo-content h3 {
+  @apply mt-5 mb-2 text-sm font-bold text-ink-heading sm:text-base;
+}
+
+.product-seo-content p {
+  @apply mb-3.5 text-sm leading-8 text-ink-body;
+}
+
+.product-seo-content ul {
+  @apply mb-4 space-y-2 pr-5 text-sm leading-7 text-ink-body;
+  list-style-type: disc;
+}
+
+.product-seo-content ul li::marker {
+  color: var(--brand-primary);
+}
+
+.product-seo-content strong {
+  @apply font-bold text-ink-heading;
+}

@@ -1,0 +1,511 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum AttributeDisplayType {
+  PILL
+  COLOR_SWATCH
+  TEXT
+}
+
+enum ProductType {
+  SIMPLE
+  VARIABLE
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REFUNDED
+}
+
+enum AccountingSyncStatus {
+  NOT_REQUIRED
+  PENDING
+  SYNCED
+  FAILED
+}
+
+enum BannerPlacement {
+  HERO_SLIDER
+  PROMO_2COL
+  PROMO_3COL
+}
+
+// ==========================================
+// USERS & AUTH (Mobile OTP + JWT)
+// ==========================================
+
+model User {
+  id             String    @id @default(cuid())
+  phone          String    @unique
+  email          String?   @unique
+  firstName      String?
+  lastName       String?
+  role           UserRole  @default(CUSTOMER)
+  isActive       Boolean   @default(true)
+  accountingCode String?   @unique // Future Parsik customer code
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+  wishlist  WishlistItem[]
+  cart      Cart?
+
+  @@index([phone])
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, expiresAt])
+}
+
+model Address {
+  id             String   @id @default(cuid())
+  userId         String
+  title          String? // e.g., منزل، محل کار
+  recipientName  String
+  recipientPhone String
+  province       String
+  city           String
+  postalCode     String
+  fullAddress    String
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ==========================================
+// CATALOG: CATEGORIES, ATTRIBUTES, PRODUCTS
+// ==========================================
+
+model Category {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String   @unique
+  parentId       String?
+  imageUrl       String?
+  badgeText      String? // e.g. "بیش از ۱۲۰ مدل جدید"
+  description    String?
+  seoTitle       String?
+  seoDescription String?
+  sortOrder      Int      @default(0)
+  isFeatured     Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  wpTermId       Int?     @unique // For WordPress migration mapping
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  parent   Category?         @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[]        @relation("CategoryTree")
+  products ProductCategory[]
+
+  @@index([parentId])
+  @@index([isFeatured, sortOrder])
+}
+
+model Attribute {
+  id          String               @id @default(cuid())
+  name        String // e.g. قدبندی, رنگ, قواره
+  slug        String               @unique // e.g. length-type, color, dimension
+  displayType AttributeDisplayType @default(PILL)
+  sortOrder   Int                  @default(0)
+
+  values AttributeValue[]
+}
+
+model AttributeValue {
+  id          String  @id @default(cuid())
+  attributeId String
+  label       String // e.g. 150, 155, ۷۵, مشکی
+  slug        String
+  hexColor    String? // Used when displayType == COLOR_SWATCH
+  sortOrder   Int     @default(0)
+
+  attribute Attribute                 @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  variants  ProductVariantAttribute[]
+
+  @@unique([attributeId, slug])
+  @@index([attributeId])
+}
+
+model SizeGuide {
+  id          String    @id @default(cuid())
+  title       String // e.g. راهنمای انتخاب سایز چادر
+  contentHtml String?
+  tableJson   Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  title            String
+  slug             String        @unique // Matches /product/<slug>/
+  sku              String?       @unique
+  accountingCode   String?       @unique // Future Parsik item code
+  shortDescription String?
+  description      String? // Rich HTML/Markdown
+  specs            Json? // Array of { label: string, value: string }
+  productType      ProductType   @default(VARIABLE)
+  status           ProductStatus @default(PUBLISHED)
+
+  // Price in Toman (cached min price for variable products)
+  basePrice       Int
+  compareAtPrice  Int?
+  discountPercent Int?
+  totalStock      Int     @default(0)
+  isFeatured      Boolean @default(false)
+  isSpecialOffer  Boolean @default(false)
+
+  // Aggregated stats
+  ratingAvg   Float @default(0)
+  ratingCount Int   @default(0)
+  soldCount   Int   @default(0)
+
+  // SEO & WordPress Migration
+  seoTitle       String?
+  seoDescription String?
+  wpPostId       Int?    @unique
+
+  sizeGuideId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sizeGuide  SizeGuide?        @relation(fields: [sizeGuideId], references: [id], onDelete: SetNull)
+  categories ProductCategory[]
+  images     ProductImage[]
+  variants   ProductVariant[]
+  reviews    Review[]
+  wishlist   WishlistItem[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([status, isSpecialOffer])
+  @@index([status, createdAt])
+  @@index([basePrice])
+}
+
+model ProductCategory {
+  productId  String
+  categoryId String
+  isPrimary  Boolean @default(false)
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}
+
+model ProductVariant {
+  id             String   @id @default(cuid())
+  productId      String
+  sku            String   @unique
+  accountingCode String?  @unique // Future Parsik variant code
+  price          Int // In Toman
+  compareAtPrice Int?
+  stock          Int      @default(0)
+  imageUrl       String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  product    Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attributes ProductVariantAttribute[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId, isActive])
+}
+
+model ProductVariantAttribute {
+  variantId        String
+  attributeValueId String
+
+  variant        ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  attributeValue AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+
+  @@id([variantId, attributeValueId])
+  @@index([attributeValueId])
+}
+
+// ==========================================
+// REVIEWS (Digikala-style) & WISHLIST
+// ==========================================
+
+model Review {
+  id              String       @id @default(cuid())
+  productId       String
+  userId          String
+  rating          Int // 1..5
+  title           String?
+  body            String
+  isRecommended   Boolean      @default(true)
+  isVerifiedBuyer Boolean      @default(false)
+  status          ReviewStatus @default(PENDING)
+  storeReply      String?
+  storeRepliedAt  DateTime?
+  helpfulYes      Int          @default(0)
+  helpfulNo       Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@index([userId])
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
+
+// ==========================================
+// CART, COUPONS, ORDERS & PAYMENTS
+// ==========================================
+
+model Cart {
+  id           String   @id @default(cuid())
+  userId       String?  @unique
+  sessionToken String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  variantId String?
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@unique([cartId, productId, variantId])
+  @@index([cartId])
+}
+
+model Coupon {
+  id             String     @id @default(cuid())
+  code           String     @unique
+  type           CouponType
+  value          Int
+  minOrderAmount Int?
+  maxDiscount    Int?
+  usageLimit     Int?
+  usedCount      Int        @default(0)
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Order {
+  id                   String               @id @default(cuid())
+  orderNumber          String               @unique
+  userId               String
+  status               OrderStatus          @default(PENDING_PAYMENT)
+  subtotal             Int
+  discountAmount       Int                  @default(0)
+  shippingCost         Int                  @default(0)
+  totalAmount          Int
+  couponCode           String?
+  shippingMethod       String               @default("post_pishtaz")
+  trackingCode         String?
+  addressSnapshot      Json
+  customerNote         String?
+  accountingInvoiceId  String? // Future Parsik invoice ID
+  accountingSyncStatus AccountingSyncStatus @default(NOT_REQUIRED)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id                   String  @id @default(cuid())
+  orderId              String
+  productId            String
+  variantId            String?
+  titleSnapshot        String
+  variantLabelSnapshot String? // e.g. "قدبندی: 160 | رنگ: مشکی"
+  skuSnapshot          String?
+  unitPrice            Int
+  quantity             Int
+  totalPrice           Int
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  gateway     String // e.g. zarinpal, zibal, mellat
+  authority   String?       @unique
+  refId       String?
+  amount      Int
+  status      PaymentStatus @default(PENDING)
+  rawResponse Json?
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// ==========================================
+// HOMEPAGE CMS, MAGAZINE (/mag) & SEO REDIRECTS
+// ==========================================
+
+model Banner {
+  id             String          @id @default(cuid())
+  placement      BannerPlacement
+  title          String?
+  subtitle       String?
+  ctaText        String?
+  ctaUrl         String?
+  imageUrl       String
+  mobileImageUrl String?
+  sortOrder      Int             @default(0)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([placement, isActive, sortOrder])
+}
+
+model VideoTestimonial {
+  id        String   @id @default(cuid())
+  title     String // e.g. "01 رضایت - خانم زهرا محمدی"
+  duration  String? // e.g. "02:40"
+  videoUrl  String
+  posterUrl String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  excerpt        String?
+  content        String
+  coverImageUrl  String?
+  categoryName   String?
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean   @default(false)
+  publishedAt    DateTime?
+  wpPostId       Int?      @unique
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model SeoRedirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now())
+}

@@ -1,0 +1,762 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
+import { toast } from 'sonner';
+import {
+  CheckCircle2,
+  Maximize2,
+  Minus,
+  Plus,
+  Ruler,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  ThumbsDown,
+  ThumbsUp,
+  Truck,
+  X,
+} from 'lucide-react';
+import { FALLBACK_PRODUCTS, ProductReviewItem, StoreProduct, formatToman } from '@/lib/catalog';
+import { useCart } from '@/context/CartContext';
+import { ProductCard } from './ProductCard';
+
+const FEATURE_HIGHLIGHTS = [
+  'ضمانت اصالت پارچه',
+  'دوخت مزونی دقیق',
+  'ارسال سریع سراسری',
+  'امکان تعویض سایز',
+  'بسته‌بندی شیک و هدیه',
+  'پشتیبانی ۹ الی ۲۲',
+];
+
+export function ProductDetailView({ product }: { product: StoreProduct }) {
+  const { addItem } = useCart();
+
+  // Select first in-stock variant by default
+  const firstAvailable = product.variants.find((v) => v.stock > 0) || product.variants[0];
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(firstAvailable?.id || '');
+  const [quantity, setQuantity] = useState<number>(1);
+  const [activeTab, setActiveTab] = useState<'specs' | 'description' | 'reviews'>('description');
+  const [sizeGuideOpen, setSizeGuideOpen] = useState<boolean>(false);
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
+  const [activeThumb, setActiveThumb] = useState<number>(0);
+
+  // Interactive local reviews & helpfulness votes
+  const [reviews, setReviews] = useState<ProductReviewItem[]>(product.reviews || []);
+  const [votedIds, setVotedIds] = useState<Record<string, 'yes' | 'no'>>({});
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewBody, setReviewBody] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRecommended, setReviewRecommended] = useState(true);
+
+  const galleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
+  const currentImage = galleryImages[activeThumb] || product.imageUrl;
+
+  const selectedVariant =
+    product.variants.find((v) => v.id === selectedVariantId) || firstAvailable;
+
+  const activePrice = selectedVariant?.price ?? product.basePrice;
+  const activeComparePrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const activeStock = selectedVariant?.stock ?? product.totalStock;
+  const variantLabel = selectedVariant?.attributes
+    .map((a) => `${a.attributeName}: ${a.label}`)
+    .join(' | ');
+
+  const relatedProducts = FALLBACK_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+
+  const handleAddToCart = () => {
+    if (activeStock <= 0) return;
+    addItem({
+      productId: product.id,
+      slug: product.slug,
+      title: product.title,
+      imageUrl: product.imageUrl,
+      variantId: selectedVariant?.id,
+      variantLabel,
+      unitPrice: activePrice,
+      quantity,
+      maxStock: activeStock,
+    });
+  };
+
+  const avgRating =
+    reviews.length > 0
+      ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+      : product.ratingAvg;
+
+  const recommendPercent =
+    reviews.length > 0
+      ? Math.round((reviews.filter((r) => r.isRecommended).length / reviews.length) * 100)
+      : 100;
+
+  const handleVote = (reviewId: string, type: 'yes' | 'no') => {
+    if (votedIds[reviewId]) {
+      toast.info('قبلاً به این دیدگاه رای داده‌اید');
+      return;
+    }
+    setVotedIds((prev) => ({ ...prev, [reviewId]: type }));
+    setReviews((prev) =>
+      prev.map((r) =>
+        r.id === reviewId
+          ? {
+              ...r,
+              helpfulYes: type === 'yes' ? r.helpfulYes + 1 : r.helpfulYes,
+              helpfulNo: type === 'no' ? r.helpfulNo + 1 : r.helpfulNo,
+            }
+          : r,
+      ),
+    );
+    toast.success('رای شما با موفقیت ثبت شد');
+  };
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewBody.trim()) {
+      toast.error('لطفاً متن دیدگاه خود را وارد کنید');
+      return;
+    }
+    if (reviewBody.trim().length < 5) {
+      toast.warning('متن دیدگاه باید حداقل ۵ کاراکتر باشد');
+      return;
+    }
+    const newItem: ProductReviewItem = {
+      id: `rev-${Date.now()}`,
+      authorName: reviewAuthor.trim() || 'کاربر مهمان چارقد',
+      rating: reviewRating,
+      title: reviewTitle.trim() || null,
+      body: reviewBody.trim(),
+      isRecommended: reviewRecommended,
+      isVerifiedBuyer: false,
+      helpfulYes: 0,
+      helpfulNo: 0,
+      createdAt: 'هم‌اکنون',
+    };
+    setReviews((prev) => [newItem, ...prev]);
+    setReviewAuthor('');
+    setReviewTitle('');
+    setReviewBody('');
+    setReviewRating(5);
+    setReviewRecommended(true);
+    setReviewModalOpen(false);
+    setActiveTab('reviews');
+    toast.success('دیدگاه شما با موفقیت ثبت شد!', {
+      description: 'ممنون از همراهی و ثبت تجربه ارزشمند شما.',
+    });
+  };
+
+  return (
+    <div className="store-container py-6 pb-24">
+      {/* Breadcrumb */}
+      <nav className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <Link href="/" className="hover:text-brand">خانه</Link>
+        <span>/</span>
+        <Link href={`/${product.categorySlug}`} className="hover:text-brand">
+          {product.categoryName}
+        </Link>
+        <span>/</span>
+        <span className="font-semibold text-ink-heading">{product.title}</span>
+      </nav>
+
+      {/* Main 2-Column PDP Layout */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Right Column: Gallery */}
+        <div className="lg:col-span-5">
+          <div className="relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface">
+            {product.discountPercent ? (
+              <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
+                {product.discountPercent.toLocaleString('fa-IR')}٪ تخفیف
+              </span>
+            ) : null}
+
+            <img
+              src={currentImage}
+              alt={product.title}
+              className="h-full w-full object-cover object-top"
+            />
+
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              title="بزرگنمایی تصویر"
+              className="absolute right-4 bottom-4 flex items-center gap-1.5 rounded-pill bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-heading shadow hover:bg-brand hover:text-white"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>بزرگنمایی تصویر</span>
+            </button>
+          </div>
+
+          {/* Thumbnails */}
+          <div className="mt-3 grid grid-cols-4 gap-3">
+            {galleryImages.map((imgUrl, idx) => (
+              <button
+                key={imgUrl + idx}
+                type="button"
+                onClick={() => setActiveThumb(idx)}
+                className={`aspect-square overflow-hidden rounded-xl border bg-surface transition ${
+                  activeThumb === idx
+                    ? 'border-2 border-brand'
+                    : 'border-line-light hover:border-brand/50'
+                }`}
+              >
+                <img
+                  src={imgUrl}
+                  alt={`${product.title} - نمای ${idx + 1}`}
+                  className="h-full w-full object-cover object-top"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}
+        <div className="space-y-6 lg:col-span-7">
+          <div className="border-b border-line-light pb-5">
+            <h1 className="text-2xl font-extrabold text-ink-heading">{product.title}</h1>
+
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex items-center gap-1 text-star">
+                <Star className="h-4 w-4 fill-current" />
+                <span className="font-bold text-ink-heading">{product.ratingAvg.toLocaleString('fa-IR')}</span>
+                <span className="text-ink-muted">({product.ratingCount.toLocaleString('fa-IR')} دیدگاه)</span>
+              </div>
+              <span className="text-line">|</span>
+              <span className="text-ink-muted">
+                دسته‌بندی:{' '}
+                <Link href={`/${product.categorySlug}`} className="font-semibold text-brand">
+                  {product.categoryName}
+                </Link>
+              </span>
+            </div>
+
+            {product.shortDescription && (
+              <p className="mt-3 text-sm leading-7 text-ink-body">{product.shortDescription}</p>
+            )}
+          </div>
+
+          {/* Price Box */}
+          <div className="flex items-baseline gap-3">
+            <span className="text-2xl font-extrabold text-brand">
+              {formatToman(activePrice)} <span className="text-sm font-medium">تومان</span>
+            </span>
+            {activeComparePrice && activeComparePrice > activePrice && (
+              <span className="text-base text-ink-muted line-through">
+                {formatToman(activeComparePrice)} تومان
+              </span>
+            )}
+          </div>
+
+          {/* Variants Selector (Matches Charghad pills with inline stock & color swatches) */}
+          {product.variants.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-ink-heading">
+                  انتخاب گزینه:{' '}
+                  <span className="font-semibold text-brand">{variantLabel}</span>
+                </span>
+                {product.sizeGuideRows && (
+                  <button
+                    type="button"
+                    onClick={() => setSizeGuideOpen(true)}
+                    className="flex items-center gap-1.5 rounded-md bg-black px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-brand"
+                  >
+                    <Ruler className="h-3.5 w-3.5" />
+                    <span>راهنمای انتخاب سایز</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2.5">
+                {product.variants.map((variant) => {
+                  const isSelected = variant.id === selectedVariant?.id;
+                  const outOfStock = variant.stock <= 0;
+                  const colorAttr = variant.attributes.find((a) => a.displayType === 'COLOR_SWATCH');
+                  const labelText = variant.attributes.map((a) => a.label).join(' / ');
+
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      disabled={outOfStock}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setQuantity(1);
+                      }}
+                      className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                        outOfStock
+                          ? 'cursor-not-allowed border-line-light bg-surface text-ink-muted line-through opacity-60'
+                          : isSelected
+                            ? 'border-black bg-black text-white shadow-sm'
+                            : 'border-line bg-white text-ink-heading hover:border-brand'
+                      }`}
+                    >
+                      {colorAttr?.hexColor && (
+                        <span
+                          className="h-4 w-4 rounded-full border border-white shadow-sm ring-1 ring-black/20"
+                          style={{ backgroundColor: colorAttr.hexColor }}
+                        />
+                      )}
+                      <span>{labelText}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] ${
+                          outOfStock
+                            ? 'bg-gray-200 text-ink-muted'
+                            : isSelected
+                              ? 'bg-white/20 text-white'
+                              : 'bg-surface text-ink-muted'
+                        }`}
+                      >
+                        {outOfStock
+                          ? 'ناموجود'
+                          : `${variant.stock.toLocaleString('fa-IR')} عدد`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Quantity Stepper + Add to Cart CTA */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex h-12 items-center rounded-lg border border-line bg-white">
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="flex h-full w-10 items-center justify-center text-ink-heading hover:text-brand"
+                aria-label="کاهش تعداد"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-10 text-center text-sm font-bold text-ink-heading">
+                {quantity.toLocaleString('fa-IR')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.min(activeStock || 1, q + 1))}
+                className="flex h-full w-10 items-center justify-center text-ink-heading hover:text-brand"
+                aria-label="افزایش تعداد"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={activeStock <= 0}
+              onClick={handleAddToCart}
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-8 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-gray-300"
+            >
+              <ShoppingBag className="h-5 w-5" />
+              <span>{activeStock > 0 ? 'افزودن به سبد خرید' : 'ناموجود در انبار'}</span>
+            </button>
+          </div>
+
+          {/* 2x3 Feature Highlights Grid (Matches Charghad PDP) */}
+          <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-3">
+            {FEATURE_HIGHLIGHTS.map((feat) => (
+              <div
+                key={feat}
+                className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2.5 text-xs font-semibold text-ink-title"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
+                <span>{feat}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 3 Tabs: مشخصات | توضیحات محصول | نظرات کاربران */}
+      <section className="mt-12 rounded-2xl border border-line-light bg-white p-6">
+        <div className="mb-6 flex flex-wrap gap-2 border-b border-line-light pb-3">
+          {[
+            { id: 'description', label: 'توضیحات محصول' },
+            { id: 'specs', label: 'مشخصات محصول' },
+            { id: 'reviews', label: `نظرات کاربران (${reviews.length.toLocaleString('fa-IR')})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              className={`rounded-pill px-5 py-2 text-sm font-bold transition ${
+                activeTab === tab.id
+                  ? 'bg-brand text-white'
+                  : 'bg-surface text-ink-title hover:bg-surface-hover'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === 'specs' && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(product.specs || [{ label: 'برند', value: 'حجاب‌سرای چارقد' }]).map((spec) => (
+              <div
+                key={spec.label}
+                className="flex items-center justify-between rounded-lg bg-surface px-4 py-3 text-sm"
+              >
+                <span className="font-semibold text-ink-muted">{spec.label}</span>
+                <span className="font-bold text-ink-heading">{spec.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'description' && (
+          <article
+            className="product-seo-content max-w-4xl"
+            dangerouslySetInnerHTML={{
+              __html: product.description || `<p>${product.shortDescription || ''}</p>`,
+            }}
+          />
+        )}
+
+        {activeTab === 'reviews' && (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Digikala-style Summary Card */}
+            <div className="rounded-xl bg-surface p-5 lg:col-span-4">
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-ink-heading">
+                  {avgRating.toLocaleString('fa-IR')}
+                </span>
+                <span className="text-sm text-ink-muted">از ۵</span>
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-star">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`h-4 w-4 ${i < Math.round(avgRating) ? 'fill-current' : 'text-gray-300'}`}
+                  />
+                ))}
+              </div>
+              <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-green-700">
+                <CheckCircle2 className="h-4 w-4" />
+                <span>{recommendPercent.toLocaleString('fa-IR')}٪ از خریداران این محصول را پیشنهاد کرده‌اند</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setReviewModalOpen(true)}
+                className="mt-5 w-full cursor-pointer rounded-lg border border-brand py-2.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+              >
+                ثبت دیدگاه جدید
+              </button>
+            </div>
+
+            {/* Review Cards */}
+            <div className="space-y-4 lg:col-span-8">
+              {reviews.length === 0 ? (
+                <p className="text-sm text-ink-muted">هنوز دیدگاهی ثبت نشده است. اولین نفر باشید!</p>
+              ) : (
+                reviews.map((rev) => (
+                  <div key={rev.id} className="rounded-xl border border-line-light p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-ink-heading">{rev.authorName}</span>
+                        {rev.isVerifiedBuyer && (
+                          <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
+                            خریدار
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-ink-muted">{rev.createdAt}</span>
+                    </div>
+
+                    {rev.title && (
+                      <h4 className="mt-2 text-sm font-bold text-ink-heading">{rev.title}</h4>
+                    )}
+                    <p className="mt-1.5 text-sm leading-7 text-ink-body">{rev.body}</p>
+
+                    {rev.storeReply && (
+                      <div className="mt-3 rounded-lg border-r-4 border-brand bg-surface p-3 text-xs leading-6 text-ink-title">
+                        <strong className="text-brand">پاسخ فروشگاه: </strong>
+                        {rev.storeReply}
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex items-center justify-end gap-3 text-xs text-ink-muted">
+                      <span>آیا این دیدگاه مفید بود؟</span>
+                      <button
+                        type="button"
+                        onClick={() => handleVote(rev.id, 'yes')}
+                        className={`flex cursor-pointer items-center gap-1 transition ${
+                          votedIds[rev.id] === 'yes' ? 'font-bold text-green-600' : 'hover:text-green-600'
+                        }`}
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        <span>بله ({rev.helpfulYes.toLocaleString('fa-IR')})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVote(rev.id, 'no')}
+                        className={`flex cursor-pointer items-center gap-1 transition ${
+                          votedIds[rev.id] === 'no' ? 'font-bold text-red-600' : 'hover:text-red-600'
+                        }`}
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                        <span>خیر ({rev.helpfulNo.toLocaleString('fa-IR')})</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Related Products */}
+      <section className="mt-12">
+        <h2 className="mb-5 text-xl font-extrabold text-ink-heading">محصولات مشابه</h2>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {relatedProducts.map((item) => (
+            <ProductCard key={item.id} product={item} />
+          ))}
+        </div>
+      </section>
+
+      {/* Sticky Bottom Add-to-Cart Bar (Desktop) */}
+      <div className="fixed right-0 bottom-0 left-0 z-30 hidden border-t border-line-light bg-white/95 py-3 shadow-lg backdrop-blur lg:block">
+        <div className="store-container flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={product.imageUrl}
+              alt={product.title}
+              className="h-10 w-10 rounded-lg object-cover object-top"
+            />
+            <div>
+              <p className="text-sm font-bold text-ink-heading">{product.title}</p>
+              <p className="text-xs text-ink-muted">{variantLabel || product.categoryName}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-5">
+            <div className="flex items-center gap-1.5 text-xs text-green-700">
+              <Truck className="h-4 w-4" />
+              <span>آماده ارسال</span>
+            </div>
+            <span className="text-base font-extrabold text-brand">
+              {formatToman(activePrice)} تومان
+            </span>
+            <button
+              type="button"
+              disabled={activeStock <= 0}
+              onClick={handleAddToCart}
+              className="rounded-lg bg-brand px-6 py-2.5 text-xs font-bold text-white transition hover:bg-brand-hover disabled:bg-gray-300"
+            >
+              افزودن به سبد خرید
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Size Guide Modal */}
+      {sizeGuideOpen && product.sizeGuideRows && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-line-light pb-3">
+              <h3 className="text-base font-extrabold text-ink-heading">
+                {product.sizeGuideTitle || 'راهنمای انتخاب سایز'}
+              </h3>
+              <button
+                type="button"
+                aria-label="بستن راهنمای سایز"
+                onClick={() => setSizeGuideOpen(false)}
+                className="rounded-full p-1 text-ink-muted hover:bg-surface hover:text-ink-heading"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <table className="w-full overflow-hidden rounded-lg border border-line-light text-right text-sm">
+              <thead className="bg-surface text-xs font-bold text-ink-heading">
+                <tr>
+                  <th className="px-4 py-2.5">قد شما</th>
+                  <th className="px-4 py-2.5">سایز پیشنهادی</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-light">
+                {product.sizeGuideRows.map((row) => (
+                  <tr key={row.size}>
+                    <td className="px-4 py-2.5 text-ink-body">{row.height}</td>
+                    <td className="px-4 py-2.5 font-bold text-brand">{row.size}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Zoom Modal */}
+      {lightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            aria-label="بستن بزرگنمایی"
+            onClick={() => setLightboxOpen(false)}
+            className="absolute top-5 left-5 rounded-full bg-white/15 p-2 text-white hover:bg-brand"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <img
+            src={currentImage}
+            alt={product.title}
+            className="max-h-[88vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+
+      {/* Submit Review Modal */}
+      <AnimatePresence>
+        {reviewModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+            onClick={() => setReviewModalOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between border-b border-line-light pb-3">
+                <div>
+                  <h3 className="text-base font-extrabold text-ink-heading">ثبت دیدگاه جدید</h3>
+                  <p className="text-xs text-ink-muted">{product.title}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="بستن فرم دیدگاه"
+                  onClick={() => setReviewModalOpen(false)}
+                  className="cursor-pointer rounded-full p-1 text-ink-muted hover:bg-surface hover:text-ink-heading"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form noValidate onSubmit={handleSubmitReview} className="space-y-4">
+                {/* Star Rating */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-ink-heading">
+                    امتیاز شما به این محصول:
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        className="cursor-pointer p-0.5 transition hover:scale-110"
+                        aria-label={`امتیاز ${star} از ۵`}
+                      >
+                        <Star
+                          className={`h-6 w-6 ${
+                            star <= reviewRating ? 'fill-star text-star' : 'text-gray-300'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                    <span className="mr-2 text-xs font-bold text-ink-heading">
+                      {reviewRating.toLocaleString('fa-IR')} از ۵
+                    </span>
+                  </div>
+                </div>
+
+                {/* Recommend Toggle */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReviewRecommended(true)}
+                    className={`cursor-pointer rounded-lg border py-2 text-xs font-bold transition ${
+                      reviewRecommended
+                        ? 'border-green-600 bg-green-50 text-green-700'
+                        : 'border-line bg-surface text-ink-muted'
+                    }`}
+                  >
+                    خریدش را پیشنهاد می‌کنم
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewRecommended(false)}
+                    className={`cursor-pointer rounded-lg border py-2 text-xs font-bold transition ${
+                      !reviewRecommended
+                        ? 'border-red-500 bg-red-50 text-red-600'
+                        : 'border-line bg-surface text-ink-muted'
+                    }`}
+                  >
+                    پیشنهاد نمی‌کنم
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-ink-heading">نام شما</label>
+                    <input
+                      type="text"
+                      value={reviewAuthor}
+                      onChange={(e) => setReviewAuthor(e.target.value)}
+                      placeholder="مثلاً زهرا محمدی"
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-heading focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-ink-heading">عنوان دیدگاه</label>
+                    <input
+                      type="text"
+                      value={reviewTitle}
+                      onChange={(e) => setReviewTitle(e.target.value)}
+                      placeholder="مثلاً کیفیت عالی و دوخت تمیز"
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-heading focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-ink-heading">
+                    متن دیدگاه <span className="text-brand">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={reviewBody}
+                    onChange={(e) => setReviewBody(e.target.value)}
+                    placeholder="تجربه خود را درباره کیفیت پارچه، قدبندی و دوخت این محصول بنویسید..."
+                    className="w-full rounded-lg border border-line bg-surface p-3 text-xs leading-6 text-ink-heading focus:border-brand focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer rounded-lg bg-brand py-3 text-xs font-bold text-white shadow-sm transition hover:bg-brand-hover"
+                >
+                  ثبت دیدگاه
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

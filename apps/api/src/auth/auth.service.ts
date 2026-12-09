@@ -1,0 +1,140 @@
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { createHash, randomInt } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { UpdateProfileDto } from './dto/auth.dto';
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  private hashCode(code: string): string {
+    return createHash('sha256').update(code).digest('hex');
+  }
+
+  async sendOtp(phone: string) {
+    // Simple cooldown check (60 seconds)
+    const recentOtp = await this.prisma.otpCode.findFirst({
+      where: {
+        phone,
+        createdAt: { gte: new Date(Date.now() - 60_000) },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (recentOtp) {
+      throw new BadRequestException('کد تایید به تازگی ارسال شده است. لطفاً ۶۰ ثانیه صبر کنید.');
+    }
+
+    const code = String(randomInt(100000, 999999));
+    const expiresAt = new Date(Date.now() + 2 * 60_000); // 2 minutes
+
+    await this.prisma.otpCode.create({
+      data: {
+        phone,
+        codeHash: this.hashCode(code),
+        expiresAt,
+      },
+    });
+
+    // TODO: Plug in Kavenegar / Melipayamak / SMS.ir adapter in production
+    this.logger.log(`[DEV SMS OTP] Phone: ${phone} | Code: ${code}`);
+
+    return {
+      message: 'کد تایید به شماره موبایل شما ارسال شد.',
+      expiresInSeconds: 120,
+      ...(process.env.NODE_ENV !== 'production' ? { devCode: code } : {}),
+    };
+  }
+
+  async verifyOtp(phone: string, code: string) {
+    const otpRecord = await this.prisma.otpCode.findFirst({
+      where: {
+        phone,
+        usedAt: null,
+        expiresAt: { gte: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otpRecord) {
+      throw new UnauthorizedException('کد تایید نامعتبر یا منقضی شده است.');
+    }
+
+    if (otpRecord.attempts >= 5) {
+      throw new UnauthorizedException('تعداد تلاش‌های ناموفق بیش از حد مجاز است. مجدداً درخواست کد دهید.');
+    }
+
+    if (otpRecord.codeHash !== this.hashCode(code)) {
+      await this.prisma.otpCode.update({
+        where: { id: otpRecord.id },
+        data: { attempts: { increment: 1 } },
+      });
+      throw new UnauthorizedException('کد تایید وارد شده اشتباه است.');
+    }
+
+    await this.prisma.otpCode.update({
+      where: { id: otpRecord.id },
+      data: { usedAt: new Date() },
+    });
+
+    const user = await this.prisma.user.upsert({
+      where: { phone },
+      update: {},
+      create: { phone },
+    });
+
+    const accessToken = await this.jwtService.signAsync({
+      sub: user.id,
+      phone: user.phone,
+      role: user.role,
+    });
+
+    return {
+      accessToken,
+      user: {
+        id: user.id,
+        phone: user.phone,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+      },
+    };
+  }
+
+  async getProfile(userId: string) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        phone: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+        addresses: { orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] },
+      },
+    });
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: dto,
+      select: {
+        id: true,
+        phone: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+      },
+    });
+  }
+}

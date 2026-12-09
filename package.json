@@ -1,0 +1,24 @@
+{
+  "name": "charghad-shop",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev --workspace=@charghad/api",
+    "dev:web": "npm run dev --workspace=@charghad/web",
+    "build": "npm run build --workspace=@charghad/shared && npm run build --workspace=@charghad/api && npm run build --workspace=@charghad/web",
+    "build:shared": "npm run build --workspace=@charghad/shared",
+    "build:api": "npm run build --workspace=@charghad/api",
+    "build:web": "npm run build --workspace=@charghad/web",
+    "db:generate": "npm run db:generate --workspace=@charghad/api",
+    "db:migrate": "npm run db:migrate --workspace=@charghad/api",
+    "db:studio": "npm run db:studio --workspace=@charghad/api",
+    "db:seed": "npm run db:seed --workspace=@charghad/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

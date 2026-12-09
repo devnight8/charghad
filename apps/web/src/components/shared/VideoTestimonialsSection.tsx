@@ -36,7 +36,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«دقیقاً مطابق عکس بود؛ پارچه‌اش اصلاً چروک نمیشه و ایستایی خیلی شیکی داره.»',
     duration: '02:40',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/01-6.webp',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'عبا جده مدل لعیا',
     productSlug: 'laya-jeddah-abaya',
     rating: 5,
@@ -48,7 +48,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«مشکی پرکلاغی و خیلی سبک! با راهنمای سایز قد ۱۵۵ گرفتم و دقیقاً اندازه بود.»',
     duration: '02:15',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/04-1.webp',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'چادر بحرینی کرپ مات',
     productSlug: 'bahraini-matte-crepe-chador',
     rating: 5,
@@ -60,7 +60,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«بسته‌بندی بسیار شیک، دوخت مزونی تمیز و ارسال سریع‌تر از چیزی که فکر می‌کردم.»',
     duration: '01:55',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/01-8.webp',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'عبا جده مدل رز بارانی',
     productSlug: 'rose-barani-abaya',
     rating: 5,
@@ -72,7 +72,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«ایستایی روسری فوق‌العاده‌ست و اصلاً سر نمی‌خوره. رنگش از نزدیک خیلی قشنگ‌تره.»',
     duration: '01:42',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/10/03-navy-scarf-nobg.webp',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'روسری ابریشم ژاکارد',
     productSlug: 'jacquard-silk-scarf',
     rating: 5,
@@ -84,7 +84,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«مچ جواهردوزیش خیلی ظریف کار شده؛ توی مهمونی همه سراغش رو گرفتن!»',
     duration: '02:08',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/10/photo_۲۰۲۵-۰۵-۲۷_۰۹-۳۴-۱۱.jpg',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'عبای مجلسی احلام',
     productSlug: 'ahlam-jeweled-abaya',
     rating: 5,
@@ -96,7 +96,7 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
     quote: '«سومین خریدم از چارقد هست؛ کیفیت دوخت و پاسخگویی پشتیبانی واقعاً بی‌نظیره.»',
     duration: '01:50',
     posterUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/01-9.webp',
-    videoUrl: 'https://charghadhejab.com/wp-content/uploads/2026/12/IMG_0661.mov',
+    videoUrl: '/videos/testimonial-1.mp4',
     productTitle: 'چادر جده حوریا',
     productSlug: 'houria-jeddah-chador',
     rating: 5,
@@ -395,15 +395,17 @@ export function VideoTestimonialsSection({
               onClick={(e) => e.stopPropagation()}
               className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#1C1917] shadow-2xl"
             >
-              <div className="relative aspect-[9/12] max-h-[65vh] w-full bg-black">
+              <div className="relative flex aspect-[9/14] max-h-[68vh] w-full items-center justify-center bg-black">
                 <video
-                  src={activeReel.videoUrl}
-                  poster={activeReel.posterUrl}
+                  key={activeReel.id}
                   controls
                   autoPlay
                   playsInline
-                  className="h-full w-full object-cover"
-                />
+                  preload="auto"
+                  className="h-full w-full bg-black object-contain"
+                >
+                  <source src={activeReel.videoUrl} type="video/mp4" />
+                </video>
               </div>
 
               <div className="space-y-3 p-5 text-white">

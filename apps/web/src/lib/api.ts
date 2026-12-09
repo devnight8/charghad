@@ -15,6 +15,8 @@ interface ApiProductRaw {
   shortDescription?: string | null;
   description?: string | null;
   specs?: { label: string; value: string }[] | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
   basePrice: number;
   compareAtPrice?: number | null;
   discountPercent?: number | null;
@@ -63,6 +65,8 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     shortDescription: raw.shortDescription || fallbackMatch?.shortDescription,
     description: raw.description || fallbackMatch?.description,
     specs: Array.isArray(raw.specs) ? raw.specs : fallbackMatch?.specs,
+    seoTitle: raw.seoTitle || fallbackMatch?.seoTitle,
+    seoDescription: raw.seoDescription || fallbackMatch?.seoDescription,
     basePrice: raw.basePrice,
     compareAtPrice: raw.compareAtPrice,
     discountPercent: raw.discountPercent,

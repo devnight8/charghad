@@ -340,6 +340,26 @@ export class AdminController {
     return product;
   }
 
+  @Get('products')
+  @ApiOperation({ summary: '[Admin] List all products with details for catalog management' })
+  listAdminProducts() {
+    return this.prisma.product.findMany({
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        images: { orderBy: { sortOrder: 'asc' } },
+        categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
+        variants: {
+          orderBy: { createdAt: 'asc' },
+          include: {
+            attributes: {
+              include: { attributeValue: { include: { attribute: true } } },
+            },
+          },
+        },
+      },
+    });
+  }
+
   // ==========================================
   // ORDERS, CUSTOMERS, REVIEWS, COUPONS
   // ==========================================

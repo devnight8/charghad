@@ -16,13 +16,14 @@ export async function generateMetadata({
     return { title: 'محصول یافت نشد' };
   }
   return {
-    title: product.title,
+    title: product.seoTitle || product.title,
     description:
+      product.seoDescription ||
       product.shortDescription ||
       `خرید اینترنتی ${product.title} با ضمانت اصالت پارچه و دوخت مزونی از حجاب‌سرای چارقد.`,
     openGraph: {
-      title: product.title,
-      description: product.shortDescription || product.title,
+      title: product.seoTitle || product.title,
+      description: product.seoDescription || product.shortDescription || product.title,
       images: [product.imageUrl],
     },
   };
@@ -47,7 +48,7 @@ export default async function ProductPage({
     '@type': 'Product',
     name: product.title,
     image: product.gallery?.length ? product.gallery : [product.imageUrl],
-    description: product.shortDescription || product.title,
+    description: product.seoDescription || product.shortDescription || product.title,
     sku: product.variants?.[0]?.sku || product.slug,
     brand: {
       '@type': 'Brand',

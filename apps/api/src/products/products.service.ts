@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ProductStatus, ReviewStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateProductDto } from './dto/admin-catalog.dto';
+import { CreateProductDto, UpdateProductDto } from './dto/admin-catalog.dto';
 
 export interface ProductQueryParams {
   categorySlug?: string;
@@ -192,7 +192,9 @@ export class ProductsService {
   }
 
   async create(dto: CreateProductDto) {
-    const totalStock = dto.variants?.reduce((sum, v) => sum + v.stock, 0) ?? 0;
+    const totalStock = dto.variants?.length
+      ? dto.variants.reduce((sum, v) => sum + v.stock, 0)
+      : (dto.totalStock ?? 0);
     const discountPercent =
       dto.compareAtPrice && dto.compareAtPrice > dto.basePrice
         ? Math.round(((dto.compareAtPrice - dto.basePrice) / dto.compareAtPrice) * 100)
@@ -206,13 +208,32 @@ export class ProductsService {
         accountingCode: dto.accountingCode,
         shortDescription: dto.shortDescription,
         description: dto.description,
+        ...(dto.specs !== undefined
+          ? { specs: dto.specs.map((spec) => ({ label: spec.label, value: spec.value })) }
+          : {}),
         basePrice: dto.basePrice,
         compareAtPrice: dto.compareAtPrice,
         discountPercent,
         totalStock,
         productType: dto.productType,
         status: dto.status,
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        isFeatured: dto.isFeatured ?? false,
         isSpecialOffer: dto.isSpecialOffer ?? false,
+        images: dto.imageUrls?.length
+          ? {
+              create: dto.imageUrls
+                .map((url) => url.trim())
+                .filter(Boolean)
+                .map((url, sortOrder) => ({
+                  url,
+                  alt: dto.title,
+                  sortOrder,
+                  isPrimary: sortOrder === 0,
+                })),
+            }
+          : undefined,
         categories: dto.categoryIds?.length
           ? {
               create: dto.categoryIds.map((categoryId, idx) => ({
@@ -241,6 +262,113 @@ export class ProductsService {
           : undefined,
       },
       include: { variants: true, categories: true },
+    });
+  }
+
+  async update(id: string, dto: UpdateProductDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.product.findUnique({
+        where: { id },
+        include: { variants: true },
+      });
+      if (!current) throw new NotFoundException('محصول مورد نظر یافت نشد.');
+
+      if (dto.variantUpdates?.length) {
+        const ownedVariantIds = new Set(current.variants.map((variant) => variant.id));
+        if (dto.variantUpdates.some((variant) => !ownedVariantIds.has(variant.id))) {
+          throw new NotFoundException('یکی از تنوع‌های انتخاب‌شده متعلق به این محصول نیست.');
+        }
+        for (const variant of dto.variantUpdates) {
+          const { id: variantId, ...data } = variant;
+          await tx.productVariant.update({ where: { id: variantId }, data });
+        }
+      }
+
+      if (dto.categoryIds !== undefined) {
+        await tx.productCategory.deleteMany({ where: { productId: id } });
+        if (dto.categoryIds.length) {
+          await tx.productCategory.createMany({
+            data: dto.categoryIds.map((categoryId, index) => ({
+              productId: id,
+              categoryId,
+              isPrimary: index === 0,
+            })),
+          });
+        }
+      }
+
+      if (dto.imageUrls !== undefined) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        const images = dto.imageUrls.map((url) => url.trim()).filter(Boolean);
+        if (images.length) {
+          await tx.productImage.createMany({
+            data: images.map((url, sortOrder) => ({
+              productId: id,
+              url,
+              alt: dto.title ?? current.title,
+              sortOrder,
+              isPrimary: sortOrder === 0,
+            })),
+          });
+        }
+      }
+
+      const updatedVariants = current.variants.map((variant) => {
+        const edit = dto.variantUpdates?.find((item) => item.id === variant.id);
+        return { ...variant, ...edit };
+      });
+      const activeVariants = updatedVariants.filter((variant) => variant.isActive !== false);
+      const nextBasePrice =
+        dto.variantUpdates?.length && activeVariants.length
+          ? Math.min(...activeVariants.map((variant) => variant.price))
+          : (dto.basePrice ?? current.basePrice);
+      const nextStock = dto.variantUpdates?.length
+        ? updatedVariants.reduce((sum, variant) => sum + variant.stock, 0)
+        : (dto.totalStock ?? current.totalStock);
+      const nextCompareAtPrice =
+        dto.compareAtPrice !== undefined ? dto.compareAtPrice : current.compareAtPrice;
+      const discountPercent =
+        nextCompareAtPrice && nextCompareAtPrice > nextBasePrice
+          ? Math.round(((nextCompareAtPrice - nextBasePrice) / nextCompareAtPrice) * 100)
+          : null;
+
+      return tx.product.update({
+        where: { id },
+        data: {
+          ...(dto.title !== undefined ? { title: dto.title } : {}),
+          ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
+          ...(dto.sku !== undefined ? { sku: dto.sku } : {}),
+          ...(dto.accountingCode !== undefined ? { accountingCode: dto.accountingCode } : {}),
+          ...(dto.shortDescription !== undefined ? { shortDescription: dto.shortDescription } : {}),
+          ...(dto.description !== undefined ? { description: dto.description } : {}),
+          ...(dto.specs !== undefined
+            ? { specs: dto.specs.map((spec) => ({ label: spec.label, value: spec.value })) }
+            : {}),
+          ...(dto.basePrice !== undefined || dto.variantUpdates?.length
+            ? { basePrice: nextBasePrice }
+            : {}),
+          ...(dto.compareAtPrice !== undefined ? { compareAtPrice: dto.compareAtPrice } : {}),
+          ...(dto.basePrice !== undefined || dto.compareAtPrice !== undefined || dto.variantUpdates?.length
+            ? { discountPercent }
+            : {}),
+          ...(dto.variantUpdates?.length || dto.totalStock !== undefined
+            ? { totalStock: nextStock }
+            : {}),
+          ...(dto.productType !== undefined ? { productType: dto.productType } : {}),
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
+          ...(dto.isSpecialOffer !== undefined ? { isSpecialOffer: dto.isSpecialOffer } : {}),
+          ...(dto.isFeatured !== undefined ? { isFeatured: dto.isFeatured } : {}),
+          ...(dto.seoTitle !== undefined ? { seoTitle: dto.seoTitle } : {}),
+          ...(dto.seoDescription !== undefined ? { seoDescription: dto.seoDescription } : {}),
+        },
+        include: {
+          images: { orderBy: { sortOrder: 'asc' } },
+          categories: { include: { category: true } },
+          variants: {
+            include: { attributes: { include: { attributeValue: { include: { attribute: true } } } } },
+          },
+        },
+      });
     });
   }
 

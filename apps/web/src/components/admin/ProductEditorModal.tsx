@@ -1,0 +1,507 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Plus, Save, X } from 'lucide-react';
+import { toast } from 'sonner';
+import type { AdminAttributeRow } from './AdminAttributesTab';
+import { ProductRichTextEditor } from './ProductRichTextEditor';
+
+export interface AdminProductEditorData {
+  id: string;
+  title: string;
+  slug: string;
+  sku?: string | null;
+  accountingCode?: string | null;
+  shortDescription?: string | null;
+  description?: string | null;
+  specs?: Array<{ label: string; value: string }> | null;
+  productType: 'SIMPLE' | 'VARIABLE';
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  basePrice: number;
+  compareAtPrice?: number | null;
+  discountPercent?: number | null;
+  totalStock: number;
+  isFeatured: boolean;
+  isSpecialOffer: boolean;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  images?: Array<{ url: string }>;
+  categories?: Array<{ category: { id: string } }>;
+  variants?: Array<{
+    id: string;
+    sku: string;
+    price: number;
+    compareAtPrice?: number | null;
+    stock: number;
+    isActive: boolean;
+    attributes: Array<{ attributeValue: { label: string; attribute: { name: string } } }>;
+  }>;
+}
+
+interface ProductEditorModalProps {
+  product: AdminProductEditorData | null;
+  categories: Array<{ id: string; name: string }>;
+  attributes: AdminAttributeRow[];
+  apiBase: string;
+  token: string;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+interface ProductDraft {
+  title: string;
+  slug: string;
+  sku: string;
+  accountingCode: string;
+  shortDescription: string;
+  description: string;
+  basePrice: string;
+  compareAtPrice: string;
+  totalStock: string;
+  productType: 'SIMPLE' | 'VARIABLE';
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  isFeatured: boolean;
+  isSpecialOffer: boolean;
+  seoTitle: string;
+  seoDescription: string;
+  imageUrls: string;
+  categoryIds: string[];
+  attributeValueIds: string[];
+  specs: Array<{ label: string; value: string }>;
+}
+
+interface VariantDraft {
+  id: string;
+  sku: string;
+  label: string;
+  price: string;
+  compareAtPrice: string;
+  stock: string;
+  isActive: boolean;
+}
+
+const EMPTY_DRAFT: ProductDraft = {
+  title: '',
+  slug: '',
+  sku: '',
+  accountingCode: '',
+  shortDescription: '',
+  description: '',
+  basePrice: '',
+  compareAtPrice: '',
+  totalStock: '0',
+  productType: 'SIMPLE',
+  status: 'DRAFT',
+  isFeatured: false,
+  isSpecialOffer: false,
+  seoTitle: '',
+  seoDescription: '',
+  imageUrls: '',
+  categoryIds: [],
+  attributeValueIds: [],
+  specs: [],
+};
+
+const fieldClass =
+  'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs outline-none transition focus:border-[#e4097f]';
+
+function getDraft(product: AdminProductEditorData | null): ProductDraft {
+  if (!product) return EMPTY_DRAFT;
+  return {
+    title: product.title,
+    slug: product.slug,
+    sku: product.sku || '',
+    accountingCode: product.accountingCode || '',
+    shortDescription: product.shortDescription || '',
+    description: product.description || '',
+    basePrice: String(product.basePrice),
+    compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : '',
+    totalStock: String(product.totalStock),
+    productType: product.productType,
+    status: product.status,
+    isFeatured: product.isFeatured,
+    isSpecialOffer: product.isSpecialOffer,
+    seoTitle: product.seoTitle || '',
+    seoDescription: product.seoDescription || '',
+    imageUrls: product.images?.map((image) => image.url).join('\n') || '',
+    categoryIds: product.categories?.map((item) => item.category.id) || [],
+    attributeValueIds: [],
+    specs: product.specs?.map((spec) => ({ label: spec.label, value: spec.value })) || [],
+  };
+}
+
+function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[] {
+  return (
+    product?.variants?.map((variant) => ({
+      id: variant.id,
+      sku: variant.sku,
+      label:
+        variant.attributes
+          .map(({ attributeValue }) => `${attributeValue.attribute.name}: ${attributeValue.label}`)
+          .join(' / ') || 'تک‌سایز',
+      price: String(variant.price),
+      compareAtPrice: variant.compareAtPrice ? String(variant.compareAtPrice) : '',
+      stock: String(variant.stock),
+      isActive: variant.isActive,
+    })) || []
+  );
+}
+
+export function ProductEditorModal({
+  product,
+  categories,
+  attributes,
+  apiBase,
+  token,
+  onClose,
+  onSaved,
+}: ProductEditorModalProps) {
+  const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
+  const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft(getDraft(product));
+    setVariants(getVariantDrafts(product));
+  }, [product]);
+
+  const discountPercent = useMemo(() => {
+    const price = Number(draft.basePrice);
+    const comparePrice = Number(draft.compareAtPrice);
+    return comparePrice > price && comparePrice > 0
+      ? Math.round(((comparePrice - price) / comparePrice) * 100)
+      : 0;
+  }, [draft.basePrice, draft.compareAtPrice]);
+
+  const updateDraft = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const makeVariantCombinations = () => {
+    const groups = attributes
+      .map((attribute) => ({
+        attribute,
+        values: attribute.values.filter((value) => draft.attributeValueIds.includes(value.id)),
+      }))
+      .filter((group) => group.values.length);
+    if (!groups.length) return [];
+
+    return groups.reduce<Array<Array<{ id: string }>>>(
+      (combinations, group) =>
+        combinations.flatMap((combination) =>
+          group.values.map((value) => [...combination, { id: value.id }]),
+        ),
+      [[]],
+    );
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const basePrice = Number(draft.basePrice);
+    if (!draft.title.trim() || !draft.slug.trim() || !Number.isInteger(basePrice) || basePrice < 0) {
+      toast.error('عنوان، نامک و قیمت معتبر محصول را وارد کنید.');
+      return;
+    }
+
+    const imageUrls = draft.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+    const specs = draft.specs
+      .map((spec) => ({ label: spec.label.trim(), value: spec.value.trim() }))
+      .filter((spec) => spec.label && spec.value);
+    const compareAtPrice = draft.compareAtPrice.trim() ? Number(draft.compareAtPrice) : null;
+    const variantCombinations = product ? [] : makeVariantCombinations();
+    const sharedPayload = {
+      title: draft.title.trim(),
+      slug: draft.slug.trim(),
+      sku: draft.sku.trim() || null,
+      accountingCode: draft.accountingCode.trim() || null,
+      shortDescription: draft.shortDescription.trim() || null,
+      description: draft.description.trim() || null,
+      specs,
+      basePrice,
+      compareAtPrice,
+      totalStock: Math.max(0, Number(draft.totalStock) || 0),
+      productType: variantCombinations.length ? 'VARIABLE' : draft.productType,
+      status: draft.status,
+      isFeatured: draft.isFeatured,
+      isSpecialOffer: draft.isSpecialOffer,
+      seoTitle: draft.seoTitle.trim() || null,
+      seoDescription: draft.seoDescription.trim() || null,
+      categoryIds: draft.categoryIds,
+      imageUrls,
+    };
+
+    if (!product && variantCombinations.length) {
+      Object.assign(sharedPayload, {
+        variants: variantCombinations.map((combination, index) => ({
+          sku: `${(draft.sku.trim() || draft.slug).toUpperCase()}-${index + 1}`,
+          price: basePrice,
+          compareAtPrice,
+          stock: Math.max(0, Number(draft.totalStock) || 0),
+          attributeValueIds: combination.map((value) => value.id),
+        })),
+      });
+    }
+
+    if (product) {
+      Object.assign(sharedPayload, {
+        variantUpdates: variants.map((variant) => ({
+          id: variant.id,
+          price: Math.max(0, Number(variant.price) || 0),
+          compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
+          stock: Math.max(0, Number(variant.stock) || 0),
+          isActive: variant.isActive,
+        })),
+      });
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch(
+        product ? `${apiBase}/products/${product.id}` : `${apiBase}/products`,
+        {
+          method: product ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(sharedPayload),
+        },
+      );
+      if (!response.ok) {
+        const message = await response.text();
+        toast.error(message || `ذخیره محصول انجام نشد (کد ${response.status}).`);
+        return;
+      }
+      toast.success(product ? 'اطلاعات کامل محصول ذخیره شد.' : 'محصول جدید با موفقیت ثبت شد.');
+      onSaved();
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const imagePreview = draft.imageUrls.split(/\r?\n/).map((url) => url.trim()).find(Boolean);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-5">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="max-h-[94vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-[#FAFAF9] p-4 shadow-2xl sm:p-6"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-[#FAFAF9] pb-3">
+          <div>
+            <h2 className="text-base font-black text-stone-900">
+              {product ? 'مدیریت کامل محصول' : 'افزودن محصول جدید'}
+            </h2>
+            <p className="mt-1 text-[11px] text-stone-500">محتوا، قیمت‌گذاری، موجودی، ویژگی‌ها و بهینه‌سازی برای موتورهای جستجو</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-stone-200" aria-label="بستن">
+            <X className="h-5 w-5 text-stone-500" />
+          </button>
+        </div>
+
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-extrabold text-stone-800">اطلاعات اصلی و محتوای صفحه محصول</h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              عنوان محصول *
+              <input required value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              نامک صفحه محصول *
+              <input required dir="ltr" value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              توضیح کوتاه (نمایش کنار قیمت)
+              <textarea rows={2} value={draft.shortDescription} onChange={(e) => updateDraft('shortDescription', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              تصویرها (هر آدرس در یک خط؛ اولین تصویر اصلی)
+              <textarea dir="ltr" rows={2} value={draft.imageUrls} onChange={(e) => updateDraft('imageUrls', e.target.value)} className={`${fieldClass} font-mono`} />
+            </label>
+          </div>
+          {imagePreview && <img src={imagePreview} alt="پیش‌نمایش تصویر محصول" className="h-36 w-28 rounded-xl border border-stone-200 object-cover" />}
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-stone-600">
+              توضیحات کامل محصول
+            </label>
+            <ProductRichTextEditor
+              value={draft.description}
+              onChange={(description) => updateDraft('description', description)}
+            />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-stone-600">ویژگی‌ها و مشخصات (نمایش در تب «مشخصات محصول»)</span>
+              <button type="button" onClick={() => updateDraft('specs', [...draft.specs, { label: '', value: '' }])} className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1.5 text-[11px] font-bold hover:bg-pink-50 hover:text-[#e4097f]">
+                <Plus className="h-3.5 w-3.5" /> افزودن ویژگی
+              </button>
+            </div>
+            {draft.specs.map((spec, index) => (
+              <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                <input value={spec.label} onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} placeholder="عنوان ویژگی (مثلاً جنس)" className={fieldClass} />
+                <input value={spec.value} onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => i === index ? { ...item, value: e.target.value } : item))} placeholder="مقدار (مثلاً کرپ)" className={fieldClass} />
+                <button type="button" onClick={() => updateDraft('specs', draft.specs.filter((_, i) => i !== index))} className="rounded-lg px-3 text-rose-500 hover:bg-rose-50" aria-label="حذف ویژگی">×</button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-extrabold text-stone-800">قیمت‌گذاری، تخفیف و موجودی</h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              قیمت فروش (تومان) *
+              <input required type="number" min={0} value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              قیمت قبل از تخفیف (تومان)
+              <input type="number" min={0} value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} className={fieldClass} />
+            </label>
+            <div className="flex items-end">
+              <div className="w-full rounded-xl bg-pink-50 px-3.5 py-2.5 text-xs font-bold text-[#c5076d]">
+                {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف محاسبه‌شده` : 'بدون تخفیف فعال'}
+              </div>
+            </div>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              موجودی ساده / برای هر تنوع
+              <input type="number" min={0} value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              نوع محصول
+              <select value={draft.productType} onChange={(e) => updateDraft('productType', e.target.value as ProductDraft['productType'])} className={fieldClass}>
+                <option value="SIMPLE">ساده</option>
+                <option value="VARIABLE">دارای تنوع</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              وضعیت انتشار
+              <select value={draft.status} onChange={(e) => updateDraft('status', e.target.value as ProductDraft['status'])} className={fieldClass}>
+                <option value="DRAFT">پیش‌نویس</option>
+                <option value="PUBLISHED">منتشرشده</option>
+                <option value="ARCHIVED">بایگانی</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              SKU محصول
+              <input dir="ltr" value={draft.sku} onChange={(e) => updateDraft('sku', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              کد حسابداری / انبار
+              <input dir="ltr" value={draft.accountingCode} onChange={(e) => updateDraft('accountingCode', e.target.value)} className={fieldClass} />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-5">
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[#e4097f]" />
+              محصول منتخب
+            </label>
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+              <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[#e4097f]" />
+              نمایش در پیشنهاد شگفت‌انگیز صفحه اول
+            </label>
+          </div>
+          {product?.variants && product.variants.length > 0 && (
+            <div className="space-y-2 border-t border-stone-100 pt-3">
+              <h4 className="text-xs font-extrabold text-stone-700">قیمت و موجودی هر تنوع (قیمت صفحه محصول از تنوع انتخاب‌شده می‌آید)</h4>
+              {variants.map((variant, index) => (
+                <div key={variant.id} className="grid items-center gap-2 rounded-xl bg-stone-50 p-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                  <div className="min-w-0">
+                    <div className="truncate text-[11px] font-bold">{variant.label}</div>
+                    <div dir="ltr" className="truncate font-mono text-[10px] text-stone-400">{variant.sku}</div>
+                  </div>
+                  <input aria-label="قیمت تنوع" type="number" min={0} value={variant.price} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} className={fieldClass} />
+                  <input aria-label="قیمت قبل از تخفیف تنوع" type="number" min={0} value={variant.compareAtPrice} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: e.target.value } : item))} placeholder="قیمت قبلی" className={fieldClass} />
+                  <input aria-label="موجودی تنوع" type="number" min={0} value={variant.stock} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} className={fieldClass} />
+                  <label className="flex items-center gap-1 text-[10px] text-stone-600">
+                    <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[#e4097f]" />
+                    فعال
+                  </label>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {!product && (
+          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی و ویژگی‌های قابل انتخاب محصول</h3>
+            {attributes.map((attribute) => (
+              <div key={attribute.id} className="space-y-2 rounded-xl bg-stone-50 p-3">
+                <div className="text-xs font-bold text-stone-600">{attribute.name}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {attribute.values.map((value) => {
+                    const selected = draft.attributeValueIds.includes(value.id);
+                    return (
+                      <button key={value.id} type="button" onClick={() => updateDraft('attributeValueIds', selected ? draft.attributeValueIds.filter((id) => id !== value.id) : [...draft.attributeValueIds, value.id])} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${selected ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white hover:border-[#e4097f]'}`}>
+                        {value.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const selected = draft.categoryIds.includes(category.id);
+                return (
+                  <button key={category.id} type="button" onClick={() => updateDraft('categoryIds', selected ? draft.categoryIds.filter((id) => id !== category.id) : [...draft.categoryIds, category.id])} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${selected ? 'bg-[#e4097f] text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {Boolean(product) && (
+          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const selected = draft.categoryIds.includes(category.id);
+                return (
+                  <button key={category.id} type="button" onClick={() => updateDraft('categoryIds', selected ? draft.categoryIds.filter((id) => id !== category.id) : [...draft.categoryIds, category.id])} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${selected ? 'bg-[#e4097f] text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-extrabold text-stone-800">بهینه‌سازی موتور جستجو (SEO)</h3>
+              <p className="mt-1 text-[10px] text-stone-500">در صورت خالی بودن، عنوان و توضیح کوتاه محصول به‌عنوان پیش‌فرض استفاده می‌شوند.</p>
+            </div>
+          </div>
+          <label className="block space-y-1 text-[11px] font-bold text-stone-600">
+            عنوان سئو (Meta Title)
+            <input maxLength={70} value={draft.seoTitle} onChange={(e) => updateDraft('seoTitle', e.target.value)} className={fieldClass} />
+            <span className="font-normal text-stone-400">{draft.seoTitle.length}/70</span>
+          </label>
+          <label className="block space-y-1 text-[11px] font-bold text-stone-600">
+            توضیحات متا (Meta Description)
+            <textarea rows={3} maxLength={170} value={draft.seoDescription} onChange={(e) => updateDraft('seoDescription', e.target.value)} className={fieldClass} />
+            <span className="font-normal text-stone-400">{draft.seoDescription.length}/170</span>
+          </label>
+          <div className="rounded-xl border border-stone-100 bg-stone-50 p-3">
+            <div className="text-[10px] text-stone-500" dir="ltr">charghadhejab.com/product/{draft.slug || 'product-slug'}</div>
+            <div className="mt-1 font-bold text-[#1a0dab]">{draft.seoTitle || draft.title || 'عنوان محصول'}</div>
+            <p className="mt-1 text-xs leading-5 text-stone-600">{draft.seoDescription || draft.shortDescription || 'توضیحات صفحه محصول در نتایج جستجو'}</p>
+          </div>
+        </section>
+
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">
+          <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:opacity-50">
+            <Save className="h-4 w-4" />
+            {saving ? 'در حال ذخیره...' : 'ذخیره کامل محصول'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

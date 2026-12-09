@@ -166,6 +166,8 @@ export interface StoreProduct {
   shortDescription?: string | null;
   description?: string | null;
   specs?: { label: string; value: string }[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
   basePrice: number;
   compareAtPrice?: number | null;
   discountPercent?: number | null;

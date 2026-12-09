@@ -71,7 +71,7 @@ export class CreateVariantDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  compareAtPrice?: number;
+  compareAtPrice?: number | null;
 
   @ApiProperty({ example: 5 })
   @IsInt()
@@ -83,6 +83,14 @@ export class CreateVariantDto {
   @IsArray()
   @IsString({ each: true })
   attributeValueIds?: string[];
+}
+
+export class ProductSpecDto {
+  @IsString()
+  label!: string;
+
+  @IsString()
+  value!: string;
 }
 
 export class CreateProductDto {
@@ -114,6 +122,13 @@ export class CreateProductDto {
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({ type: [ProductSpecDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductSpecDto)
+  specs?: ProductSpecDto[];
+
   @ApiProperty({ example: 1850000 })
   @IsInt()
   @Min(0)
@@ -123,7 +138,13 @@ export class CreateProductDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  compareAtPrice?: number;
+  compareAtPrice?: number | null;
+
+  @ApiPropertyOptional({ example: 10 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  totalStock?: number;
 
   @ApiPropertyOptional({ enum: ProductType, default: ProductType.VARIABLE })
   @IsOptional()
@@ -140,6 +161,27 @@ export class CreateProductDto {
   @IsBoolean()
   isSpecialOffer?: boolean;
 
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  seoTitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  seoDescription?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  imageUrls?: string[];
+
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
@@ -152,4 +194,115 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => CreateVariantDto)
   variants?: CreateVariantDto[];
+}
+
+export class UpdateProductVariantDto {
+  @IsString()
+  id!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  price?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  compareAtPrice?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stock?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateProductDto {
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  slug?: string;
+
+  @IsOptional()
+  @IsString()
+  sku?: string | null;
+
+  @IsOptional()
+  @IsString()
+  accountingCode?: string | null;
+
+  @IsOptional()
+  @IsString()
+  shortDescription?: string | null;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductSpecDto)
+  specs?: ProductSpecDto[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  basePrice?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  compareAtPrice?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  totalStock?: number;
+
+  @IsOptional()
+  @IsEnum(ProductType)
+  productType?: ProductType;
+
+  @IsOptional()
+  @IsEnum(ProductStatus)
+  status?: ProductStatus;
+
+  @IsOptional()
+  @IsBoolean()
+  isSpecialOffer?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsString()
+  seoTitle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  seoDescription?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  categoryIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  imageUrls?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UpdateProductVariantDto)
+  variantUpdates?: UpdateProductVariantDto[];
 }

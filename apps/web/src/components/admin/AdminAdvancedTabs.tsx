@@ -486,6 +486,7 @@ interface CmsAndSystemProps {
   apiBase: string;
   token: string;
   onRefresh: () => void;
+  view?: 'all' | 'banners' | 'system';
 }
 
 export function AdminSystemTab({
@@ -496,6 +497,7 @@ export function AdminSystemTab({
   apiBase,
   token,
   onRefresh,
+  view = 'all',
 }: CmsAndSystemProps) {
   const [bannerTitle, setBannerTitle] = useState('');
   const [bannerImage, setBannerImage] = useState('');
@@ -651,8 +653,9 @@ export function AdminSystemTab({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className={`grid grid-cols-1 gap-6 ${view === 'banners' ? '' : 'lg:grid-cols-2'}`}>
       {/* CMS Banners */}
+      {view !== 'system' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
           <ImageIcon className="h-4 w-4 text-[#e4097f]" />
@@ -820,8 +823,10 @@ export function AdminSystemTab({
           </div>
         )}
       </div>
+      )}
 
       {/* 301 SEO Redirects */}
+      {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
           <Link2 className="h-4 w-4 text-[#e4097f]" />
@@ -868,8 +873,10 @@ export function AdminSystemTab({
           )}
         </div>
       </div>
+      )}
 
       {/* Parsik Accounting Sync Monitor */}
+      {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
           <Database className="h-4 w-4 text-[#e4097f]" />
@@ -898,8 +905,10 @@ export function AdminSystemTab({
           ))}
         </div>
       </div>
+      )}
 
       {/* Admin Audit Log */}
+      {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
           <History className="h-4 w-4 text-[#e4097f]" />
@@ -923,6 +932,7 @@ export function AdminSystemTab({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

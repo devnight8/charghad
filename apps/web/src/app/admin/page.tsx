@@ -17,6 +17,7 @@ import {
   FileText,
   FolderTree,
   Globe,
+  Image as ImageIcon,
   Layers,
   LayoutDashboard,
   Menu,
@@ -74,6 +75,10 @@ import {
   AdminAttributeRow,
   AdminAttributesTab,
 } from '@/components/admin/AdminAttributesTab';
+import {
+  AdminProductEditorData,
+  ProductEditorModal,
+} from '@/components/admin/ProductEditorModal';
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -94,6 +99,7 @@ type AdminTab =
   | 'seo-studio'
   | 'site-settings'
   | 'videos'
+  | 'banners'
   | 'system';
 
 interface StatsData {
@@ -177,19 +183,7 @@ interface AdminCoupon {
   isActive: boolean;
 }
 
-interface AdminProduct {
-  id: string;
-  title: string;
-  slug: string;
-  basePrice: number;
-  compareAtPrice?: number | null;
-  totalStock: number;
-  status: string;
-  isSpecialOffer?: boolean;
-  seoTitle?: string | null;
-  seoDescription?: string | null;
-  images?: Array<{ url: string }>;
-}
+type AdminProduct = AdminProductEditorData;
 
 const ORDER_STATUS_LABELS: Record<string, { label: string; color: string; dot: string }> = {
   PENDING_PAYMENT: { label: 'در انتظار پرداخت', color: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
@@ -303,8 +297,6 @@ export default function AdminDashboardPage() {
     categoryIds: [] as string[],
     attributeValueIds: [] as string[],
   });
-
-  // Edit SEO Modal
   const [editingProd, setEditingProd] = useState<AdminProduct | null>(null);
   const [seoForm, setSeoForm] = useState({
     title: '',
@@ -349,7 +341,7 @@ export default function AdminDashboardPage() {
       ] = await Promise.all([
         fetch(`${API_BASE}/admin/stats`, { headers }),
         fetch(`${API_BASE}/admin/analytics`, { headers }),
-        fetch(`${API_BASE}/products?limit=100`),
+        fetch(`${API_BASE}/admin/products`, { headers }),
         fetch(`${API_BASE}/admin/variants`, { headers }),
         fetch(`${API_BASE}/admin/orders`, { headers }),
         fetch(`${API_BASE}/admin/returns`, { headers }),
@@ -790,6 +782,7 @@ export default function AdminDashboardPage() {
       items: [
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
         { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'banners', label: 'مدیریت بنرهای صفحه اصلی', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'videos', label: 'ویدیوهای تجربه مشتری', icon: <Video className="h-4 w-4" /> },
       ],
     },
@@ -797,7 +790,7 @@ export default function AdminDashboardPage() {
       title: 'سیستم و یکپارچه‌سازی',
       items: [
         { id: 'site-settings', label: 'تنظیمات عمومی سایت', icon: <Sliders className="h-4 w-4" /> },
-        { id: 'system', label: 'بنرها، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
+        { id: 'system', label: 'پارسیک، ریدایرکت‌ها و لاگ', icon: <Settings className="h-4 w-4" /> },
       ],
     },
   ];
@@ -1354,6 +1347,7 @@ export default function AdminDashboardPage() {
                               <th className="px-5 py-3.5">محصول</th>
                               <th className="px-5 py-3.5">قیمت پایه</th>
                               <th className="px-5 py-3.5">موجودی کل</th>
+                              <th className="px-5 py-3.5">انتشار</th>
                               <th className="px-5 py-3.5">وضعیت سئو</th>
                               <th className="px-5 py-3.5 text-left">عملیات</th>
                             </tr>
@@ -1376,6 +1370,12 @@ export default function AdminDashboardPage() {
                                 </td>
                                 <td className="px-5 py-3.5 font-black text-stone-900">
                                   {formatPrice(p.basePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                  {p.compareAtPrice && p.compareAtPrice > p.basePrice && (
+                                    <div className="mt-1 text-[10px] font-normal text-rose-500">
+                                      قبل تخفیف: <del>{formatPrice(p.compareAtPrice)}</del>
+                                      {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪ تخفیف` : ''}
+                                    </div>
+                                  )}
                                 </td>
                                 <td className="px-5 py-3.5">
                                   <span
@@ -1388,6 +1388,18 @@ export default function AdminDashboardPage() {
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5">
+                                  <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                                    p.status === 'PUBLISHED'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : p.status === 'DRAFT'
+                                        ? 'bg-amber-50 text-amber-700'
+                                        : 'bg-stone-100 text-stone-500'
+                                  }`}>
+                                    {p.status === 'PUBLISHED' ? 'منتشرشده' : p.status === 'DRAFT' ? 'پیش‌نویس' : 'بایگانی'}
+                                  </span>
+                                  {p.isFeatured && <div className="mt-1 text-[10px] font-bold text-[#e4097f]">محصول منتخب</div>}
+                                </td>
+                                <td className="px-5 py-3.5">
                                   <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${p.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
                                     {p.seoTitle ? 'سئو بهینه شده ✓' : 'پیش‌فرض'}
                                   </span>
@@ -1395,19 +1407,10 @@ export default function AdminDashboardPage() {
                                 <td className="px-5 py-3.5 text-left">
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setEditingProd(p);
-                                      setSeoForm({
-                                        title: p.title,
-                                        basePrice: String(p.basePrice),
-                                        seoTitle: p.seoTitle || '',
-                                        seoDescription: p.seoDescription || '',
-                                        isSpecialOffer: Boolean(p.isSpecialOffer),
-                                      });
-                                    }}
+                                    onClick={() => setEditingProd(p)}
                                     className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[#e4097f] hover:text-[#e4097f]"
                                   >
-                                    <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
+                                    <Edit3 className="h-3.5 w-3.5" /> ویرایش محصول
                                   </button>
                                 </td>
                               </tr>
@@ -1912,7 +1915,7 @@ export default function AdminDashboardPage() {
                 )}
 
                 {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}
-                {activeTab === 'system' && token && (
+                {(activeTab === 'banners' || activeTab === 'system') && token && (
                   <AdminSystemTab
                     banners={banners}
                     redirects={redirects}
@@ -1921,6 +1924,7 @@ export default function AdminDashboardPage() {
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                    view={activeTab === 'banners' ? 'banners' : 'system'}
                   />
                 )}
 
@@ -1993,205 +1997,21 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Add Product Modal (with Categories & Attributes picker) */}
-      {showAddProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <form
-            noValidate
-            onSubmit={handleAddProduct}
-            className="max-h-[90vh] w-full max-w-lg space-y-3.5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-black text-stone-900">افزودن محصول جدید به کاتالوگ</h3>
-              <button type="button" onClick={() => setShowAddProduct(false)} className="cursor-pointer rounded-lg p-1 hover:bg-stone-100">
-                <X className="h-5 w-5 text-stone-500" />
-              </button>
-            </div>
-            <input
-              type="text"
-              placeholder="عنوان محصول (مثلاً عبا مدل سحر)"
-              value={newProd.title}
-              onChange={(e) => setNewProd({ ...newProd, title: e.target.value })}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <input
-              type="text"
-              placeholder="نامک انگلیسی (مثلاً sahar-abaya)"
-              dir="ltr"
-              value={newProd.slug}
-              onChange={(e) => setNewProd({ ...newProd, slug: e.target.value })}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="number"
-                placeholder="قیمت (تومان)"
-                value={newProd.basePrice}
-                onChange={(e) => setNewProd({ ...newProd, basePrice: e.target.value })}
-                className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-              />
-              <input
-                type="number"
-                placeholder="موجودی هر تنوع"
-                value={newProd.totalStock}
-                onChange={(e) => setNewProd({ ...newProd, totalStock: e.target.value })}
-                className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-              />
-            </div>
-            <input
-              type="text"
-              placeholder="مسیر تصویر (/images/products/...)"
-              dir="ltr"
-              value={newProd.imageUrl}
-              onChange={(e) => setNewProd({ ...newProd, imageUrl: e.target.value })}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-
-            {/* Multi-select Categories */}
-            {categoriesList.length > 0 && (
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-stone-700">دسته‌بندی‌های محصول</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {categoriesList.map((cat) => {
-                    const selected = newProd.categoryIds.includes(cat.id);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() =>
-                          setNewProd((p) => ({
-                            ...p,
-                            categoryIds: selected
-                              ? p.categoryIds.filter((id) => id !== cat.id)
-                              : [...p.categoryIds, cat.id],
-                          }))
-                        }
-                        className={`cursor-pointer rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
-                          selected
-                            ? 'bg-[#e4097f] text-white'
-                            : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[#e4097f]'
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Multi-select Attribute Values (Variants) */}
-            {attributesList.length > 0 && (
-              <div className="space-y-2.5">
-                <label className="block text-xs font-bold text-stone-700">ویژگی‌ها و تنوع‌های محصول</label>
-                {attributesList.map((attr) => (
-                  <div key={attr.id} className="rounded-xl border border-stone-100 bg-stone-50/70 p-2.5">
-                    <div className="mb-1.5 text-[11px] font-extrabold text-stone-600">{attr.name}</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {attr.values.map((val) => {
-                        const selected = newProd.attributeValueIds.includes(val.id);
-                        return (
-                          <button
-                            key={val.id}
-                            type="button"
-                            onClick={() =>
-                              setNewProd((p) => ({
-                                ...p,
-                                attributeValueIds: selected
-                                  ? p.attributeValueIds.filter((id) => id !== val.id)
-                                  : [...p.attributeValueIds, val.id],
-                              }))
-                            }
-                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                              selected
-                                ? 'bg-[#1C1917] text-white'
-                                : 'border border-stone-200 bg-white text-stone-700 hover:border-[#e4097f]'
-                            }`}
-                          >
-                            {val.hexColor && (
-                              <span
-                                className="h-3 w-3 rounded-full border border-black/15"
-                                style={{ backgroundColor: val.hexColor }}
-                              />
-                            )}
-                            {val.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
-            >
-              ذخیره محصول در دیتابیس
-            </button>
-          </form>
-        </div>
-      )}
-
       {/* Edit Product SEO Modal */}
-      {editingProd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <form
-            noValidate
-            onSubmit={handleSaveSeo}
-            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-black text-stone-900">ویرایش سریع و سئو محصول</h3>
-              <button type="button" onClick={() => setEditingProd(null)} className="rounded-lg p-1 hover:bg-stone-100">
-                <X className="h-5 w-5 text-stone-500" />
-              </button>
-            </div>
-            <input
-              type="text"
-              value={seoForm.title}
-              onChange={(e) => setSeoForm({ ...seoForm, title: e.target.value })}
-              placeholder="عنوان محصول"
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <input
-              type="number"
-              value={seoForm.basePrice}
-              onChange={(e) => setSeoForm({ ...seoForm, basePrice: e.target.value })}
-              placeholder="قیمت پایه (تومان)"
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <input
-              type="text"
-              value={seoForm.seoTitle}
-              onChange={(e) => setSeoForm({ ...seoForm, seoTitle: e.target.value })}
-              placeholder="عنوان سئو (Meta Title)"
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <textarea
-              rows={3}
-              value={seoForm.seoDescription}
-              onChange={(e) => setSeoForm({ ...seoForm, seoDescription: e.target.value })}
-              placeholder="توضیحات متا (Meta Description)"
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f]"
-            />
-            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
-              <input
-                type="checkbox"
-                checked={seoForm.isSpecialOffer}
-                onChange={(e) => setSeoForm({ ...seoForm, isSpecialOffer: e.target.checked })}
-              />
-              نمایش در پیشنهاد شگفت‌انگیز صفحه اول
-            </label>
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f]"
-            >
-              ذخیره تغییرات سئو
-            </button>
-          </form>
-        </div>
+
+      {(showAddProduct || editingProd) && token && (
+        <ProductEditorModal
+          product={editingProd}
+          categories={categoriesList.map(({ id, name }) => ({ id, name }))}
+          attributes={attributesList}
+          apiBase={API_BASE}
+          token={token}
+          onClose={() => {
+            setShowAddProduct(false);
+            setEditingProd(null);
+          }}
+          onSaved={fetchAll}
+        />
       )}
 
       {/* Printable Invoice / Postal Label Modal */}

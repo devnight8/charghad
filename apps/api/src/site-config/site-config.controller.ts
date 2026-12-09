@@ -30,6 +30,14 @@ export class SiteConfigController {
     return { settings, banners, videos };
   }
 
+  @Get('redirects')
+  @ApiOperation({ summary: 'List all 301 SEO redirects for edge middleware caching' })
+  listRedirects() {
+    return this.prisma.seoRedirect.findMany({
+      select: { fromPath: true, toPath: true, statusCode: true },
+    });
+  }
+
   @Get('redirect')
   @ApiOperation({ summary: 'Check if a path has a 301 SEO redirect configured in Admin' })
   async checkRedirect(@Query('path') path?: string) {

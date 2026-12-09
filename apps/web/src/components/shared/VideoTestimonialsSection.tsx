@@ -284,23 +284,22 @@ export function VideoTestimonialsSection({
 
                 {/* Top Row: Verified Badge & Duration */}
                 <div className="relative z-10 flex items-center justify-between p-3.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white">
                     <CheckCircle2 className="h-3 w-3 text-emerald-400" />
                     <span>خریدار تاییدشده</span>
                   </span>
-                  <span className="rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                  <span className="rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white">
                     {reel.duration}
                   </span>
                 </div>
 
-                {/* Center Pulsing Play Button */}
+                {/* Center Play Button (Zero continuous animate-ping repaint) */}
                 <button
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`پخش ویدیو ${reel.customerName}`}
-                  className="relative z-10 mx-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-brand/90 text-white shadow-2xl transition duration-300 group-hover:scale-110 group-hover:bg-brand"
+                  className="relative z-10 mx-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-brand/95 text-white shadow-xl transition-transform duration-200 group-hover:scale-110 group-hover:bg-brand"
                 >
-                  <span className="absolute inset-0 animate-ping rounded-full bg-brand/40" />
                   <Play className="relative mr-0.5 h-5 w-5 fill-current" />
                 </button>
 

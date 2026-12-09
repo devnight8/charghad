@@ -12,7 +12,7 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
 export function Reveal({
   children,
   delay = 0,
-  y = 24,
+  y = 14,
   className = '',
 }: {
   children: React.ReactNode;
@@ -24,8 +24,8 @@ export function Reveal({
     <motion.div
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.55, delay, ease: LUXURY_EASE }}
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: 0.32, delay, ease: LUXURY_EASE }}
       className={className}
     >
       {children}
@@ -72,12 +72,11 @@ export function StaggerItem({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 20, scale: 0.98 },
+        hidden: { opacity: 0, y: 12 },
         visible: {
           opacity: 1,
           y: 0,
-          scale: 1,
-          transition: { duration: 0.48, ease: LUXURY_EASE },
+          transition: { duration: 0.28, ease: LUXURY_EASE },
         },
       }}
       className={className}

@@ -3,11 +3,50 @@ import type { NextRequest } from 'next/server';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
+// In-memory 60s redirect cache so navigation has ZERO per-request network latency
+let redirectMap = new Map<string, { toPath: string; statusCode: number }>();
+let lastFetchedAt = 0;
+const CACHE_TTL_MS = 60_000;
+
+async function getRedirectMap() {
+  const now = Date.now();
+  if (now - lastFetchedAt < CACHE_TTL_MS && lastFetchedAt > 0) {
+    return redirectMap;
+  }
+  lastFetchedAt = now;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 400);
+    const res = await fetch(`${API_BASE}/site-config/redirects`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const rows = (await res.json()) as Array<{
+        fromPath: string;
+        toPath: string;
+        statusCode: number;
+      }>;
+      const nextMap = new Map<string, { toPath: string; statusCode: number }>();
+      for (const r of rows) {
+        nextMap.set(r.fromPath, { toPath: r.toPath, statusCode: r.statusCode });
+      }
+      redirectMap = nextMap;
+    }
+  } catch {
+    // Keep existing cached map if API is temporarily unreachable
+  }
+  return redirectMap;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip static assets, API, Next internals, and admin panel
+  // Skip RSC prefetches, static assets, API, and admin panel
   if (
+    request.headers.get('next-router-prefetch') ||
+    request.headers.get('purpose') === 'prefetch' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/images') ||
@@ -21,28 +60,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 500);
-    const res = await fetch(
-      `${API_BASE}/site-config/redirect?path=${encodeURIComponent(pathname)}`,
-      { signal: controller.signal, cache: 'no-store' },
-    );
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const data = (await res.json()) as {
-        match?: boolean;
-        toPath?: string;
-        statusCode?: number;
-      };
-      if (data.match && data.toPath && data.toPath !== pathname) {
-        const target = new URL(data.toPath, request.url);
-        return NextResponse.redirect(target, data.statusCode === 302 ? 302 : 301);
-      }
-    }
-  } catch {
-    // Never block storefront rendering if redirect check times out
+  const map = await getRedirectMap();
+  const match = map.get(pathname);
+  if (match && match.toPath && match.toPath !== pathname) {
+    const target = new URL(match.toPath, request.url);
+    return NextResponse.redirect(target, match.statusCode === 302 ? 302 : 301);
   }
 
   return NextResponse.next();

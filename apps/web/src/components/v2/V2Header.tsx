@@ -238,28 +238,22 @@ export function V2Header() {
         </div>
       </div>
 
-      {/* 2. Morphing Floating Glassmorphic Header */}
+      {/* 2. Lightweight Sticky Header (Zero layout-reflow on scroll) */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
-          scrolled ? 'py-2.5' : 'py-0'
-        }`}
+        className="sticky top-0 z-40"
         onMouseLeave={() => {
           setHoveredNav(null);
           setMegaOpen(false);
         }}
       >
         <div
-          className={`mx-auto transition-all duration-300 ${
+          className={`mx-auto w-full border-b bg-white/96 px-4 backdrop-blur-xs transition-shadow duration-200 ${
             scrolled
-              ? 'max-w-[1250px] rounded-full border border-stone-200/90 bg-white/88 px-5 shadow-[0_12px_36px_-12px_rgba(28,25,23,0.18)] backdrop-blur-xl'
-              : 'w-full border-b border-stone-200/80 bg-white/95 px-4 backdrop-blur-md'
+              ? 'border-stone-200 shadow-[0_8px_24px_-12px_rgba(28,25,23,0.16)]'
+              : 'border-stone-200/70'
           }`}
         >
-          <div
-            className={`mx-auto flex max-w-store items-center justify-between gap-3 transition-all duration-300 ${
-              scrolled ? 'h-16' : 'h-20'
-            }`}
-          >
+          <div className="mx-auto flex h-[68px] max-w-store items-center justify-between gap-3">
             {/* Mobile Hamburger */}
             <button
               type="button"

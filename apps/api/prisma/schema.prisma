@@ -353,6 +353,7 @@ model Review {
   status          ReviewStatus @default(PENDING)
   storeReply      String?
   storeRepliedAt  DateTime?
+  rejectionReason String?
   helpfulYes      Int          @default(0)
   helpfulNo       Int          @default(0)
   createdAt       DateTime     @default(now())

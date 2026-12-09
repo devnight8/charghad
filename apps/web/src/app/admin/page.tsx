@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Edit3,
   ExternalLink,
   FileText,
@@ -25,6 +26,7 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  Search,
   Settings,
   ShieldAlert,
   ShoppingBag,
@@ -151,8 +153,11 @@ interface AdminReview {
   rating: number;
   title?: string | null;
   body: string;
+  isRecommended: boolean;
+  isVerifiedBuyer: boolean;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   storeReply?: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   product: { id: string; title: string; slug: string };
   user: { phone: string; firstName?: string | null; lastName?: string | null };
@@ -262,6 +267,26 @@ export default function AdminDashboardPage() {
   const [productSearch, setProductSearch] = useState('');
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
+  const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<'ALL' | '1' | '2' | '3' | '4' | '5'>('ALL');
+  const [reviewSearch, setReviewSearch] = useState('');
+  const [reviewVerifiedOnly, setReviewVerifiedOnly] = useState(false);
+  const [reviewSort, setReviewSort] = useState<'newest' | 'oldest' | 'lowest' | 'highest'>('newest');
+  const [selectedReviewIds, setSelectedReviewIds] = useState<Set<string>>(new Set());
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [editingReview, setEditingReview] = useState({
+    rating: '5',
+    title: '',
+    body: '',
+    isRecommended: true,
+    storeReply: '',
+    rejectionReason: '',
+  });
+  const [reviewPage, setReviewPage] = useState(1);
+
+  useEffect(() => {
+    setReviewPage(1);
+  }, [reviewStatusFilter, reviewRatingFilter, reviewSearch, reviewVerifiedOnly, reviewSort]);
   const [printState, setPrintState] = useState<{ order: PrintableOrder; mode: 'invoice' | 'label' } | null>(null);
 
   // New Product Modal
@@ -426,7 +451,14 @@ export default function AdminDashboardPage() {
     const res = await fetch(`${API_BASE}/reviews/${reviewId}/moderate`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status, storeReply: replyInputs[reviewId] || undefined }),
+      body: JSON.stringify({
+        status,
+        storeReply: replyInputs[reviewId] || undefined,
+        rejectionReason:
+          status === 'REJECTED'
+            ? (document.querySelector(`[data-rejection-reason="${reviewId}"]`) as HTMLInputElement | null)?.value || undefined
+            : undefined,
+      }),
     });
     if (res.ok) {
       toast.success('وضعیت نظر بروزرسانی شد.');
@@ -435,6 +467,133 @@ export default function AdminDashboardPage() {
       const data = await res.json().catch(() => null);
       toast.error(data?.message || 'خطا در تغییر وضعیت نظر');
     }
+  };
+
+  const openEditReview = (review: AdminReview) => {
+    setEditingReviewId(review.id);
+    setEditingReview({
+      rating: String(review.rating),
+      title: review.title || '',
+      body: review.body,
+      isRecommended: review.isRecommended,
+      storeReply: review.storeReply || '',
+      rejectionReason: review.rejectionReason || '',
+    });
+  };
+
+  const saveReviewEdit = async () => {
+    if (!editingReviewId || !token) return;
+    const res = await fetch(`${API_BASE}/reviews/${editingReviewId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        rating: Number(editingReview.rating),
+        title: editingReview.title,
+        body: editingReview.body,
+        isRecommended: editingReview.isRecommended,
+        storeReply: editingReview.storeReply,
+        rejectionReason: editingReview.rejectionReason,
+      }),
+    });
+    if (!res.ok) {
+      toast.error('ویرایش نظر انجام نشد');
+      return;
+    }
+    toast.success('نظر ویرایش شد');
+    setEditingReviewId(null);
+    fetchAll();
+  };
+
+  const deleteReview = async (reviewId: string) => {
+    if (!token || !window.confirm('این نظر برای همیشه حذف شود؟')) return;
+    const res = await fetch(`${API_BASE}/reviews/${reviewId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      toast.error('حذف نظر انجام نشد');
+      return;
+    }
+    toast.success('نظر حذف شد');
+    setSelectedReviewIds((prev) => {
+      const next = new Set(prev);
+      next.delete(reviewId);
+      return next;
+    });
+    fetchAll();
+  };
+
+  const bulkModerateReviews = async (status: 'APPROVED' | 'REJECTED') => {
+    if (!token || selectedReviewIds.size === 0) return;
+    const res = await fetch(`${API_BASE}/reviews/bulk-moderate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        ids: Array.from(selectedReviewIds),
+        status,
+        rejectionReason:
+          status === 'REJECTED' ? 'رد گروهی توسط مدیر از پنل مدیریت' : undefined,
+      }),
+    });
+    if (!res.ok) {
+      toast.error('عملیات گروهی انجام نشد');
+      return;
+    }
+    const data = await res.json();
+    toast.success(`${data.updated} نظر بروزرسانی شد`);
+    setSelectedReviewIds(new Set());
+    fetchAll();
+  };
+
+  const filteredReviews = reviews
+    .filter((review) => reviewStatusFilter === 'ALL' || review.status === reviewStatusFilter)
+    .filter((review) => reviewRatingFilter === 'ALL' || review.rating === Number(reviewRatingFilter))
+    .filter((review) => !reviewVerifiedOnly || review.isVerifiedBuyer)
+    .filter((review) => {
+      if (!reviewSearch.trim()) return true;
+      const query = reviewSearch.trim().toLowerCase();
+      return [
+        review.body,
+        review.title || '',
+        review.product.title,
+        review.user.phone,
+        review.user.firstName || '',
+        review.user.lastName || '',
+      ].some((value) => value.toLowerCase().includes(query));
+    })
+    .sort((a, b) => {
+      if (reviewSort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (reviewSort === 'lowest') return a.rating - b.rating;
+      if (reviewSort === 'highest') return b.rating - a.rating;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  const reviewPageSize = 10;
+  const reviewTotalPages = Math.max(1, Math.ceil(filteredReviews.length / reviewPageSize));
+  const pagedReviews = filteredReviews.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
+
+  const exportReviewsCsv = () => {
+    const escapeCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const header = ['تاریخ', 'محصول', 'امتیاز', 'وضعیت', 'خریدار', 'نام مشتری', 'متن نظر', 'پاسخ فروشگاه'];
+    const rows = filteredReviews.map((review) =>
+      [
+        new Date(review.createdAt).toLocaleDateString('fa-IR'),
+        review.product.title,
+        String(review.rating),
+        review.status,
+        review.isVerifiedBuyer ? 'تأییدشده' : 'ثبت‌عادی',
+        [review.user.firstName, review.user.lastName].filter(Boolean).join(' ') || review.user.phone,
+        review.body,
+        review.storeReply || '',
+      ].map((value) => escapeCsv(String(value))),
+    );
+    const csv = '\uFEFF' + [header.map(escapeCsv).join(','), ...rows.map((row) => row.join(','))].join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'charghad-reviews.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleAddProduct = async (e: React.FormEvent) => {
@@ -1460,24 +1619,145 @@ export default function AdminDashboardPage() {
 
                 {/* 8. REVIEWS */}
                 {activeTab === 'reviews' && (
-                  <div className="space-y-3">
-                    {reviews.length === 0 ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      {[
+                        { label: 'کل نظرات', value: reviews.length, color: 'text-stone-900' },
+                        { label: 'در انتظار', value: reviews.filter((review) => review.status === 'PENDING').length, color: 'text-amber-600' },
+                        { label: 'تاییدشده', value: reviews.filter((review) => review.status === 'APPROVED').length, color: 'text-emerald-600' },
+                        { label: 'ردشده', value: reviews.filter((review) => review.status === 'REJECTED').length, color: 'text-rose-600' },
+                      ].map((card) => (
+                        <div key={card.label} className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
+                          <div className="text-[11px] text-stone-500">{card.label}</div>
+                          <div className={`mt-1 text-xl font-black ${card.color}`}>{card.value.toLocaleString('fa-IR')}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs">
+                      <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
+                        <label className="relative md:col-span-2">
+                          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                          <input
+                            value={reviewSearch}
+                            onChange={(e) => setReviewSearch(e.target.value)}
+                            placeholder="جستجوی متن، مشتری، محصول..."
+                            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                          />
+                        </label>
+                        <select
+                          value={reviewStatusFilter}
+                          onChange={(e) => setReviewStatusFilter(e.target.value as typeof reviewStatusFilter)}
+                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
+                        >
+                          <option value="ALL">همه وضعیت‌ها</option>
+                          <option value="PENDING">در انتظار</option>
+                          <option value="APPROVED">تاییدشده</option>
+                          <option value="REJECTED">ردشده</option>
+                        </select>
+                        <select
+                          value={reviewRatingFilter}
+                          onChange={(e) => setReviewRatingFilter(e.target.value as typeof reviewRatingFilter)}
+                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
+                        >
+                          <option value="ALL">همه امتیازها</option>
+                          {[5, 4, 3, 2, 1].map((rating) => (
+                            <option key={rating} value={rating}>{rating} ستاره</option>
+                          ))}
+                        </select>
+                        <select
+                          value={reviewSort}
+                          onChange={(e) => setReviewSort(e.target.value as typeof reviewSort)}
+                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
+                        >
+                          <option value="newest">جدیدترین</option>
+                          <option value="oldest">قدیمی‌ترین</option>
+                          <option value="highest">بیشترین امتیاز</option>
+                          <option value="lowest">کمترین امتیاز</option>
+                        </select>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs font-bold text-stone-600">
+                          <input
+                            type="checkbox"
+                            checked={reviewVerifiedOnly}
+                            onChange={(e) => setReviewVerifiedOnly(e.target.checked)}
+                            className="h-4 w-4 accent-[#e4097f]"
+                          />
+                          فقط خریداران تأییدشده
+                        </label>
+                        <button
+                          type="button"
+                          onClick={exportReviewsCsv}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+                        >
+                          <Download className="h-4 w-4" /> خروجی CSV
+                        </button>
+                      </div>
+                    </div>
+
+                    {selectedReviewIds.size > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e4097f]/20 bg-pink-50 px-4 py-3">
+                        <span className="ml-auto text-xs font-bold text-stone-700">
+                          {selectedReviewIds.size.toLocaleString('fa-IR')} نظر انتخاب‌شده
+                        </span>
+                        <button type="button" onClick={() => bulkModerateReviews('APPROVED')} className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white">تایید گروهی</button>
+                        <button type="button" onClick={() => bulkModerateReviews('REJECTED')} className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white">رد گروهی</button>
+                        <button type="button" onClick={() => setSelectedReviewIds(new Set())} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold">لغو انتخاب</button>
+                      </div>
+                    )}
+
+                    {filteredReviews.length === 0 ? (
                       <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center text-sm text-stone-400">
-                        هنوز دیدگاهی ثبت نشده است.
+                        هیچ نظری با این فیلترها یافت نشد.
                       </div>
                     ) : (
-                      reviews.map((r) => (
+                      pagedReviews.map((r) => (
                         <div key={r.id} className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
-                          <div className="mb-2 flex items-center justify-between">
-                            <div className="text-sm font-extrabold text-stone-900">
-                              {r.product.title} — <span className="text-amber-500">★ {r.rating}</span>
+                          <div className="mb-3 flex items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={selectedReviewIds.has(r.id)}
+                              onChange={(e) =>
+                                setSelectedReviewIds((prev) => {
+                                  const next = new Set(prev);
+                                  e.target.checked ? next.add(r.id) : next.delete(r.id);
+                                  return next;
+                                })
+                              }
+                              className="mt-1 h-4 w-4 accent-[#e4097f]"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="text-sm font-extrabold text-stone-900">
+                                  {r.product.title} — <span className="text-amber-500">★ {r.rating}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {r.isVerifiedBuyer && (
+                                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">خریدار تأییدشده</span>
+                                  )}
+                                  <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                                    r.status === 'APPROVED'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : r.status === 'REJECTED'
+                                        ? 'bg-rose-50 text-rose-700'
+                                        : 'bg-amber-50 text-amber-700'
+                                  }`}>
+                                    {r.status === 'APPROVED' ? 'تاییدشده' : r.status === 'REJECTED' ? 'ردشده' : 'در انتظار'}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="mt-1 text-[11px] text-stone-400">
+                                {[r.user.firstName, r.user.lastName].filter(Boolean).join(' ') || r.user.phone} • {new Date(r.createdAt).toLocaleDateString('fa-IR')}
+                              </div>
                             </div>
-                            <span className="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-700">
-                              {r.status}
-                            </span>
                           </div>
+                          {r.title && <div className="mb-1 text-xs font-bold text-stone-800">{r.title}</div>}
                           <p className="mb-4 text-xs leading-6 text-stone-600">{r.body}</p>
-                          <div className="flex flex-wrap gap-2">
+                          {r.rejectionReason && (
+                            <div className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-[11px] text-rose-700">دلیل رد: {r.rejectionReason}</div>
+                          )}
+                          <div className="flex flex-wrap items-end gap-2">
                             <input
                               type="text"
                               placeholder="پاسخ رسمی فروشگاه..."
@@ -1485,6 +1765,14 @@ export default function AdminDashboardPage() {
                               onChange={(e) => setReplyInputs((p) => ({ ...p, [r.id]: e.target.value }))}
                               className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                             />
+                            {r.status === 'PENDING' && (
+                              <input
+                                type="text"
+                                data-rejection-reason={r.id}
+                                placeholder="دلیل رد (اختیاری)"
+                                className="min-w-44 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-rose-400"
+                              />
+                            )}
                             <button
                               type="button"
                               onClick={() => moderateReview(r.id, 'APPROVED')}
@@ -1499,10 +1787,55 @@ export default function AdminDashboardPage() {
                             >
                               <XCircle className="h-3.5 w-3.5" /> رد
                             </button>
+                            <button type="button" onClick={() => openEditReview(r)} className="flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold text-stone-700 hover:border-sky-400 hover:text-sky-700">
+                              <Edit3 className="h-3.5 w-3.5" /> ویرایش
+                            </button>
+                            <button type="button" onClick={() => deleteReview(r.id)} className="flex items-center gap-1 rounded-xl border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                              <Trash2 className="h-3.5 w-3.5" /> حذف
+                            </button>
                           </div>
                         </div>
                       ))
                     )}
+
+                    {filteredReviews.length > reviewPageSize && (
+                      <div className="flex items-center justify-center gap-3">
+                        <button type="button" disabled={reviewPage === 1} onClick={() => setReviewPage((page) => Math.max(1, page - 1))} className="rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold disabled:opacity-40">
+                          قبلی
+                        </button>
+                        <span className="text-xs text-stone-500">{reviewPage.toLocaleString('fa-IR')} از {reviewTotalPages.toLocaleString('fa-IR')}</span>
+                        <button type="button" disabled={reviewPage === reviewTotalPages} onClick={() => setReviewPage((page) => Math.min(reviewTotalPages, page + 1))} className="rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold disabled:opacity-40">
+                          بعدی
+                        </button>
+                      </div>
+                    )}
+
+                    <AnimatePresence>
+                      {editingReviewId && (
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" onClick={() => setEditingReviewId(null)}>
+                          <motion.div initial={{ y: 20, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.98 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl">
+                            <div className="mb-4 flex items-center justify-between">
+                              <h3 className="text-sm font-black text-stone-900">ویرایش نظر مشتری</h3>
+                              <button type="button" onClick={() => setEditingReviewId(null)} className="rounded-lg p-2 hover:bg-stone-100"><X className="h-4 w-4" /></button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <input value={editingReview.title} onChange={(e) => setEditingReview((prev) => ({ ...prev, title: e.target.value }))} placeholder="عنوان نظر" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs" />
+                              <select value={editingReview.rating} onChange={(e) => setEditingReview((prev) => ({ ...prev, rating: e.target.value }))} className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs">
+                                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} ستاره</option>)}
+                              </select>
+                              <textarea value={editingReview.body} onChange={(e) => setEditingReview((prev) => ({ ...prev, body: e.target.value }))} rows={4} placeholder="متن نظر" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
+                              <textarea value={editingReview.storeReply} onChange={(e) => setEditingReview((prev) => ({ ...prev, storeReply: e.target.value }))} rows={3} placeholder="پاسخ رسمی فروشگاه" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
+                              <input value={editingReview.rejectionReason} onChange={(e) => setEditingReview((prev) => ({ ...prev, rejectionReason: e.target.value }))} placeholder="دلیل رد" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
+                              <label className="flex items-center gap-2 text-xs font-bold sm:col-span-2">
+                                <input type="checkbox" checked={editingReview.isRecommended} onChange={(e) => setEditingReview((prev) => ({ ...prev, isRecommended: e.target.checked }))} className="h-4 w-4 accent-[#e4097f]" />
+                                مشتری این محصول را پیشنهاد می‌کند
+                              </label>
+                            </div>
+                            <button type="button" onClick={saveReviewEdit} className="mt-5 w-full rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f]">ذخیره تغییرات</button>
+                          </motion.div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 )}
 

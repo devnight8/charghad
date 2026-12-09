@@ -423,7 +423,7 @@ export default function AdminDashboardPage() {
 
   const moderateReview = async (reviewId: string, status: 'APPROVED' | 'REJECTED') => {
     if (!token) return;
-    const res = await fetch(`${API_BASE}/reviews/admin/${reviewId}`, {
+    const res = await fetch(`${API_BASE}/reviews/${reviewId}/moderate`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ status, storeReply: replyInputs[reviewId] || undefined }),
@@ -431,6 +431,9 @@ export default function AdminDashboardPage() {
     if (res.ok) {
       toast.success('وضعیت نظر بروزرسانی شد.');
       fetchAll();
+    } else {
+      const data = await res.json().catch(() => null);
+      toast.error(data?.message || 'خطا در تغییر وضعیت نظر');
     }
   };
 

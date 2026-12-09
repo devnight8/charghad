@@ -14,6 +14,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -270,6 +271,18 @@ export class CreateVideoTestimonialDto {
 
   @IsOptional()
   @IsString()
+  customerName?: string;
+
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @IsOptional()
+  @IsString()
+  quote?: string;
+
+  @IsOptional()
+  @IsString()
   duration?: string;
 
   @IsString()
@@ -277,6 +290,29 @@ export class CreateVideoTestimonialDto {
 
   @IsString()
   posterUrl!: string;
+
+  @IsOptional()
+  @IsString()
+  productTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  productSlug?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
 }
 
 export class CreateAttributeDto {

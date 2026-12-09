@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { LUXURY_EASE, Reveal } from '@/components/motion/MotionPrimitives';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 
 interface TestimonialReel {
   id: string;
@@ -111,6 +112,22 @@ export function VideoTestimonialsSection({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
   const isLuxury = variant === 'luxury';
+  const { videos } = useSiteConfig();
+  const testimonialReels: TestimonialReel[] =
+    videos.length > 0
+      ? videos.map((video, index) => ({
+          id: video.id,
+          customerName: video.customerName || video.title,
+          city: video.city || 'ایران',
+          quote: video.quote || `«${video.title}»`,
+          duration: video.duration || '00:30',
+          posterUrl: video.posterUrl,
+          videoUrl: video.videoUrl,
+          productTitle: video.productTitle || 'مشاهده محصول',
+          productSlug: video.productSlug || 'shop',
+          rating: video.rating || 5,
+        }))
+      : TESTIMONIAL_REELS.map((reel, index) => ({ ...reel, id: reel.id || `reel-${index + 1}` }));
 
   const scrollSlider = (direction: 'next' | 'prev') => {
     const el = sliderRef.current;
@@ -127,22 +144,22 @@ export function VideoTestimonialsSection({
       if (e.key === 'Escape') setActiveIndex(null);
       if (e.key === 'ArrowLeft') {
         setActiveIndex((prev) =>
-          prev === null ? null : (prev + 1) % TESTIMONIAL_REELS.length,
+          prev === null ? null : (prev + 1) % testimonialReels.length,
         );
       }
       if (e.key === 'ArrowRight') {
         setActiveIndex((prev) =>
           prev === null
             ? null
-            : (prev - 1 + TESTIMONIAL_REELS.length) % TESTIMONIAL_REELS.length,
+            : (prev - 1 + testimonialReels.length) % testimonialReels.length,
         );
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex]);
+  }, [activeIndex, testimonialReels.length]);
 
-  const activeReel = activeIndex !== null ? TESTIMONIAL_REELS[activeIndex] : null;
+  const activeReel = activeIndex !== null ? testimonialReels[activeIndex] : null;
 
   return (
     <section className="store-container">
@@ -264,7 +281,7 @@ export function VideoTestimonialsSection({
             ref={sliderRef}
             className="relative -mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto pt-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {TESTIMONIAL_REELS.map((reel, idx) => (
+            {testimonialReels.map((reel, idx) => (
               <motion.div
                 key={reel.id}
                 whileHover={{ y: -6 }}
@@ -365,7 +382,7 @@ export function VideoTestimonialsSection({
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveIndex(
-                  (activeIndex - 1 + TESTIMONIAL_REELS.length) % TESTIMONIAL_REELS.length,
+                  (activeIndex - 1 + testimonialReels.length) % testimonialReels.length,
                 );
               }}
               className="absolute top-1/2 right-4 z-20 hidden -translate-y-1/2 cursor-pointer rounded-full bg-white/15 p-3 text-white backdrop-blur transition hover:bg-brand sm:flex"
@@ -377,7 +394,7 @@ export function VideoTestimonialsSection({
               aria-label="ویدیو بعدی"
               onClick={(e) => {
                 e.stopPropagation();
-                setActiveIndex((activeIndex + 1) % TESTIMONIAL_REELS.length);
+                setActiveIndex((activeIndex + 1) % testimonialReels.length);
               }}
               className="absolute top-1/2 left-4 z-20 hidden -translate-y-1/2 cursor-pointer rounded-full bg-white/15 p-3 text-white backdrop-blur transition hover:bg-brand sm:flex"
             >

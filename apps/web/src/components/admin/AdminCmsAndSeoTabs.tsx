@@ -51,9 +51,17 @@ export interface AdminBlogPostRow {
 export interface AdminVideoRow {
   id: string;
   title: string;
+  customerName?: string;
+  city?: string;
+  quote?: string;
   duration?: string | null;
   videoUrl: string;
   posterUrl: string;
+  productTitle?: string;
+  productSlug?: string;
+  rating?: number;
+  sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface AdminRedirectItem {
@@ -1017,8 +1025,15 @@ export function AdminSiteSettingsTab({
 
   // Videos
   const [vidTitle, setVidTitle] = useState('');
+  const [vidCustomer, setVidCustomer] = useState('');
+  const [vidCity, setVidCity] = useState('');
+  const [vidQuote, setVidQuote] = useState('');
+  const [vidDuration, setVidDuration] = useState('00:30');
   const [vidUrl, setVidUrl] = useState('/videos/testimonial-1.mp4');
   const [vidPoster, setVidPoster] = useState('/images/products/laya-2.webp');
+  const [vidProductTitle, setVidProductTitle] = useState('');
+  const [vidProductSlug, setVidProductSlug] = useState('');
+  const [vidRating, setVidRating] = useState(5);
 
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1062,13 +1077,45 @@ export function AdminSiteSettingsTab({
     const res = await fetch(`${apiBase}/admin/videos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ title: vidTitle, videoUrl: vidUrl, posterUrl: vidPoster, duration: '00:25' }),
+      body: JSON.stringify({
+        title: vidTitle,
+        customerName: vidCustomer,
+        city: vidCity,
+        quote: vidQuote,
+        videoUrl: vidUrl,
+        posterUrl: vidPoster,
+        duration: vidDuration,
+        productTitle: vidProductTitle,
+        productSlug: vidProductSlug,
+        rating: vidRating,
+      }),
     });
     if (res.ok) {
       toast.success('ویدیو تجربه خریدار جدید اضافه شد.');
       setVidTitle('');
+      setVidCustomer('');
+      setVidCity('');
+      setVidQuote('');
+      setVidDuration('00:30');
+      setVidProductTitle('');
+      setVidProductSlug('');
+      setVidRating(5);
       onRefresh();
     }
+  };
+
+  const updateVideo = async (video: AdminVideoRow, patch: Partial<AdminVideoRow>) => {
+    const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...video, ...patch }),
+    });
+    if (!res.ok) {
+      toast.error('خطا در به‌روزرسانی ویدیو');
+      return;
+    }
+    toast.success('ویدیو به‌روزرسانی شد');
+    onRefresh();
   };
 
   const deleteVideo = async (id: string) => {
@@ -1208,13 +1255,35 @@ export function AdminSiteSettingsTab({
           <Video className="h-4 w-4 text-[#e4097f]" />
           مدیریت ویدیوهای تجربه خریداران (صفحه اول)
         </h3>
-        <form noValidate onSubmit={addVideo} className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+        <form noValidate onSubmit={addVideo} className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
             value={vidTitle}
             onChange={(e) => setVidTitle(e.target.value)}
             placeholder="عنوان (مثلاً رضایت خانم احمدی)"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          />
+          <input
+            type="text"
+            value={vidCustomer}
+            onChange={(e) => setVidCustomer(e.target.value)}
+            placeholder="نام خریدار"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          />
+          <input
+            type="text"
+            value={vidCity}
+            onChange={(e) => setVidCity(e.target.value)}
+            placeholder="شهر"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          />
+          <input
+            type="text"
+            dir="ltr"
+            value={vidDuration}
+            onChange={(e) => setVidDuration(e.target.value)}
+            placeholder="00:30"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
           <input
             type="text"
@@ -1232,6 +1301,37 @@ export function AdminSiteSettingsTab({
             placeholder="/images/products/laya-2.webp"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
+          <input
+            type="text"
+            value={vidProductTitle}
+            onChange={(e) => setVidProductTitle(e.target.value)}
+            placeholder="عنوان محصول مرتبط"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          />
+          <input
+            type="text"
+            dir="ltr"
+            value={vidProductSlug}
+            onChange={(e) => setVidProductSlug(e.target.value)}
+            placeholder="product-slug"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          />
+          <textarea
+            rows={2}
+            value={vidQuote}
+            onChange={(e) => setVidQuote(e.target.value)}
+            placeholder="نظر یا نقل‌قول خریدار"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
+          />
+          <select
+            value={vidRating}
+            onChange={(e) => setVidRating(Number(e.target.value))}
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+          >
+            {[5, 4, 3, 2, 1].map((rating) => (
+              <option key={rating} value={rating}>{rating} ستاره</option>
+            ))}
+          </select>
           <button
             type="submit"
             className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
@@ -1244,17 +1344,41 @@ export function AdminSiteSettingsTab({
             <p className="text-xs text-stone-400">ویدیوی سفارشی ثبت نشده (۶ ویدیوی پیش‌فرض فعال هستند).</p>
           ) : (
             videos.map((v) => (
-              <div key={v.id} className="flex items-center justify-between rounded-xl border border-stone-100 p-3 text-xs">
-                <div className="flex items-center gap-3">
+              <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-100 p-3 text-xs">
+                <div className="flex min-w-0 items-center gap-3">
                   <img src={v.posterUrl} alt={v.title} className="h-10 w-10 rounded-lg object-cover" />
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-bold text-stone-900">{v.title}</div>
-                    <div className="font-mono text-[10px] text-stone-400">{v.videoUrl}</div>
+                    <div className="mt-0.5 truncate font-mono text-[10px] text-stone-400">{v.videoUrl}</div>
+                    {v.customerName && (
+                      <div className="mt-0.5 text-[10px] text-stone-500">
+                        {v.customerName}{v.city ? ` • ${v.city}` : ''}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <button type="button" onClick={() => deleteVideo(v.id)} className="cursor-pointer text-rose-500 hover:text-rose-700">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-[11px] text-stone-600">
+                    <input
+                      type="checkbox"
+                      checked={v.isActive !== false}
+                      onChange={(e) => updateVideo(v, { isActive: e.target.checked })}
+                      className="h-4 w-4 accent-[#e4097f]"
+                    />
+                    فعال
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={v.sortOrder ?? 0}
+                    onChange={(e) => updateVideo(v, { sortOrder: Number(e.target.value) })}
+                    title="ترتیب نمایش"
+                    className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-center text-xs"
+                  />
+                  <button type="button" onClick={() => deleteVideo(v.id)} className="cursor-pointer rounded-lg p-2 text-rose-500 hover:bg-rose-50">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))
           )}

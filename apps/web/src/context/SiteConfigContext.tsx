@@ -16,6 +16,22 @@ export interface LiveGeneralSettings {
   pishtazCost: number;
 }
 
+export interface LiveVideoTestimonial {
+  id: string;
+  title: string;
+  customerName: string;
+  city: string;
+  quote: string;
+  duration?: string | null;
+  videoUrl: string;
+  posterUrl: string;
+  productTitle: string;
+  productSlug: string;
+  rating: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 const DEFAULT_GENERAL: LiveGeneralSettings = {
   brandName: BRAND_CONFIG.name,
   promoText: 'ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان به سراسر ایران',
@@ -29,14 +45,19 @@ const DEFAULT_GENERAL: LiveGeneralSettings = {
   pishtazCost: 65_000,
 };
 
-const SiteConfigContext = createContext<{ general: LiveGeneralSettings }>({
+const SiteConfigContext = createContext<{
+  general: LiveGeneralSettings;
+  videos: LiveVideoTestimonial[];
+}>({
   general: DEFAULT_GENERAL,
+  videos: [],
 });
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 export function SiteConfigProvider({ children }: { children: React.ReactNode }) {
   const [general, setGeneral] = useState<LiveGeneralSettings>(DEFAULT_GENERAL);
+  const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +78,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           freeShippingMin: Number(g.freeShippingMin) || DEFAULT_GENERAL.freeShippingMin,
           pishtazCost: Number(g.pishtazCost) || DEFAULT_GENERAL.pishtazCost,
         });
+        if (Array.isArray(data.videos)) setVideos(data.videos as LiveVideoTestimonial[]);
       })
       .catch(() => {
         // Keep defaults on offline
@@ -67,7 +89,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general }}>
+    <SiteConfigContext.Provider value={{ general, videos }}>
       {children}
     </SiteConfigContext.Provider>
   );

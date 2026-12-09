@@ -512,14 +512,20 @@ model Banner {
 }
 
 model VideoTestimonial {
-  id        String   @id @default(cuid())
-  title     String // e.g. "01 رضایت - خانم زهرا محمدی"
-  duration  String? // e.g. "02:40"
-  videoUrl  String
-  posterUrl String
-  sortOrder Int      @default(0)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  title        String
+  customerName String   @default("خریدار چارقد")
+  city         String   @default("")
+  quote        String   @default("")
+  duration     String? // e.g. "02:40"
+  videoUrl     String
+  posterUrl    String
+  productTitle String   @default("")
+  productSlug  String   @default("")
+  rating       Int      @default(5)
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
 }
 
 model BlogPost {

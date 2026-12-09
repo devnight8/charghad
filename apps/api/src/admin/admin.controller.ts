@@ -858,16 +858,51 @@ export class AdminController {
   @Post('videos')
   @ApiOperation({ summary: '[Admin] Add a customer video testimonial' })
   async createVideo(@Request() req: AuthReq, @Body() dto: CreateVideoTestimonialDto) {
+    const lastVideo = await this.prisma.videoTestimonial.findFirst({
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
+    });
     const vid = await this.prisma.videoTestimonial.create({
       data: {
         title: dto.title,
+        customerName: dto.customerName || 'خریدار چارقد',
+        city: dto.city || '',
+        quote: dto.quote || '',
         duration: dto.duration || '00:30',
         videoUrl: dto.videoUrl,
         posterUrl: dto.posterUrl,
-        isActive: true,
+        productTitle: dto.productTitle || '',
+        productSlug: dto.productSlug || '',
+        rating: dto.rating || 5,
+        sortOrder: dto.sortOrder ?? (lastVideo ? lastVideo.sortOrder + 1 : 1),
+        isActive: dto.isActive ?? true,
       },
     });
     await this.logAction(req, 'VIDEO_CREATED', 'CMS', vid.id, `افزودن ویدیو رضایت: ${vid.title}`);
+    return vid;
+  }
+
+  @Patch('videos/:id')
+  @ApiOperation({ summary: '[Admin] Update a customer video testimonial' })
+  async updateVideo(@Request() req: AuthReq, @Param('id') id: string, @Body() dto: CreateVideoTestimonialDto) {
+    const vid = await this.prisma.videoTestimonial.update({
+      where: { id },
+      data: {
+        title: dto.title,
+        customerName: dto.customerName,
+        city: dto.city,
+        quote: dto.quote,
+        duration: dto.duration,
+        videoUrl: dto.videoUrl,
+        posterUrl: dto.posterUrl,
+        productTitle: dto.productTitle,
+        productSlug: dto.productSlug,
+        rating: dto.rating,
+        sortOrder: dto.sortOrder,
+        isActive: dto.isActive,
+      },
+    });
+    await this.logAction(req, 'VIDEO_UPDATED', 'CMS', vid.id, `ویرایش ویدیو رضایت: ${vid.title}`);
     return vid;
   }
 

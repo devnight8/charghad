@@ -166,7 +166,7 @@ export function CartDrawer() {
                     مشاهده سبد خرید
                   </Link>
                   <Link
-                    href="/cart"
+                    href="/checkout"
                     onClick={closeDrawer}
                     className="rounded-lg bg-brand py-2.5 text-center text-xs font-bold text-white transition hover:bg-brand-hover"
                   >

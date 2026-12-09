@@ -237,12 +237,12 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                className="mt-5 w-full rounded-lg bg-brand py-3.5 text-sm font-bold text-white shadow transition hover:bg-brand-hover"
+              <Link
+                href="/checkout"
+                className="mt-5 block w-full rounded-lg bg-brand py-3.5 text-center text-sm font-bold text-white shadow transition hover:bg-brand-hover"
               >
                 ثبت سفارش و ادامه تسویه حساب
-              </button>
+              </Link>
             </div>
           </div>
         </div>

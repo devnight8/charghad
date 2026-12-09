@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreShell } from '@/components/layout/StoreShell';
 import { BRAND_CONFIG } from '@charghad/shared';
@@ -18,9 +19,11 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl">
       <body className="flex min-h-screen flex-col font-sans antialiased">
-        <CartProvider>
-          <StoreShell>{children}</StoreShell>
-        </CartProvider>
+        <AuthProvider>
+          <CartProvider>
+            <StoreShell>{children}</StoreShell>
+          </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );

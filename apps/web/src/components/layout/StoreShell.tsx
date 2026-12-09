@@ -12,6 +12,7 @@ import { MotionRoot } from '@/components/motion/MotionPrimitives';
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isV2 = pathname.startsWith('/v2');
+  const isAdmin = pathname.startsWith('/admin');
 
   const toaster = (
     <Toaster
@@ -28,6 +29,15 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       }}
     />
   );
+
+  if (isAdmin) {
+    return (
+      <MotionRoot>
+        <main className="flex-1">{children}</main>
+        {toaster}
+      </MotionRoot>
+    );
+  }
 
   if (isV2) {
     return (

@@ -247,7 +247,7 @@ export function V2Header() {
         }}
       >
         <div
-          className={`mx-auto w-full border-b bg-white/96 px-4 backdrop-blur-xs transition-shadow duration-200 ${
+          className={`mx-auto w-full border-b bg-white/95 px-4 backdrop-blur-sm transition-shadow duration-200 ${
             scrolled
               ? 'border-stone-200 shadow-[0_8px_24px_-12px_rgba(28,25,23,0.16)]'
               : 'border-stone-200/70'

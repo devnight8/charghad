@@ -262,6 +262,7 @@ export default function AdminDashboardPage() {
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
+  const [updatingOrderIds, setUpdatingOrderIds] = useState<Record<string, boolean>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
   const [reviewRatingFilter, setReviewRatingFilter] = useState<'ALL' | '1' | '2' | '3' | '4' | '5'>('ALL');
@@ -427,16 +428,40 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const updateOrderStatus = async (orderId: string, status: string) => {
-    if (!token) return;
-    const res = await fetch(`${API_BASE}/orders/admin/${orderId}/status`, {
-      method: 'PATCH',
+  const updateOrderStatus = async (orderId: string, status: string, savedTrackingCode?: string | null) => {
+    if (!token || updatingOrderIds[orderId]) return;
+    const trackingCode = trackingInputs[orderId]?.trim() || savedTrackingCode?.trim();
+    if (status === 'SHIPPED' && !trackingCode) {
+      toast.error('برای ثبت ارسال، ابتدا کد رهگیری پستی را وارد کنید.');
+      return;
+    }
+
+    setUpdatingOrderIds((current) => ({ ...current, [orderId]: true }));
+    try {
+      const res = await fetch(`${API_BASE}/orders/${orderId}/status`, {
+        method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status, trackingCode: trackingInputs[orderId] || undefined }),
-    });
-    if (res.ok) {
-      toast.success('وضعیت سفارش بروزرسانی شد.');
-      fetchAll();
+        body: JSON.stringify({ status, ...(trackingCode ? { trackingCode } : {}) }),
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        const message = Array.isArray(error.message)
+          ? error.message.join('، ')
+          : error.message || 'به‌روزرسانی سفارش انجام نشد.';
+        toast.error(message);
+        return;
+      }
+
+      toast.success(status === 'SHIPPED' ? 'ارسال سفارش و کد رهگیری ثبت شد.' : 'وضعیت سفارش به‌روزرسانی شد.');
+      await fetchAll();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+    } finally {
+      setUpdatingOrderIds((current) => {
+        const next = { ...current };
+        delete next[orderId];
+        return next;
+      });
     }
   };
 
@@ -1505,14 +1530,18 @@ export default function AdminDashboardPage() {
                             <div className="flex flex-wrap items-center gap-2.5">
                               <input
                                 type="text"
-                                placeholder="کد رهگیری پستی..."
+                                placeholder="کد رهگیری پستی (برای ارسال الزامی)"
+                                aria-label={`کد رهگیری سفارش ${order.orderNumber}`}
+                                dir="ltr"
                                 value={trackingInputs[order.id] ?? order.trackingCode ?? ''}
                                 onChange={(e) => setTrackingInputs((p) => ({ ...p, [order.id]: e.target.value }))}
-                                className="w-60 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                                disabled={Boolean(updatingOrderIds[order.id])}
+                                className="w-60 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white disabled:opacity-60"
                               />
                               <select
                                 value={order.status}
-                                onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                                onChange={(e) => updateOrderStatus(order.id, e.target.value, order.trackingCode)}
+                                disabled={Boolean(updatingOrderIds[order.id])}
                                 className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
                               >
                                 {Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => (
@@ -1523,10 +1552,12 @@ export default function AdminDashboardPage() {
                               </select>
                               <button
                                 type="button"
-                                onClick={() => updateOrderStatus(order.id, 'SHIPPED')}
-                                className="flex items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                                disabled={Boolean(updatingOrderIds[order.id])}
+                                onClick={() => updateOrderStatus(order.id, 'SHIPPED', order.trackingCode)}
+                                className="flex items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:cursor-wait disabled:opacity-60"
                               >
-                                <Truck className="h-3.5 w-3.5" /> ثبت ارسال پستی
+                                <Truck className="h-3.5 w-3.5" />
+                                {updatingOrderIds[order.id] ? 'در حال ثبت...' : 'ثبت ارسال پستی'}
                               </button>
                             </div>
                           </div>

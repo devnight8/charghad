@@ -331,11 +331,24 @@ export class OrdersService {
   }
 
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
+    const currentOrder = await this.prisma.order.findUnique({
+      where: { id },
+      select: { trackingCode: true },
+    });
+    if (!currentOrder) {
+      throw new NotFoundException('سفارش یافت نشد.');
+    }
+
+    const trackingCode = dto.trackingCode?.trim() || currentOrder.trackingCode;
+    if (dto.status === OrderStatus.SHIPPED && !trackingCode) {
+      throw new BadRequestException('برای ثبت ارسال، کد رهگیری پستی را وارد کنید.');
+    }
+
     return this.prisma.order.update({
       where: { id },
       data: {
         status: dto.status,
-        ...(dto.trackingCode ? { trackingCode: dto.trackingCode } : {}),
+        ...(dto.trackingCode !== undefined ? { trackingCode: dto.trackingCode.trim() || null } : {}),
       },
     });
   }

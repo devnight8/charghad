@@ -50,5 +50,6 @@ export class UpdateOrderStatusDto {
   @ApiPropertyOptional({ example: '19847561029384756' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   trackingCode?: string;
 }

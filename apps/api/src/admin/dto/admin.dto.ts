@@ -180,3 +180,96 @@ export class UpdateProductSeoDto {
   @IsBoolean()
   isSpecialOffer?: boolean;
 }
+
+export class UpsertSiteSettingDto {
+  @IsString()
+  key!: string;
+
+  value!: Record<string, unknown>;
+}
+
+export class UpsertCategoryAdminDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  slug!: string;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  badgeText?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+}
+
+export class UpsertBlogPostDto {
+  @IsString()
+  title!: string;
+
+  @IsString()
+  slug!: string;
+
+  @IsOptional()
+  @IsString()
+  excerpt?: string;
+
+  @IsString()
+  content!: string;
+
+  @IsOptional()
+  @IsString()
+  coverImageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  categoryName?: string;
+
+  @IsOptional()
+  @IsString()
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublished?: boolean;
+}
+
+export class CreateVideoTestimonialDto {
+  @IsString()
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  duration?: string;
+
+  @IsString()
+  videoUrl!: string;
+
+  @IsString()
+  posterUrl!: string;
+}

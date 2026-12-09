@@ -32,10 +32,14 @@ import {
   CreateBannerDto,
   CreateCouponDto,
   CreateRedirectDto,
+  CreateVideoTestimonialDto,
   UpdateProductSeoDto,
   UpdateReturnRequestDto,
   UpdateTicketStatusDto,
   UpdateUserRoleDto,
+  UpsertBlogPostDto,
+  UpsertCategoryAdminDto,
+  UpsertSiteSettingDto,
 } from './dto/admin.dto';
 
 interface AuthReq {
@@ -675,5 +679,199 @@ export class AdminController {
       `ارسال مجدد سفارش ${order.orderNumber} به صف همگام‌سازی پارسیک حساب`,
     );
     return order;
+  }
+
+  // ==========================================
+  // FULL SITE SETTINGS & GLOBAL SEO STUDIO
+  // ==========================================
+  @Get('settings')
+  @ApiOperation({ summary: '[Admin] Get all global site & SEO settings' })
+  async getAllSettings() {
+    const rows = await this.prisma.siteSetting.findMany();
+    const map: Record<string, unknown> = {};
+    for (const r of rows) {
+      map[r.key] = r.value;
+    }
+    return map;
+  }
+
+  @Patch('settings')
+  @ApiOperation({ summary: '[Admin] Save a global site or SEO setting section' })
+  async saveSetting(@Request() req: AuthReq, @Body() dto: UpsertSiteSettingDto) {
+    const saved = await this.prisma.siteSetting.upsert({
+      where: { key: dto.key },
+      update: { value: dto.value as object },
+      create: { key: dto.key, value: dto.value as object },
+    });
+    await this.logAction(
+      req,
+      'SITE_SETTING_UPDATED',
+      'SETTINGS',
+      dto.key,
+      `بروزرسانی تنظیمات بخش ${dto.key}`,
+    );
+    return saved;
+  }
+
+  // ==========================================
+  // CATEGORIES & CATEGORY SEO CRUD
+  // ==========================================
+  @Get('categories')
+  @ApiOperation({ summary: '[Admin] List all categories with SEO fields' })
+  listCategories() {
+    return this.prisma.category.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: { _count: { select: { products: true } } },
+    });
+  }
+
+  @Post('categories')
+  @ApiOperation({ summary: '[Admin] Create a new category with SEO metadata' })
+  async createCategory(@Request() req: AuthReq, @Body() dto: UpsertCategoryAdminDto) {
+    const cat = await this.prisma.category.create({
+      data: {
+        name: dto.name,
+        slug: dto.slug.trim().toLowerCase(),
+        imageUrl: dto.imageUrl,
+        badgeText: dto.badgeText,
+        description: dto.description,
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        isFeatured: dto.isFeatured ?? false,
+        sortOrder: dto.sortOrder ?? 0,
+      },
+    });
+    await this.logAction(req, 'CATEGORY_CREATED', 'CATEGORY', cat.id, `ایجاد دسته‌بندی ${cat.name}`);
+    return cat;
+  }
+
+  @Patch('categories/:id')
+  @ApiOperation({ summary: '[Admin] Update category & its SEO metadata' })
+  async updateCategory(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpsertCategoryAdminDto,
+  ) {
+    const cat = await this.prisma.category.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        slug: dto.slug.trim().toLowerCase(),
+        imageUrl: dto.imageUrl,
+        badgeText: dto.badgeText,
+        description: dto.description,
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        isFeatured: dto.isFeatured,
+        sortOrder: dto.sortOrder,
+      },
+    });
+    await this.logAction(req, 'CATEGORY_UPDATED', 'CATEGORY', id, `بروزرسانی سئو/اطلاعات دسته‌بندی ${cat.name}`);
+    return cat;
+  }
+
+  @Delete('categories/:id')
+  @ApiOperation({ summary: '[Admin] Delete a category' })
+  async deleteCategory(@Request() req: AuthReq, @Param('id') id: string) {
+    const cat = await this.prisma.category.delete({ where: { id } });
+    await this.logAction(req, 'CATEGORY_DELETED', 'CATEGORY', id, `حذف دسته‌بندی ${cat.name}`);
+    return cat;
+  }
+
+  // ==========================================
+  // MAGAZINE BLOG POSTS & ARTICLE SEO CRUD
+  // ==========================================
+  @Get('posts')
+  @ApiOperation({ summary: '[Admin] List all magazine blog posts' })
+  listPosts() {
+    return this.prisma.blogPost.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  @Post('posts')
+  @ApiOperation({ summary: '[Admin] Create a new SEO magazine article' })
+  async createPost(@Request() req: AuthReq, @Body() dto: UpsertBlogPostDto) {
+    const post = await this.prisma.blogPost.create({
+      data: {
+        title: dto.title,
+        slug: dto.slug.trim().toLowerCase(),
+        excerpt: dto.excerpt,
+        content: dto.content,
+        coverImageUrl: dto.coverImageUrl,
+        categoryName: dto.categoryName || 'راهنمای خرید',
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        isPublished: dto.isPublished ?? true,
+        publishedAt: dto.isPublished === false ? null : new Date(),
+      },
+    });
+    await this.logAction(req, 'BLOG_POST_CREATED', 'BLOG', post.id, `انتشار مقاله: ${post.title}`);
+    return post;
+  }
+
+  @Patch('posts/:id')
+  @ApiOperation({ summary: '[Admin] Update a magazine article & its SEO fields' })
+  async updatePost(
+    @Request() req: AuthReq,
+    @Param('id') id: string,
+    @Body() dto: UpsertBlogPostDto,
+  ) {
+    const post = await this.prisma.blogPost.update({
+      where: { id },
+      data: {
+        title: dto.title,
+        slug: dto.slug.trim().toLowerCase(),
+        excerpt: dto.excerpt,
+        content: dto.content,
+        coverImageUrl: dto.coverImageUrl,
+        categoryName: dto.categoryName,
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        isPublished: dto.isPublished,
+        publishedAt: dto.isPublished ? new Date() : null,
+      },
+    });
+    await this.logAction(req, 'BLOG_POST_UPDATED', 'BLOG', id, `بروزرسانی مقاله: ${post.title}`);
+    return post;
+  }
+
+  @Delete('posts/:id')
+  @ApiOperation({ summary: '[Admin] Delete a magazine article' })
+  async deletePost(@Request() req: AuthReq, @Param('id') id: string) {
+    const post = await this.prisma.blogPost.delete({ where: { id } });
+    await this.logAction(req, 'BLOG_POST_DELETED', 'BLOG', id, `حذف مقاله: ${post.title}`);
+    return post;
+  }
+
+  // ==========================================
+  // VIDEO TESTIMONIALS CRUD
+  // ==========================================
+  @Get('videos')
+  @ApiOperation({ summary: '[Admin] List customer video testimonials' })
+  listVideos() {
+    return this.prisma.videoTestimonial.findMany({ orderBy: { sortOrder: 'asc' } });
+  }
+
+  @Post('videos')
+  @ApiOperation({ summary: '[Admin] Add a customer video testimonial' })
+  async createVideo(@Request() req: AuthReq, @Body() dto: CreateVideoTestimonialDto) {
+    const vid = await this.prisma.videoTestimonial.create({
+      data: {
+        title: dto.title,
+        duration: dto.duration || '00:30',
+        videoUrl: dto.videoUrl,
+        posterUrl: dto.posterUrl,
+        isActive: true,
+      },
+    });
+    await this.logAction(req, 'VIDEO_CREATED', 'CMS', vid.id, `افزودن ویدیو رضایت: ${vid.title}`);
+    return vid;
+  }
+
+  @Delete('videos/:id')
+  @ApiOperation({ summary: '[Admin] Delete a customer video testimonial' })
+  async deleteVideo(@Request() req: AuthReq, @Param('id') id: string) {
+    const vid = await this.prisma.videoTestimonial.delete({ where: { id } });
+    await this.logAction(req, 'VIDEO_DELETED', 'CMS', id, `حذف ویدیو: ${vid.title}`);
+    return vid;
   }
 }

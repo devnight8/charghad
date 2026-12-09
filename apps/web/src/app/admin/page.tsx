@@ -7,11 +7,14 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   BarChart3,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   Edit3,
   ExternalLink,
   FileText,
+  FolderTree,
+  Globe,
   Layers,
   LayoutDashboard,
   Menu,
@@ -23,6 +26,7 @@ import {
   Settings,
   ShieldAlert,
   ShoppingBag,
+  Sliders,
   Sparkles,
   Star,
   Tag,
@@ -50,6 +54,15 @@ import {
   AdminVariantRow,
   BulkStockTab,
 } from '@/components/admin/AdminAdvancedTabs';
+import {
+  AdminBlogPostRow,
+  AdminCategoriesSeoTab,
+  AdminCategoryRow,
+  AdminMagazineCmsTab,
+  AdminSeoStudioTab,
+  AdminSiteSettingsTab,
+  AdminVideoRow,
+} from '@/components/admin/AdminCmsAndSeoTabs';
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -57,6 +70,7 @@ const API_BASE =
 type AdminTab =
   | 'overview'
   | 'products'
+  | 'categories-seo'
   | 'bulk-stock'
   | 'orders'
   | 'returns'
@@ -64,6 +78,9 @@ type AdminTab =
   | 'customers'
   | 'reviews'
   | 'coupons'
+  | 'magazine-cms'
+  | 'seo-studio'
+  | 'site-settings'
   | 'system';
 
 interface StatsData {
@@ -188,6 +205,10 @@ export default function AdminDashboardPage() {
   const [banners, setBanners] = useState<AdminBannerRow[]>([]);
   const [redirects, setRedirects] = useState<AdminRedirectRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditRow[]>([]);
+  const [siteSettings, setSiteSettings] = useState<Record<string, Record<string, unknown>>>({});
+  const [categoriesList, setCategoriesList] = useState<AdminCategoryRow[]>([]);
+  const [blogPosts, setBlogPosts] = useState<AdminBlogPostRow[]>([]);
+  const [videosList, setVideosList] = useState<AdminVideoRow[]>([]);
 
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
@@ -244,6 +265,10 @@ export default function AdminDashboardPage() {
         bannersRes,
         redirectsRes,
         auditRes,
+        settingsRes,
+        catsRes,
+        postsRes,
+        vidsRes,
       ] = await Promise.all([
         fetch(`${API_BASE}/admin/stats`, { headers }),
         fetch(`${API_BASE}/admin/analytics`, { headers }),
@@ -258,6 +283,10 @@ export default function AdminDashboardPage() {
         fetch(`${API_BASE}/admin/banners`, { headers }),
         fetch(`${API_BASE}/admin/redirects`, { headers }),
         fetch(`${API_BASE}/admin/audit-logs`, { headers }),
+        fetch(`${API_BASE}/admin/settings`, { headers }),
+        fetch(`${API_BASE}/admin/categories`, { headers }),
+        fetch(`${API_BASE}/admin/posts`, { headers }),
+        fetch(`${API_BASE}/admin/videos`, { headers }),
       ]);
 
       if (statsRes.ok) setStats(await statsRes.json());
@@ -276,6 +305,10 @@ export default function AdminDashboardPage() {
       if (bannersRes.ok) setBanners(await bannersRes.json());
       if (redirectsRes.ok) setRedirects(await redirectsRes.json());
       if (auditRes.ok) setAuditLogs(await auditRes.json());
+      if (settingsRes.ok) setSiteSettings(await settingsRes.json());
+      if (catsRes.ok) setCategoriesList(await catsRes.json());
+      if (postsRes.ok) setBlogPosts(await postsRes.json());
+      if (vidsRes.ok) setVideosList(await vidsRes.json());
     } catch {
       toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
     } finally {
@@ -494,8 +527,17 @@ export default function AdminDashboardPage() {
       title: 'کاتالوگ و انبار',
       items: [
         { id: 'products', label: 'محصولات و سئو', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
+        { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
         { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
         { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
+      ],
+    },
+    {
+      title: 'محتوا، سئو و مدیریت سایت',
+      items: [
+        { id: 'seo-studio', label: 'استودیو سئو کل سایت', icon: <Globe className="h-4 w-4" /> },
+        { id: 'magazine-cms', label: 'مجله و مقالات سئو', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'site-settings', label: 'تنظیمات سایت و ویدیوها', icon: <Sliders className="h-4 w-4" /> },
       ],
     },
     {
@@ -509,7 +551,7 @@ export default function AdminDashboardPage() {
     {
       title: 'سیستم و یکپارچه‌سازی',
       items: [
-        { id: 'system', label: 'بنرها، ۳۰۱، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
+        { id: 'system', label: 'بنرها، پارسیک و لاگ', icon: <Settings className="h-4 w-4" /> },
       ],
     },
   ];
@@ -1298,6 +1340,48 @@ export default function AdminDashboardPage() {
                     redirects={redirects}
                     auditLogs={auditLogs}
                     orders={orders}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {/* 11. CATEGORIES & CATEGORY SEO */}
+                {activeTab === 'categories-seo' && token && (
+                  <AdminCategoriesSeoTab
+                    categories={categoriesList}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {/* 12. GLOBAL SEO STUDIO */}
+                {activeTab === 'seo-studio' && token && (
+                  <AdminSeoStudioTab
+                    settings={siteSettings}
+                    redirects={redirects}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {/* 13. MAGAZINE BLOG CMS & SEO */}
+                {activeTab === 'magazine-cms' && token && (
+                  <AdminMagazineCmsTab
+                    posts={blogPosts}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {/* 14. FULL SITE SETTINGS & VIDEOS */}
+                {activeTab === 'site-settings' && token && (
+                  <AdminSiteSettingsTab
+                    settings={siteSettings}
+                    videos={videosList}
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}

@@ -650,3 +650,9 @@ model AuditLog {
   @@index([createdAt])
   @@index([entityType])
 }
+
+model SiteSetting {
+  key       String   @id // e.g. "general", "seo", "social", "shipping", "homepage"
+  value     Json
+  updatedAt DateTime @updatedAt
+}

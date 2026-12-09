@@ -22,7 +22,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, clearCart } = useCart();
+  const { items, subtotal, clearCart, appliedCoupon } = useCart();
   const { user, token, addresses, addAddress, createLocalOrder, refreshProfile } = useAuth();
   const { general } = useSiteConfig();
 
@@ -48,9 +48,10 @@ export default function CheckoutPage() {
     }
   }, [addresses, selectedAddressId]);
 
-  const freeShipping = subtotal >= general.freeShippingMin;
+  const couponDiscount = appliedCoupon?.discountAmount || 0;
+  const freeShipping = subtotal - couponDiscount >= general.freeShippingMin;
   const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : general.pishtazCost;
-  const grossTotal = subtotal + shippingCost;
+  const grossTotal = subtotal - couponDiscount + shippingCost;
   const walletAvailable = user?.walletBalance ?? 0;
   const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
   const totalAmount = Math.max(0, grossTotal - walletDeduction);
@@ -118,6 +119,7 @@ export default function CheckoutPage() {
             })),
             addressSnapshot: chosenAddress,
             shippingMethod,
+            couponCode: appliedCoupon?.code,
             useWallet,
             customerNote: note || undefined,
           }),
@@ -175,7 +177,7 @@ export default function CheckoutPage() {
       const order = createLocalOrder({
         status: 'PAID',
         subtotal,
-        discountAmount: walletDeduction,
+        discountAmount: couponDiscount + walletDeduction,
         shippingCost,
         totalAmount,
         paymentGateway: gateway,
@@ -532,6 +534,12 @@ export default function CheckoutPage() {
                   <span className="text-ink-body">جمع کالاها</span>
                   <span className="font-bold">{formatToman(subtotal)} تومان</span>
                 </div>
+                {couponDiscount > 0 && appliedCoupon && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>کد تخفیف ({appliedCoupon.code})</span>
+                    <span className="font-bold">-{formatToman(couponDiscount)} تومان</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-ink-body">هزینه ارسال</span>
                   <span className="font-bold text-emerald-700">

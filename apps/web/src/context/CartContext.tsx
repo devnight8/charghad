@@ -16,11 +16,23 @@ export interface CartDrawerItem {
   maxStock: number;
 }
 
+export interface AppliedCartCoupon {
+  code: string;
+  type: 'PERCENT' | 'FIXED';
+  value: number;
+  maxDiscount: number | null;
+  minOrderAmount: number | null;
+  subtotal: number;
+  discountAmount: number;
+}
+
 interface CartContextValue {
   items: CartDrawerItem[];
   isDrawerOpen: boolean;
   totalQuantity: number;
   subtotal: number;
+  appliedCoupon: AppliedCartCoupon | null;
+  setAppliedCoupon: (coupon: AppliedCartCoupon | null) => void;
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (item: Omit<CartDrawerItem, 'key'>) => void;
@@ -31,10 +43,13 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = 'charghad_cart_v1';
+const COUPON_STORAGE_KEY = 'charghad_cart_coupon_v1';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartDrawerItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCartCoupon | null>(null);
+  const [storageLoaded, setStorageLoaded] = useState(false);
 
   useEffect(() => {
     try {
@@ -42,18 +57,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         setItems(JSON.parse(raw));
       }
+      const savedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
+      if (savedCoupon) setAppliedCoupon(JSON.parse(savedCoupon));
     } catch {
-      // Ignore storage errors
+      setAppliedCoupon(null);
+    } finally {
+      setStorageLoaded(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!storageLoaded) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
       // Ignore storage errors
     }
-  }, [items]);
+  }, [items, storageLoaded]);
+
+  useEffect(() => {
+    if (!storageLoaded) return;
+    try {
+      if (appliedCoupon) {
+        localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(appliedCoupon));
+      } else {
+        localStorage.removeItem(COUPON_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [appliedCoupon, storageLoaded]);
 
   const addItem = (incoming: Omit<CartDrawerItem, 'key'>) => {
     const key = `${incoming.productId}::${incoming.variantId ?? 'default'}`;
@@ -89,7 +122,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     toast.info('کالا از سبد خرید حذف شد');
   };
 
-  const clearCart = () => setItems([]);
+  const clearCart = () => {
+    setItems([]);
+    setAppliedCoupon(null);
+  };
 
   const totalQuantity = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
@@ -108,6 +144,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         isDrawerOpen,
         totalQuantity,
         subtotal,
+        appliedCoupon,
+        setAppliedCoupon,
         openDrawer: () => setIsDrawerOpen(true),
         closeDrawer: () => setIsDrawerOpen(false),
         addItem,

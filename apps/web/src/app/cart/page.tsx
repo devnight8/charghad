@@ -1,40 +1,115 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Check, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatToman } from '@/lib/catalog';
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
 export default function CartPage() {
-  const { items, subtotal, totalQuantity, updateQuantity, removeItem } = useCart();
+  const {
+    items,
+    subtotal,
+    totalQuantity,
+    updateQuantity,
+    removeItem,
+    appliedCoupon,
+    setAppliedCoupon,
+  } = useCart();
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
-  const [discountPercent, setDiscountPercent] = useState(0);
-  const [couponMessage, setCouponMessage] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [couponSubmitting, setCouponSubmitting] = useState(false);
 
-  const discountAmount = Math.floor((subtotal * discountPercent) / 100);
+  const discountAmount = appliedCoupon?.discountAmount || 0;
   const freeShipping = subtotal - discountAmount >= 2_000_000;
   const shippingCost = items.length === 0 ? 0 : freeShipping ? 0 : 65_000;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
-  const applyCoupon = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (appliedCoupon) {
+      setCouponCode(appliedCoupon.code);
+      setCouponOpen(true);
+    }
+  }, [appliedCoupon?.code]);
+
+  useEffect(() => {
+    if (!appliedCoupon || appliedCoupon.subtotal === subtotal) return;
+
+    const controller = new AbortController();
+    const refreshCoupon = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/coupons/validate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: appliedCoupon.code, subtotal }),
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(Array.isArray(error.message) ? error.message[0] : error.message || 'کد تخفیف دیگر قابل استفاده نیست.');
+        }
+        const coupon = await response.json();
+        setAppliedCoupon(coupon);
+        setCouponFeedback({
+          type: 'success',
+          message: `تخفیف ${formatToman(coupon.discountAmount)} تومانی با مبلغ جدید سبد هماهنگ شد.`,
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setAppliedCoupon(null);
+        setCouponFeedback({
+          type: 'error',
+          message: error instanceof Error ? error.message : 'اعتبار کد تخفیف بررسی نشد.',
+        });
+      }
+    };
+
+    void refreshCoupon();
+    return () => controller.abort();
+  }, [subtotal, appliedCoupon, setAppliedCoupon]);
+
+  const applyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponCode.trim()) {
-      toast.error('لطفاً کد تخفیف را وارد کنید');
+      setCouponFeedback({ type: 'error', message: 'کد تخفیف را وارد کنید.' });
       return;
     }
-    if (couponCode.trim().toUpperCase() === 'CHARGHAD10') {
-      setDiscountPercent(10);
-      setCouponMessage('کد تخفیف ۱۰٪ با موفقیت اعمال شد!');
-      toast.success('کد تخفیف ۱۰٪ با موفقیت اعمال شد!');
-    } else {
-      setDiscountPercent(0);
-      setCouponMessage('کد تخفیف نامعتبر است (برای تست: CHARGHAD10)');
-      toast.error('کد تخفیف وارد شده معتبر نیست', {
-        description: 'برای تست از کد CHARGHAD10 استفاده کنید.',
+
+    setCouponSubmitting(true);
+    setCouponFeedback(null);
+    try {
+      const response = await fetch(`${API_BASE}/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode.trim(), subtotal }),
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          Array.isArray(result.message)
+            ? result.message[0]
+            : result.message || 'این کد تخفیف معتبر نیست.',
+        );
+      }
+
+      setAppliedCoupon(result);
+      setCouponCode(result.code);
+      setCouponFeedback({
+        type: 'success',
+        message: `${formatToman(result.discountAmount)} تومان تخفیف روی سفارشتان اعمال شد.`,
+      });
+      toast.success('کد تخفیف اعمال شد.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'بررسی کد تخفیف انجام نشد.';
+      setCouponFeedback({ type: 'error', message });
+      toast.error(message);
+    } finally {
+      setCouponSubmitting(false);
     }
   };
 
@@ -175,7 +250,9 @@ export default function CartPage() {
 
                 {discountAmount > 0 && (
                   <div className="flex items-center justify-between text-green-700">
-                    <span>تخفیف ({discountPercent}٪)</span>
+                    <span>
+                      تخفیف{appliedCoupon?.type === 'PERCENT' ? ` (${appliedCoupon.value}٪)` : ''}
+                    </span>
                     <span className="font-bold">-{formatToman(discountAmount)} تومان</span>
                   </div>
                 )}
@@ -192,41 +269,100 @@ export default function CartPage() {
               </div>
 
               {/* Coupon Toggle */}
-              <div className="mt-4 border-t border-line-light pt-4">
+              <div className="mt-4 border-t border-line-light pt-3">
                 <button
                   type="button"
                   onClick={() => setCouponOpen((v) => !v)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
+                  aria-expanded={couponOpen}
+                  aria-controls="cart-coupon-panel"
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                    appliedCoupon
+                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      : 'text-brand hover:bg-brand/5'
+                  }`}
                 >
-                  <Tag className="h-3.5 w-3.5" />
-                  <span>کد تخفیف دارید؟</span>
+                  <span className="flex items-center gap-2">
+                    {appliedCoupon ? <Check className="h-4 w-4" /> : <Tag className="h-4 w-4" />}
+                    <span>
+                      {appliedCoupon ? `کد ${appliedCoupon.code} اعمال شد` : 'کد تخفیف دارید؟'}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-300 ${couponOpen ? 'rotate-180' : ''}`}
+                  />
                 </button>
 
-                {couponOpen && (
-                  <form noValidate onSubmit={applyCoupon} className="mt-3 space-y-2">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="مثلاً CHARGHAD10"
-                        className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs focus:border-brand focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-ink-heading px-4 py-2 text-xs font-bold text-white hover:bg-brand"
-                      >
-                        اعمال
-                      </button>
-                    </div>
-                    {couponMessage && (
-                      <p className="flex items-center gap-1 text-[11px] font-medium text-brand">
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{couponMessage}</span>
-                      </p>
-                    )}
-                  </form>
-                )}
+                <AnimatePresence initial={false}>
+                  {couponOpen && (
+                    <motion.div
+                      id="cart-coupon-panel"
+                      key="coupon-panel"
+                      initial={{ height: 0, opacity: 0, y: -6 }}
+                      animate={{ height: 'auto', opacity: 1, y: 0 }}
+                      exit={{ height: 0, opacity: 0, y: -6 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <form noValidate onSubmit={applyCoupon} className="space-y-2.5 px-1 pb-1 pt-3">
+                        {appliedCoupon && (
+                          <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2">
+                            <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold text-emerald-700">
+                              <Check className="h-4 w-4 shrink-0" />
+                              <span className="truncate">
+                                {appliedCoupon.code} · {formatToman(discountAmount)} تومان تخفیف
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAppliedCoupon(null);
+                                setCouponCode('');
+                                setCouponFeedback(null);
+                              }}
+                              className="mr-2 inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-ink-muted transition hover:bg-white hover:text-rose-600"
+                              aria-label="حذف کد تخفیف"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              حذف
+                            </button>
+                          </div>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={couponCode}
+                            onChange={(e) => {
+                              setCouponCode(e.target.value.toUpperCase());
+                              setCouponFeedback(null);
+                            }}
+                            placeholder="کد تخفیف را وارد کنید"
+                            aria-label="کد تخفیف"
+                            autoComplete="off"
+                            dir="ltr"
+                            className="min-w-0 flex-1 rounded-xl border border-line-light bg-surface/60 px-3 py-2.5 text-left text-xs font-semibold tracking-wide outline-none transition placeholder:text-right placeholder:font-normal placeholder:tracking-normal focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10"
+                          />
+                          <button
+                            type="submit"
+                            disabled={couponSubmitting || !couponCode.trim()}
+                            className="min-w-20 rounded-xl bg-ink-heading px-3 py-2.5 text-xs font-bold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {couponSubmitting ? 'بررسی...' : 'اعمال'}
+                          </button>
+                        </div>
+                        {couponFeedback && (
+                          <p
+                            role="status"
+                            className={`text-[11px] font-medium leading-5 ${
+                              couponFeedback.type === 'success' ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {couponFeedback.message}
+                          </p>
+                        )}
+                      </form>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* Final Total */}

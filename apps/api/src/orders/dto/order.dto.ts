@@ -1,11 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { OrderStatus } from '@prisma/client';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class ValidateCouponDto {
   @ApiProperty({ example: 'CHARGHAD10' })
   @IsString()
   code!: string;
+}
+
+export class PreviewCouponDto {
+  @ApiProperty({ example: 'CHARGHAD10' })
+  @IsString()
+  @MaxLength(80)
+  code!: string;
+
+  @ApiProperty({ example: 9800000 })
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000_000)
+  subtotal!: number;
 }
 
 export class CreateOrderDto {

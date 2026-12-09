@@ -159,27 +159,35 @@ export function ShopCatalogView({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Right Sidebar Filters (Matching charghadhejab.com) */}
+        {/* Product filters */}
         <aside className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 lg:block lg:col-span-3`}>
-          <div className="rounded-xl border border-line-light bg-white p-4">
-            <div className="mb-4 flex items-center justify-between border-b border-line-light pb-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-ink-heading">
-                <SlidersHorizontal className="h-4 w-4 text-brand" />
-                <span>فیلتر محصولات</span>
+          <div className="rounded-2xl border border-line-light bg-white p-4 shadow-[0_8px_28px_rgba(30,24,24,0.035)] sm:p-5">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/8 text-brand">
+                  <SlidersHorizontal className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-extrabold text-ink-heading">فیلتر محصولات</h2>
+                  <p className="mt-0.5 text-[10px] text-ink-muted">نتیجه دلخواهت را پیدا کن</p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="flex items-center gap-1 text-xs text-ink-muted hover:text-brand"
+                disabled={activeFilterCount === 0}
+                className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-ink-muted transition hover:bg-surface hover:text-brand disabled:cursor-default disabled:opacity-40"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>حذف فیلترها</span>
+                <RotateCcw className="h-3 w-3" />
+                <span>پاک‌کردن</span>
               </button>
             </div>
 
-            {/* Price Range Filter */}
-            <div className="mb-6">
-              <h3 className="mb-2 text-sm font-bold text-ink-heading">فیلتر قیمت</h3>
+            <section className="border-t border-line-light pt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-bold text-ink-heading">بازه قیمت</h3>
+                <span className="text-[10px] text-ink-muted">تومان</span>
+              </div>
               <input
                 type="range"
                 min={1000000}
@@ -187,18 +195,21 @@ export function ShopCatalogView({
                 step={500000}
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
-                className="w-full accent-brand"
+                aria-label="حداکثر قیمت محصولات"
+                className="h-1.5 w-full cursor-pointer accent-brand"
               />
-              <div className="mt-1.5 flex items-center justify-between text-xs text-ink-body">
-                <span>تا سقف:</span>
-                <span className="font-bold text-brand">{formatToman(maxPrice)} تومان</span>
+              <div className="mt-2 flex items-center justify-between text-[11px]">
+                <span className="text-ink-muted">تا سقف</span>
+                <span className="font-extrabold tabular-nums text-brand">{formatToman(maxPrice)}</span>
               </div>
-            </div>
+            </section>
 
-            {/* Length Filter (قدبندی) */}
-            <div className="mb-6">
-              <h3 className="mb-2.5 text-sm font-bold text-ink-heading">فیلتر بر اساس قد</h3>
-              <div className="flex flex-wrap gap-2">
+            <section className="mt-5 border-t border-line-light pt-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold text-ink-heading">قد چادر</h3>
+                <span className="text-[10px] text-ink-muted">سانتی‌متر</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
                 {LENGTH_OPTIONS.map((len) => {
                   const active = selectedLength === len;
                   return (
@@ -206,23 +217,26 @@ export function ShopCatalogView({
                       key={len}
                       type="button"
                       onClick={() => setSelectedLength(active ? '' : len)}
-                      className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={active}
+                      className={`flex h-10 items-center justify-center rounded-xl border text-xs font-bold tabular-nums transition ${
                         active
-                          ? 'border-black bg-black text-white'
-                          : 'border-line bg-surface text-ink-title hover:border-brand'
+                          ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
+                          : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
                       }`}
                     >
-                      {len}
+                      {Number(len).toLocaleString('fa-IR')}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            {/* Dimension Filter (قواره) */}
-            <div className="mb-6">
-              <h3 className="mb-2.5 text-sm font-bold text-ink-heading">فیلتر بر اساس قواره</h3>
-              <div className="flex flex-wrap gap-2">
+            <section className="mt-5 border-t border-line-light pt-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold text-ink-heading">قواره</h3>
+                <span className="text-[10px] text-ink-muted">سانتی‌متر</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
                 {DIMENSION_OPTIONS.map((dim) => {
                   const active = selectedDimension === dim.slug;
                   return (
@@ -230,10 +244,11 @@ export function ShopCatalogView({
                       key={dim.slug}
                       type="button"
                       onClick={() => setSelectedDimension(active ? '' : dim.slug)}
-                      className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={active}
+                      className={`flex h-10 items-center justify-center rounded-xl border text-xs font-bold transition ${
                         active
-                          ? 'border-black bg-black text-white'
-                          : 'border-line bg-surface text-ink-title hover:border-brand'
+                          ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
+                          : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
                       }`}
                     >
                       {dim.label}
@@ -241,16 +256,15 @@ export function ShopCatalogView({
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            {/* Special Offer Toggle */}
-            <label className="flex cursor-pointer items-center justify-between rounded-lg bg-surface p-3 text-xs font-semibold text-ink-heading">
-              <span>فقط محصولات پرتخفیف ویژه</span>
+            <label className="mt-5 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-light bg-surface/70 p-3 text-xs font-semibold text-ink-heading transition hover:border-brand/25">
+              <span>فقط پیشنهادهای ویژه</span>
               <input
                 type="checkbox"
                 checked={onlySpecial}
                 onChange={(e) => setOnlySpecial(e.target.checked)}
-                className="h-4 w-4 accent-brand"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded accent-brand"
               />
             </label>
           </div>

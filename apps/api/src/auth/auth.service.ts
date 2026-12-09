@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, UnauthorizedException } from '
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
 
 @Injectable()
@@ -11,6 +12,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly smsService: SmsService,
   ) {}
 
   private hashCode(code: string): string {
@@ -42,11 +44,12 @@ export class AuthService {
       },
     });
 
-    // TODO: Plug in Kavenegar / Melipayamak / SMS.ir adapter in production
-    this.logger.log(`[DEV SMS OTP] Phone: ${phone} | Code: ${code}`);
+    const smsResult = await this.smsService.sendOtp(phone, code);
+    this.logger.log(`[OTP] Phone: ${phone} | Provider: ${smsResult.provider}`);
 
     return {
       message: 'کد تایید به شماره موبایل شما ارسال شد.',
+      provider: smsResult.provider,
       expiresInSeconds: 120,
       ...(process.env.NODE_ENV !== 'production' ? { devCode: code } : {}),
     };

@@ -1,0 +1,273 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { OrderStatus, PaymentStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SmsService } from '../sms/sms.service';
+
+@Injectable()
+export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly smsService: SmsService,
+  ) {}
+
+  private get apiPublicUrl() {
+    return this.config.get<string>('API_PUBLIC_URL') || 'http://localhost:4000/api/v1';
+  }
+
+  get frontendUrl() {
+    return this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+  }
+
+  /**
+   * Request a payment session from Zarinpal v4, Zibal v1, or local Sandbox.
+   */
+  async requestPayment(
+    userId: string,
+    orderId: string,
+    requestedGateway: 'zarinpal' | 'zibal' | 'sandbox' = 'zarinpal',
+  ) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, userId },
+      include: { user: { select: { phone: true, email: true } } },
+    });
+    if (!order) {
+      throw new NotFoundException('سفارش مورد نظر یافت نشد.');
+    }
+    if (order.status === OrderStatus.PAID) {
+      throw new BadRequestException('این سفارش قبلاً پرداخت شده است.');
+    }
+
+    const amountRials = order.totalAmount * 10; // Convert Toman -> Rials for Iranian PSPs
+    const callbackUrl = `${this.apiPublicUrl}/payments/callback`;
+    const description = `پرداخت سفارش ${order.orderNumber} - حجاب‌سرای چارقد`;
+
+    const zarinpalMerchant = this.config.get<string>('ZARINPAL_MERCHANT_ID') || '';
+    const zibalMerchant = this.config.get<string>('ZIBAL_MERCHANT_ID') || '';
+    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
+
+    // 1. Zarinpal v4
+    if (requestedGateway === 'zarinpal' && zarinpalMerchant) {
+      const base = isSandbox
+        ? 'https://sandbox.zarinpal.com/pg/v4/payment'
+        : 'https://payment.zarinpal.com/pg/v4/payment';
+      const startPayBase = isSandbox
+        ? 'https://sandbox.zarinpal.com/pg/StartPay'
+        : 'https://payment.zarinpal.com/pg/StartPay';
+
+      const res = await fetch(`${base}/request.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          merchant_id: zarinpalMerchant,
+          amount: amountRials,
+          callback_url: `${callbackUrl}?gateway=zarinpal`,
+          description,
+          metadata: { mobile: order.user.phone, email: order.user.email || undefined },
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: { code?: number; authority?: string };
+        errors?: unknown;
+      };
+      if (json.data?.code === 100 && json.data.authority) {
+        const payment = await this.prisma.payment.create({
+          data: {
+            orderId: order.id,
+            gateway: 'zarinpal',
+            authority: json.data.authority,
+            amount: order.totalAmount,
+            status: PaymentStatus.PENDING,
+          },
+        });
+        return {
+          paymentId: payment.id,
+          gateway: 'zarinpal',
+          authority: json.data.authority,
+          paymentUrl: `${startPayBase}/${json.data.authority}`,
+        };
+      }
+      this.logger.error('Zarinpal request error:', json.errors);
+      throw new BadRequestException('خطا در اتصال به درگاه زرین‌پال.');
+    }
+
+    // 2. Zibal v1
+    if (requestedGateway === 'zibal' && (zibalMerchant || isSandbox)) {
+      const merchant = zibalMerchant || 'zibal';
+      const res = await fetch('https://gateway.zibal.ir/v1/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          merchant,
+          amount: amountRials,
+          callbackUrl: `${callbackUrl}?gateway=zibal`,
+          description,
+          orderId: order.orderNumber,
+          mobile: order.user.phone,
+        }),
+      });
+      const json = (await res.json()) as { result?: number; trackId?: number };
+      if (json.result === 100 && json.trackId) {
+        const authority = String(json.trackId);
+        const payment = await this.prisma.payment.create({
+          data: {
+            orderId: order.id,
+            gateway: 'zibal',
+            authority,
+            amount: order.totalAmount,
+            status: PaymentStatus.PENDING,
+          },
+        });
+        return {
+          paymentId: payment.id,
+          gateway: 'zibal',
+          authority,
+          paymentUrl: `https://gateway.zibal.ir/start/${authority}`,
+        };
+      }
+      throw new BadRequestException('خطا در اتصال به درگاه زیبال.');
+    }
+
+    // 3. Built-in Local Sandbox (Instant test gateway when no merchant keys are set in .env)
+    const authority = `SBX-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
+    const payment = await this.prisma.payment.create({
+      data: {
+        orderId: order.id,
+        gateway: 'sandbox',
+        authority,
+        amount: order.totalAmount,
+        status: PaymentStatus.PENDING,
+      },
+    });
+    return {
+      paymentId: payment.id,
+      gateway: 'sandbox',
+      authority,
+      paymentUrl: `${callbackUrl}?gateway=sandbox&Authority=${encodeURIComponent(authority)}&Status=OK`,
+    };
+  }
+
+  /**
+   * Verify callback from Zarinpal / Zibal / Sandbox and update Order + Loyalty Points atomically.
+   */
+  async verifyCallback(query: {
+    gateway?: string;
+    Authority?: string;
+    Status?: string;
+    trackId?: string;
+    success?: string;
+  }) {
+    const gateway = query.gateway || 'sandbox';
+    const authority = query.Authority || query.trackId || '';
+    if (!authority) {
+      return { ok: false, reason: 'کد تراکنش یافت نشد.' };
+    }
+
+    const payment = await this.prisma.payment.findUnique({
+      where: { authority },
+      include: { order: { include: { user: { select: { id: true, phone: true } } } } },
+    });
+    if (!payment) {
+      return { ok: false, reason: 'رکورد پرداخت در سیستم یافت نشد.' };
+    }
+
+    if (payment.status === PaymentStatus.VERIFIED) {
+      return {
+        ok: true,
+        orderNumber: payment.order.orderNumber,
+        refId: payment.refId || authority,
+        amount: payment.amount,
+      };
+    }
+
+    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
+    let verified = false;
+    let refId = '';
+
+    if (gateway === 'sandbox') {
+      verified = query.Status === 'OK';
+      refId = `REF-${Date.now().toString().slice(-8)}`;
+    } else if (gateway === 'zarinpal') {
+      if (query.Status === 'OK') {
+        const merchant = this.config.get<string>('ZARINPAL_MERCHANT_ID') || '';
+        const base = isSandbox
+          ? 'https://sandbox.zarinpal.com/pg/v4/payment'
+          : 'https://payment.zarinpal.com/pg/v4/payment';
+        const res = await fetch(`${base}/verify.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            merchant_id: merchant,
+            amount: payment.amount * 10,
+            authority,
+          }),
+        });
+        const json = (await res.json()) as { data?: { code?: number; ref_id?: number } };
+        if (json.data?.code === 100 || json.data?.code === 101) {
+          verified = true;
+          refId = String(json.data.ref_id || authority);
+        }
+      }
+    } else if (gateway === 'zibal') {
+      if (query.success === '1') {
+        const merchant = this.config.get<string>('ZIBAL_MERCHANT_ID') || 'zibal';
+        const res = await fetch('https://gateway.zibal.ir/v1/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ merchant, trackId: Number(authority) }),
+        });
+        const json = (await res.json()) as { result?: number; refNumber?: number };
+        if (json.result === 100 || json.result === 201) {
+          verified = true;
+          refId = String(json.refNumber || authority);
+        }
+      }
+    }
+
+    if (!verified) {
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: PaymentStatus.FAILED },
+      });
+      return { ok: false, orderNumber: payment.order.orderNumber, reason: 'پرداخت لغو یا ناموفق بود.' };
+    }
+
+    // Mark Paid + Award Loyalty Points (1 point per 100,000 Toman)
+    const earnedPoints = Math.max(5, Math.floor(payment.amount / 100_000));
+    await this.prisma.$transaction([
+      this.prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: PaymentStatus.VERIFIED, refId, paidAt: new Date() },
+      }),
+      this.prisma.order.update({
+        where: { id: payment.orderId },
+        data: { status: OrderStatus.PAID },
+      }),
+      this.prisma.user.update({
+        where: { id: payment.order.user.id },
+        data: { loyaltyPoints: { increment: earnedPoints } },
+      }),
+    ]);
+
+    await this.smsService.sendNotification(
+      payment.order.user.phone,
+      `حجاب‌سرای چارقد: سفارش ${payment.order.orderNumber} با موفقیت پرداخت شد. کد پیگیری: ${refId}`,
+    );
+
+    return {
+      ok: true,
+      orderNumber: payment.order.orderNumber,
+      refId,
+      amount: payment.amount,
+      earnedPoints,
+    };
+  }
+}

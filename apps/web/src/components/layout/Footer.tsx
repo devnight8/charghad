@@ -28,15 +28,79 @@ export function Footer() {
           />
 
           <div className="flex items-center gap-2">
-            {['اینستاگرام', 'واتساپ', 'روبیکا', 'بله', 'ایتا'].map((network) => (
-              <a
-                key={network}
-                href="#"
-                className="flex h-9 items-center justify-center rounded-md bg-footer-dark px-2.5 text-xs font-medium text-white transition hover:bg-brand"
-              >
-                {network}
-              </a>
-            ))}
+            {/* Instagram */}
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noreferrer"
+              title="اینستاگرام چارقد"
+              aria-label="اینستاگرام"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:-translate-y-0.5 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white hover:shadow-md"
+            >
+              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+
+            {/* WhatsApp */}
+            <a
+              href={`https://wa.me/98${BRAND_CONFIG.phonePrimary.replace(/^0/, '')}`}
+              target="_blank"
+              rel="noreferrer"
+              title="واتساپ چارقد"
+              aria-label="واتساپ"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:-translate-y-0.5 hover:bg-[#25D366] hover:text-white hover:shadow-md"
+            >
+              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+            </a>
+
+            {/* Rubika */}
+            <a
+              href="https://rubika.ir"
+              target="_blank"
+              rel="noreferrer"
+              title="روبیکا چارقد"
+              aria-label="روبیکا"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:-translate-y-0.5 hover:bg-[#7b2cbf] hover:text-white hover:shadow-md"
+            >
+              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L4.5 6.5v11L12 22l7.5-4.5v-11L12 2zm0 2.3l5.3 3.2-5.3 3.2-5.3-3.2L12 4.3zm-5.5 5l4.5 2.7v6.6l-4.5-2.7V9.3zm6.5 9.3V12l4.5-2.7v6.6L13 18.6z" />
+              </svg>
+            </a>
+
+            {/* Bale */}
+            <a
+              href="https://ble.ir"
+              target="_blank"
+              rel="noreferrer"
+              title="پیام‌رسان بله"
+              aria-label="بله"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:-translate-y-0.5 hover:bg-[#00b594] hover:text-white hover:shadow-md"
+            >
+              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+                <path d="M9 12.5l2.2 2.2L17 9" />
+              </svg>
+            </a>
+
+            {/* Eitaa */}
+            <a
+              href="https://eitaa.com"
+              target="_blank"
+              rel="noreferrer"
+              title="کانال ایتا چارقد"
+              aria-label="ایتا"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:-translate-y-0.5 hover:bg-[#ea7600] hover:text-white hover:shadow-md"
+            >
+              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 2L11 13" />
+                <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
+            </a>
           </div>
         </div>
       </div>

@@ -60,12 +60,14 @@ interface AuthContextValue {
   token: string | null;
   addresses: UserAddress[];
   orders: LocalOrder[];
+  wishlistIds: string[];
   sendOtp: (phone: string) => Promise<{ ok: boolean; devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<boolean>;
-  updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => void;
+  updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   logout: () => void;
   addAddress: (addr: Omit<UserAddress, 'id'>) => UserAddress;
   removeAddress: (id: string) => void;
+  toggleWishlist: (productId: string, title?: string) => void;
   createLocalOrder: (order: Omit<LocalOrder, 'id' | 'orderNumber' | 'createdAt'>) => LocalOrder;
   updateOrderStatus: (orderId: string, status: LocalOrderStatus, trackingCode?: string) => void;
 }
@@ -76,6 +78,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1
 const USER_KEY = 'charghad_user_v1';
 const ADDR_KEY = 'charghad_addresses_v1';
 const ORDERS_KEY = 'charghad_orders_v1';
+const WISHLIST_KEY = 'charghad_wishlist_v1';
 
 const DEFAULT_ADDRESSES: UserAddress[] = [
   {
@@ -96,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [addresses, setAddresses] = useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [orders, setOrders] = useState<LocalOrder[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-laya', 'prod-nazanin']);
   const [pendingOtp, setPendingOtp] = useState<{ phone: string; code: string } | null>(null);
 
   useEffect(() => {
@@ -110,6 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (savedAddr) setAddresses(JSON.parse(savedAddr));
       const savedOrders = localStorage.getItem(ORDERS_KEY);
       if (savedOrders) setOrders(JSON.parse(savedOrders));
+      const savedWish = localStorage.getItem(WISHLIST_KEY);
+      if (savedWish) setWishlistIds(JSON.parse(savedWish));
     } catch {
       // Ignore storage read errors
     }
@@ -203,11 +209,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const updateProfile = (data: { firstName?: string; lastName?: string; email?: string }) => {
+  const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {
     if (!user) return;
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        await fetch(`${API_URL}/auth/me`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+      } catch {
+        // fallback local persist
+      }
+    }
     const updated = { ...user, ...data };
     persistUser(updated, token);
     toast.success('اطلاعات حساب کاربری ذخیره شد');
+  };
+
+  const toggleWishlist = (productId: string, title?: string) => {
+    setWishlistIds((prev) => {
+      const exists = prev.includes(productId);
+      const next = exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
+      try {
+        localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      toast.success(
+        exists
+          ? 'از لیست علاقه‌مندی‌ها حذف شد'
+          : title
+            ? `«${title}» به علاقه‌مندی‌ها اضافه شد`
+            : 'به لیست علاقه‌مندی‌ها اضافه شد',
+      );
+      return next;
+    });
   };
 
   const logout = () => {
@@ -284,12 +324,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         addresses,
         orders,
+        wishlistIds,
         sendOtp,
         verifyOtp,
         updateProfile,
         logout,
         addAddress,
         removeAddress,
+        toggleWishlist,
         createLocalOrder,
         updateOrderStatus,
       }}

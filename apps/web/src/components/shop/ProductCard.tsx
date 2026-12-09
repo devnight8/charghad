@@ -7,9 +7,12 @@ import { toast } from 'sonner';
 import { Check, Eye, Heart, Plus, Scale, Star } from 'lucide-react';
 import { StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
+  const { wishlistIds, toggleWishlist } = useAuth();
+  const isSaved = wishlistIds.includes(product.id);
   const inStockVariants = product.variants.filter((v) => v.stock > 0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
@@ -69,12 +72,16 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         <div className="absolute top-3 right-3 flex flex-col gap-1.5 opacity-0 transition duration-200 group-hover:opacity-100">
           <button
             type="button"
-            onClick={() => toast.success(`«${product.title}» به علاقه‌مندی‌ها اضافه شد`)}
+            onClick={() => toggleWishlist(product.id, product.title)}
             title="افزودن به علاقه‌مندی"
             aria-label="افزودن به علاقه‌مندی"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white text-ink-title shadow hover:bg-brand hover:text-white"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow transition ${
+              isSaved
+                ? 'bg-brand text-white'
+                : 'bg-white text-ink-title hover:bg-brand hover:text-white'
+            }`}
           >
-            <Heart className="h-4 w-4" />
+            <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
           </button>
           <Link
             href={`/product/${product.slug}`}

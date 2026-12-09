@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
+  Copy,
+  Heart,
+  LayoutDashboard,
   LogOut,
   MapPin,
   Package,
@@ -14,7 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth, LocalOrderStatus } from '@/context/AuthContext';
-import { formatToman, SITE_ASSETS } from '@/lib/catalog';
+import { FALLBACK_PRODUCTS, formatToman, SITE_ASSETS } from '@/lib/catalog';
 
 const STATUS_LABELS: Record<LocalOrderStatus, { label: string; color: string }> = {
   PENDING_PAYMENT: { label: 'در انتظار پرداخت', color: 'bg-amber-100 text-amber-800' },
@@ -30,12 +33,14 @@ export default function MyAccountPage() {
     user,
     addresses,
     orders,
+    wishlistIds,
     sendOtp,
     verifyOtp,
     updateProfile,
     logout,
     addAddress,
     removeAddress,
+    toggleWishlist,
   } = useAuth();
 
   // OTP Login state
@@ -46,7 +51,10 @@ export default function MyAccountPage() {
   const [cooldown, setCooldown] = useState(0);
 
   // Dashboard tabs
-  const [tab, setTab] = useState<'profile' | 'orders' | 'addresses'>('orders');
+  const [tab, setTab] = useState<'dashboard' | 'orders' | 'addresses' | 'wishlist' | 'profile'>(
+    'dashboard',
+  );
+  const wishlistProducts = FALLBACK_PRODUCTS.filter((p) => wishlistIds.includes(p.id));
   const [firstName, setFirstName] = useState(user?.firstName || '');
   const [lastName, setLastName] = useState(user?.lastName || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -239,8 +247,10 @@ export default function MyAccountPage() {
 
             <nav className="space-y-1.5">
               {[
-                { id: 'orders', label: 'سفارش‌های من', icon: Package },
-                { id: 'addresses', label: 'آدرس‌های ارسال', icon: MapPin },
+                { id: 'dashboard', label: 'پیشخوان حساب', icon: LayoutDashboard },
+                { id: 'orders', label: `سفارش‌های من (${orders.length})`, icon: Package },
+                { id: 'addresses', label: `آدرس‌های ارسال (${addresses.length})`, icon: MapPin },
+                { id: 'wishlist', label: `علاقه‌مندی‌ها (${wishlistProducts.length})`, icon: Heart },
                 { id: 'profile', label: 'اطلاعات حساب کاربری', icon: User },
               ].map((item) => {
                 const Icon = item.icon;
@@ -285,6 +295,101 @@ export default function MyAccountPage() {
 
         {/* Main Panel */}
         <div className="lg:col-span-9">
+          {tab === 'dashboard' && (
+            <div className="space-y-5">
+              <div className="rounded-2xl bg-gradient-to-l from-brand via-brand-hover to-[#8a064d] p-6 text-white shadow-md">
+                <h1 className="text-xl font-black">
+                  سلام {user.firstName || 'همراه گرامی'} عزیز! خوش آمدید 🌸
+                </h1>
+                <p className="mt-1.5 text-xs text-white/85">
+                  از این بخش می‌توانید سفارش‌های خود را لحظه‌ای پیگیری کنید، آدرس‌ها را مدیریت نمایید و لیست علاقه‌مندی‌های خود را ببینید.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setTab('orders')}
+                  className="cursor-pointer rounded-2xl border border-line-light bg-white p-5 text-right shadow-sm transition hover:border-brand"
+                >
+                  <Package className="mb-2 h-6 w-6 text-brand" />
+                  <p className="text-2xl font-black text-ink-heading">
+                    {orders.length.toLocaleString('fa-IR')}
+                  </p>
+                  <p className="text-xs text-ink-muted">سفارش‌های ثبت‌شده</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('addresses')}
+                  className="cursor-pointer rounded-2xl border border-line-light bg-white p-5 text-right shadow-sm transition hover:border-brand"
+                >
+                  <MapPin className="mb-2 h-6 w-6 text-brand" />
+                  <p className="text-2xl font-black text-ink-heading">
+                    {addresses.length.toLocaleString('fa-IR')}
+                  </p>
+                  <p className="text-xs text-ink-muted">آدرس‌های ارسال</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('wishlist')}
+                  className="cursor-pointer rounded-2xl border border-line-light bg-white p-5 text-right shadow-sm transition hover:border-brand"
+                >
+                  <Heart className="mb-2 h-6 w-6 text-brand" />
+                  <p className="text-2xl font-black text-ink-heading">
+                    {wishlistProducts.length.toLocaleString('fa-IR')}
+                  </p>
+                  <p className="text-xs text-ink-muted">محصولات مورد علاقه</p>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'wishlist' && (
+            <div className="rounded-2xl border border-line-light bg-white p-6 shadow-sm">
+              <h1 className="mb-5 text-lg font-extrabold text-ink-heading">محصولات مورد علاقه من</h1>
+              {wishlistProducts.length === 0 ? (
+                <p className="rounded-xl bg-surface p-8 text-center text-xs text-ink-muted">
+                  هنوز محصولی به لیست علاقه‌مندی‌ها اضافه نکرده‌اید.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                  {wishlistProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex flex-col overflow-hidden rounded-xl border border-line-light"
+                    >
+                      <Link href={`/product/${p.slug}`} className="aspect-[3/4] overflow-hidden bg-surface">
+                        <img
+                          src={p.imageUrl}
+                          alt={p.title}
+                          className="h-full w-full object-cover object-center"
+                        />
+                      </Link>
+                      <div className="p-3">
+                        <Link
+                          href={`/product/${p.slug}`}
+                          className="line-clamp-1 text-xs font-bold text-ink-heading hover:text-brand"
+                        >
+                          {p.title}
+                        </Link>
+                        <p className="mt-1 text-xs font-black text-brand">
+                          {formatToman(p.basePrice)} تومان
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist(p.id, p.title)}
+                          className="mt-2.5 w-full cursor-pointer rounded-lg bg-surface py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50"
+                        >
+                          حذف از علاقه‌مندی
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {tab === 'orders' && (
             <div className="rounded-2xl border border-line-light bg-white p-6 shadow-sm">
               <h1 className="mb-5 text-lg font-extrabold text-ink-heading">سفارش‌های من</h1>
@@ -333,9 +438,26 @@ export default function MyAccountPage() {
                         </div>
 
                         <div className="mt-3 flex flex-wrap items-center justify-between border-t border-line-light pt-3 text-xs">
-                          <span className="text-ink-muted">
-                            {order.trackingCode ? `کد رهگیری پست: ${order.trackingCode}` : `روش ارسال: ${order.shippingMethod}`}
-                          </span>
+                          <div className="flex items-center gap-2 text-ink-muted">
+                            <span>
+                              {order.trackingCode
+                                ? `کد رهگیری پست: ${order.trackingCode}`
+                                : `روش ارسال: ${order.shippingMethod}`}
+                            </span>
+                            {order.trackingCode && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(order.trackingCode || '');
+                                  toast.success('کد رهگیری کپی شد');
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded bg-surface px-2 py-0.5 text-[10px] font-bold text-ink-heading hover:text-brand"
+                              >
+                                <Copy className="h-3 w-3" />
+                                <span>کپی</span>
+                              </button>
+                            )}
+                          </div>
                           <span className="text-sm font-black text-brand">
                             مبلغ کل: {formatToman(order.totalAmount)} تومان
                           </span>

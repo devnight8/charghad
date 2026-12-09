@@ -6,8 +6,8 @@ import { SlidersHorizontal, RotateCcw } from 'lucide-react';
 import {
   FALLBACK_CATEGORIES,
   StoreCategory,
+  StoreProduct,
   formatToman,
-  getProductsFiltered,
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
 
@@ -25,11 +25,13 @@ const DIMENSION_OPTIONS = [
 
 export function ShopCatalogView({
   category,
+  initialProducts,
   initialSearch = '',
   initialSpecialOffer = false,
   initialLength = '',
 }: {
   category?: StoreCategory;
+  initialProducts: StoreProduct[];
   initialSearch?: string;
   initialSpecialOffer?: boolean;
   initialLength?: string;
@@ -40,19 +42,45 @@ export function ShopCatalogView({
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
 
-  const products = useMemo(
-    () =>
-      getProductsFiltered({
-        category: category?.slug,
-        search: initialSearch,
-        length: selectedLength || undefined,
-        dimension: selectedDimension || undefined,
-        maxPrice,
-        specialOffer: onlySpecial,
-        sort,
-      }),
-    [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort],
-  );
+  const products = useMemo(() => {
+    let list = [...initialProducts];
+    if (category?.slug) {
+      list = list.filter((p) => p.categorySlug === category.slug);
+    }
+    if (onlySpecial) {
+      list = list.filter((p) => p.isSpecialOffer);
+    }
+    if (initialSearch) {
+      const q = initialSearch.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q) ||
+          (p.shortDescription?.toLowerCase().includes(q) ?? false),
+      );
+    }
+    if (selectedLength) {
+      list = list.filter((p) =>
+        p.variants.some((v) =>
+          v.attributes.some((a) => a.attributeSlug === 'length-type' && a.slug === selectedLength),
+        ),
+      );
+    }
+    if (selectedDimension) {
+      list = list.filter((p) =>
+        p.variants.some((v) =>
+          v.attributes.some((a) => a.attributeSlug === 'dimension' && a.slug === selectedDimension),
+        ),
+      );
+    }
+    list = list.filter((p) => p.basePrice <= maxPrice);
+
+    if (sort === 'price_asc') list.sort((a, b) => a.basePrice - b.basePrice);
+    if (sort === 'price_desc') list.sort((a, b) => b.basePrice - a.basePrice);
+    if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
+
+    return list;
+  }, [initialProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
 
   const resetFilters = () => {
     setSelectedLength('');

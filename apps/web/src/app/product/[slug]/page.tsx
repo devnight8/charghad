@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getProductBySlug } from '@/lib/catalog';
+import { fetchLiveProductBySlug } from '@/lib/api';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
 
 export default async function ProductPage({
@@ -9,7 +9,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const product = getProductBySlug(decodedSlug);
+  const product = await fetchLiveProductBySlug(decodedSlug);
 
   if (!product) {
     notFound();

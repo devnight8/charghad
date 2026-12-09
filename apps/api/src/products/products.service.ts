@@ -78,8 +78,18 @@ export class ProductsService {
         skip,
         take: limit,
         include: {
-          images: { orderBy: { sortOrder: 'asc' }, take: 2 },
+          images: { orderBy: { sortOrder: 'asc' }, take: 4 },
           categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
+          variants: {
+            where: { isActive: true },
+            include: {
+              attributes: {
+                include: {
+                  attributeValue: { include: { attribute: true } },
+                },
+              },
+            },
+          },
         },
       }),
       this.prisma.product.count({ where }),

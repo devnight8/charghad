@@ -2,7 +2,8 @@
 setlocal
 title Charghad Shop Launcher
 
-set "PROJECT_DIR=C:\Users\siteteme\.gemini\antigravity\scratch\charghad-shop"
+set "PROJECT_DIR=%~dp0"
+if "%PROJECT_DIR:~-1%"=="\" set "PROJECT_DIR=%PROJECT_DIR:~0,-1%"
 
 if not exist "%PROJECT_DIR%\package.json" (
   echo Project folder was not found:

@@ -111,6 +111,8 @@ export function VideoTestimonialsSection({
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
+  const [isDragging, setIsDragging] = useState(false);
   const isLuxury = variant === 'luxury';
   const { videos } = useSiteConfig();
   const testimonialReels: TestimonialReel[] =
@@ -136,6 +138,53 @@ export function VideoTestimonialsSection({
     // In RTL, scrolling "next" moves toward negative scrollLeft
     const offset = direction === 'next' ? -cardWidth : cardWidth;
     el.scrollBy({ left: offset, behavior: 'smooth' });
+  };
+
+  const onSliderPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = sliderRef.current;
+    if (!el) return;
+    dragRef.current = { active: true, startX: e.clientX, startScroll: el.scrollLeft, moved: false };
+  };
+
+  const onSliderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const el = sliderRef.current;
+    if (!drag.active || !el) return;
+    const delta = e.clientX - drag.startX;
+    if (!drag.moved) {
+      if (Math.abs(delta) < 6) return;
+      drag.moved = true;
+      setIsDragging(true);
+      el.setPointerCapture(e.pointerId);
+    }
+    el.scrollLeft = drag.startScroll - delta;
+  };
+
+  const endSliderDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    drag.active = false;
+    const el = sliderRef.current;
+    if (el?.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    if (!drag.moved || !el) return;
+    setIsDragging(false);
+    const cards = Array.from(el.children) as HTMLElement[];
+    const edge = el.getBoundingClientRect().right;
+    const nearest = cards.reduce((best, card) =>
+      Math.abs(card.getBoundingClientRect().right - edge) <
+      Math.abs(best.getBoundingClientRect().right - edge)
+        ? card
+        : best,
+    );
+    el.scrollBy({ left: nearest.getBoundingClientRect().right - edge, behavior: 'smooth' });
+  };
+
+  const onSliderClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragRef.current.moved) return;
+    dragRef.current.moved = false;
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   useEffect(() => {
@@ -279,7 +328,15 @@ export function VideoTestimonialsSection({
           {/* 4-Visible Horizontal Snap Slider */}
           <div
             ref={sliderRef}
-            className="relative -mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto pt-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onPointerDown={onSliderPointerDown}
+            onPointerMove={onSliderPointerMove}
+            onPointerUp={endSliderDrag}
+            onPointerCancel={endSliderDrag}
+            onClickCapture={onSliderClickCapture}
+            onDragStart={(e) => e.preventDefault()}
+            className={`relative -mt-3 flex gap-4 overflow-x-auto pt-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              isDragging ? 'cursor-grabbing select-none' : 'cursor-grab snap-x snap-mandatory'
+            }`}
           >
             {testimonialReels.map((reel, idx) => (
               <motion.div

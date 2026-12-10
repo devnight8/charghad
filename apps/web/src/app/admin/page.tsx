@@ -2066,7 +2066,7 @@ export default function AdminDashboardPage() {
       {(showAddProduct || editingProd) && token && (
         <ProductEditorModal
           product={editingProd}
-          categories={categoriesList.map(({ id, name }) => ({ id, name }))}
+          categories={categoriesList}
           attributes={attributesList}
           apiBase={API_BASE}
           token={token}

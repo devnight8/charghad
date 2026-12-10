@@ -5,6 +5,7 @@ import { Plus, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
+import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
 
 export interface AdminProductEditorData {
   id: string;
@@ -40,7 +41,7 @@ export interface AdminProductEditorData {
 
 interface ProductEditorModalProps {
   product: AdminProductEditorData | null;
-  categories: Array<{ id: string; name: string }>;
+  categories: ProductCategoryOption[];
   attributes: AdminAttributeRow[];
   apiBase: string;
   token: string;
@@ -441,32 +442,26 @@ export function ProductEditorModal({
                 </div>
               </div>
             ))}
-            <div className="flex flex-wrap gap-2">
-              {categories.map((category) => {
-                const selected = draft.categoryIds.includes(category.id);
-                return (
-                  <button key={category.id} type="button" onClick={() => updateDraft('categoryIds', selected ? draft.categoryIds.filter((id) => id !== category.id) : [...draft.categoryIds, category.id])} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${selected ? 'bg-[#e4097f] text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>
-                    {category.name}
-                  </button>
-                );
-              })}
-            </div>
+            <ProductCategoryPicker
+              categories={categories}
+              selectedIds={draft.categoryIds}
+              onChange={(ids) => updateDraft('categoryIds', ids)}
+              apiBase={apiBase}
+              token={token}
+            />
           </section>
         )}
 
         {Boolean(product) && (
           <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
             <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((category) => {
-                const selected = draft.categoryIds.includes(category.id);
-                return (
-                  <button key={category.id} type="button" onClick={() => updateDraft('categoryIds', selected ? draft.categoryIds.filter((id) => id !== category.id) : [...draft.categoryIds, category.id])} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${selected ? 'bg-[#e4097f] text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>
-                    {category.name}
-                  </button>
-                );
-              })}
-            </div>
+            <ProductCategoryPicker
+              categories={categories}
+              selectedIds={draft.categoryIds}
+              onChange={(ids) => updateDraft('categoryIds', ids)}
+              apiBase={apiBase}
+              token={token}
+            />
           </section>
         )}
 

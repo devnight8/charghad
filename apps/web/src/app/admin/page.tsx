@@ -75,6 +75,7 @@ import {
   AdminAttributeRow,
   AdminAttributesTab,
 } from '@/components/admin/AdminAttributesTab';
+import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -96,6 +97,8 @@ type AdminTab =
   | 'reviews'
   | 'coupons'
   | 'magazine-cms'
+  | 'header-settings'
+  | 'footer-settings'
   | 'seo-studio'
   | 'site-settings'
   | 'videos'
@@ -807,6 +810,8 @@ export default function AdminDashboardPage() {
       items: [
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
         { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'header-settings', label: 'سربرگ و منوها', icon: <Menu className="h-4 w-4" /> },
+        { id: 'footer-settings', label: 'فوتر و پانوشت', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: 'banners', label: 'مدیریت بنرهای صفحه اصلی', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'videos', label: 'ویدیوهای تجربه مشتری', icon: <Video className="h-4 w-4" /> },
       ],
@@ -839,13 +844,17 @@ export default function AdminDashboardPage() {
         <div className="flex items-center justify-between gap-2">
           <div className="w-full overflow-hidden">
             {collapsed ? (
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#e4097f]/10 p-1.5">
+              <Link
+                href="/"
+                aria-label="صفحه اصلی فروشگاه"
+                className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#e4097f]/10 p-1.5"
+              >
                 <img
                   src={SITE_ASSETS.logoUrl}
                   alt="حجاب‌سرای چارقد"
                   className="h-6 w-full object-contain"
                 />
-              </div>
+              </Link>
             ) : (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -853,7 +862,11 @@ export default function AdminDashboardPage() {
                 transition={{ duration: 0.18 }}
                 className="flex w-full flex-col items-center gap-2"
               >
-                <div className="flex w-full items-center justify-center py-1">
+                <Link
+                  href="/"
+                  aria-label="صفحه اصلی فروشگاه"
+                  className="flex w-full items-center justify-center py-1"
+                >
                   <img
                     src={SITE_ASSETS.logoUrl}
                     alt="حجاب‌سرای چارقد"
@@ -861,7 +874,7 @@ export default function AdminDashboardPage() {
                       darkMode ? 'brightness-125 contrast-110' : ''
                     }`}
                   />
-                </div>
+                </Link>
                 <div
                   className={`flex items-center gap-1.5 text-[10px] font-bold ${
                     darkMode ? 'text-amber-400' : 'text-stone-500'
@@ -2009,6 +2022,26 @@ export default function AdminDashboardPage() {
                     token={token}
                     onRefresh={fetchAll}
                     mode="settings"
+                  />
+                )}
+
+                {activeTab === 'header-settings' && token && (
+                  <AdminHeaderSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {activeTab === 'footer-settings' && token && (
+                  <AdminSiteSettingsTab
+                    settings={siteSettings}
+                    videos={videosList}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                    mode="footer"
                   />
                 )}
 

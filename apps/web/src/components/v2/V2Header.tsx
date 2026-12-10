@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   Heart,
   LayoutGrid,
+  LogIn,
   Menu,
   Phone,
   Ruler,
@@ -18,119 +19,39 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { BRAND_CONFIG } from '@charghad/shared';
-import {
-  FALLBACK_CATEGORIES,
-  FALLBACK_PRODUCTS,
-  SITE_ASSETS,
-  formatToman,
-} from '@/lib/catalog';
+import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
-
-const PROMO_MESSAGES = [
-  'ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان به سراسر ایران',
-  'ضمانت ۷ روزه تعویض سایز و قدبندی بدون دردسر',
-  `مشاوره رایگان انتخاب پارچه و قد چادر: ${BRAND_CONFIG.phonePrimary}`,
-];
-
-// Exact main-site menu items from charghadhejab.com/home3
-const NAV_ITEMS = [
-  { id: 'categories', label: 'دسته‌بندی محصولات', href: '/shop', hasMega: true },
-  { id: 'shop', label: 'فروشگاه', href: '/shop' },
-  { id: 'mag', label: 'مجله چارقد', href: '/mag' },
-  { id: 'contact', label: 'تماس با ما', href: '/contact-us' },
-  { id: 'about', label: 'درباره ما', href: '/about-us' },
-  { id: 'returns', label: 'شرایط تعویض یا مرجوع', href: '/refund-returns' },
-];
-
-const CATEGORY_SUBMENU_MAP: Record<
-  string,
-  {
-    subLinks: { label: string; href: string }[];
-    featuredTitle: string;
-    featuredSub: string;
-    featuredPrice?: string;
-    featuredHref: string;
-    featuredImage: string;
-  }
-> = {
-  chador: {
-    subLinks: [
-      { label: 'چادر مشکی مجلسی', href: '/chador' },
-      { label: 'چادر جده', href: '/chador' },
-      { label: 'چادر حسنی کرپ مات', href: '/product/bahraini-matte-crepe-chador' },
-      { label: 'چادر جده نازنین', href: '/product/nazanin-jeddah-chador' },
-      { label: 'چادر جده نگین‌دار', href: '/product/negini-jeddah-chador' },
-      { label: 'فیلتر بر اساس قد ۱۵۰ تا ۱۷۵', href: '/shop?length=160' },
-    ],
-    featuredTitle: 'چادر جده مدل نازنین',
-    featuredSub: 'کرپ ژرژت اعلا با حاشیه دالبر',
-    featuredPrice: '۱۰,۸۰۰,۰۰۰ تومان',
-    featuredHref: '/product/nazanin-jeddah-chador',
-    featuredImage: '/images/products/nazanin-3.webp',
-  },
-  'abaya-manto': {
-    subLinks: [
-      { label: 'عبا جده مدل لعیا', href: '/product/laya-jeddah-abaya' },
-      { label: 'عبای مجلسی مچ جواهری احلام', href: '/product/ahlam-jeweled-abaya' },
-      { label: 'عبا جده مدل رویا', href: '/product/rose-barani-abaya' },
-      { label: 'عباهای چهارفصل و روزمره', href: '/abaya-manto' },
-    ],
-    featuredTitle: 'عبا جده مدل لعیا',
-    featuredSub: 'پرفروش‌ترین عبا با کار دست مچ',
-    featuredPrice: '۱۴,۱۵۰,۰۰۰ تومان',
-    featuredHref: '/product/laya-jeddah-abaya',
-    featuredImage: '/images/products/laya-2.webp',
-  },
-  'scarves-and-shawls': {
-    subLinks: [
-      { label: 'روسری ابریشم ژاکارد', href: '/product/jacquard-silk-scarf' },
-      { label: 'روسری مجلسی نگین‌دار', href: '/product/majlesi-scarf-charghad' },
-      { label: 'قواره ۱۲۰ سانتی‌متر', href: '/scarves-and-shawls' },
-      { label: 'قواره ۱۴۰ سانتی‌متر', href: '/scarves-and-shawls' },
-    ],
-    featuredTitle: 'روسری ابریشم ژاکارد',
-    featuredSub: 'دور دست‌دوز با ایستایی عالی',
-    featuredPrice: '۲,۸۰۰,۰۰۰ تومان',
-    featuredHref: '/product/jacquard-silk-scarf',
-    featuredImage: 'https://charghadhejab.com/wp-content/uploads/2026/10/03-navy-scarf-nobg.webp',
-  },
-  'wedding-chador': {
-    subLinks: [
-      { label: 'چادر جده سحر مجلسی', href: '/product/wedding-chador-pearl' },
-      { label: 'چادر عقد سفید مرواریددوزی', href: '/wedding-chador' },
-      { label: 'چادر رنگی مجلسی', href: '/wedding-chador' },
-    ],
-    featuredTitle: 'چادر جده سحر مجلسی',
-    featuredSub: 'آستین پیلی‌دار و نگین‌دوزی ظریف',
-    featuredPrice: '۹,۸۰۰,۰۰۰ تومان',
-    featuredHref: '/product/wedding-chador-pearl',
-    featuredImage: '/images/products/sahar-2.webp',
-  },
-};
 
 export function V2Header() {
   const pathname = usePathname();
   const isV2 = pathname.startsWith('/v2');
   const homeHref = isV2 ? '/v2' : '/';
   const { totalQuantity, openDrawer } = useCart();
-  const { general } = useSiteConfig();
+  const { user, isAuthenticated } = useAuth();
+  const accountName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || user?.phone;
+  const { general, header } = useSiteConfig();
+  const accountLabel = isAuthenticated ? header.accountLabel : header.guestAccountLabel;
   const promoMessages = useMemo(
-    () => [
-      general.promoText,
-      'ضمانت ۷ روزه تعویض سایز و قدبندی بدون دردسر',
-      `مشاوره رایگان انتخاب پارچه و قد چادر: ${general.phonePrimary}`,
-    ],
-    [general.promoText, general.phonePrimary],
+    () => {
+      const messages = header.promoMessages
+        .map((message) => message.replaceAll('{phone}', general.phonePrimary))
+        .filter(Boolean);
+      return messages.length ? messages : [general.promoText];
+    },
+    [header.promoMessages, general.phonePrimary],
   );
 
   const [scrolled, setScrolled] = useState(false);
   const [promoIdx, setPromoIdx] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [megaOpen, setMegaOpen] = useState(false);
-  const [activeMegaCatSlug, setActiveMegaCatSlug] = useState<string>('chador');
+  const [activeMegaCatSlug, setActiveMegaCatSlug] = useState<string>(
+    header.megaCategories[0]?.slug || '',
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -152,6 +73,12 @@ export function V2Header() {
   };
 
   useEffect(() => {
+    if (!header.megaCategories.some((category) => category.slug === activeMegaCatSlug)) {
+      setActiveMegaCatSlug(header.megaCategories[0]?.slug || '');
+    }
+  }, [activeMegaCatSlug, header.megaCategories]);
+
+  useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -169,11 +96,12 @@ export function V2Header() {
   }, []);
 
   useEffect(() => {
+    if (promoMessages.length < 2) return;
     const interval = setInterval(() => {
-      setPromoIdx((prev) => (prev + 1) % PROMO_MESSAGES.length);
-    }, 4200);
+      setPromoIdx((prev) => (prev + 1) % promoMessages.length);
+    }, header.promoIntervalMs);
     return () => clearInterval(interval);
-  }, []);
+  }, [header.promoIntervalMs, promoMessages.length]);
 
   const liveSearchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -186,125 +114,121 @@ export function V2Header() {
     ).slice(0, 5);
   }, [searchQuery]);
 
-  const activeMegaCategory =
-    FALLBACK_CATEGORIES.find((c) => c.slug === activeMegaCatSlug) || FALLBACK_CATEGORIES[0];
-
-  const activeMegaDetail = CATEGORY_SUBMENU_MAP[activeMegaCategory.slug] || {
-    subLinks: [
-      { label: `مشاهده همه مدل‌های ${activeMegaCategory.name}`, href: `/${activeMegaCategory.slug}` },
-      { label: 'جدیدترین محصولات این دسته', href: `/${activeMegaCategory.slug}` },
-      { label: 'پرفروش‌ترین‌ها', href: '/shop' },
-      { label: 'محصولات دارای تخفیف ویژه', href: '/shop?specialOffer=true' },
-    ],
-    featuredTitle: activeMegaCategory.name,
-    featuredSub: activeMegaCategory.badgeText || 'مدل‌های منتخب حجاب‌سرای چارقد',
-    featuredHref: `/${activeMegaCategory.slug}`,
-    featuredImage: activeMegaCategory.imageUrl,
-  };
+  const activeMegaCategory = header.megaCategories.find(
+    (category) => category.slug === activeMegaCatSlug,
+  );
 
   return (
     <>
       {/* 1. Animated Luxury Top Promo Ribbon */}
-      <div className="relative overflow-hidden bg-gradient-to-l from-[#1C1917] via-[#341427] to-[#1C1917] text-stone-100">
-        <div className="store-container flex h-9 items-center justify-between text-[11px]">
-          <div className="hidden items-center gap-1.5 text-amber-300/90 md:flex">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span className="font-semibold">{BRAND_CONFIG.supportHours}</span>
-          </div>
+      {header.showPromoBar && (
+        <div
+          className="relative overflow-hidden"
+          style={{
+            background: `linear-gradient(to left, ${header.promoGradientStart}, ${header.promoGradientMiddle}, ${header.promoGradientEnd})`,
+            color: header.promoTextColor,
+          }}
+        >
+          <div className="store-container flex h-9 items-center justify-between text-[11px]">
+            <div className="hidden items-center gap-1.5 opacity-90 md:flex">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="font-semibold">{header.supportHours}</span>
+            </div>
 
-          <div className="relative flex flex-1 items-center justify-center overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={promoIdx}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35, ease: LUXURY_EASE }}
-                className="truncate text-center font-medium text-stone-100"
-              >
-                {promoMessages[promoIdx % promoMessages.length]}
-              </motion.p>
-            </AnimatePresence>
-          </div>
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={promoIdx}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.35, ease: LUXURY_EASE }}
+                  className="truncate text-center font-medium"
+                >
+                  {promoMessages[promoIdx % promoMessages.length]}
+                </motion.p>
+              </AnimatePresence>
+            </div>
 
-          <a
-            href={`tel:${general.phonePrimary}`}
-            dir="ltr"
-            className="hidden items-center gap-1.5 font-semibold text-stone-300 transition hover:text-amber-300 md:flex"
-          >
-            <Phone className="h-3 w-3 text-amber-400" />
-            <span>{general.phonePrimary}</span>
-          </a>
+            <a
+              href={`tel:${general.phonePrimary}`}
+              dir="ltr"
+              className="hidden items-center gap-1.5 font-semibold opacity-80 transition hover:opacity-100 md:flex"
+            >
+              <Phone className="h-3 w-3" />
+              <span>{general.phonePrimary}</span>
+            </a>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 2. Lightweight Sticky Header (Zero layout-reflow on scroll) */}
       <header
         className="sticky top-0 z-40"
+        style={{ color: header.textColor }}
         onMouseLeave={() => {
           setHoveredNav(null);
           setMegaOpen(false);
         }}
       >
         <div
-          className={`mx-auto w-full border-b bg-white/95 px-4 backdrop-blur-sm transition-shadow duration-200 ${
+          className={`mx-auto w-full border-b px-4 backdrop-blur-sm transition-shadow duration-200 ${
             scrolled
-              ? 'border-stone-200 shadow-[0_8px_24px_-12px_rgba(28,25,23,0.16)]'
-              : 'border-stone-200/70'
+              ? 'shadow-[0_8px_24px_-12px_rgba(28,25,23,0.16)]'
+              : ''
           }`}
+          style={{ backgroundColor: header.backgroundColor, borderColor: header.borderColor }}
         >
           <div className="mx-auto flex h-[68px] max-w-store items-center justify-between gap-3">
             {/* Mobile Hamburger */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="باز کردن منو"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-stone-800 transition hover:bg-stone-100 lg:hidden"
+              aria-label={header.mobileMenuLabel}
+              className={`h-10 w-10 cursor-pointer items-center justify-center rounded-full transition hover:bg-black/5 lg:hidden ${header.showMobileMenu ? 'flex' : 'hidden'}`}
+              style={{ color: header.textColor }}
             >
               <Menu className="h-5 w-5" />
             </button>
 
             {/* Brand Signature (Full Clean Wordmark Logo) */}
-            <Link href={homeHref} className="group flex shrink-0 items-center">
+            <Link href="/" className="group flex shrink-0 items-center">
               <img
-                src={SITE_ASSETS.logoUrl}
-                alt={BRAND_CONFIG.name}
+                src={header.logoUrl}
+                alt={general.brandName}
                 className="h-9 w-auto object-contain transition duration-300 group-hover:opacity-85 sm:h-10"
               />
             </Link>
 
             {/* Center Nav Aligned to charghadhejab.com/home3 */}
-            <nav className="hidden items-center gap-0.5 rounded-full border border-stone-200/70 bg-[#FAFAF9] p-1 lg:flex">
-              {NAV_ITEMS.map((item) => {
-                const isHovered = hoveredNav === item.id || (item.hasMega && megaOpen);
+            <nav
+              className="hidden items-center gap-0.5 rounded-full border p-1 lg:flex"
+              style={{ borderColor: header.borderColor, backgroundColor: header.navBackgroundColor }}
+            >
+              {header.navItems.filter((item) => item.isActive).map((item) => {
+                const isHovered = hoveredNav === item.id || (item.hasMegaMenu && megaOpen);
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
                     onMouseEnter={() => {
                       setHoveredNav(item.id);
-                      setMegaOpen(Boolean(item.hasMega));
+                      setMegaOpen(Boolean(item.hasMegaMenu && header.megaCategories.length));
                     }}
-                    className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[12.5px] font-bold transition-colors xl:px-3.5 xl:text-[13px] ${
-                      isHovered
-                        ? 'text-white'
-                        : item.hasMega
-                          ? 'text-brand'
-                          : 'text-stone-700'
-                    }`}
+                    className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[12.5px] font-bold transition-colors xl:px-3.5 xl:text-[13px]"
+                    style={{ color: isHovered ? '#ffffff' : header.textColor }}
                   >
                     {isHovered && (
                       <motion.span
                         layoutId="v2-nav-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className={`absolute inset-0 rounded-full shadow-sm ${
-                          item.hasMega ? 'bg-brand' : 'bg-[#1C1917]'
-                        }`}
+                        className="absolute inset-0 rounded-full shadow-sm"
+                        style={{ backgroundColor: header.accentColor }}
                       />
                     )}
-                    {item.hasMega && <LayoutGrid className="relative z-10 h-3.5 w-3.5" />}
+                    {item.hasMegaMenu && <LayoutGrid className="relative z-10 h-3.5 w-3.5" />}
                     <span className="relative z-10">{item.label}</span>
-                    {item.hasMega && (
+                    {item.hasMegaMenu && (
                       <ChevronDown
                         className={`relative z-10 h-3.5 w-3.5 transition-transform duration-200 ${
                           megaOpen ? 'rotate-180' : ''
@@ -318,61 +242,92 @@ export function V2Header() {
 
             {/* Minimal Luxury Utility Icons */}
             <div className="flex shrink-0 items-center gap-1">
-              <motion.button
-                whileTap={{ scale: 0.92 }}
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="جستجوی محصولات"
-                title="جستجو"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-brand"
-              >
-                <Search className="h-[18px] w-[18px]" strokeWidth={1.8} />
-              </motion.button>
+              {header.showSearch && (
+                <motion.button
+                  whileTap={{ scale: 0.92 }}
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label={header.searchLabel}
+                  title={header.searchLabel}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition hover:bg-black/5"
+                  style={{ color: header.textColor }}
+                >
+                  <Search className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </motion.button>
+              )}
 
-              <Link
-                href="/my-account"
-                aria-label="علاقه‌مندی‌ها"
-                title="علاقه‌مندی‌ها"
-                className="hidden h-9 w-9 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-brand sm:flex"
-              >
-                <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} />
-              </Link>
+              {header.showWishlist && (
+                <Link
+                  href="/my-account"
+                  aria-label={header.wishlistLabel}
+                  title={header.wishlistLabel}
+                  className="hidden h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 sm:flex"
+                  style={{ color: header.textColor }}
+                >
+                  <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </Link>
+              )}
 
-              <Link
-                href="/my-account"
-                aria-label="حساب کاربری"
-                title="حساب کاربری"
-                className="hidden h-9 w-9 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-[#1C1917] sm:flex"
-              >
-                <User className="h-[18px] w-[18px]" strokeWidth={1.8} />
-              </Link>
+              {header.showAccount && (
+                <Link
+                  href="/my-account"
+                  aria-label={isAuthenticated ? `${accountLabel} ${accountName ?? ''}` : accountLabel}
+                  title={isAuthenticated ? `${accountLabel} - ${accountName ?? ''}` : accountLabel}
+                  className="hidden min-h-9 max-w-56 items-center gap-2 rounded-full border bg-white/80 px-3 transition hover:bg-black/5 sm:flex"
+                  style={{ color: header.textColor, borderColor: header.borderColor }}
+                >
+                  {isAuthenticated ? (
+                    <User className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                  ) : (
+                    <LogIn className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                  )}
+                  <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold">
+                    <span>{accountLabel}</span>
+                    {isAuthenticated && accountName && (
+                      <span className="max-w-28 truncate opacity-70">{accountName}</span>
+                    )}
+                  </span>
+                </Link>
+              )}
 
-              <span className="mx-1 hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true" />
+              {(header.showWishlist || header.showAccount) && (
+                <span
+                  className="mx-1 hidden h-4 w-px sm:block"
+                  style={{ backgroundColor: header.borderColor }}
+                  aria-hidden="true"
+                />
+              )}
 
-              <motion.button
-                key={totalQuantity}
-                initial={{ scale: 0.92 }}
-                animate={{ scale: 1 }}
-                whileTap={{ scale: 0.92 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                type="button"
-                onClick={openDrawer}
-                aria-label="سبد خرید"
-                title="سبد خرید"
-                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#1C1917] transition hover:bg-pink-50 hover:text-brand"
-              >
-                <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.9} />
-                <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black leading-none text-white shadow-xs">
-                  {totalQuantity.toLocaleString('fa-IR')}
-                </span>
-              </motion.button>
+              {header.showCart && (
+                <motion.button
+                  key={totalQuantity}
+                  initial={{ scale: 0.92 }}
+                  animate={{ scale: 1 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+                  type="button"
+                  onClick={openDrawer}
+                  aria-label={header.cartLabel}
+                  title={header.cartLabel}
+                  className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition hover:bg-black/5"
+                  style={{ color: header.textColor }}
+                >
+                  <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                  <span
+                    className="absolute -top-0.5 -left-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black leading-none text-white shadow-xs"
+                    style={{ backgroundColor: header.accentColor }}
+                  >
+                    {totalQuantity.toLocaleString('fa-IR')}
+                  </span>
+                </motion.button>
+              )}
             </div>
           </div>
         </div>
 
         {/* 3. Interactive 2-Panel Luxury Mega-Menu */}
         <AnimatePresence>
-          {megaOpen && (
+          {megaOpen && activeMegaCategory && (
             <motion.div
               initial={{ opacity: 0, y: 12, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -383,28 +338,32 @@ export function V2Header() {
                 setMegaOpen(false);
                 setHoveredNav(null);
               }}
-              className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-3xl border border-stone-200/90 bg-white/98 shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
+              className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-3xl border shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
+              style={{ backgroundColor: header.megaMenuBackgroundColor, borderColor: header.borderColor }}
             >
               <div className="grid grid-cols-12">
                 {/* Right Column: 2-Column Clickable Categories (Unified V2 Mega-Menu) */}
-                <div className="col-span-4 border-l border-stone-200/80 bg-[#FAFAF9] p-4">
-                  <p className="mb-2.5 px-2 text-[11px] font-black text-[#A16207]">
-                    دسته‌بندی‌ها (برای مشاهده زیردسته‌ها کلیک کنید)
+                <div
+                  className="col-span-4 border-l p-4"
+                  style={{ backgroundColor: header.megaMenuSideBackgroundColor, borderColor: header.borderColor }}
+                >
+                  <p className="mb-2.5 px-2 text-[11px] font-black" style={{ color: header.megaMenuTextColor }}>
+                    {header.megaMenuTitle}
                   </p>
 
                   <div className="grid grid-cols-2 gap-1.5">
-                    {FALLBACK_CATEGORIES.map((cat) => {
+                    {header.megaCategories.map((cat) => {
                       const active = cat.slug === activeMegaCategory.slug;
                       return (
                         <button
                           key={cat.slug}
                           type="button"
                           onClick={() => setActiveMegaCatSlug(cat.slug)}
-                          className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-right text-xs font-bold transition ${
-                            active
-                              ? 'bg-[#1C1917] text-white shadow-sm'
-                              : 'text-stone-700 hover:bg-white hover:text-brand'
-                          }`}
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-right text-xs font-bold transition hover:bg-white/70"
+                          style={{
+                            backgroundColor: active ? header.accentColor : 'transparent',
+                            color: active ? '#ffffff' : header.megaMenuTextColor,
+                          }}
                         >
                           <img
                             src={cat.imageUrl}
@@ -419,7 +378,7 @@ export function V2Header() {
                 </div>
 
                 {/* Left Column: Dynamic Live Preview Panel */}
-                <div className="col-span-8 flex flex-col justify-between p-6">
+                <div className="col-span-8 flex flex-col justify-between p-6" style={{ color: header.megaMenuTextColor }}>
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeMegaCategory.slug}
@@ -432,34 +391,36 @@ export function V2Header() {
                       {/* Sub-links & Category Info */}
                       <div className="col-span-7 flex flex-col justify-between">
                         <div>
-                          <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+                          <div className="mb-4 flex items-center justify-between border-b pb-3" style={{ borderColor: header.borderColor }}>
                             <div>
-                              <h3 className="text-base font-black text-[#1C1917]">
+                              <h3 className="text-base font-black">
                                 {activeMegaCategory.name}
                               </h3>
                               {activeMegaCategory.badgeText && (
-                                <p className="text-[11px] font-semibold text-brand">
+                                <p className="text-[11px] font-semibold" style={{ color: header.accentColor }}>
                                   {activeMegaCategory.badgeText}
                                 </p>
                               )}
                             </div>
                             <Link
-                              href={`/${activeMegaCategory.slug}`}
+                              href={activeMegaCategory.href}
                               onClick={() => setMegaOpen(false)}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#FAFAF9] px-3 py-1.5 text-[11px] font-bold text-[#1C1917] transition hover:bg-brand hover:text-white"
+                              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white transition"
+                              style={{ backgroundColor: header.accentColor }}
                             >
-                              <span>مشاهده همه</span>
+                              <span>{header.viewAllLabel}</span>
                               <ChevronLeft className="h-3.5 w-3.5" />
                             </Link>
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
-                            {activeMegaDetail.subLinks.map((sub) => (
+                            {activeMegaCategory.subLinks.map((sub, index) => (
                               <Link
-                                key={sub.label}
+                                key={`${sub.label}-${index}`}
                                 href={sub.href}
                                 onClick={() => setMegaOpen(false)}
-                                className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-[#FAFAF9] px-3 py-2.5 text-xs font-semibold text-stone-700 transition hover:border-brand/40 hover:bg-pink-50/40 hover:text-brand"
+                                className="flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold transition hover:opacity-75"
+                                style={{ borderColor: header.borderColor, backgroundColor: header.navBackgroundColor, color: header.megaMenuTextColor }}
                               >
                                 <span className="truncate">{sub.label}</span>
                                 <ChevronLeft className="h-3.5 w-3.5 shrink-0 opacity-50" />
@@ -469,22 +430,24 @@ export function V2Header() {
                         </div>
 
                         {/* Quick Utility Strip inside Mega-Menu */}
-                        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-4">
+                        <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: header.borderColor }}>
                           <Link
-                            href={`${homeHref}#smart-size-finder`}
+                            href={header.sizeHelperHref.replace(/^\/#/, `${homeHref}#`)}
                             onClick={() => setMegaOpen(false)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-1.5 text-[11px] font-bold text-[#A16207] transition hover:bg-amber-100"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition hover:opacity-75"
+                            style={{ backgroundColor: `${header.accentColor}18`, color: header.accentColor }}
                           >
                             <Ruler className="h-3.5 w-3.5" />
-                            <span>دستیار انتخاب قد چادر</span>
+                            <span>{header.sizeHelperLabel}</span>
                           </Link>
                           <Link
-                            href="/shop?specialOffer=true"
+                            href={header.specialOfferHref}
                             onClick={() => setMegaOpen(false)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-white"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition hover:opacity-75"
+                            style={{ backgroundColor: `${header.accentColor}18`, color: header.accentColor }}
                           >
                             <Sparkles className="h-3.5 w-3.5" />
-                            <span>پیشنهادهای شگفت‌انگیز</span>
+                            <span>{header.specialOfferLabel}</span>
                           </Link>
                         </div>
                       </div>
@@ -492,29 +455,29 @@ export function V2Header() {
                       {/* Editorial Featured Product / Category Card */}
                       <div className="col-span-5">
                         <Link
-                          href={activeMegaDetail.featuredHref}
+                          href={activeMegaCategory.featuredHref}
                           onClick={() => setMegaOpen(false)}
                           className="group relative block h-72 overflow-hidden rounded-2xl bg-stone-100 shadow-md"
                         >
                           <img
-                            src={activeMegaDetail.featuredImage}
-                            alt={activeMegaDetail.featuredTitle}
+                            src={activeMegaCategory.featuredImage || activeMegaCategory.imageUrl}
+                            alt={activeMegaCategory.featuredTitle}
                             className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                           <div className="absolute right-4 bottom-4 left-4 text-white">
-                            <span className="inline-block rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold">
-                              پیشنهاد ویژه این دسته
+                            <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ backgroundColor: header.accentColor }}>
+                              {header.featuredBadgeLabel}
                             </span>
                             <p className="mt-1.5 text-sm font-black">
-                              {activeMegaDetail.featuredTitle}
+                              {activeMegaCategory.featuredTitle}
                             </p>
                             <p className="text-[11px] text-stone-200">
-                              {activeMegaDetail.featuredSub}
+                              {activeMegaCategory.featuredSub}
                             </p>
-                            {activeMegaDetail.featuredPrice && (
+                            {activeMegaCategory.featuredPrice && (
                               <p className="mt-1.5 text-xs font-extrabold text-amber-300">
-                                {activeMegaDetail.featuredPrice}
+                                {activeMegaCategory.featuredPrice}
                               </p>
                             )}
                           </div>
@@ -546,35 +509,39 @@ export function V2Header() {
               exit={{ opacity: 0, y: -12, scale: 0.96 }}
               transition={{ duration: 0.25, ease: LUXURY_EASE }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl"
+              className="w-full max-w-2xl overflow-hidden rounded-3xl border shadow-2xl"
+              style={{ backgroundColor: header.megaMenuBackgroundColor, borderColor: header.borderColor }}
             >
               <form
                 action="/shop"
                 method="GET"
-                className="flex items-center gap-3 border-b border-stone-200 px-5 py-4"
+                className="flex items-center gap-3 border-b px-5 py-4"
+                style={{ borderColor: header.borderColor }}
               >
-                <Search className="h-5 w-5 text-brand" />
+                <Search className="h-5 w-5" style={{ color: header.accentColor }} />
                 <input
                   type="text"
                   name="search"
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="جستجوی مدل، چادر، عبا، روسری یا رنگ..."
-                  className="flex-1 bg-transparent text-sm font-medium text-[#1C1917] placeholder:text-stone-400 focus:outline-none"
+                  placeholder={header.searchPlaceholder}
+                  className="flex-1 bg-transparent text-sm font-medium placeholder:text-stone-400 focus:outline-none"
+                  style={{ color: header.textColor }}
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label="بستن جستجو"
-                  className="cursor-pointer rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-800"
+                  className="cursor-pointer rounded-full p-1.5 opacity-60 hover:bg-black/5 hover:opacity-100"
+                  style={{ color: header.textColor }}
                 >
                   <X className="h-5 w-5" />
                 </button>
               </form>
 
               <div className="p-4">
-                <p className="mb-3 px-2 text-xs font-bold text-stone-400">
+                <p className="mb-3 px-2 text-xs font-bold opacity-60" style={{ color: header.textColor }}>
                   {searchQuery ? 'نتایج لحظه‌ای' : 'پیشنهادهای محبوب چارقد'}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -583,7 +550,7 @@ export function V2Header() {
                       key={p.id}
                       href={`/product/${p.slug}`}
                       onClick={() => setSearchOpen(false)}
-                      className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-[#FAFAF9]"
+                      className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-black/5"
                     >
                       <img
                         src={p.imageUrl}
@@ -591,9 +558,9 @@ export function V2Header() {
                         className="h-14 w-14 rounded-lg object-cover object-top"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-[#1C1917]">{p.title}</p>
+                        <p className="truncate text-xs font-bold" style={{ color: header.textColor }}>{p.title}</p>
                         <p className="text-[11px] text-stone-400">{p.categoryName}</p>
-                        <p className="mt-0.5 text-xs font-black text-brand">
+                        <p className="mt-0.5 text-xs font-black" style={{ color: header.accentColor }}>
                           {formatToman(p.basePrice)} تومان
                         </p>
                       </div>
@@ -608,7 +575,7 @@ export function V2Header() {
 
       {/* 5. Animated Mobile Drawer (2 Tabs: منو / دسته‌بندی‌ها) */}
       <AnimatePresence>
-        {mobileOpen && (
+        {mobileOpen && header.showMobileMenu && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -620,49 +587,57 @@ export function V2Header() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="flex w-80 max-w-[85vw] flex-col bg-white p-5 shadow-2xl"
+              className="flex w-80 max-w-[85vw] flex-col p-5 shadow-2xl"
+              style={{ backgroundColor: header.backgroundColor, color: header.textColor }}
             >
-              <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-4">
-                <img src={SITE_ASSETS.logoUrl} alt={BRAND_CONFIG.name} className="h-8 w-auto" />
+              <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
+                <Link href="/" onClick={() => setMobileOpen(false)} aria-label={general.brandName}>
+                  <img src={header.logoUrl} alt={general.brandName} className="h-8 w-auto" />
+                </Link>
                 <button
                   type="button"
                   aria-label="بستن منو"
                   onClick={() => setMobileOpen(false)}
                 >
-                  <X className="h-5 w-5 text-stone-600" />
+                  <X className="h-5 w-5 opacity-70" />
                 </button>
               </div>
 
-              <div className="mb-3 grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-center text-xs font-bold">
+              <div className="mb-3 grid grid-cols-2 rounded-xl p-1 text-center text-xs font-bold" style={{ backgroundColor: header.navBackgroundColor }}>
                 <button
                   type="button"
                   onClick={() => setMobileTab('menu')}
-                  className={`rounded-lg py-2 transition ${
-                    mobileTab === 'menu' ? 'bg-white text-brand shadow-sm' : 'text-stone-500'
-                  }`}
+                  className="rounded-lg py-2 transition"
+                  style={{
+                    backgroundColor: mobileTab === 'menu' ? header.backgroundColor : 'transparent',
+                    color: mobileTab === 'menu' ? header.accentColor : header.textColor,
+                  }}
                 >
-                  منو
+                  {header.mobileMenuTabLabel}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileTab('categories')}
-                  className={`rounded-lg py-2 transition ${
-                    mobileTab === 'categories' ? 'bg-white text-brand shadow-sm' : 'text-stone-500'
-                  }`}
+                  className="rounded-lg py-2 transition"
+                  style={{
+                    backgroundColor: mobileTab === 'categories' ? header.backgroundColor : 'transparent',
+                    color: mobileTab === 'categories' ? header.accentColor : header.textColor,
+                  }}
                 >
-                  دسته‌بندی‌ها
+                  {header.mobileCategoriesTabLabel}
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto">
                 {mobileTab === 'menu' ? (
                   <nav className="flex flex-col gap-1">
-                    {NAV_ITEMS.filter((i) => !i.hasMega).map((item) => (
+                    {header.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (
                       <Link
                         key={item.id}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className="rounded-xl px-3.5 py-3 text-sm font-bold text-stone-700 hover:bg-[#FAFAF9] hover:text-brand"
+                        className="rounded-xl px-3.5 py-3 text-sm font-bold hover:bg-black/5"
+                        style={{ color: header.textColor }}
                       >
                         {item.label}
                       </Link>
@@ -670,12 +645,13 @@ export function V2Header() {
                   </nav>
                 ) : (
                   <nav className="flex flex-col gap-1">
-                    {FALLBACK_CATEGORIES.map((cat) => (
+                    {header.megaCategories.map((cat) => (
                       <Link
                         key={cat.slug}
-                        href={`/${cat.slug}`}
+                        href={cat.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-stone-700 hover:bg-[#FAFAF9] hover:text-brand"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-black/5"
+                        style={{ color: header.textColor }}
                       >
                         <img
                           src={cat.imageUrl}

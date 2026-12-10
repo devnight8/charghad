@@ -10,8 +10,10 @@ import {
   MapPin,
   Package,
   ShieldCheck,
+  Tag,
   Truck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { LocalOrder, useAuth } from '@/context/AuthContext';
@@ -22,10 +24,16 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, clearCart, appliedCoupon } = useCart();
+  const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { user, token, addresses, addAddress, createLocalOrder, refreshProfile } = useAuth();
   const { general } = useSiteConfig();
 
+  const [couponCode, setCouponCode] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [couponSubmitting, setCouponSubmitting] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
   const [shippingMethod, setShippingMethod] = useState<'post_pishtaz' | 'tipax'>('post_pishtaz');
   const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
@@ -48,6 +56,49 @@ export default function CheckoutPage() {
     }
   }, [addresses, selectedAddressId]);
 
+  useEffect(() => {
+    if (appliedCoupon) setCouponCode(appliedCoupon.code);
+  }, [appliedCoupon?.code]);
+
+  useEffect(() => {
+    if (!appliedCoupon || appliedCoupon.subtotal === subtotal) return;
+
+    const controller = new AbortController();
+    const refreshCoupon = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/coupons/validate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: appliedCoupon.code, subtotal }),
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            Array.isArray(result.message)
+              ? result.message[0]
+              : result.message || 'کد تخفیف دیگر قابل استفاده نیست.',
+          );
+        }
+        setAppliedCoupon(result);
+        setCouponFeedback({
+          type: 'success',
+          message: `تخفیف ${formatToman(result.discountAmount)} تومانی با مبلغ سفارش هماهنگ شد.`,
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setAppliedCoupon(null);
+        setCouponFeedback({
+          type: 'error',
+          message: error instanceof Error ? error.message : 'اعتبار کد تخفیف بررسی نشد.',
+        });
+      }
+    };
+
+    void refreshCoupon();
+    return () => controller.abort();
+  }, [subtotal, appliedCoupon, setAppliedCoupon]);
+
   const couponDiscount = appliedCoupon?.discountAmount || 0;
   const freeShipping = subtotal - couponDiscount >= general.freeShippingMin;
   const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : general.pishtazCost;
@@ -55,6 +106,46 @@ export default function CheckoutPage() {
   const walletAvailable = user?.walletBalance ?? 0;
   const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
   const totalAmount = Math.max(0, grossTotal - walletDeduction);
+
+  const applyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponCode.trim()) {
+      setCouponFeedback({ type: 'error', message: 'کد تخفیف را وارد کنید.' });
+      return;
+    }
+
+    setCouponSubmitting(true);
+    setCouponFeedback(null);
+    try {
+      const response = await fetch(`${API_BASE}/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode.trim(), subtotal }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          Array.isArray(result.message)
+            ? result.message[0]
+            : result.message || 'این کد تخفیف معتبر نیست.',
+        );
+      }
+
+      setAppliedCoupon(result);
+      setCouponCode(result.code);
+      setCouponFeedback({
+        type: 'success',
+        message: `${formatToman(result.discountAmount)} تومان تخفیف روی سفارشتان اعمال شد.`,
+      });
+      toast.success('کد تخفیف اعمال شد.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'بررسی کد تخفیف انجام نشد.';
+      setCouponFeedback({ type: 'error', message });
+      toast.error(message);
+    } finally {
+      setCouponSubmitting(false);
+    }
+  };
 
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -527,6 +618,67 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                 ))}
+              </div>
+
+              <div className="mb-4 border-b border-line-light pb-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink-heading">
+                  <Tag className="h-4 w-4 text-brand" />
+                  کد تخفیف
+                </h3>
+                {appliedCoupon && (
+                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2">
+                    <span className="min-w-0 truncate text-[11px] font-semibold text-emerald-700">
+                      {appliedCoupon.code} · {formatToman(couponDiscount)} تومان تخفیف
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponCode('');
+                        setCouponFeedback(null);
+                      }}
+                      aria-label="حذف کد تخفیف"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-ink-muted transition hover:bg-white hover:text-rose-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      حذف
+                    </button>
+                  </div>
+                )}
+                <form noValidate onSubmit={applyCoupon} className="space-y-2">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value.toUpperCase());
+                        setCouponFeedback(null);
+                      }}
+                      placeholder="کد تخفیف را وارد کنید"
+                      aria-label="کد تخفیف"
+                      autoComplete="off"
+                      dir="ltr"
+                      className="min-w-0 flex-1 rounded-xl border border-line-light bg-surface/60 px-3 py-2.5 text-left text-xs font-semibold tracking-wide outline-none transition placeholder:text-right placeholder:font-normal placeholder:tracking-normal focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10"
+                    />
+                    <button
+                      type="submit"
+                      disabled={couponSubmitting || !couponCode.trim()}
+                      className="min-w-20 rounded-xl bg-ink-heading px-3 py-2.5 text-xs font-bold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {couponSubmitting ? 'بررسی...' : 'اعمال'}
+                    </button>
+                  </div>
+                  {couponFeedback && (
+                    <p
+                      role="status"
+                      className={`text-[11px] font-medium leading-5 ${
+                        couponFeedback.type === 'success' ? 'text-emerald-700' : 'text-rose-600'
+                      }`}
+                    >
+                      {couponFeedback.message}
+                    </p>
+                  )}
+                </form>
               </div>
 
               <div className="space-y-2.5 text-xs">

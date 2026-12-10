@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Edit3,
+  Eye,
   ExternalLink,
   FolderTree,
   Globe,
@@ -19,6 +20,13 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DEFAULT_FOOTER_SETTINGS } from '@/context/SiteConfigContext';
+import type {
+  LiveFooterLink,
+  LiveFooterSettings,
+  LiveFooterSocialLink,
+} from '@/context/SiteConfigContext';
+import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
 
 export interface AdminCategoryRow {
   id: string;
@@ -64,6 +72,23 @@ export interface AdminVideoRow {
   sortOrder?: number;
   isActive?: boolean;
 }
+
+const FOOTER_COLOR_FIELDS: {
+  key: Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks'>;
+  label: string;
+}[] = [
+  { key: 'contactBarBackgroundColor', label: 'پس‌زمینه نوار تماس و شبکه‌ها' },
+  { key: 'contactBarTextColor', label: 'متن نوار تماس' },
+  { key: 'contactBarBorderColor', label: 'خط دور نوار تماس' },
+  { key: 'footerBackgroundColor', label: 'پس‌زمینه فوتر' },
+  { key: 'footerTextColor', label: 'رنگ متن فوتر' },
+  { key: 'footerHeadingColor', label: 'رنگ عنوان‌های فوتر' },
+  { key: 'accentColor', label: 'رنگ تأکیدی آیکون‌ها' },
+  { key: 'trustBadgeBackgroundColor', label: 'پس‌زمینه نشان اعتماد' },
+  { key: 'trustBadgeBorderColor', label: 'خط دور نشان اعتماد' },
+  { key: 'copyrightBackgroundColor', label: 'پس‌زمینه نوار کپی‌رایت' },
+  { key: 'copyrightTextColor', label: 'متن نوار کپی‌رایت' },
+];
 
 export interface AdminRedirectItem {
   id: string;
@@ -996,6 +1021,123 @@ export function AdminMagazineCmsTab({
 /* ==========================================
    4. FULL SITE SETTINGS & VIDEOS MANAGER
 ========================================== */
+function AdminFooterLivePreview({
+  settings,
+  brandName,
+  phonePrimary,
+  phoneSecondary,
+}: {
+  settings: LiveFooterSettings;
+  brandName: string;
+  phonePrimary: string;
+  phoneSecondary: string;
+}) {
+  const replaceBrandName = (text: string) => text.split('{brandName}').join(brandName);
+
+  return (
+    <section className="sticky top-24 z-20 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg">
+      <div className="flex items-center gap-2 border-b border-stone-100 px-5 py-4">
+        <Eye className="h-4 w-4 text-pink-600" />
+        <div>
+          <h3 className="text-sm font-black text-stone-800">پیش‌نمایش زنده فوتر</h3>
+          <p className="mt-0.5 text-xs text-stone-500">تغییر متن‌ها و رنگ‌ها را پیش از ذخیره مشاهده کنید.</p>
+        </div>
+      </div>
+
+      <div className="bg-stone-50 p-4 sm:p-5">
+        <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border shadow-sm" dir="rtl">
+          <div
+            className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4"
+            style={{
+              backgroundColor: settings.contactBarBackgroundColor,
+              color: settings.contactBarTextColor,
+              borderColor: settings.contactBarBorderColor,
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <span dir="ltr">{phonePrimary}</span>
+              <span style={{ color: settings.contactBarBorderColor }}>|</span>
+              <span dir="ltr">{phoneSecondary}</span>
+            </div>
+            <a href="/" aria-label={brandName} className="flex items-center">
+              <img src={settings.logoUrl} alt={brandName} className="h-10 w-auto object-contain" />
+            </a>
+            <div className="flex items-center gap-1">
+              {settings.socialLinks
+                .filter((social) => social.isActive && social.url.trim())
+                .map((social) => (
+                  <span
+                    key={social.id}
+                    title={social.name}
+                    className="flex h-8 w-8 items-center justify-center rounded-full"
+                    style={{ color: social.color }}
+                  >
+                    <FooterSocialIcon icon={social.icon} className="h-4 w-4" />
+                  </span>
+                ))}
+            </div>
+          </div>
+
+          <div
+            className="grid gap-6 p-5 sm:grid-cols-2 lg:grid-cols-4"
+            style={{ backgroundColor: settings.footerBackgroundColor, color: settings.footerTextColor }}
+          >
+            <div className="space-y-2">
+              <h4 className="text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+                {replaceBrandName(settings.aboutTitle)}
+              </h4>
+              <p className="text-[10px] leading-6">{settings.aboutDescription}</p>
+            </div>
+            <div>
+              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+                {settings.guideTitle}
+              </h4>
+              <div className="space-y-1.5 text-[10px]">
+                {settings.guideLinks.slice(0, 5).map((link, index) => (
+                  <p key={`${link.label}-${index}`}>{link.label}</p>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+                {settings.contactTitle}
+              </h4>
+              <div className="space-y-1.5 text-[10px]">
+                <p>{settings.contactAddress}</p>
+                <p dir="ltr">{phonePrimary}</p>
+                <p>{settings.supportHours}</p>
+              </div>
+            </div>
+            <div
+              className="rounded-xl border p-3 text-center"
+              style={{
+                backgroundColor: settings.trustBadgeBackgroundColor,
+                borderColor: settings.trustBadgeBorderColor,
+              }}
+            >
+              <h4 className="text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+                {settings.trustTitle}
+              </h4>
+              <p className="mt-2 text-[10px] font-bold">{settings.trustLabel}</p>
+              <p className="mt-1 text-[9px] leading-5">{settings.trustDescription}</p>
+            </div>
+          </div>
+
+          <div
+            className="px-5 py-3 text-center text-[10px]"
+            style={{
+              backgroundColor: settings.copyrightBackgroundColor,
+              color: settings.copyrightTextColor,
+            }}
+          >
+            {replaceBrandName(settings.copyrightText)}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function AdminSiteSettingsTab({
   settings,
   videos,
@@ -1009,19 +1151,14 @@ export function AdminSiteSettingsTab({
   apiBase: string;
   token: string;
   onRefresh: () => void;
-  mode?: 'settings' | 'videos';
+  mode?: 'settings' | 'videos' | 'footer';
 }) {
   const gen = (settings.general || {}) as Record<string, string | number>;
+  const [footerDraft, setFooterDraft] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
+  const [savingFooter, setSavingFooter] = useState(false);
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
-  const [promoText, setPromoText] = useState(
-    String(gen.promoText || 'ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان به سراسر ایران'),
-  );
   const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || '09162913501'));
   const [phoneSecondary, setPhoneSecondary] = useState(String(gen.phoneSecondary || '06132221234'));
-  const [instagram, setInstagram] = useState(String(gen.instagram || 'https://instagram.com/charghadhejab'));
-  const [telegram, setTelegram] = useState(String(gen.telegram || 'https://t.me/charghadhejab'));
-  const [eitaa, setEitaa] = useState(String(gen.eitaa || 'https://eitaa.com/charghadhejab'));
-  const [rubika, setRubika] = useState(String(gen.rubika || 'https://rubika.ir/charghadhejab'));
   const [freeShippingMin, setFreeShippingMin] = useState(String(gen.freeShippingMin || '2000000'));
   const [pishtazCost, setPishtazCost] = useState(String(gen.pishtazCost || '65000'));
   const [saving, setSaving] = useState(false);
@@ -1037,6 +1174,108 @@ export function AdminSiteSettingsTab({
   const [vidProductTitle, setVidProductTitle] = useState('');
   const [vidProductSlug, setVidProductSlug] = useState('');
   const [vidRating, setVidRating] = useState(5);
+  const [editingVideo, setEditingVideo] = useState<AdminVideoRow | null>(null);
+  const [savingVideoId, setSavingVideoId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = settings.footer as Partial<LiveFooterSettings> | undefined;
+    if (!saved) return;
+    const guideLinks = Array.isArray(saved.guideLinks)
+      ? saved.guideLinks.filter(
+          (link): link is LiveFooterLink =>
+            Boolean(link) &&
+            typeof link === 'object' &&
+            typeof (link as LiveFooterLink).label === 'string' &&
+            typeof (link as LiveFooterLink).href === 'string',
+        )
+      : DEFAULT_FOOTER_SETTINGS.guideLinks;
+    const socialLinks = Array.isArray(saved.socialLinks)
+      ? saved.socialLinks.filter(
+          (social): social is LiveFooterSocialLink =>
+            Boolean(social) &&
+            typeof social === 'object' &&
+            typeof (social as LiveFooterSocialLink).id === 'string' &&
+            typeof (social as LiveFooterSocialLink).name === 'string' &&
+            typeof (social as LiveFooterSocialLink).url === 'string' &&
+            typeof (social as LiveFooterSocialLink).icon === 'string' &&
+            typeof (social as LiveFooterSocialLink).color === 'string' &&
+            typeof (social as LiveFooterSocialLink).isActive === 'boolean',
+        )
+      : DEFAULT_FOOTER_SETTINGS.socialLinks;
+    setFooterDraft({
+      ...DEFAULT_FOOTER_SETTINGS,
+      ...saved,
+      guideLinks,
+      socialLinks,
+    });
+  }, [settings.footer]);
+
+  const updateFooterSetting = (
+    key: Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks'>,
+    value: string,
+  ) => {
+    setFooterDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateFooterLink = (index: number, key: keyof LiveFooterLink, value: string) => {
+    setFooterDraft((current) => ({
+      ...current,
+      guideLinks: current.guideLinks.map((link, linkIndex) =>
+        linkIndex === index ? { ...link, [key]: value } : link,
+      ),
+    }));
+  };
+
+  const updateFooterSocialLink = (
+    index: number,
+    patch: Partial<LiveFooterSocialLink>,
+  ) => {
+    setFooterDraft((current) => ({
+      ...current,
+      socialLinks: current.socialLinks.map((social, socialIndex) =>
+        socialIndex === index ? { ...social, ...patch } : social,
+      ),
+    }));
+  };
+
+  const handleSaveFooter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (footerDraft.guideLinks.some((link) => !link.label.trim() || !link.href.trim())) {
+      toast.error('متن و نشانی همه پیوندهای فوتر را تکمیل کنید یا ردیف خالی را حذف کنید.');
+      return;
+    }
+    if (
+      footerDraft.socialLinks.some(
+        (social) =>
+          !social.name.trim() ||
+          (social.isActive && !/^https?:\/\/\S+$/i.test(social.url.trim())) ||
+          !/^#[0-9a-f]{6}$/i.test(social.color),
+      )
+    ) {
+      toast.error('برای هر شبکه، نام و رنگ معتبر وارد کنید؛ لینک شبکه فعال باید با http:// یا https:// شروع شود.');
+      return;
+    }
+
+    setSavingFooter(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ key: 'footer', value: footerDraft }),
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        throw new Error(error.message || `ذخیره تنظیمات فوتر انجام نشد (کد ${res.status}).`);
+      }
+      toast.success('تنظیمات فوتر ذخیره شد.');
+      onRefresh();
+      window.dispatchEvent(new Event('site-config:refresh'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+    } finally {
+      setSavingFooter(false);
+    }
+  };
 
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1049,13 +1288,8 @@ export function AdminSiteSettingsTab({
           key: 'general',
           value: {
             brandName,
-            promoText,
             phonePrimary,
             phoneSecondary,
-            instagram,
-            telegram,
-            eitaa,
-            rubika,
             freeShippingMin: Number(freeShippingMin) || 2000000,
             pishtazCost: Number(pishtazCost) || 65000,
           },
@@ -1108,7 +1342,10 @@ export function AdminSiteSettingsTab({
     }
   };
 
-  const updateVideo = async (video: AdminVideoRow, patch: Partial<AdminVideoRow>) => {
+  const updateVideo = async (
+    video: AdminVideoRow,
+    patch: Partial<AdminVideoRow>,
+  ): Promise<boolean> => {
     try {
       const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
         method: 'PATCH',
@@ -1117,14 +1354,37 @@ export function AdminSiteSettingsTab({
       });
       if (!res.ok) {
         toast.error(`به‌روزرسانی ویدیو انجام نشد (کد ${res.status}).`);
-        return;
+        return false;
       }
       toast.success('ویدیو به‌روزرسانی شد');
       onRefresh();
       window.dispatchEvent(new Event('site-config:refresh'));
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
+      return false;
     }
+  };
+
+  const updateVideoDraft = <K extends keyof AdminVideoRow,>(
+    key: K,
+    value: AdminVideoRow[K],
+  ) => {
+    setEditingVideo((current) => (current ? { ...current, [key]: value } : current));
+  };
+
+  const saveVideoEdits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingVideo) return;
+    if (!editingVideo.title.trim() || !editingVideo.videoUrl.trim() || !editingVideo.posterUrl.trim()) {
+      toast.error('عنوان و آدرس ویدیو و تصویر کاور الزامی است.');
+      return;
+    }
+
+    const { id, ...patch } = editingVideo;
+    setSavingVideoId(id);
+    if (await updateVideo(editingVideo, patch)) setEditingVideo(null);
+    setSavingVideoId(null);
   };
 
   const copyVideoUrl = async (videoUrl: string) => {
@@ -1175,7 +1435,7 @@ export function AdminSiteSettingsTab({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
             <Sliders className="h-5 w-5 text-[#e4097f]" />
-            تنظیمات کامل وب‌سایت (هدر، تماس، شبکه‌های اجتماعی و ارسال)
+            تنظیمات عمومی سایت (تماس، شبکه‌های اجتماعی و ارسال)
           </h2>
           <button
             type="submit"
@@ -1197,14 +1457,8 @@ export function AdminSiteSettingsTab({
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
             />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">متن نوار اعلانات بالای هدر (Promo Bar)</label>
-            <input
-              type="text"
-              value={promoText}
-              onChange={(e) => setPromoText(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
+          <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800">
+            متن و رنگ نوار اطلاع‌رسانی از بخش «سربرگ و منوها» مدیریت می‌شود.
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-bold text-stone-700">شماره تماس اصلی پشتیبانی</label>
@@ -1244,48 +1498,356 @@ export function AdminSiteSettingsTab({
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
             />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک اینستاگرام</label>
-            <input
-              type="text"
-              dir="ltr"
-              value={instagram}
-              onChange={(e) => setInstagram(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک تلگرام</label>
-            <input
-              type="text"
-              dir="ltr"
-              value={telegram}
-              onChange={(e) => setTelegram(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک کانال ایتا</label>
-            <input
-              type="text"
-              dir="ltr"
-              value={eitaa}
-              onChange={(e) => setEitaa(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">لینک روبیکا</label>
-            <input
-              type="text"
-              dir="ltr"
-              value={rubika}
-              onChange={(e) => setRubika(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
+          <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800 md:col-span-2">
+            شبکه‌های اجتماعی را از بخش «فوتر و پانوشت» اضافه و مدیریت کنید.
           </div>
         </div>
       </form>
+      )}
+
+      {mode === 'footer' && (
+        <form
+          noValidate
+          onSubmit={handleSaveFooter}
+          className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+            <div>
+              <h2 className="text-base font-black text-stone-900">مدیریت کامل فوتر</h2>
+              <p className="mt-1 text-[11px] text-stone-500">
+                رنگ‌ها، متن‌ها، پیوندها و اطلاعات تماس فوتر هر دو نسخه سایت را ویرایش کنید.
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={savingFooter}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e4097f] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" />
+              {savingFooter ? 'در حال ذخیره...' : 'ذخیره تنظیمات فوتر'}
+            </button>
+          </div>
+
+          <AdminFooterLivePreview
+            settings={footerDraft}
+            brandName={brandName}
+            phonePrimary={phonePrimary}
+            phoneSecondary={phoneSecondary}
+          />
+
+          <section>
+            <h3 className="mb-3 text-sm font-extrabold text-stone-800">رنگ‌بندی</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {FOOTER_COLOR_FIELDS.map(({ key, label }) => (
+                <label
+                  key={key}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 px-3 py-2.5 text-xs font-semibold text-stone-700"
+                >
+                  <span>{label}</span>
+                  <input
+                    type="color"
+                    value={footerDraft[key]}
+                    onChange={(e) => updateFooterSetting(key, e.target.value)}
+                    aria-label={label}
+                    className="h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="border-t border-stone-100 pt-4">
+            <h3 className="mb-3 text-sm font-extrabold text-stone-800">لوگو و درباره فروشگاه</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={footerDraft.logoUrl}
+                onChange={(e) => updateFooterSetting('logoUrl', e.target.value)}
+                placeholder="آدرس لوگو (مثلاً /images/logo.png)"
+                aria-label="آدرس لوگوی فوتر"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.aboutTitle}
+                onChange={(e) => updateFooterSetting('aboutTitle', e.target.value)}
+                placeholder="عنوان بخش درباره (از {brandName} برای نام برند استفاده کنید)"
+                aria-label="عنوان درباره فروشگاه"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <textarea
+                rows={3}
+                value={footerDraft.aboutDescription}
+                onChange={(e) => updateFooterSetting('aboutDescription', e.target.value)}
+                placeholder="متن درباره فروشگاه"
+                aria-label="متن درباره فروشگاه"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
+              />
+            </div>
+          </section>
+
+          <section className="border-t border-stone-100 pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-stone-800">عنوان و پیوندهای فوتر</h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setFooterDraft((current) => ({
+                    ...current,
+                    guideLinks: [...current.guideLinks, { label: '', href: '' }],
+                  }))
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[#e4097f] hover:bg-pink-100"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                افزودن پیوند
+              </button>
+            </div>
+            <input
+              type="text"
+              value={footerDraft.guideTitle}
+              onChange={(e) => updateFooterSetting('guideTitle', e.target.value)}
+              placeholder="عنوان ستون پیوندها"
+              aria-label="عنوان ستون پیوندها"
+              className="mb-3 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:max-w-md"
+            />
+            <div className="space-y-2">
+              {footerDraft.guideLinks.map((link, index) => (
+                <div key={index} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+                  <input
+                    type="text"
+                    value={link.label}
+                    onChange={(e) => updateFooterLink(index, 'label', e.target.value)}
+                    placeholder="متن پیوند"
+                    aria-label={`متن پیوند ${index + 1}`}
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={link.href}
+                    onChange={(e) => updateFooterLink(index, 'href', e.target.value)}
+                    placeholder="/shop یا https://example.com"
+                    aria-label={`نشانی پیوند ${index + 1}`}
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFooterDraft((current) => ({
+                        ...current,
+                        guideLinks: current.guideLinks.filter((_, linkIndex) => linkIndex !== index),
+                      }))
+                    }
+                    aria-label={`حذف پیوند ${index + 1}`}
+                    className="justify-self-start rounded-lg p-2 text-rose-500 hover:bg-rose-50 sm:justify-self-center"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="border-t border-stone-100 pt-4">
+            <h3 className="mb-3 text-sm font-extrabold text-stone-800">اطلاعات تماس و نماد اعتماد</h3>
+            <p className="mb-3 text-[11px] text-stone-500">
+              شماره تماس از تنظیمات عمومی سایت خوانده می‌شود؛ شبکه‌های اجتماعی را در بخش جداگانهٔ پایین مدیریت کنید.
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={footerDraft.contactTitle}
+                onChange={(e) => updateFooterSetting('contactTitle', e.target.value)}
+                placeholder="عنوان بخش تماس"
+                aria-label="عنوان بخش تماس"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.contactAddress}
+                onChange={(e) => updateFooterSetting('contactAddress', e.target.value)}
+                placeholder="نشانی و توضیحات تماس"
+                aria-label="نشانی فوتر"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.supportHours}
+                onChange={(e) => updateFooterSetting('supportHours', e.target.value)}
+                placeholder="ساعت پاسخگویی"
+                aria-label="ساعت پاسخگویی"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.trustTitle}
+                onChange={(e) => updateFooterSetting('trustTitle', e.target.value)}
+                placeholder="عنوان نماد اعتماد"
+                aria-label="عنوان نماد اعتماد"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.trustLabel}
+                onChange={(e) => updateFooterSetting('trustLabel', e.target.value)}
+                placeholder="متن داخل نشان اعتماد"
+                aria-label="متن نشان اعتماد"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <input
+                type="text"
+                value={footerDraft.trustDescription}
+                onChange={(e) => updateFooterSetting('trustDescription', e.target.value)}
+                placeholder="توضیح تکمیلی نشان اعتماد"
+                aria-label="توضیح نشان اعتماد"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <textarea
+                rows={2}
+                value={footerDraft.copyrightText}
+                onChange={(e) => updateFooterSetting('copyrightText', e.target.value)}
+                placeholder="متن کپی‌رایت؛ {brandName} با نام برند جایگزین می‌شود"
+                aria-label="متن کپی‌رایت"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
+              />
+            </div>
+          </section>
+
+          <section className="border-t border-stone-100 pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-stone-800">شبکه‌های اجتماعی فوتر</h3>
+                <p className="mt-1 text-[11px] text-stone-500">
+                  هر تعداد لینک خواستید اضافه کنید؛ نام، نشانی، آیکن، رنگ و وضعیت نمایش هرکدام جداگانه تنظیم می‌شود.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setFooterDraft((current) => ({
+                    ...current,
+                    socialLinks: [
+                      ...current.socialLinks,
+                      {
+                        id: `social-${Date.now()}-${current.socialLinks.length}`,
+                        name: 'شبکه اجتماعی جدید',
+                        url: '',
+                        icon: 'Link2',
+                        color: current.accentColor,
+                        isActive: true,
+                      },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[#e4097f] hover:bg-pink-100"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                افزودن شبکه اجتماعی
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {footerDraft.socialLinks.map((social, index) => (
+                <div
+                  key={social.id}
+                  className="grid items-end gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_170px_110px_auto]"
+                >
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold text-stone-600">نام شبکه</span>
+                    <input
+                      type="text"
+                      value={social.name}
+                      onChange={(event) => updateFooterSocialLink(index, { name: event.target.value })}
+                      placeholder="مثلاً اینستاگرام"
+                      aria-label={`نام شبکه اجتماعی ${index + 1}`}
+                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold text-stone-600">لینک شبکه</span>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={social.url}
+                      onChange={(event) => updateFooterSocialLink(index, { url: event.target.value })}
+                      placeholder="https://..."
+                      aria-label={`لینک شبکه اجتماعی ${index + 1}`}
+                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-left text-xs outline-none focus:border-[#e4097f]"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold text-stone-600">آیکن</span>
+                    <span className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2">
+                      <FooterSocialIcon icon={social.icon} className="h-4 w-4 shrink-0 text-stone-500" />
+                      <select
+                        value={social.icon}
+                        onChange={(event) => updateFooterSocialLink(index, { icon: event.target.value })}
+                        aria-label={`آیکن شبکه اجتماعی ${index + 1}`}
+                        className="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none"
+                      >
+                        {FOOTER_SOCIAL_ICON_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </span>
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold text-stone-600">رنگ آیکن</span>
+                    <input
+                      type="color"
+                      value={/^#[0-9a-f]{6}$/i.test(social.color) ? social.color : '#e4097f'}
+                      onChange={(event) => updateFooterSocialLink(index, { color: event.target.value })}
+                      aria-label={`رنگ شبکه اجتماعی ${index + 1}`}
+                      className="h-9 w-full cursor-pointer rounded-lg border border-stone-200 bg-white p-1"
+                    />
+                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 whitespace-nowrap text-[10px] font-bold text-stone-600">
+                      <input
+                        type="checkbox"
+                        checked={social.isActive}
+                        onChange={(event) => updateFooterSocialLink(index, { isActive: event.target.checked })}
+                        className="h-4 w-4 accent-[#e4097f]"
+                      />
+                      نمایش
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFooterDraft((current) => ({
+                          ...current,
+                          socialLinks: current.socialLinks.filter((_, socialIndex) => socialIndex !== index),
+                        }))
+                      }
+                      aria-label={`حذف شبکه اجتماعی ${index + 1}`}
+                      className="rounded-lg p-2 text-rose-500 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {footerDraft.socialLinks.length === 0 && (
+                <p className="rounded-xl border border-dashed border-stone-300 p-5 text-center text-xs text-stone-500">
+                  هنوز شبکه‌ای اضافه نشده است.
+                </p>
+              )}
+            </div>
+          </section>
+
+          <div className="flex justify-end border-t border-stone-100 pt-4">
+            <button
+              type="submit"
+              disabled={savingFooter}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c5076d] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" />
+              {savingFooter ? 'در حال ذخیره...' : 'ذخیره و انتشار فوتر'}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* Video Testimonials CMS */}
@@ -1384,57 +1946,180 @@ export function AdminSiteSettingsTab({
             <p className="text-xs text-stone-400">ویدیوی سفارشی ثبت نشده است (۶ ویدیوی پیش‌فرض فعال هستند).</p>
           ) : (
             videos.map((v) => (
-              <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-100 p-3 text-xs">
-                <div className="flex min-w-0 items-center gap-3">
-                  <img src={v.posterUrl} alt={v.title} className="h-10 w-10 rounded-lg object-cover" />
-                  <div className="min-w-0">
-                    <div className="font-bold text-stone-900">{v.title}</div>
-                    <div className="mt-0.5 truncate font-mono text-[10px] text-stone-400">{v.videoUrl}</div>
-                    {v.customerName && (
-                      <div className="mt-0.5 text-[10px] text-stone-500">
-                        {v.customerName}{v.city ? ` • ${v.city}` : ''}
-                      </div>
-                    )}
+              <div key={v.id} className="rounded-xl border border-stone-100 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img src={v.posterUrl} alt={v.title} className="h-10 w-10 rounded-lg object-cover" />
+                    <div className="min-w-0">
+                      <div className="font-bold text-stone-900">{v.title}</div>
+                      <div className="mt-0.5 truncate font-mono text-[10px] text-stone-400">{v.videoUrl}</div>
+                      {v.customerName && (
+                        <div className="mt-0.5 text-[10px] text-stone-500">
+                          {v.customerName}{v.city ? ` • ${v.city}` : ''}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-[11px] text-stone-600">
+                      <input
+                        type="checkbox"
+                        checked={v.isActive !== false}
+                        onChange={(e) => updateVideo(v, { isActive: e.target.checked })}
+                        className="h-4 w-4 accent-[#e4097f]"
+                      />
+                      فعال
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={v.sortOrder ?? 0}
+                      onChange={(e) => updateVideo(v, { sortOrder: Number(e.target.value) })}
+                      title="ترتیب نمایش"
+                      className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-center text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditingVideo(editingVideo?.id === v.id ? null : { ...v })}
+                      title={editingVideo?.id === v.id ? 'بستن ویرایش' : 'ویرایش ویدیو'}
+                      aria-label={editingVideo?.id === v.id ? 'بستن ویرایش' : `ویرایش ${v.title}`}
+                      className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-pink-50 hover:text-brand"
+                    >
+                      {editingVideo?.id === v.id ? <X className="h-4 w-4" /> : <Edit3 className="h-4 w-4" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyVideoUrl(v.videoUrl)}
+                      title="کپی لینک ویدیو"
+                      className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-brand"
+                    >
+                      <Link2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => duplicateVideo(v.id)}
+                      title="ساخت کپی ویدیو"
+                      className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-sky-50 hover:text-sky-600"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    <button type="button" onClick={() => deleteVideo(v.id)} className="cursor-pointer rounded-lg p-2 text-rose-500 hover:bg-rose-50">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1.5 text-[11px] text-stone-600">
+                {editingVideo?.id === v.id && (
+                  <form onSubmit={saveVideoEdits} className="mt-4 grid grid-cols-1 gap-2.5 border-t border-stone-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
                     <input
-                      type="checkbox"
-                      checked={v.isActive !== false}
-                      onChange={(e) => updateVideo(v, { isActive: e.target.checked })}
-                      className="h-4 w-4 accent-[#e4097f]"
+                      required
+                      value={editingVideo.title}
+                      onChange={(e) => updateVideoDraft('title', e.target.value)}
+                      placeholder="عنوان ویدیو"
+                      aria-label="عنوان ویدیو"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                     />
-                    فعال
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={v.sortOrder ?? 0}
-                    onChange={(e) => updateVideo(v, { sortOrder: Number(e.target.value) })}
-                    title="ترتیب نمایش"
-                    className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-center text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => copyVideoUrl(v.videoUrl)}
-                    title="کپی لینک ویدیو"
-                    className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-brand"
-                  >
-                    <Link2 className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => duplicateVideo(v.id)}
-                    title="ساخت کپی ویدیو"
-                    className="cursor-pointer rounded-lg p-2 text-stone-500 hover:bg-sky-50 hover:text-sky-600"
-                  >
-                    <Copy className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => deleteVideo(v.id)} className="cursor-pointer rounded-lg p-2 text-rose-500 hover:bg-rose-50">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                    <input
+                      value={editingVideo.customerName || ''}
+                      onChange={(e) => updateVideoDraft('customerName', e.target.value)}
+                      placeholder="نام خریدار"
+                      aria-label="نام خریدار"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      value={editingVideo.city || ''}
+                      onChange={(e) => updateVideoDraft('city', e.target.value)}
+                      placeholder="شهر"
+                      aria-label="شهر"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      dir="ltr"
+                      value={editingVideo.duration || ''}
+                      onChange={(e) => updateVideoDraft('duration', e.target.value)}
+                      placeholder="مدت ویدیو (مثلاً 00:30)"
+                      aria-label="مدت ویدیو"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      required
+                      dir="ltr"
+                      value={editingVideo.videoUrl}
+                      onChange={(e) => updateVideoDraft('videoUrl', e.target.value)}
+                      placeholder="آدرس فایل ویدیو"
+                      aria-label="آدرس فایل ویدیو"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      required
+                      dir="ltr"
+                      value={editingVideo.posterUrl}
+                      onChange={(e) => updateVideoDraft('posterUrl', e.target.value)}
+                      placeholder="آدرس تصویر کاور"
+                      aria-label="آدرس تصویر کاور"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      value={editingVideo.productTitle || ''}
+                      onChange={(e) => updateVideoDraft('productTitle', e.target.value)}
+                      placeholder="عنوان محصول مرتبط"
+                      aria-label="عنوان محصول مرتبط"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <input
+                      dir="ltr"
+                      value={editingVideo.productSlug || ''}
+                      onChange={(e) => updateVideoDraft('productSlug', e.target.value)}
+                      placeholder="شناسه محصول"
+                      aria-label="شناسه محصول"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    />
+                    <textarea
+                      rows={2}
+                      value={editingVideo.quote || ''}
+                      onChange={(e) => updateVideoDraft('quote', e.target.value)}
+                      placeholder="نظر یا نقل‌قول خریدار"
+                      aria-label="نظر یا نقل‌قول خریدار"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
+                    />
+                    <select
+                      value={editingVideo.rating ?? 5}
+                      onChange={(e) => updateVideoDraft('rating', Number(e.target.value))}
+                      aria-label="امتیاز"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    >
+                      {[5, 4, 3, 2, 1].map((rating) => (
+                        <option key={rating} value={rating}>{rating} ستاره</option>
+                      ))}
+                    </select>
+                    <label className="flex items-center gap-2 rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-700">
+                      <input
+                        type="checkbox"
+                        checked={editingVideo.isActive !== false}
+                        onChange={(e) => updateVideoDraft('isActive', e.target.checked)}
+                        className="h-4 w-4 accent-[#e4097f]"
+                      />
+                      نمایش در سایت
+                    </label>
+                    <label className="flex items-center gap-2 rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-700">
+                      ترتیب نمایش
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingVideo.sortOrder ?? 0}
+                        onChange={(e) => updateVideoDraft('sortOrder', Number(e.target.value))}
+                        className="w-16 rounded-lg border border-stone-200 px-2 py-1 text-center"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={savingVideoId === v.id}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Save className="h-4 w-4" />
+                      {savingVideoId === v.id ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+                    </button>
+                  </form>
+                )}
               </div>
             ))
           )}

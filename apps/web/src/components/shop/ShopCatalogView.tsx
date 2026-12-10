@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ChevronLeft,
+  ChevronRight,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -41,12 +43,33 @@ export function ShopCatalogView({
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [productsPerPage, setProductsPerPage] = useState(9);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const activeFilterCount =
     Number(Boolean(selectedLength)) +
     Number(Boolean(selectedDimension)) +
     Number(Boolean(onlySpecial)) +
     Number(maxPrice < 20000000);
+
+  useEffect(() => {
+    const updateProductsPerPage = () => {
+      const columns = window.innerWidth >= 1280 ? 3 : window.innerWidth >= 640 ? 2 : 1;
+      setProductsPerPage(columns * 3);
+    };
+
+    updateProductsPerPage();
+    window.addEventListener('resize', updateProductsPerPage);
+    return () => window.removeEventListener('resize', updateProductsPerPage);
+  }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [productsPerPage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +133,11 @@ export function ShopCatalogView({
 
     return list;
   }, [catalogProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+  const totalPages = Math.ceil(products.length / productsPerPage);
+  const visibleProducts = products.slice(
+    (currentPage - 1) * productsPerPage,
+    currentPage * productsPerPage,
+  );
 
   const resetFilters = () => {
     setSelectedLength('');
@@ -343,10 +371,53 @@ export function ShopCatalogView({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
+          )}
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="صفحه‌بندی محصولات"
+              dir="rtl"
+              className="mt-7 flex flex-wrap items-center justify-center gap-2"
+            >
+              <button
+                type="button"
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                disabled={currentPage === 1}
+                className="inline-flex h-10 items-center gap-1 rounded-xl border border-line-light bg-white px-3 text-xs font-bold text-ink-heading transition hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+                قبلی
+              </button>
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  aria-label={`صفحه ${page.toLocaleString('fa-IR')}`}
+                  aria-current={currentPage === page ? 'page' : undefined}
+                  className={`h-10 min-w-10 rounded-xl border px-3 text-xs font-bold transition ${
+                    currentPage === page
+                      ? 'border-brand bg-brand text-white'
+                      : 'border-line-light bg-white text-ink-heading hover:border-brand/40 hover:text-brand'
+                  }`}
+                >
+                  {page.toLocaleString('fa-IR')}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                disabled={currentPage === totalPages}
+                className="inline-flex h-10 items-center gap-1 rounded-xl border border-line-light bg-white px-3 text-xs font-bold text-ink-heading transition hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                بعدی
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            </nav>
           )}
         </div>
       </div>

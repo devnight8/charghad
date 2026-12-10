@@ -12,6 +12,7 @@ import {
   IsBoolean,
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -233,6 +234,7 @@ export class UpsertSiteSettingDto {
   @IsString()
   key!: string;
 
+  @IsObject()
   value!: Record<string, unknown>;
 }
 

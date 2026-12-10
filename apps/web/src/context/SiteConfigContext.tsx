@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BRAND_CONFIG } from '@charghad/shared';
+import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings } from '@/lib/header-config';
 
 export interface LiveGeneralSettings {
   brandName: string;
@@ -14,6 +15,49 @@ export interface LiveGeneralSettings {
   rubika: string;
   freeShippingMin: number;
   pishtazCost: number;
+}
+
+export interface LiveFooterLink {
+  label: string;
+  href: string;
+}
+
+export interface LiveFooterSocialLink {
+  id: string;
+  name: string;
+  url: string;
+  icon: string;
+  color: string;
+  isActive: boolean;
+}
+
+export interface LiveFooterSettings {
+  logoUrl: string;
+  contactBarBackgroundColor: string;
+  contactBarTextColor: string;
+  contactBarBorderColor: string;
+  footerBackgroundColor: string;
+  footerTextColor: string;
+  footerHeadingColor: string;
+  accentColor: string;
+  trustBadgeBackgroundColor: string;
+  trustBadgeBorderColor: string;
+  copyrightBackgroundColor: string;
+  copyrightTextColor: string;
+  aboutTitle: string;
+  aboutDescription: string;
+  guideTitle: string;
+  guideLinks: LiveFooterLink[];
+  contactTitle: string;
+  contactAddress: string;
+  supportHours: string;
+  trustTitle: string;
+  trustLabel: string;
+  trustDescription: string;
+  copyrightText: string;
+  socialLinks: LiveFooterSocialLink[];
+  whatsappUrl: string;
+  baleUrl: string;
 }
 
 export interface LiveVideoTestimonial {
@@ -58,12 +102,71 @@ const DEFAULT_GENERAL: LiveGeneralSettings = {
   pishtazCost: 65_000,
 };
 
+export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
+  logoUrl: '/images/logo.png',
+  contactBarBackgroundColor: '#ffffff',
+  contactBarTextColor: '#242424',
+  contactBarBorderColor: '#dedede',
+  footerBackgroundColor: '#32373c',
+  footerTextColor: '#d1d5db',
+  footerHeadingColor: '#ffffff',
+  accentColor: '#e4097f',
+  trustBadgeBackgroundColor: '#3d4247',
+  trustBadgeBorderColor: '#55595e',
+  copyrightBackgroundColor: '#e4097f',
+  copyrightTextColor: '#ffffff',
+  aboutTitle: 'درباره {brandName}',
+  aboutDescription:
+    'فروشگاه تخصصی محصولات حجاب، چادرهای مجلسی و روزمره، عبا، شال و روسری با ضمانت کیفیت پارچه و دوخت مزونی.',
+  guideTitle: 'راهنمای مشتریان',
+  guideLinks: [
+    { label: 'فروشگاه محصولات', href: '/shop' },
+    { label: 'شرایط تعویض یا مرجوع', href: '/refund-returns' },
+    { label: 'مجله چارقد', href: '/mag' },
+    { label: 'درباره ما', href: '/about-us' },
+  ],
+  contactTitle: 'اطلاعات تماس',
+  contactAddress: 'اهواز — پاسخگویی آنلاین و ارسال به سراسر کشور',
+  supportHours: 'پاسخگویی از 9 الی 22',
+  trustTitle: 'اعتماد شما افتخار ماست',
+  trustLabel: 'نماد اعتماد الکترونیکی',
+  trustDescription: 'پرداخت امن شاپرک و ضمانت تعویض سایز',
+  copyrightText: 'تمامی حقوق مادی و معنوی این وب‌سایت متعلق به {brandName} می‌باشد.',
+  socialLinks: [
+    { id: 'instagram', name: 'اینستاگرام', url: 'https://instagram.com/charghadhejab', icon: 'Instagram', color: '#E1306C', isActive: true },
+    { id: 'telegram', name: 'تلگرام', url: 'https://t.me/charghadhejab', icon: 'Send', color: '#229ED9', isActive: true },
+    { id: 'whatsapp', name: 'واتساپ', url: 'https://wa.me/989162913501', icon: 'MessageCircle', color: '#25D366', isActive: true },
+    { id: 'eitaa', name: 'ایتا', url: 'https://eitaa.com/charghadhejab', icon: 'Send', color: '#64748B', isActive: true },
+    { id: 'rubika', name: 'روبیکا', url: 'https://rubika.ir/charghadhejab', icon: 'Globe', color: '#8B5CF6', isActive: true },
+    { id: 'bale', name: 'بله', url: 'https://ble.ir', icon: 'MessageCircle', color: '#2563EB', isActive: true },
+  ],
+  whatsappUrl: '',
+  baleUrl: 'https://ble.ir',
+};
+
+function isFooterSocialLink(value: unknown): value is LiveFooterSocialLink {
+  if (!value || typeof value !== 'object') return false;
+  const link = value as Partial<LiveFooterSocialLink>;
+  return (
+    typeof link.id === 'string' &&
+    typeof link.name === 'string' &&
+    typeof link.url === 'string' &&
+    typeof link.icon === 'string' &&
+    typeof link.color === 'string' &&
+    typeof link.isActive === 'boolean'
+  );
+}
+
 const SiteConfigContext = createContext<{
   general: LiveGeneralSettings;
+  footer: LiveFooterSettings;
+  header: LiveHeaderSettings;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
 }>({
   general: DEFAULT_GENERAL,
+  footer: DEFAULT_FOOTER_SETTINGS,
+  header: DEFAULT_HEADER_SETTINGS,
   videos: [],
   banners: [],
 });
@@ -72,6 +175,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v
 
 export function SiteConfigProvider({ children }: { children: React.ReactNode }) {
   const [general, setGeneral] = useState<LiveGeneralSettings>(DEFAULT_GENERAL);
+  const [footer, setFooter] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
+  const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
 
@@ -84,9 +189,8 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           if (!active || !data) return;
           if (Array.isArray(data.banners)) setBanners(data.banners as LiveBanner[]);
           if (Array.isArray(data.videos)) setVideos(data.videos as LiveVideoTestimonial[]);
-          if (!data.settings?.general) return;
-          const g = data.settings.general as Partial<LiveGeneralSettings>;
-          setGeneral({
+          const g = (data.settings?.general || {}) as Partial<LiveGeneralSettings>;
+          const nextGeneral: LiveGeneralSettings = {
             brandName: g.brandName || DEFAULT_GENERAL.brandName,
             promoText: g.promoText || DEFAULT_GENERAL.promoText,
             phonePrimary: g.phonePrimary || DEFAULT_GENERAL.phonePrimary,
@@ -97,7 +201,57 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             rubika: g.rubika || DEFAULT_GENERAL.rubika,
             freeShippingMin: Number(g.freeShippingMin) || DEFAULT_GENERAL.freeShippingMin,
             pishtazCost: Number(g.pishtazCost) || DEFAULT_GENERAL.pishtazCost,
+          };
+          setGeneral(nextGeneral);
+
+          const f = (data.settings?.footer || {}) as Partial<LiveFooterSettings>;
+          const legacySocialUrls: Record<string, string> = {
+            instagram: nextGeneral.instagram,
+            telegram: nextGeneral.telegram,
+            whatsapp:
+              f.whatsappUrl ||
+              `https://wa.me/98${nextGeneral.phonePrimary.replace(/^0/, '')}`,
+            eitaa: nextGeneral.eitaa,
+            rubika: nextGeneral.rubika,
+            bale: f.baleUrl || DEFAULT_FOOTER_SETTINGS.socialLinks.find((link) => link.id === 'bale')?.url || '',
+          };
+          setFooter({
+            ...DEFAULT_FOOTER_SETTINGS,
+            ...f,
+            guideLinks: Array.isArray(f.guideLinks)
+              ? f.guideLinks
+              : DEFAULT_FOOTER_SETTINGS.guideLinks,
+            socialLinks: Array.isArray(f.socialLinks)
+              ? f.socialLinks.filter(isFooterSocialLink)
+              : DEFAULT_FOOTER_SETTINGS.socialLinks.map((link) => ({
+                  ...link,
+                  url: legacySocialUrls[link.id] || link.url,
+                })),
           });
+
+          if (data.settings?.header && typeof data.settings.header === 'object') {
+            const h = data.settings.header as Partial<LiveHeaderSettings>;
+            setHeader({
+              ...DEFAULT_HEADER_SETTINGS,
+              ...h,
+              promoIntervalMs:
+                Number.isFinite(h.promoIntervalMs) && Number(h.promoIntervalMs) >= 1500
+                  ? Number(h.promoIntervalMs)
+                  : DEFAULT_HEADER_SETTINGS.promoIntervalMs,
+              promoMessages: Array.isArray(h.promoMessages)
+                ? h.promoMessages.filter((message): message is string => typeof message === 'string')
+                : DEFAULT_HEADER_SETTINGS.promoMessages,
+              navItems: Array.isArray(h.navItems) ? h.navItems : DEFAULT_HEADER_SETTINGS.navItems,
+              megaCategories: Array.isArray(h.megaCategories)
+                ? h.megaCategories
+                : DEFAULT_HEADER_SETTINGS.megaCategories,
+            });
+          } else {
+            setHeader({
+              ...DEFAULT_HEADER_SETTINGS,
+              promoMessages: [nextGeneral.promoText, ...DEFAULT_HEADER_SETTINGS.promoMessages.slice(1)],
+            });
+          }
         })
         .catch(() => {
           // Keep the last loaded configuration when the API is unavailable.
@@ -113,7 +267,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -21,6 +21,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquare,
   Moon,
@@ -41,6 +42,7 @@ import {
   Trash2,
   TrendingUp,
   Truck,
+  UserRound,
   Users,
   Wallet,
   Video,
@@ -231,7 +233,8 @@ function AdminDashboardFromUrl() {
 }
 
 function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; initialEdit?: StorefrontEdit }) {
-  const { user, token, isAuthenticated, isLoading } = useAuth();
+  const { user, token, isAuthenticated, isLoading, logout } = useAuth();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const pendingEdit = useRef(initialEdit?.kind === 'page' ? null : initialEdit ?? null);
   const initialPage = initialEdit?.kind === 'page' && isPageContentSlug(initialEdit.slug) ? initialEdit.slug : undefined;
@@ -1195,7 +1198,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/my-account"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:border-pink-200 hover:text-pink-700"
+                >
+                  <UserRound aria-hidden="true" className="h-4 w-4" />
+                  حساب کاربری
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    router.replace('/my-account');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                >
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                  خروج از حساب
+                </button>
                 <button
                   type="button"
                   onClick={toggleDarkMode}

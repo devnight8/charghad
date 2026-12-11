@@ -20,6 +20,12 @@ export class VerifyOtpDto {
   code!: string;
 }
 
+export class PreviewAdminAccessDto {
+  @IsString()
+  @Length(1, 128)
+  password!: string;
+}
+
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'زهرا' })
   @IsOptional()

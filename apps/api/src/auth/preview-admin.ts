@@ -1,6 +1,8 @@
 import { createHash } from 'crypto';
 
 export const PREVIEW_MANAGER_PHONE = '09162913501';
+// The protected admin account has a separate identifier from all public preview accounts.
+export const PREVIEW_FULL_ADMIN_PHONE = '00000000000';
 export const PREVIEW_BROWSER_COOKIE = 'charghad_preview_client';
 export const PREVIEW_BROWSER_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const PREVIEW_PAGE_EDITOR = 'preview-page-editor';
@@ -20,5 +22,6 @@ export function previewAccountPhone(client: string, phone: string) {
 }
 
 export function displayAccountPhone(phone: string) {
+  if (isPreview() && phone === PREVIEW_FULL_ADMIN_PHONE) return PREVIEW_MANAGER_PHONE;
   return phone.startsWith('preview:') ? phone.slice(-11) : phone;
 }

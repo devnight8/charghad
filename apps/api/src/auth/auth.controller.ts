@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { randomBytes } from 'crypto';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
+import { PreviewAdminAccessDto, SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PREVIEW_BROWSER_COOKIE, PREVIEW_BROWSER_TTL_SECONDS, readPreviewClient } from './preview-admin';
 
@@ -47,6 +47,16 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   verifyPreviewOtp(@Body() dto: VerifyOtpDto, @Headers('cookie') cookies?: string) {
     return this.authService.verifyPreviewOtp(readPreviewClient(cookies), dto.phone, dto.code);
+  }
+
+  @Post('preview-admin/access')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  grantPreviewAdminAccess(
+    @Request() req: { user: { phone: string; previewPageEditor?: boolean } },
+    @Body() dto: PreviewAdminAccessDto,
+  ) {
+    return this.authService.grantPreviewAdminAccess(req.user, dto.password);
   }
 
   @Get('me')

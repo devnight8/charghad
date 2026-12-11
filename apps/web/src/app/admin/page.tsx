@@ -1110,7 +1110,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   darkMode ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {user?.role}
+                {previewContentOnly ? 'مدیر محتوا' : user?.role}
               </span>
             </div>
             <Link

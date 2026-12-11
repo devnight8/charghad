@@ -1,11 +1,11 @@
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '@prisma/client';
-import { createHash, randomInt, timingSafeEqual } from 'crypto';
+import { createHash, randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
-import { displayAccountPhone, isPreview, previewAccountPhone, PREVIEW_FULL_ADMIN_PHONE, PREVIEW_MANAGER_PHONE } from './preview-admin';
+import { displayAccountPhone, isPreview, previewAccountPhone, PREVIEW_MANAGER_PHONE } from './preview-admin';
 
 @Injectable()
 export class AuthService {
@@ -134,35 +134,6 @@ export class AuthService {
       throw new UnauthorizedException('حساب تستی در دسترس نیست.');
     }
     return this.createSession(user, phone === PREVIEW_MANAGER_PHONE);
-  }
-
-  async grantPreviewAdminAccess(requester: { phone: string; previewPageEditor?: boolean }, password: string) {
-    if (!isPreview()) throw new NotFoundException();
-    if (!requester.previewPageEditor || requester.phone !== PREVIEW_MANAGER_PHONE) {
-      throw new ForbiddenException('با شمارهٔ مدیر تستی وارد شوید.');
-    }
-
-    const expected = process.env.PREVIEW_ADMIN_PASSWORD;
-    if (!expected || expected.length < 32) throw new NotFoundException('رمز مدیر تستی در سرویس تنظیم نشده است.');
-    const digest = (value: string) => createHash('sha256').update(value).digest();
-    if (!timingSafeEqual(digest(password), digest(expected))) {
-      throw new UnauthorizedException('رمز مدیر تستی اشتباه است.');
-    }
-
-    const user = await this.prisma.user.upsert({
-      where: { phone: PREVIEW_FULL_ADMIN_PHONE },
-      update: {},
-      create: {
-        phone: PREVIEW_FULL_ADMIN_PHONE,
-        firstName: 'مدیر',
-        lastName: 'چارقد',
-        role: UserRole.ADMIN,
-      },
-    });
-    if (!user.isActive || user.role !== UserRole.ADMIN) {
-      throw new ForbiddenException('حساب مدیر تستی در دسترس نیست.');
-    }
-    return this.createSession(user);
   }
 
   private async createSession(user: User, previewPageEditor = false) {

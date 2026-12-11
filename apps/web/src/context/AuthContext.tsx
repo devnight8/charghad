@@ -74,7 +74,6 @@ interface AuthContextValue {
   verifyOtp: (phone: string, code: string, allowLocal?: boolean) => Promise<boolean>;
   sendPreviewOtp: (phone: string) => Promise<boolean>;
   verifyPreviewOtp: (phone: string, code: string) => Promise<boolean>;
-  grantPreviewAdminAccess: (password: string) => Promise<boolean>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   saveSizeProfile: (data: {
     heightCm: number;
@@ -305,30 +304,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     persistUser(data.user, data.accessToken);
     toast.success('وارد حساب تستی شدید');
     return true;
-  };
-
-  const grantPreviewAdminAccess = async (password: string): Promise<boolean> => {
-    if (!token || !user?.previewPageEditor) return false;
-    try {
-      const response = await fetch(`${API_URL}/auth/preview-admin/access`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ password }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(typeof data.message === 'string' ? data.message : 'دسترسی کامل مدیر فعال نشد.');
-        return false;
-      }
-      if (!isCurrentSession(token)) return false;
-      setAddresses([]);
-      persistUser(data.user, data.accessToken);
-      toast.success('دسترسی کامل مدیر تستی فعال شد.');
-      return true;
-    } catch {
-      toast.error('اتصال به سامانهٔ ورود تستی برقرار نشد.');
-      return false;
-    }
   };
 
   const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {
@@ -576,7 +551,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verifyOtp,
         sendPreviewOtp,
         verifyPreviewOtp,
-        grantPreviewAdminAccess,
         updateProfile,
         saveSizeProfile,
         refreshProfile,

@@ -1696,8 +1696,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 7. CUSTOMERS, WALLET & RBAC */}
                 {activeTab === 'customers' && (
                   <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-right text-xs">
+                    <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="overflow-x-auto">
+                      <table className="w-full min-w-[700px] text-right text-xs">
                         <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                           <tr>
                             <th className="px-5 py-3.5">کاربر</th>
@@ -1719,8 +1719,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     <div className="font-extrabold text-stone-900">
                                       {[c.firstName, c.lastName].filter(Boolean).join(' ') || 'کاربر چارقد'}
                                     </div>
-                                    <div className="font-mono text-[11px] text-stone-400">
-                                      {c.phone} • {c._count.orders} سفارش
+                                    <div className="whitespace-nowrap text-[11px] text-stone-500">
+                                      <bdi dir="ltr" className="font-mono">{c.phone}</bdi> · {c._count.orders} سفارش
                                     </div>
                                   </div>
                                 </div>
@@ -1735,7 +1735,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 )}
                               </td>
                               <td className="px-5 py-3.5">
-                                <div className="font-black text-emerald-700">{formatPrice(c.walletBalance)} تومان</div>
+                                <div className="whitespace-nowrap font-black text-emerald-700">{formatPrice(c.walletBalance)} تومان</div>
                                 <div className="text-[10px] text-amber-600">{c.loyaltyPoints} امتیاز باشگاه</div>
                               </td>
                               <td className="px-5 py-3.5">
@@ -1761,7 +1761,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   <button
                                     type="button"
                                     onClick={() => handleCreditWallet(c.id)}
-                                    className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                                    className="flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
                                   >
                                     <Wallet className="h-3 w-3" /> اعمال
                                   </button>

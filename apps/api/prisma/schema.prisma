@@ -312,6 +312,7 @@ model MediaImage {
   size      Int
   data      Bytes
   createdAt DateTime @default(now())
+  removedAt DateTime?
 
   @@index([createdAt, id])
 }

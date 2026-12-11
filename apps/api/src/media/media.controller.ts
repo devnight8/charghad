@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Controller, Get, Header, NotFoundException, Param, Post, Query,
+  BadRequestException, ConflictException, Controller, Delete, Get, Header, HttpCode, NotFoundException, Param, Post, Query,
   StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -34,6 +34,7 @@ export class MediaController {
   async list(@Query('cursor') cursor?: string) {
     if (cursor !== undefined && !mediaId.test(cursor)) throw new BadRequestException('نشانگر صفحه معتبر نیست.');
     const images = await this.prisma.mediaImage.findMany({
+      where: { removedAt: null },
       select: metadata,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: pageSize + 1,
@@ -60,9 +61,40 @@ export class MediaController {
     const id = createHash('sha256').update(data).digest('hex');
     return this.prisma.mediaImage.upsert({
       where: { id },
-      update: {},
+      update: { removedAt: null },
       create: { id, name, mimeType, size: data.length, data: new Uint8Array(data) },
       select: metadata,
+    });
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @HttpCode(204)
+  async remove(@Param('id') id: string) {
+    if (!mediaId.test(id)) throw new NotFoundException();
+    await this.prisma.$transaction(async (tx) => {
+      const image = await tx.mediaImage.findUnique({ where: { id }, select: { removedAt: true } });
+      if (!image) throw new NotFoundException();
+      if (image.removedAt) return;
+
+      const [{ used }] = await tx.$queryRaw<{ used: boolean }[]>`
+        SELECT (
+          EXISTS (SELECT 1 FROM "ProductImage" WHERE strpos("url", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "ProductVariant" WHERE strpos("imageUrl", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "Product" WHERE strpos("description", ${id}) > 0 OR strpos("shortDescription", ${id}) > 0 OR strpos("specs"::text, ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "Category" WHERE strpos("imageUrl", ${id}) > 0 OR strpos("description", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "BlogPost" WHERE strpos("coverImageUrl", ${id}) > 0 OR strpos("content", ${id}) > 0 OR strpos("excerpt", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "Banner" WHERE strpos("imageUrl", ${id}) > 0 OR strpos("mobileImageUrl", ${id}) > 0 OR strpos("ctaUrl", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "VideoTestimonial" WHERE strpos("posterUrl", ${id}) > 0 OR strpos("videoUrl", ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "SizeGuide" WHERE strpos("contentHtml", ${id}) > 0 OR strpos("tableJson"::text, ${id}) > 0) OR
+          EXISTS (SELECT 1 FROM "SiteSetting" WHERE strpos("value"::text, ${id}) > 0)
+        ) AS used
+      `;
+      if (used) throw new ConflictException('این تصویر هنوز در محتوای سایت استفاده می‌شود. ابتدا آن را از محل استفاده بردارید.');
+
+      // Keep old URLs valid if another editor is saving a draft that still references the image.
+      await tx.mediaImage.updateMany({ where: { id, removedAt: null }, data: { removedAt: new Date() } });
     });
   }
 

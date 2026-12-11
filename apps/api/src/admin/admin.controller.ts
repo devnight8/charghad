@@ -26,7 +26,7 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
+import { displayAccountPhone, PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
 import { PrismaService } from '../prisma/prisma.service';
 import { sanitizePreviewHtml, validatePreviewSlug, validatePreviewUrls } from './preview-content';
 import {
@@ -385,8 +385,8 @@ export class AdminController {
 
   @Get('customers')
   @ApiOperation({ summary: '[Admin] List registered customers with order counts, wallet & role' })
-  listCustomers() {
-    return this.prisma.user.findMany({
+  async listCustomers() {
+    const customers = await this.prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
       take: 150,
       select: {
@@ -403,6 +403,7 @@ export class AdminController {
         _count: { select: { orders: true, addresses: true } },
       },
     });
+    return customers.map((customer) => ({ ...customer, phone: displayAccountPhone(customer.phone) }));
   }
 
   @Patch('users/:id/role')

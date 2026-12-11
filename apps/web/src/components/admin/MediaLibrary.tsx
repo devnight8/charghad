@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Upload } from 'lucide-react';
+import { Copy, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MediaImage {
@@ -113,6 +113,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
   const [page, setPage] = useState<MediaPage>({ items: [], cursor: null });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function load(cursor?: string) {
     setLoading(true);
@@ -144,6 +145,28 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
     }
   }
 
+  async function remove(image: MediaImage) {
+    if (deletingId || !window.confirm(`«${image.name}» از کتابخانهٔ رسانه حذف شود؟`)) return;
+    setDeletingId(image.id);
+    try {
+      const response = await fetch(mediaUrl(apiBase, image.id), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        toast.error(typeof error?.message === 'string' ? error.message : 'حذف تصویر انجام نشد.');
+        return;
+      }
+      setPage((current) => ({ ...current, items: current.items.filter(({ id }) => id !== image.id) }));
+      toast.success('تصویر از کتابخانهٔ رسانه حذف شد.');
+    } catch {
+      toast.error('اتصال به کتابخانهٔ رسانه برقرار نشد.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <section aria-label="کتابخانهٔ رسانه" className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 text-stone-800">
       {!onSelect && (
@@ -165,11 +188,20 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
               </a>
               <div className="space-y-2 p-2">
                 <p title={image.name} className="truncate text-xs font-bold">{image.name}</p>
-                <button type="button" disabled={onSelect ? selected : false} onClick={() => onSelect ? onSelect(url) : void copy(url)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-pink-800 disabled:text-stone-500">
-                  {!onSelect && <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
-                  {onSelect ? (selected ? 'انتخاب شده' : selectLabel) : 'کپی آدرس'}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" disabled={onSelect ? selected : false} onClick={() => onSelect ? onSelect(url) : void copy(url)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-pink-800 disabled:text-stone-500">
+                    {!onSelect && <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+                    {onSelect ? (selected ? 'انتخاب شده' : selectLabel) : 'کپی آدرس'}
+                  </button>
+                  {!onSelect && (
+                    <button type="button" disabled={deletingId !== null || loading} onClick={() => void remove(image)} aria-label={`حذف ${image.name}`}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 disabled:opacity-50">
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      {deletingId === image.id ? 'در حال حذف…' : 'حذف'}
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           );

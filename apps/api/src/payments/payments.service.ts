@@ -27,6 +27,11 @@ export class PaymentsService {
     return this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
   }
 
+  private get localSimulatorEnabled() {
+    return this.config.get<string>('NODE_ENV') !== 'production'
+      && this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
+  }
+
   /**
    * Request a payment session from Zarinpal v4, Zibal v1, or local Sandbox.
    */
@@ -52,7 +57,7 @@ export class PaymentsService {
 
     const zarinpalMerchant = this.config.get<string>('ZARINPAL_MERCHANT_ID') || '';
     const zibalMerchant = this.config.get<string>('ZIBAL_MERCHANT_ID') || '';
-    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
+    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled;
 
     // 1. Zarinpal v4
     if (requestedGateway === 'zarinpal' && zarinpalMerchant) {
@@ -137,6 +142,9 @@ export class PaymentsService {
     }
 
     // 3. Built-in Local Sandbox (Instant test gateway when no merchant keys are set in .env)
+    if (!this.localSimulatorEnabled) {
+      throw new BadRequestException('درگاه پرداخت انتخاب‌شده در دسترس نیست.');
+    }
     const authority = `SBX-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
     const payment = await this.prisma.payment.create({
       data: {
@@ -165,7 +173,6 @@ export class PaymentsService {
     trackId?: string;
     success?: string;
   }) {
-    const gateway = query.gateway || 'sandbox';
     const authority = query.Authority || query.trackId || '';
     if (!authority) {
       return { ok: false, reason: 'کد تراکنش یافت نشد.' };
@@ -179,6 +186,11 @@ export class PaymentsService {
       return { ok: false, reason: 'رکورد پرداخت در سیستم یافت نشد.' };
     }
 
+    const gateway = payment.gateway;
+    if ((query.gateway && query.gateway !== gateway) || (gateway === 'sandbox' && !this.localSimulatorEnabled)) {
+      return { ok: false, reason: 'درگاه پرداخت با تراکنش ثبت‌شده مطابقت ندارد.' };
+    }
+
     if (payment.status === PaymentStatus.VERIFIED) {
       return {
         ok: true,
@@ -188,7 +200,7 @@ export class PaymentsService {
       };
     }
 
-    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
+    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled;
     let verified = false;
     let refId = '';
 

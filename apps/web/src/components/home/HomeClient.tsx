@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import {
   FALLBACK_CATEGORIES,
-  FALLBACK_PRODUCTS,
   SITE_ASSETS,
   formatToman,
 } from '@/lib/catalog';
@@ -27,6 +26,7 @@ import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import type { MagazineArticle } from '@/data/magazine';
 import type { PageContent } from '@/lib/page-content';
+import type { HomeCatalog } from '@/lib/home-catalog';
 import {
   LUXURY_EASE,
   Reveal,
@@ -86,7 +86,7 @@ const V1_HERO_SLIDES = [
   },
 ];
 
-export function HomeClient({ articles, content }: { articles: MagazineArticle[]; content: PageContent<'home'> }) {
+export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
   const { banners } = useSiteConfig();
   const [newTab, setNewTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
@@ -102,11 +102,8 @@ export function HomeClient({ articles, content }: { articles: MagazineArticle[];
   const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
   const seconds = String(secondsLeft % 60).padStart(2, '0');
 
-  const newProducts = FALLBACK_PRODUCTS.filter((p) =>
-    newTab === 'all' ? true : p.homeTab === newTab,
-  ).slice(0, 4);
-
-  const specialProducts = FALLBACK_PRODUCTS.filter((p) => p.isSpecialOffer).slice(0, 4);
+  const newProducts = catalog.latest[newTab];
+  const specialProducts = catalog.offers;
   const promoRow1 = banners.some((banner) => banner.placement === 'PROMO_2COL')
     ? banners
         .filter((banner) => banner.placement === 'PROMO_2COL')

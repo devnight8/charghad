@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  CheckCircle2,
   CreditCard,
   MapPin,
   Package,
@@ -16,16 +15,17 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { LocalOrder, useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { formatToman } from '@/lib/catalog';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const showSandbox = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PAYMENT_SANDBOX === 'true';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
-  const { user, token, addresses, addAddress, createLocalOrder, refreshProfile } = useAuth();
+  const { user, token, addresses, addAddress, refreshProfile } = useAuth();
   const { general } = useSiteConfig();
 
   const [couponCode, setCouponCode] = useState('');
@@ -40,7 +40,6 @@ export default function CheckoutPage() {
   const [useWallet, setUseWallet] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [completedOrder, setCompletedOrder] = useState<LocalOrder | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(addresses.length === 0);
   const [addrTitle, setAddrTitle] = useState('منزل');
   const [addrRecipient, setAddrRecipient] = useState(user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '');
@@ -187,156 +186,81 @@ export default function CheckoutPage() {
       toast.error('سبد خرید شما خالی است');
       return;
     }
+    if (!token || token.startsWith('dev-jwt-')) {
+      toast.error('برای ثبت سفارش با حساب کاربری وارد شوید.');
+      router.push('/my-account');
+      return;
+    }
 
     setSubmitting(true);
 
-    // 1. Live Backend Order + Payment Gateway Flow (when authenticated with real JWT)
-    if (token && !token.startsWith('dev-jwt-')) {
-      try {
-        const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            items: items.map((i) => ({
-              productId: i.productId,
-              slug: i.slug,
-              title: i.title,
-              variantLabel: i.variantLabel,
-              unitPrice: i.unitPrice,
-              quantity: i.quantity,
-            })),
-            addressSnapshot: chosenAddress,
-            shippingMethod,
-            couponCode: appliedCoupon?.code,
-            useWallet,
-            customerNote: note || undefined,
-          }),
-        });
+    try {
+      const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            productId: i.productId,
+            slug: i.slug,
+            title: i.title,
+            variantId: i.variantId,
+            variantLabel: i.variantLabel,
+            unitPrice: i.unitPrice,
+            quantity: i.quantity,
+          })),
+          addressSnapshot: chosenAddress,
+          shippingMethod,
+          couponCode: appliedCoupon?.code,
+          useWallet,
+          customerNote: note || undefined,
+        }),
+      });
 
-        if (!orderRes.ok) {
-          const err = await orderRes.json().catch(() => ({}));
-          throw new Error(err.message || 'خطا در ثبت سفارش');
-        }
+      if (!orderRes.ok) {
+        const err = await orderRes.json().catch(() => ({}));
+        throw new Error(err.message || 'خطا در ثبت سفارش');
+      }
 
-        const { order, payableAmount } = await orderRes.json();
+      const { order, payableAmount, walletUsed } = await orderRes.json();
 
-        // If 100% paid via Wallet Balance
-        if (payableAmount === 0) {
-          clearCart();
-          await refreshProfile();
-          toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
-          router.push(
-            `/checkout/result?status=success&orderNumber=${encodeURIComponent(order.orderNumber)}&refId=WALLET&amount=${grossTotal}`,
-          );
-          return;
-        }
-
-        // Request payment session from Zarinpal / Zibal / Sandbox
-        const payRes = await fetch(`${API_BASE}/payments/request`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ orderId: order.id, gateway }),
-        });
-
-        if (!payRes.ok) {
-          throw new Error('خطا در اتصال به درگاه پرداخت');
-        }
-
-        const payData = await payRes.json();
+      // If 100% paid via Wallet Balance
+      if (payableAmount === 0) {
         clearCart();
-        if (payData.paymentUrl) {
-          toast.info('در حال انتقال به درگاه پرداخت امن...');
-          window.location.href = payData.paymentUrl;
-          return;
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'خطا در ارتباط با سرور پرداخت';
-        toast.error(msg);
-        setSubmitting(false);
+        await refreshProfile();
+        toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
+        router.push(
+          `/checkout/result?status=success&orderNumber=${encodeURIComponent(order.orderNumber)}&refId=WALLET&amount=${order.subtotal - order.discountAmount + order.shippingCost + walletUsed}`,
+        );
         return;
       }
-    }
 
-    // 2. Fallback local order when browsing as guest without login
-    setTimeout(() => {
-      const order = createLocalOrder({
-        status: 'PAID',
-        subtotal,
-        discountAmount: couponDiscount + walletDeduction,
-        shippingCost,
-        totalAmount,
-        paymentGateway: gateway,
-        shippingMethod: shippingMethod === 'post_pishtaz' ? 'پست پیشتاز' : 'تیپاکس (پس‌کرایه)',
-        address: chosenAddress,
-        items: items.map((i) => ({
-          productId: i.productId,
-          title: i.title,
-          variantLabel: i.variantLabel,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-          imageUrl: i.imageUrl,
-        })),
+      // Request payment session from Zarinpal / Zibal / Sandbox
+      const payRes = await fetch(`${API_BASE}/payments/request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ orderId: order.id, gateway }),
       });
+
+      const payData = await payRes.json().catch(() => ({}));
+      if (!payRes.ok || !payData.paymentUrl) {
+        throw new Error(payData.message || 'خطا در اتصال به درگاه پرداخت');
+      }
       clearCart();
-      setCompletedOrder(order);
+      toast.info('در حال انتقال به درگاه پرداخت امن...');
+      window.location.href = payData.paymentUrl;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'خطا در ارتباط با سرور پرداخت';
+      toast.error(msg);
       setSubmitting(false);
-      toast.success(`سفارش ${order.orderNumber} با موفقیت ثبت و پرداخت شد!`);
-    }, 550);
+      return;
+    }
   };
-
-  if (completedOrder) {
-    return (
-      <div className="store-container py-12">
-        <div className="mx-auto max-w-lg rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CheckCircle2 className="h-9 w-9" />
-          </div>
-          <h1 className="text-2xl font-black text-ink-heading">سفارش شما با موفقیت ثبت شد!</h1>
-          <p className="mt-2 text-xs leading-6 text-ink-body">
-            ممنون از خرید شما از حجاب‌سرای چارقد. سفارش شما وارد مرحله آماده‌سازی شد.
-          </p>
-
-          <div className="my-6 space-y-2 rounded-2xl bg-surface p-4 text-xs">
-            <div className="flex justify-between">
-              <span className="text-ink-muted">شماره سفارش:</span>
-              <span className="font-black text-ink-heading">{completedOrder.orderNumber}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">مبلغ پرداخت‌شده:</span>
-              <span className="font-black text-brand">
-                {formatToman(completedOrder.totalAmount)} تومان
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">روش ارسال:</span>
-              <span className="font-bold text-ink-heading">{completedOrder.shippingMethod}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              href="/my-account"
-              className="rounded-full bg-brand px-6 py-3 text-xs font-bold text-white hover:bg-brand-hover"
-            >
-              پیگیری در حساب کاربری
-            </Link>
-            <Link
-              href="/shop"
-              className="rounded-full border border-line bg-white px-6 py-3 text-xs font-bold text-ink-heading hover:border-brand"
-            >
-              بازگشت به فروشگاه
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="store-container py-8">
@@ -567,7 +491,7 @@ export default function CheckoutPage() {
                 {[
                   { id: 'zarinpal', label: 'درگاه زرین‌پال', sub: 'کلیه کارت‌های عضو شتاب' },
                   { id: 'zibal', label: 'درگاه زیبال', sub: 'پرداخت امن و سریع' },
-                  { id: 'sandbox', label: 'شبیه‌ساز تست لوکال', sub: 'تست فوری بدون کسر وجه' },
+                  ...(showSandbox ? [{ id: 'sandbox', label: 'شبیه‌ساز تست لوکال', sub: 'تست فوری بدون کسر وجه' }] : []),
                 ].map((gw) => (
                   <button
                     key={gw.id}

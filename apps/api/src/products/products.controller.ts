@@ -42,6 +42,7 @@ export class ProductsController {
   @Get()
   @ApiOperation({ summary: 'List published products with category, price, attribute & sort filters' })
   @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'includeDescendants', required: false, type: Boolean })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'specialOffer', required: false, type: Boolean })
   @ApiQuery({ name: 'length', required: false })
@@ -62,9 +63,11 @@ export class ProductsController {
     @Query('sort') sort?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('includeDescendants') includeDescendants?: string,
   ) {
     return this.productsService.findAll({
       categorySlug: category,
+      includeDescendants: includeDescendants === 'true',
       search,
       specialOffer: specialOffer === 'true',
       length,

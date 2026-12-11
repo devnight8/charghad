@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import {
   FALLBACK_CATEGORIES,
-  FALLBACK_PRODUCTS,
   formatToman,
 } from '@/lib/catalog';
 import { V2Header } from './V2Header';
@@ -23,6 +22,7 @@ import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsS
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import type { MagazineArticle } from '@/data/magazine';
 import type { PageContent } from '@/lib/page-content';
+import type { HomeCatalog } from '@/lib/home-catalog';
 import {
   LUXURY_EASE,
   Reveal,
@@ -57,15 +57,12 @@ const BENTO_MAIN = [
   },
 ] as const;
 
-export function V2HomeClient({ articles, content }: { articles: MagazineArticle[]; content: PageContent<'home'> }) {
+export function V2HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
   const [activeTab, setActiveTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
-  const filteredProducts = FALLBACK_PRODUCTS.filter((p) =>
-    activeTab === 'all' ? true : p.homeTab === activeTab,
-  ).slice(0, 4);
-
-  const specialProducts = FALLBACK_PRODUCTS.filter((p) => p.isSpecialOffer).slice(0, 4);
+  const filteredProducts = catalog.latest[activeTab];
+  const specialProducts = catalog.offers;
   const [featuredPost, ...sidePosts] = articles;
 
   return (

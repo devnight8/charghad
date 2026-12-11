@@ -46,6 +46,7 @@ export class OrdersController {
         productId: string;
         slug?: string;
         title: string;
+        variantId?: string;
         variantLabel?: string;
         unitPrice: number;
         quantity: number;

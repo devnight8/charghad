@@ -5,6 +5,7 @@ import { CreateProductDto, UpdateProductDto } from './dto/admin-catalog.dto';
 
 export interface ProductQueryParams {
   categorySlug?: string;
+  includeDescendants?: boolean;
   search?: string;
   specialOffer?: boolean;
   length?: string;
@@ -24,6 +25,9 @@ export class ProductsService {
     const page = Math.max(1, params.page || 1);
     const limit = Math.min(48, Math.max(1, params.limit || 12));
     const skip = (page - 1) * limit;
+    const categoryIds = params.categorySlug && params.includeDescendants
+      ? await this.getCategoryTreeIds(params.categorySlug)
+      : undefined;
 
     const where: Prisma.ProductWhereInput = {
       status: ProductStatus.PUBLISHED,
@@ -40,7 +44,7 @@ export class ProductsService {
         ? {
             categories: {
               some: {
-                category: { slug: params.categorySlug },
+                ...(categoryIds ? { categoryId: { in: categoryIds } } : { category: { slug: params.categorySlug } }),
               },
             },
           }
@@ -146,6 +150,22 @@ export class ProductsService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+
+  private async getCategoryTreeIds(slug: string) {
+    const categories = await this.prisma.category.findMany({
+      where: { isActive: true },
+      select: { id: true, slug: true, parentId: true },
+    });
+    const root = categories.find((category) => category.slug === slug);
+    if (!root) return [];
+    const ids = new Set([root.id]);
+    for (const id of ids) {
+      for (const category of categories) {
+        if (category.parentId === id) ids.add(category.id);
+      }
+    }
+    return [...ids];
   }
 
   async findBySlug(slug: string) {

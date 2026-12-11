@@ -613,7 +613,8 @@ model StockAlert {
 
 model SupportTicket {
   id        String       @id @default(cuid())
-  userId    String
+  userId    String?
+  contactPhone String?
   orderId   String?
   subject   String
   category  String       @default("پیگیری سفارش")
@@ -621,7 +622,7 @@ model SupportTicket {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User?                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   order    Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
   messages SupportTicketMessage[]
 

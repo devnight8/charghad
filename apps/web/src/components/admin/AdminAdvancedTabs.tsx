@@ -54,7 +54,8 @@ export interface AdminTicketRow {
   category: string;
   status: 'OPEN' | 'ANSWERED' | 'CLOSED';
   updatedAt: string;
-  user: { phone: string; firstName?: string | null; lastName?: string | null };
+  user: { phone: string; firstName?: string | null; lastName?: string | null } | null;
+  contactPhone?: string | null;
   order?: { orderNumber: string } | null;
   messages: Array<{ id: string; senderRole: string; senderName: string; body: string; createdAt: string }>;
 }
@@ -419,7 +420,9 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-gray-500">
-                  مشتری: {t.user.phone} {t.order ? `| سفارش ${t.order.orderNumber}` : ''}
+                  {t.user ? `مشتری: ${t.user.phone}` : 'پیام مهمان'}
+                  {t.contactPhone && <a className="ms-2 font-semibold text-pink-700" dir="ltr" href={`tel:${t.contactPhone}`}>{t.contactPhone}</a>}
+                  {t.order ? ` | سفارش ${t.order.orderNumber}` : ''}
                 </div>
               </div>
               <div className="flex items-center gap-2">

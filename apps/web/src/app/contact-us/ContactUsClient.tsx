@@ -5,6 +5,9 @@ import { Clock, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { BRAND_CONFIG } from '@charghad/shared';
 import type { PageContent } from '@/lib/page-content';
+import { useAuth } from '@/context/AuthContext';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 export function ContactUsClient({ content }: { content: PageContent<'contact-us'> }) {
   const [name, setName] = useState('');
@@ -12,21 +15,46 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
   const [subject, setSubject] = useState('مشاوره انتخاب سایز و پارچه');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { token } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !message.trim()) {
-      toast.error('لطفاً نام، شماره تماس و متن پیام خود را تکمیل کنید.');
+    const contactPhone = phone.trim().replace(/[۰-۹٠-٩]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10));
+    if (!name.trim() || !/^09\d{9}$/.test(contactPhone) || !message.trim()) {
+      toast.error('نام، شماره موبایل معتبر و متن پیام رو وارد کنید.');
       return;
     }
+    if (submitting) return;
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const signedIn = Boolean(token && !token.startsWith('dev-jwt-'));
+      const response = await fetch(`${API_BASE}${signedIn ? '/account/tickets' : '/contact'}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(signedIn ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(signedIn
+          ? {
+              subject,
+              category: 'فرم تماس سایت',
+              body: `${message.trim()}\n\nنام تماس: ${name.trim()}\nشماره تماس: ${contactPhone}`,
+            }
+          : { name: name.trim(), phone: contactPhone, subject, message: message.trim() }),
+      });
+      if (!response.ok) {
+        toast.error('ثبت پیام انجام نشد. دوباره تلاش کنید.');
+        return;
+      }
       setName('');
       setPhone('');
       setMessage('');
-      toast.success('پیام شما با موفقیت ثبت شد؛ کارشناسان چارقد در اسرع وقت با شما تماس می‌گیرند.');
-    }, 450);
+      toast.success(signedIn ? 'پیام ثبت شد. پاسخ رو در تیکت‌های حساب کاربری ببینید.' : 'پیام برای پیگیری پشتیبانی ثبت شد.');
+    } catch {
+      toast.error('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -106,6 +134,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="مثلاً زهرا محمدی"
+                  maxLength={100}
                   className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                 />
               </div>
@@ -140,6 +169,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
               <label className="mb-1.5 block text-xs font-bold text-stone-700">متن پیام</label>
               <textarea
                 rows={4}
+                maxLength={3000}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="پیام یا سوال خود را بنویسید..."

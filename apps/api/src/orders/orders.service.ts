@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CouponType, OrderStatus, UserRole, WalletTxType } from '@prisma/client';
+import { CouponType, OrderStatus, ProductStatus, UserRole, WalletTxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
@@ -51,6 +51,7 @@ export class OrdersService {
         productId: string;
         slug?: string;
         title: string;
+        variantId?: string;
         variantLabel?: string;
         unitPrice: number;
         quantity: number;
@@ -62,14 +63,61 @@ export class OrdersService {
       customerNote?: string;
     },
   ) {
-    if (!payload.items || payload.items.length === 0) {
+    if (!Array.isArray(payload.items) || payload.items.length === 0) {
       throw new BadRequestException('سبد خرید شما خالی است.');
     }
 
-    const subtotal = payload.items.reduce(
-      (sum, item) => sum + item.unitPrice * item.quantity,
-      0,
-    );
+    const requestedUnits = new Map<string, number>();
+    const resolvedItems = await Promise.all(payload.items.map(async (item) => {
+      if (!item || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 999 ||
+        typeof item.productId !== 'string' || (item.slug !== undefined && typeof item.slug !== 'string') ||
+        (item.variantId !== undefined && typeof item.variantId !== 'string')) {
+        throw new BadRequestException('اطلاعات یکی از کالاهای سبد معتبر نیست.');
+      }
+
+      const product = await this.prisma.product.findFirst({
+        where: {
+          status: ProductStatus.PUBLISHED,
+          OR: [{ id: item.productId }, ...(item.slug ? [{ slug: item.slug }] : [])],
+        },
+        include: {
+          variants: {
+            where: { isActive: true },
+            include: { attributes: { include: { attributeValue: { include: { attribute: true } } } } },
+          },
+        },
+      });
+      if (!product) throw new BadRequestException('یکی از کالاهای سبد دیگر برای خرید در دسترس نیست.');
+
+      const variantLabel = (variant: typeof product.variants[number]) => variant.attributes
+        .map(({ attributeValue }) => `${attributeValue.attribute.name}: ${attributeValue.label}`).join(' | ');
+      const matchingVariants = item.variantLabel
+        ? product.variants.filter((variant) => variantLabel(variant) === item.variantLabel)
+        : [];
+      const variant = product.variants.find((candidate) => candidate.id === item.variantId)
+        ?? (matchingVariants.length === 1 ? matchingVariants[0] : undefined);
+      if ((product.variants.length || item.variantId) && !variant) {
+        throw new BadRequestException(`لطفاً گزینهٔ «${product.title}» را دوباره از صفحهٔ محصول انتخاب کنید.`);
+      }
+      const stockKey = variant?.id ?? product.id;
+      const quantity = (requestedUnits.get(stockKey) ?? 0) + item.quantity;
+      if (quantity > (variant?.stock ?? product.totalStock)) {
+        throw new BadRequestException(`موجودی «${product.title}» کافی نیست.`);
+      }
+      requestedUnits.set(stockKey, quantity);
+      const unitPrice = variant?.price ?? product.basePrice;
+      return {
+        productId: product.id,
+        variantId: variant?.id,
+        titleSnapshot: product.title,
+        variantLabelSnapshot: variant ? variantLabel(variant) || null : null,
+        skuSnapshot: variant?.sku || product.sku,
+        unitPrice,
+        quantity: item.quantity,
+        totalPrice: unitPrice * item.quantity,
+      };
+    }));
+    const subtotal = resolvedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
     let discountAmount = 0;
     let appliedCouponId: string | null = null;
@@ -96,9 +144,6 @@ export class OrdersService {
 
     const grossTotal = Math.max(0, subtotal - discountAmount + shippingCost);
     const orderNumber = `CHG-${Date.now().toString().slice(-8)}`;
-
-    // Resolve valid Product IDs in DB (fallback to first published product if item used mock id)
-    const fallbackProduct = await this.prisma.product.findFirst({ select: { id: true } });
 
     return this.prisma.$transaction(async (tx) => {
       let walletUsed = 0;
@@ -131,31 +176,6 @@ export class OrdersService {
         await tx.coupon.update({
           where: { id: appliedCouponId },
           data: { usedCount: { increment: 1 } },
-        });
-      }
-
-      const resolvedItems: Array<{
-        productId: string;
-        titleSnapshot: string;
-        variantLabelSnapshot: string | null;
-        unitPrice: number;
-        quantity: number;
-        totalPrice: number;
-      }> = [];
-      for (const item of payload.items) {
-        const dbProd = await tx.product.findFirst({
-          where: { OR: [{ id: item.productId }, ...(item.slug ? [{ slug: item.slug }] : [])] },
-          select: { id: true },
-        });
-        const productId = dbProd?.id || fallbackProduct?.id;
-        if (!productId) continue;
-        resolvedItems.push({
-          productId,
-          titleSnapshot: item.title,
-          variantLabelSnapshot: item.variantLabel || null,
-          unitPrice: item.unitPrice,
-          quantity: item.quantity,
-          totalPrice: item.unitPrice * item.quantity,
         });
       }
 

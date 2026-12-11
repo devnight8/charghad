@@ -123,6 +123,7 @@ export async function fetchLiveCategoryBySlug(slug: string): Promise<StoreCatego
 
 export async function fetchLiveProducts(params?: {
   category?: string;
+  includeDescendants?: boolean;
   search?: string;
   specialOffer?: boolean;
   length?: string;
@@ -130,10 +131,11 @@ export async function fetchLiveProducts(params?: {
   maxPrice?: number;
   sort?: string;
   limit?: number;
-}): Promise<StoreProduct[]> {
+}, fallback: StoreProduct[] = FALLBACK_PRODUCTS): Promise<StoreProduct[]> {
   try {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
+    if (params?.includeDescendants) qs.set('includeDescendants', 'true');
     if (params?.search) qs.set('search', params.search);
     if (params?.specialOffer) qs.set('specialOffer', 'true');
     if (params?.length) qs.set('length', params.length);
@@ -145,14 +147,14 @@ export async function fetchLiveProducts(params?: {
     const res = await fetch(`${API_BASE}/products?${qs.toString()}`, {
       cache: 'no-store',
     });
-    if (!res.ok) return FALLBACK_PRODUCTS;
+    if (!res.ok) return fallback;
     const data = await res.json();
     if (!Array.isArray(data?.items)) {
-      return FALLBACK_PRODUCTS;
+      return fallback;
     }
     return data.items.map(mapApiProduct);
   } catch {
-    return FALLBACK_PRODUCTS;
+    return fallback;
   }
 }
 

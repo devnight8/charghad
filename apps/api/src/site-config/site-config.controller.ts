@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,6 +28,32 @@ export class SiteConfigController {
     }
 
     return { settings, banners, videos };
+  }
+
+  @Get('articles')
+  listPublishedArticles() {
+    return this.prisma.blogPost.findMany({
+      where: { isPublished: true },
+      orderBy: [{ publishedAt: 'desc' }, { slug: 'asc' }],
+      select: {
+        slug: true, title: true, excerpt: true, coverImageUrl: true,
+        categoryName: true, publishedAt: true, updatedAt: true,
+      },
+    });
+  }
+
+  @Get('articles/:slug')
+  async getPublishedArticle(@Param('slug') slug: string) {
+    const article = await this.prisma.blogPost.findUnique({
+      where: { slug, isPublished: true },
+      select: {
+        slug: true, title: true, excerpt: true, coverImageUrl: true,
+        categoryName: true, publishedAt: true, updatedAt: true,
+        content: true, seoTitle: true, seoDescription: true,
+      },
+    });
+    if (!article) throw new NotFoundException('مقاله یافت نشد.');
+    return article;
   }
 
   @Get('redirects')

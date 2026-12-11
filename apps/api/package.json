@@ -12,7 +12,8 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "db:apply-product-seo": "tsx prisma/apply-product-seo.ts",
-    "db:import-wp": "tsx prisma/import-woocommerce.ts"
+    "db:import-wp": "tsx prisma/import-woocommerce.ts",
+    "db:import-magazine": "tsx prisma/import-magazine.ts"
   },
   "dependencies": {
     "@charghad/shared": "*",

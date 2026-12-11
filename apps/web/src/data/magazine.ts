@@ -33,6 +33,10 @@ export interface MagazineArticle {
   tags: string[];
   relatedProductSlugs: string[];
   sections: MagazineSection[];
+  contentHtml?: string;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  updatedAt?: string;
   faqs: Array<{ question: string; answer: string }>;
   comments: ArticleComment[];
 }
@@ -314,6 +318,16 @@ export const MAGAZINE_ARTICLES: MagazineArticle[] = [
     comments: [],
   },
 ];
+
+export function articleSectionsToHtml(sections: MagazineSection[]) {
+  const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return sections.map((section) => [
+    `<h2>${escape(section.heading)}</h2>`,
+    ...section.paragraphs.map((paragraph) => `<p>${escape(paragraph)}</p>`),
+    section.bullets ? `<ul>${section.bullets.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>` : '',
+    section.tip ? `<blockquote><strong>${escape(section.tip.title)}</strong><p>${escape(section.tip.body)}</p></blockquote>` : '',
+  ].filter(Boolean).join('\n')).join('\n\n');
+}
 
 export function getArticleBySlug(slug: string): MagazineArticle | undefined {
   return MAGAZINE_ARTICLES.find((a) => a.slug === slug);

@@ -97,6 +97,9 @@ if not exist "node_modules\.prisma\client\index.d.ts" (
 call npm exec --workspace=@charghad/api -- prisma db push --skip-generate
 if errorlevel 1 goto :FAILED
 
+call npm run db:import-magazine
+if errorlevel 1 goto :FAILED
+
 node -e "const {PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.product.count().then(n=>{console.log(n>0?'Existing catalog found; demo seed skipped.':'Catalog is empty; loading demo data.');process.exit(n>0?0:1)}).catch(e=>{console.error(e);process.exit(2)})"
 if errorlevel 2 goto :FAILED
 if errorlevel 1 (

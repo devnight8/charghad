@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
@@ -199,7 +200,7 @@ const ORDER_STATUS_LABELS: Record<string, { label: string; color: string; dot: s
   REFUNDED: { label: 'مرجوع شده', color: 'bg-stone-100 text-stone-700 border-stone-200', dot: 'bg-stone-500' },
 };
 
-type CatalogEdit = { kind: 'product' | 'category'; slug: string };
+type StorefrontEdit = { kind: EditKind; slug: string };
 
 export default function AdminDashboardPage() {
   return (
@@ -211,25 +212,29 @@ export default function AdminDashboardPage() {
 
 function AdminDashboardFromUrl() {
   const searchParams = useSearchParams();
-  const product = searchParams.get('editProduct');
-  const category = searchParams.get('editCategory');
-  const initialEdit: CatalogEdit | null = product
-    ? { kind: 'product', slug: product }
-    : category
-      ? { kind: 'category', slug: category }
-      : null;
+  const initialEdit = (Object.keys(EDIT_QUERY) as EditKind[])
+    .map((kind) => ({ kind, slug: searchParams.get(EDIT_QUERY[kind]) || '' }))
+    .find(({ slug }) => slug);
+  const initialTab = initialEdit ? EDIT_TAB[initialEdit.kind]
+    : STOREFRONT_ADMIN_TABS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
 
-  return <AdminDashboard key={initialEdit ? `${initialEdit.kind}:${initialEdit.slug}` : 'overview'} initialEdit={initialEdit} />;
+  return (
+    <AdminDashboard
+      key={`${initialTab}:${initialEdit?.slug ?? ''}`}
+      initialTab={initialTab}
+      initialEdit={initialEdit}
+    />
+  );
 }
 
-function AdminDashboard({ initialEdit }: { initialEdit: CatalogEdit | null }) {
+function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; initialEdit?: StorefrontEdit }) {
   const { user, token, isAuthenticated, isLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<AdminTab>(
-    initialEdit?.kind === 'product' ? 'products' : initialEdit ? 'categories-seo' : 'overview',
-  );
-  const pendingEdit = useRef(initialEdit);
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const pendingEdit = useRef(initialEdit ?? null);
   const [categoryToOpen, setCategoryToOpen] = useState<AdminCategoryRow | null>(null);
   const clearCategoryToOpen = useCallback(() => setCategoryToOpen(null), []);
+  const [articleToOpen, setArticleToOpen] = useState<AdminBlogPostRow | null>(null);
+  const clearArticleToOpen = useCallback(() => setArticleToOpen(null), []);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -411,7 +416,8 @@ function AdminDashboard({ initialEdit }: { initialEdit: CatalogEdit | null }) {
       const loadedCategories: AdminCategoryRow[] = catsRes.ok ? await catsRes.json() : [];
       if (catsRes.ok) setCategoriesList(loadedCategories);
       if (attrsRes.ok) setAttributesList(await attrsRes.json());
-      if (postsRes.ok) setBlogPosts(await postsRes.json());
+      const loadedPosts: AdminBlogPostRow[] = postsRes.ok ? await postsRes.json() : [];
+      if (postsRes.ok) setBlogPosts(loadedPosts);
       if (vidsRes.ok) setVideosList(await vidsRes.json());
 
       const requestedEdit = pendingEdit.current;
@@ -421,10 +427,14 @@ function AdminDashboard({ initialEdit }: { initialEdit: CatalogEdit | null }) {
           const product = loadedProducts.find((item) => item.slug === requestedEdit.slug);
           if (product) setEditingProd(product);
           else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
-        } else {
+        } else if (requestedEdit.kind === 'category') {
           const category = loadedCategories.find((item) => item.slug === requestedEdit.slug);
           if (category) setCategoryToOpen(category);
           else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
+        } else {
+          const article = loadedPosts.find((item) => item.slug === requestedEdit.slug);
+          if (article) setArticleToOpen(article);
+          else toast.error('مقالهٔ موردنظر برای ویرایش در دسترس نیست.');
         }
       }
     } catch {
@@ -2055,6 +2065,8 @@ function AdminDashboard({ initialEdit }: { initialEdit: CatalogEdit | null }) {
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                    articleToOpen={articleToOpen}
+                    onArticleOpened={clearArticleToOpen}
                   />
                 )}
 

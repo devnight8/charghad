@@ -16,21 +16,22 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { MAGAZINE_ARTICLES, MAGAZINE_CATEGORIES } from '@/data/magazine';
+import { MAGAZINE_CATEGORIES, type MagazineArticle } from '@/data/magazine';
 import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
-export function MagazineClient() {
+export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
   const [selectedCategory, setSelectedCategory] = useState<string>('همه مقالات');
   const [searchQuery, setSearchQuery] = useState('');
   const [email, setEmail] = useState('');
 
-  const heroMain = MAGAZINE_ARTICLES[0];
-  const heroSide = MAGAZINE_ARTICLES.slice(1, 3);
-  const trendingArticles = MAGAZINE_ARTICLES.slice(0, 4);
+  const heroMain = articles[0];
+  const heroSide = articles.slice(1, 3);
+  const trendingArticles = articles.slice(0, 4);
+  const categories = [...new Set([...MAGAZINE_CATEGORIES, ...articles.map((article) => article.category)])];
 
   const filteredArticles = useMemo(() => {
-    return MAGAZINE_ARTICLES.filter((article) => {
+    return articles.filter((article) => {
       const matchCat =
         selectedCategory === 'همه مقالات' || article.category === selectedCategory;
       const q = searchQuery.trim();
@@ -41,10 +42,10 @@ export function MagazineClient() {
         article.tags.some((t) => t.includes(q));
       return matchCat && matchQuery;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [articles, selectedCategory, searchQuery]);
 
   const popularTags = Array.from(
-    new Set(MAGAZINE_ARTICLES.flatMap((a) => a.tags)),
+    new Set(articles.flatMap((a) => a.tags)),
   ).slice(0, 10);
 
   const handleNewsletter = (e: React.FormEvent) => {
@@ -89,7 +90,7 @@ export function MagazineClient() {
 
           {/* Category Tabs Bar */}
           <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {MAGAZINE_CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
                 <button
@@ -112,7 +113,7 @@ export function MagazineClient() {
 
       <div className="store-container mt-8 space-y-10">
         {/* 2. Iranian Bento Mosaic Hero Grid (Only on All + empty search) */}
-        {selectedCategory === 'همه مقالات' && !searchQuery.trim() && (
+        {heroMain && selectedCategory === 'همه مقالات' && !searchQuery.trim() && (
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -183,7 +184,7 @@ export function MagazineClient() {
         )}
 
         {/* 3. Trending Strip (داغ‌ترین مطالب هفته - Digikala Mag Pattern) */}
-        <section className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+        {trendingArticles.length > 0 && <section className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-black text-[#1C1917]">
               <Flame className="h-4 w-4 text-[#e4097f]" />
@@ -216,7 +217,7 @@ export function MagazineClient() {
               </Link>
             ))}
           </div>
-        </section>
+        </section>}
 
         {/* 4. Main 2-Column Editorial Feed + Sticky Sidebar */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

@@ -252,6 +252,12 @@ export function ArticleDetailClient({
 
             {/* Structured Content Sections + In-Article Shop Banner */}
             <div className="space-y-8 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-9">
+              {article.contentHtml && (
+                <div
+                  className="whitespace-pre-line text-[15px] leading-9 text-stone-700 [&_a]:text-brand [&_h2]:text-xl [&_h2]:font-black [&_h3]:font-bold [&_li]:ms-6 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:list-disc"
+                  dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+                />
+              )}
               {article.sections.map((section, secIndex) => (
                 <React.Fragment key={section.id}>
                   <section id={section.id} className="scroll-mt-28 space-y-4">

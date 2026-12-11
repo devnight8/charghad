@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '@/lib/catalog';
-import { MAGAZINE_ARTICLES } from '@/data/magazine';
+import { fetchMagazineArticles } from '@/lib/magazine-api';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -30,9 +30,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  const articleRoutes: MetadataRoute.Sitemap = MAGAZINE_ARTICLES.map((art) => ({
+  const articleRoutes: MetadataRoute.Sitemap = (await fetchMagazineArticles()).map((art) => ({
     url: `${SITE_URL}/mag/${art.slug}`,
-    lastModified: now,
+    lastModified: art.updatedAt || now,
     changeFrequency: 'monthly',
     priority: 0.75,
   }));

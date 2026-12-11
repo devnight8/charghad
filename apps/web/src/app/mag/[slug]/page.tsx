@@ -1,11 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { MAGAZINE_ARTICLES, getArticleBySlug } from '@/data/magazine';
 import { ArticleDetailClient } from '@/components/magazine/ArticleDetailClient';
-
-export function generateStaticParams() {
-  return MAGAZINE_ARTICLES.map((a) => ({ slug: a.slug }));
-}
+import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
+import { fetchMagazineArticle, fetchMagazineArticles } from '@/lib/magazine-api';
 
 export async function generateMetadata({
   params,
@@ -13,13 +10,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await fetchMagazineArticle(slug);
   if (!article) {
     return { title: 'مقاله یافت نشد | مجله چارقد' };
   }
   return {
-    title: `${article.title} | مجله حجاب‌سرای چارقد`,
-    description: article.excerpt,
+    title: article.seoTitle || `${article.title} | مجله حجاب‌سرای چارقد`,
+    description: article.seoDescription || article.excerpt,
     openGraph: {
       title: article.title,
       description: article.excerpt,
@@ -35,10 +32,10 @@ export default async function SingleArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await fetchMagazineArticle(slug);
   if (!article) notFound();
 
-  const relatedArticles = MAGAZINE_ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
+  const relatedArticles = (await fetchMagazineArticles()).filter((a) => a.slug !== article.slug).slice(0, 3);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -58,9 +55,10 @@ export default async function SingleArticlePage({
 
   return (
     <>
+      <StorefrontEditLink kind="article" slug={article.slug} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <ArticleDetailClient article={article} relatedArticles={relatedArticles} />
     </>

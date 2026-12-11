@@ -759,11 +759,15 @@ export function AdminMagazineCmsTab({
   apiBase,
   token,
   onRefresh,
+  articleToOpen,
+  onArticleOpened,
 }: {
   posts: AdminBlogPostRow[];
   apiBase: string;
   token: string;
   onRefresh: () => void;
+  articleToOpen: AdminBlogPostRow | null;
+  onArticleOpened: () => void;
 }) {
   const [openModal, setOpenModal] = useState(false);
   const [editing, setEditing] = useState<AdminBlogPostRow | null>(null);
@@ -795,7 +799,7 @@ export function AdminMagazineCmsTab({
     setOpenModal(true);
   };
 
-  const startEdit = (p: AdminBlogPostRow) => {
+  const startEdit = useCallback((p: AdminBlogPostRow) => {
     setEditing(p);
     setForm({
       title: p.title,
@@ -809,7 +813,13 @@ export function AdminMagazineCmsTab({
       isPublished: p.isPublished,
     });
     setOpenModal(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!articleToOpen) return;
+    startEdit(articleToOpen);
+    onArticleOpened();
+  }, [articleToOpen, onArticleOpened, startEdit]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1015,11 +1025,20 @@ export function AdminMagazineCmsTab({
               </div>
             </div>
 
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+              <input
+                type="checkbox"
+                checked={form.isPublished}
+                onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
+                className="accent-[#e4097f]"
+              />
+              نمایش مقاله در مجله
+            </label>
             <button
               type="submit"
               className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md"
             >
-              ذخیره و انتشار مقاله
+              {form.isPublished ? 'ذخیره و انتشار مقاله' : 'ذخیرهٔ پیش‌نویس'}
             </button>
           </form>
         </div>

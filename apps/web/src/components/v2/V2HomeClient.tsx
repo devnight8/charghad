@@ -22,6 +22,7 @@ import { QuickAddProductCard } from './QuickAddProductCard';
 import { SmartSizeFinder } from './SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
+import type { MagazineArticle } from '@/data/magazine';
 import {
   LUXURY_EASE,
   Reveal,
@@ -56,7 +57,7 @@ const BENTO_MAIN = [
   },
 ];
 
-export function V2HomeClient() {
+export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
   const [activeTab, setActiveTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
@@ -65,8 +66,7 @@ export function V2HomeClient() {
   ).slice(0, 4);
 
   const specialProducts = FALLBACK_PRODUCTS.filter((p) => p.isSpecialOffer).slice(0, 4);
-  const featuredPost = SITE_ASSETS.blogPosts[0];
-  const sidePosts = SITE_ASSETS.blogPosts.slice(1, 4);
+  const [featuredPost, ...sidePosts] = articles;
 
   return (
     <div className="min-h-screen bg-[#FAFAF9]">
@@ -261,7 +261,7 @@ export function V2HomeClient() {
         <VideoTestimonialsSection variant="luxury" />
 
         {/* 7. Editorial Magazine Layout (Featured + Side List) */}
-        <section className="store-container space-y-6">
+        {featuredPost && <section className="store-container space-y-6">
           <div className="flex items-end justify-between">
             <div>
               <span className="text-xs font-bold text-[#A16207]">خواندنی‌های استایل و نگهداری</span>
@@ -275,10 +275,10 @@ export function V2HomeClient() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Featured Large Article */}
-            <article className="group overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm lg:col-span-6">
+            <Link href={`/mag/${featuredPost.slug}`} className="group block overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm lg:col-span-6">
               <div className="relative h-64 overflow-hidden bg-stone-100">
                 <img
-                  src={featuredPost.imageUrl}
+                  src={featuredPost.coverImage}
                   alt={featuredPost.title}
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
@@ -288,23 +288,24 @@ export function V2HomeClient() {
                 </span>
               </div>
               <div className="p-6">
-                <span className="text-[11px] text-stone-400">{featuredPost.date}</span>
+                <span className="text-[11px] text-stone-400">{featuredPost.publishedAt}</span>
                 <h3 className="mt-2 text-lg font-black leading-8 text-[#1C1917] group-hover:text-brand">
                   {featuredPost.title}
                 </h3>
                 <p className="mt-2 text-xs leading-7 text-stone-600">{featuredPost.excerpt}</p>
               </div>
-            </article>
+            </Link>
 
             {/* 3 Compact Editorial Articles */}
             <div className="flex flex-col justify-between gap-4 lg:col-span-6">
               {sidePosts.map((post) => (
-                <article
+                <Link
                   key={post.slug}
+                  href={`/mag/${post.slug}`}
                   className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-sm transition hover:border-stone-300"
                 >
                   <img
-                    src={post.imageUrl}
+                    src={post.coverImage}
                     alt={post.title}
                     loading="lazy"
                     className="h-24 w-28 shrink-0 rounded-xl object-cover transition duration-500 group-hover:scale-105"
@@ -313,17 +314,17 @@ export function V2HomeClient() {
                     <div className="flex items-center gap-2 text-[10px] font-bold text-[#A16207]">
                       <span>{post.category}</span>
                       <span className="text-stone-300">•</span>
-                      <span className="text-stone-400">{post.date}</span>
+                      <span className="text-stone-400">{post.publishedAt}</span>
                     </div>
                     <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-6 text-[#1C1917] group-hover:text-brand">
                       {post.title}
                     </h3>
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
           </div>
-        </section>
+        </section>}
       </div>
 
       <V2Footer />

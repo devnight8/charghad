@@ -25,6 +25,7 @@ import { SmartSizeFinder } from '@/components/v2/SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import { useSiteConfig } from '@/context/SiteConfigContext';
+import type { MagazineArticle } from '@/data/magazine';
 import {
   LUXURY_EASE,
   Reveal,
@@ -84,7 +85,7 @@ const V1_HERO_SLIDES = [
   },
 ];
 
-export function HomeClient() {
+export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
   const { banners } = useSiteConfig();
   const [newTab, setNewTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
@@ -378,7 +379,7 @@ export function HomeClient() {
       </section>
 
       {/* 9. Blog / Magazine Carousel (مجله چارقد) */}
-      <section className="store-container">
+      {articles.length > 0 && <section className="store-container">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-extrabold text-ink-heading">مجله چارقد</h2>
@@ -391,14 +392,14 @@ export function HomeClient() {
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {SITE_ASSETS.blogPosts.map((post) => (
+          {articles.map((post) => (
             <article
               key={post.slug}
               className="group flex flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="relative h-44 overflow-hidden bg-surface">
                 <img
-                  src={post.imageUrl}
+                  src={post.coverImage}
                   alt={post.title}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   loading="lazy"
@@ -409,14 +410,14 @@ export function HomeClient() {
               </div>
 
               <div className="flex flex-1 flex-col p-4">
-                <span className="text-[11px] text-ink-muted">{post.date}</span>
+                <span className="text-[11px] text-ink-muted">{post.publishedAt}</span>
                 <h3 className="mt-1.5 line-clamp-2 text-sm font-bold leading-6 text-ink-heading group-hover:text-brand">
                   {post.title}
                 </h3>
                 <p className="mt-2 line-clamp-2 text-xs leading-6 text-ink-body">{post.excerpt}</p>
                 <div className="mt-auto pt-4">
                   <Link
-                    href="/mag"
+                    href={`/mag/${post.slug}`}
                     className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline"
                   >
                     <span>مطالعه مقاله</span>
@@ -427,7 +428,7 @@ export function HomeClient() {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

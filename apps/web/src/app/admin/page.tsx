@@ -55,6 +55,7 @@ import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { EDIT_QUERY, EDIT_TAB, PREVIEW_CONTENT_TABS, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
 import { isPageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
+import { MediaLibrary } from '@/components/admin/MediaLibrary';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
@@ -105,6 +106,7 @@ type AdminTab =
   | 'reviews'
   | 'coupons'
   | 'magazine-cms'
+  | 'media'
   | 'page-content'
   | 'header-settings'
   | 'footer-settings'
@@ -882,6 +884,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       title: 'محتوا و سئو',
       items: [
+        { id: 'media', label: 'رسانه', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
         { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', icon: <FileText className="h-4 w-4" /> },
@@ -2107,6 +2110,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   />
                 )}
 
+                {activeTab === 'media' && token && !previewContentOnly && <MediaLibrary apiBase={API_BASE} token={token} />}
+
                 {/* 13. MAGAZINE BLOG CMS & SEO */}
                 {activeTab === 'magazine-cms' && token && (
                   <AdminMagazineCmsTab
@@ -2188,6 +2193,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           attributes={attributesList}
           apiBase={API_BASE}
           token={token}
+          canManageMedia={!previewContentOnly}
           onClose={() => {
             setShowAddProduct(false);
             setEditingProd(null);

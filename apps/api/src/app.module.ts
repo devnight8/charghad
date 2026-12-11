@@ -15,6 +15,7 @@ import { AccountModule } from './account/account.module';
 import { SmsModule } from './sms/sms.module';
 import { PaymentsModule } from './payments/payments.module';
 import { SiteConfigModule } from './site-config/site-config.module';
+import { MediaController } from './media/media.controller';
 
 @Module({
   imports: [
@@ -37,6 +38,6 @@ import { SiteConfigModule } from './site-config/site-config.module';
     PaymentsModule,
     SiteConfigModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, MediaController],
 })
 export class AppModule {}

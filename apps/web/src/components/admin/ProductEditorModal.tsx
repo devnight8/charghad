@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
+import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 
 export interface AdminProductEditorData {
   id: string;
@@ -45,6 +46,7 @@ interface ProductEditorModalProps {
   attributes: AdminAttributeRow[];
   apiBase: string;
   token: string;
+  canManageMedia: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -154,12 +156,15 @@ export function ProductEditorModal({
   attributes,
   apiBase,
   token,
+  canManageMedia,
   onClose,
   onSaved,
 }: ProductEditorModalProps) {
   const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
   const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [showMedia, setShowMedia] = useState(false);
 
   useEffect(() => {
     setDraft(getDraft(product));
@@ -198,6 +203,7 @@ export function ProductEditorModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (uploadingImages) return;
     const basePrice = Number(draft.basePrice);
     if (!draft.title.trim() || !draft.slug.trim() || !Number.isInteger(basePrice) || basePrice < 0) {
       toast.error('عنوان، نامک و قیمت معتبر محصول را وارد کنید.');
@@ -280,7 +286,14 @@ export function ProductEditorModal({
     }
   };
 
-  const imagePreview = draft.imageUrls.split(/\r?\n/).map((url) => url.trim()).find(Boolean);
+  const imageUrls = draft.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+
+  function appendImages(urls: string[]) {
+    setDraft((current) => {
+      const existing = current.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+      return { ...current, imageUrls: [...new Set([...existing, ...urls])].join('\n') };
+    });
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-5">
@@ -321,7 +334,24 @@ export function ProductEditorModal({
               <textarea dir="ltr" rows={2} value={draft.imageUrls} onChange={(e) => updateDraft('imageUrls', e.target.value)} className={`${fieldClass} font-mono`} />
             </label>
           </div>
-          {imagePreview && <img src={imagePreview} alt="پیش‌نمایش تصویر محصول" className="h-36 w-28 rounded-xl border border-stone-200 object-cover" />}
+          {canManageMedia && (
+            <div className="flex flex-wrap items-center gap-2">
+              <MediaUploadButton apiBase={apiBase} token={token} onBusyChange={setUploadingImages}
+                onUploaded={(images) => {
+                  appendImages(images.map(({ id }) => mediaUrl(apiBase, id)));
+                  setShowMedia(false);
+                }} />
+              <button type="button" aria-expanded={showMedia} onClick={() => setShowMedia(!showMedia)} className="rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold text-stone-700 hover:border-pink-300">
+                {showMedia ? 'بستن کتابخانهٔ رسانه' : 'انتخاب از رسانه'}
+              </button>
+            </div>
+          )}
+          {showMedia && <MediaLibrary apiBase={apiBase} token={token} selectedUrls={imageUrls} onSelect={(url) => appendImages([url])} />}
+          {imageUrls.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label="تصاویر انتخاب‌شدهٔ محصول">
+              {imageUrls.map((url, index) => <img key={`${index}:${url}`} src={url} alt={index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`} className="h-28 w-20 rounded-xl border border-stone-200 object-cover" />)}
+            </div>
+          )}
           <div className="space-y-1">
             <label className="block text-[11px] font-bold text-stone-600">
               توضیحات کامل محصول
@@ -491,7 +521,7 @@ export function ProductEditorModal({
 
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>
-          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:opacity-50">
+          <button type="submit" disabled={saving || uploadingImages} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:opacity-50">
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره...' : 'ذخیره کامل محصول'}
           </button>

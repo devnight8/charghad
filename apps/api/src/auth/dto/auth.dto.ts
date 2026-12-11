@@ -20,10 +20,21 @@ export class VerifyOtpDto {
   code!: string;
 }
 
-export class PreviewAdminLoginDto {
+export class SendPreviewOtpDto {
   @IsString()
   @Length(1, 128)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^09\d{9}$/, { message: 'شماره موبایل معتبر نیست' })
+  phone?: string;
+}
+
+export class VerifyPreviewOtpDto extends SendPreviewOtpDto {
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'کد تایید باید ۶ رقم باشد' })
+  code!: string;
 }
 
 export class UpdateProfileDto {

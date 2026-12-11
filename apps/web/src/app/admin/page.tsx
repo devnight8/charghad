@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { PreviewOtpLogin } from '@/components/PreviewOtpLogin';
 import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
 import { isPageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
@@ -229,49 +230,6 @@ function AdminDashboardFromUrl() {
       initialTab={initialTab}
       initialEdit={initialEdit}
     />
-  );
-}
-
-function PreviewAdminLogin() {
-  const { loginPreviewAdmin } = useAuth();
-  const [password, setPassword] = useState('');
-  const [pending, setPending] = useState(false);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    try {
-      await loginPreviewAdmin(password);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-3 text-start">
-      <label htmlFor="preview-admin-password" className="block text-sm font-bold text-stone-700">
-        رمز مدیر تستی
-      </label>
-      <input
-        id="preview-admin-password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        dir="ltr"
-        required
-        maxLength={128}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm text-stone-900"
-      />
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-[#1C1917] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#e4097f] disabled:opacity-60"
-      >
-        {pending ? 'در حال ورود…' : 'ورود به پنل مدیریت'}
-      </button>
-    </form>
   );
 }
 
@@ -527,7 +485,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           </div>
           <h1 className="mb-2 text-xl font-black text-stone-900">دسترسی ویژه مدیران چارقد</h1>
           {process.env.NEXT_PUBLIC_PREVIEW === 'true' ? (
-            <PreviewAdminLogin />
+            <PreviewOtpLogin />
           ) : (
             <>
               <p className="mb-6 text-xs leading-6 text-stone-500">

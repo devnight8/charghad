@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface AuthUser {
@@ -69,9 +69,10 @@ interface AuthContextValue {
   addresses: UserAddress[];
   orders: LocalOrder[];
   wishlistIds: string[];
-  sendOtp: (phone: string) => Promise<{ ok: boolean; devCode?: string }>;
-  verifyOtp: (phone: string, code: string) => Promise<boolean>;
-  loginPreviewAdmin: (password: string) => Promise<boolean>;
+  sendOtp: (phone: string, allowLocal?: boolean) => Promise<{ ok: boolean; devCode?: string }>;
+  verifyOtp: (phone: string, code: string, allowLocal?: boolean) => Promise<boolean>;
+  sendPreviewOtp: (password: string, phone?: string) => Promise<string | undefined>;
+  verifyPreviewOtp: (password: string, code: string, phone?: string) => Promise<boolean>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   saveSizeProfile: (data: {
     heightCm: number;
@@ -139,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const persistUser = (nextUser: AuthUser | null, nextToken: string | null) => {
+  const persistUser = useCallback((nextUser: AuthUser | null, nextToken: string | null) => {
     setUser(nextUser);
     setToken(nextToken);
     try {
@@ -151,9 +152,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-  };
+  }, []);
 
-  const sendOtp = async (phone: string): Promise<{ ok: boolean; devCode?: string }> => {
+  const sendOtp = async (phone: string, allowLocal = true): Promise<{ ok: boolean; devCode?: string }> => {
     if (!/^09\d{9}$/.test(phone)) {
       toast.error('شماره موبایل معتبر نیست (مثال: 09162913501)');
       return { ok: false };
@@ -173,8 +174,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         return { ok: true, devCode: data.devCode };
       }
+      if (!allowLocal) {
+        const error = await res.json().catch(() => ({}));
+        toast.error(typeof error.message === 'string' ? error.message : 'ارسال کد تأیید انجام نشد');
+        return { ok: false };
+      }
     } catch {
       // Fallback to local dev OTP when PostgreSQL is offline
+    }
+
+    if (!allowLocal) {
+      toast.error('اتصال به سامانهٔ ورود برقرار نشد');
+      return { ok: false };
     }
 
     const fallbackCode = '123456';
@@ -185,7 +196,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, devCode: fallbackCode };
   };
 
-  const verifyOtp = async (phone: string, code: string): Promise<boolean> => {
+  const verifyOtp = async (phone: string, code: string, allowLocal = true): Promise<boolean> => {
     if (code.trim().length !== 6) {
       toast.error('کد تایید باید ۶ رقم باشد');
       return false;
@@ -203,8 +214,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toast.success('ورود شما با موفقیت انجام شد');
         return true;
       }
+      if (!allowLocal) {
+        const error = await res.json().catch(() => ({}));
+        toast.error(typeof error.message === 'string' ? error.message : 'کد تایید نامعتبر است');
+        return false;
+      }
     } catch {
       // Fallback to local dev verification
+    }
+
+    if (!allowLocal) {
+      toast.error('اتصال به سامانهٔ ورود برقرار نشد');
+      return false;
     }
 
     if (pendingOtp && pendingOtp.phone === phone && (code === pendingOtp.code || code === '123456')) {
@@ -227,29 +248,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const loginPreviewAdmin = async (password: string): Promise<boolean> => {
+  const requestPreviewOtp = async (action: 'send' | 'verify', body: { password: string; phone?: string; code?: string }) => {
     try {
-      const res = await fetch(`${API_URL}/auth/preview-admin`, {
+      const res = await fetch(`${API_URL}/auth/preview-otp/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(body),
       });
-      if (res.ok) {
-        const data = await res.json();
-        persistUser(data.user, data.accessToken);
-        toast.success('وارد حساب مدیر تستی شدید');
-        return true;
-      }
-      if (res.status === 401) {
-        const error = await res.json();
-        toast.error(error.message);
-        return false;
-      }
+      const data = await res.json();
+      if (res.ok) return data;
+      const message = Array.isArray(data.message) ? data.message[0] : data.message;
+      toast.error(typeof message === 'string' ? message : 'درخواست ورود تستی انجام نشد');
     } catch {
-      // Report a connection or response error without starting a local session.
+      toast.error('اتصال به سامانهٔ ورود تستی برقرار نشد');
     }
-    toast.error('اتصال به حساب مدیر تستی برقرار نشد');
-    return false;
+  };
+
+  const sendPreviewOtp = async (password: string, phone?: string): Promise<string | undefined> => {
+    const data = await requestPreviewOtp('send', { password, phone });
+    return data?.devCode;
+  };
+
+  const verifyPreviewOtp = async (password: string, code: string, phone?: string): Promise<boolean> => {
+    const data = await requestPreviewOtp('verify', { password, phone, code });
+    if (!data) return false;
+    persistUser(data.user, data.accessToken);
+    toast.success('وارد حساب تستی شدید');
+    return true;
   };
 
   const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {
@@ -380,10 +405,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     persistUser(null, null);
     toast.info('از حساب کاربری خارج شدید');
-  };
+  }, [persistUser]);
 
   const addAddress = async (addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
     let created: UserAddress = { ...addr, id: `addr-${Date.now()}` };
@@ -492,7 +517,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         wishlistIds,
         sendOtp,
         verifyOtp,
-        loginPreviewAdmin,
+        sendPreviewOtp,
+        verifyPreviewOtp,
         updateProfile,
         saveSizeProfile,
         refreshProfile,

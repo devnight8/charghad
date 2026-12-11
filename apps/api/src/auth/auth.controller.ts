@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Patch, Post, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { PreviewAdminLoginDto, SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
+import { SendOtpDto, SendPreviewOtpDto, UpdateProfileDto, VerifyOtpDto, VerifyPreviewOtpDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @ApiTags('Auth')
@@ -21,9 +21,16 @@ export class AuthController {
     return this.authService.verifyOtp(dto.phone, dto.code);
   }
 
-  @Post('preview-admin')
-  previewAdminLogin(@Body() dto: PreviewAdminLoginDto) {
-    return this.authService.loginPreviewAdmin(dto.password);
+  @Post('preview-otp/send')
+  @Header('Cache-Control', 'no-store')
+  sendPreviewOtp(@Body() dto: SendPreviewOtpDto) {
+    return this.authService.sendPreviewOtp(dto.password, dto.phone);
+  }
+
+  @Post('preview-otp/verify')
+  @Header('Cache-Control', 'no-store')
+  verifyPreviewOtp(@Body() dto: VerifyPreviewOtpDto) {
+    return this.authService.verifyPreviewOtp(dto.password, dto.code, dto.phone);
   }
 
   @Get('me')

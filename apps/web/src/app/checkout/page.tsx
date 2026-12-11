@@ -15,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, type UserAddress } from '@/context/AuthContext';
+import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { formatToman } from '@/lib/catalog';
 
@@ -23,9 +24,66 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v
 const showSandbox = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PAYMENT_SANDBOX === 'true';
 
 export default function CheckoutPage() {
+  const { isLoading, isAuthenticated, token } = useAuth();
+
+  if (isLoading) return <p className="p-10 text-center" role="status">در حال بررسی ورود…</p>;
+  if (!isAuthenticated || !token || token.startsWith('dev-jwt-')) return <CustomerLogin checkout />;
+
+  return <CheckoutAccount key={token} token={token} />;
+}
+
+function CheckoutAccount({ token }: { token: string }) {
+  const { logout } = useAuth();
+  const [addresses, setAddresses] = useState<UserAddress[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadAddresses() {
+      try {
+        const response = await fetch(`${API_BASE}/addresses`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) {
+          logout();
+          return;
+        }
+        if (!response.ok) throw new Error('Could not load checkout addresses');
+        const result: UserAddress[] = await response.json();
+        if (!controller.signal.aborted) setAddresses(result);
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true);
+      }
+    }
+    void loadAddresses();
+    return () => controller.abort();
+  }, [attempt, logout, token]);
+
+  if (loadError) {
+    return (
+      <div className="space-y-3 p-10 text-center">
+        <p role="alert">بارگذاری اطلاعات تسویه انجام نشد.</p>
+        <button type="button" className="font-bold text-brand" onClick={() => { setLoadError(false); setAttempt(attempt + 1); }}>
+          تلاش دوباره
+        </button>
+      </div>
+    );
+  }
+  if (!addresses) return <p className="p-10 text-center" role="status">در حال آماده‌سازی تسویه حساب…</p>;
+  return <CheckoutDetails token={token} addresses={addresses} setAddresses={setAddresses} />;
+}
+
+function CheckoutDetails({ token, addresses, setAddresses }: {
+  token: string;
+  addresses: UserAddress[];
+  setAddresses: (addresses: UserAddress[]) => void;
+}) {
   const router = useRouter();
   const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
-  const { user, token, addresses, addAddress, refreshProfile } = useAuth();
+  const { user, addAddress, refreshProfile, logout } = useAuth();
   const { general } = useSiteConfig();
 
   const [couponCode, setCouponCode] = useState('');
@@ -172,6 +230,7 @@ export default function CheckoutPage() {
     });
     if (!created) return;
 
+    setAddresses([...addresses, created]);
     setSelectedAddressId(created.id);
     setShowAddressForm(false);
   };
@@ -186,12 +245,6 @@ export default function CheckoutPage() {
       toast.error('سبد خرید شما خالی است');
       return;
     }
-    if (!token || token.startsWith('dev-jwt-')) {
-      toast.error('برای ثبت سفارش با حساب کاربری وارد شوید.');
-      router.push('/my-account');
-      return;
-    }
-
     setSubmitting(true);
 
     try {
@@ -218,6 +271,10 @@ export default function CheckoutPage() {
           customerNote: note || undefined,
         }),
       });
+      if (orderRes.status === 401) {
+        logout();
+        return;
+      }
 
       if (!orderRes.ok) {
         const err = await orderRes.json().catch(() => ({}));
@@ -246,6 +303,10 @@ export default function CheckoutPage() {
         },
         body: JSON.stringify({ orderId: order.id, gateway }),
       });
+      if (payRes.status === 401) {
+        logout();
+        return;
+      }
 
       const payData = await payRes.json().catch(() => ({}));
       if (!payRes.ok || !payData.paymentUrl) {

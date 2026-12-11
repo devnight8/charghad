@@ -21,7 +21,7 @@ export class AuthService {
     return createHash('sha256').update(code).digest('hex');
   }
 
-  async sendOtp(phone: string) {
+  private async issueOtp(phone: string) {
     // Simple cooldown check (60 seconds)
     const recentOtp = await this.prisma.otpCode.findFirst({
       where: {
@@ -35,7 +35,7 @@ export class AuthService {
       throw new BadRequestException('کد تایید به تازگی ارسال شده است. لطفاً ۶۰ ثانیه صبر کنید.');
     }
 
-    const code = String(randomInt(100000, 999999));
+    const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 2 * 60_000); // 2 minutes
 
     await this.prisma.otpCode.create({
@@ -45,7 +45,12 @@ export class AuthService {
         expiresAt,
       },
     });
+    return code;
+  }
 
+  async sendOtp(phone: string) {
+    if (process.env.PREVIEW_ADMIN_ENABLED === 'true') throw new NotFoundException();
+    const code = await this.issueOtp(phone);
     const smsResult = await this.smsService.sendOtp(phone, code);
     this.logger.log(`[OTP] Phone: ${phone} | Provider: ${smsResult.provider}`);
 
@@ -57,17 +62,16 @@ export class AuthService {
     };
   }
 
-  async verifyOtp(phone: string, code: string) {
+  private async consumeOtp(phone: string, code: string) {
     const otpRecord = await this.prisma.otpCode.findFirst({
       where: {
         phone,
-        usedAt: null,
         expiresAt: { gte: new Date() },
       },
       orderBy: { createdAt: 'desc' },
     });
 
-    if (!otpRecord) {
+    if (!otpRecord || otpRecord.usedAt) {
       throw new UnauthorizedException('کد تایید نامعتبر یا منقضی شده است.');
     }
 
@@ -83,32 +87,69 @@ export class AuthService {
       throw new UnauthorizedException('کد تایید وارد شده اشتباه است.');
     }
 
-    await this.prisma.otpCode.update({
-      where: { id: otpRecord.id },
-      data: { usedAt: new Date() },
+    const now = new Date();
+    const consumed = await this.prisma.otpCode.updateMany({
+      where: { id: otpRecord.id, usedAt: null, expiresAt: { gte: now }, attempts: { lt: 5 } },
+      data: { usedAt: now },
     });
+    if (!consumed.count) throw new UnauthorizedException('کد تایید نامعتبر یا منقضی شده است.');
+  }
 
-    const user = await this.prisma.user.upsert({
+  private findOrCreateUser(phone: string) {
+    return this.prisma.user.upsert({
       where: { phone },
       update: {},
       create: { phone },
     });
-
-    return this.createSession(user);
   }
 
-  async loginPreviewAdmin(password: string) {
+  async verifyOtp(phone: string, code: string) {
+    if (process.env.PREVIEW_ADMIN_ENABLED === 'true') throw new NotFoundException();
+    await this.consumeOtp(phone, code);
+    return this.createSession(await this.findOrCreateUser(phone));
+  }
+
+  private requirePreviewPassword(password: string) {
     const expected = getPreviewAdminPassword();
     if (!expected) throw new NotFoundException();
 
     const digest = (value: string) => createHash('sha256').update(value).digest();
     if (!timingSafeEqual(digest(password), digest(expected))) {
-      throw new UnauthorizedException('رمز حساب مدیر تستی اشتباه است.');
+      throw new UnauthorizedException('رمز دسترسی نسخهٔ تستی اشتباه است.');
     }
+  }
 
+  private async getPreviewAdmin() {
     const user = await this.prisma.user.findUnique({ where: { phone: PREVIEW_ADMIN_PHONE } });
     if (!user?.isActive || user.role !== UserRole.ADMIN) {
       throw new UnauthorizedException('حساب مدیر تستی در دسترس نیست.');
+    }
+    return user;
+  }
+
+  async sendPreviewOtp(password: string, phone?: string) {
+    this.requirePreviewPassword(password);
+    if (phone) {
+      const user = await this.prisma.user.findUnique({ where: { phone } });
+      if (user && (!user.isActive || user.role !== UserRole.CUSTOMER)) {
+        throw new UnauthorizedException('این شماره برای ورود به حساب مشتری تستی در دسترس نیست.');
+      }
+    } else {
+      await this.getPreviewAdmin();
+    }
+
+    return { devCode: await this.issueOtp(phone ?? PREVIEW_ADMIN_PHONE) };
+  }
+
+  async verifyPreviewOtp(password: string, code: string, phone?: string) {
+    this.requirePreviewPassword(password);
+    await this.consumeOtp(phone ?? PREVIEW_ADMIN_PHONE, code);
+
+    if (!phone) return this.createSession(await this.getPreviewAdmin());
+
+    const user = await this.findOrCreateUser(phone);
+    if (!user.isActive || user.role !== UserRole.CUSTOMER) {
+      throw new UnauthorizedException('این شماره برای ورود به حساب مشتری تستی در دسترس نیست.');
     }
     return this.createSession(user);
   }

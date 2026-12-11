@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   CheckCircle2,
+  Copy,
   Database,
   Eye,
   History,
@@ -511,6 +512,7 @@ export function AdminSystemTab({
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [previewBanner, setPreviewBanner] = useState<AdminBannerRow | null>(null);
   const [savingBanner, setSavingBanner] = useState(false);
+  const [copyingBannerId, setCopyingBannerId] = useState<string | null>(null);
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
 
@@ -590,6 +592,37 @@ export function AdminSystemTab({
     setBannerMobileImage(banner.mobileImageUrl || '');
     setBannerSortOrder(String(banner.sortOrder ?? 0));
     setBannerIsActive(banner.isActive);
+  };
+
+  const copyBanner = async (banner: AdminBannerRow) => {
+    setCopyingBannerId(banner.id);
+    try {
+      const res = await fetch(`${apiBase}/admin/banners`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          placement: banner.placement,
+          title: `${banner.title?.trim() || 'بنر بدون عنوان'} (کپی)`,
+          subtitle: banner.subtitle,
+          ctaText: banner.ctaText,
+          ctaUrl: banner.ctaUrl,
+          imageUrl: banner.imageUrl,
+          mobileImageUrl: banner.mobileImageUrl,
+          isActive: false,
+        }),
+      });
+      if (!res.ok) {
+        toast.error(`کپی بنر انجام نشد (کد ${res.status}).`);
+        return;
+      }
+
+      toast.success('کپی بنر به‌صورت غیرفعال ساخته شد.');
+      onRefresh();
+    } catch {
+      toast.error('ارتباط با سرور برقرار نشد.');
+    } finally {
+      setCopyingBannerId(null);
+    }
   };
 
   const toggleBanner = async (banner: AdminBannerRow) => {
@@ -795,6 +828,19 @@ export function AdminSystemTab({
                   </button>
                   <button type="button" onClick={() => editBanner(b)} title="ویرایش" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
                     <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void copyBanner(b)}
+                    disabled={copyingBannerId !== null}
+                    title="کپی بنر"
+                    aria-label={`کپی بنر ${b.title || 'بدون عنوان'}`}
+                    aria-busy={copyingBannerId === b.id}
+                    className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                  >
+                    {copyingBannerId === b.id
+                      ? <RefreshCw aria-hidden="true" className="h-4 w-4 animate-spin" />
+                      : <Copy aria-hidden="true" className="h-4 w-4" />}
                   </button>
                   <label className="flex items-center gap-1 text-[10px] text-gray-600">
                     <input type="checkbox" checked={b.isActive} onChange={() => toggleBanner(b)} className="h-4 w-4 accent-[#e4097f]" />

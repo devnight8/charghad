@@ -61,6 +61,8 @@ export interface LocalOrder {
   }[];
 }
 
+type PreviewOtpResult = 'success' | 'access-required' | 'failed';
+
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
@@ -71,8 +73,8 @@ interface AuthContextValue {
   wishlistIds: string[];
   sendOtp: (phone: string, allowLocal?: boolean) => Promise<{ ok: boolean; devCode?: string }>;
   verifyOtp: (phone: string, code: string, allowLocal?: boolean) => Promise<boolean>;
-  sendPreviewOtp: (phone: string) => Promise<boolean>;
-  verifyPreviewOtp: (phone: string, code: string) => Promise<boolean>;
+  sendPreviewOtp: (phone: string) => Promise<PreviewOtpResult>;
+  verifyPreviewOtp: (phone: string, code: string) => Promise<PreviewOtpResult>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   saveSizeProfile: (data: {
     heightCm: number;
@@ -282,38 +284,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (res.ok) return data;
-      if (res.status === 403) {
-        const returnTo = encodeURIComponent(window.location.pathname);
-        toast.error('ابتدا این مرورگر را برای نسخهٔ تستی فعال کنید.', {
-          duration: 12000,
-          action: {
-            label: 'فعال‌سازی مرورگر',
-            onClick: () => window.location.assign(`/preview-access?returnTo=${returnTo}`),
-          },
-        });
-        return;
-      }
+      if (res.ok) return { status: 'success' as const, data };
+      if (res.status === 403) return { status: 'access-required' as const };
       const message = Array.isArray(data.message) ? data.message[0] : data.message;
       toast.error(typeof message === 'string' ? message : 'درخواست ورود تستی انجام نشد');
     } catch {
       toast.error('اتصال به سامانهٔ ورود تستی برقرار نشد');
     }
+    return { status: 'failed' as const };
   };
 
-  const sendPreviewOtp = async (phone: string): Promise<boolean> => {
-    const data = await requestPreviewOtp('send', { phone });
-    if (!data?.devCode) return false;
-    toast.success('کد تأیید تستی', { description: data.devCode, duration: 20000 });
-    return true;
+  const sendPreviewOtp = async (phone: string): Promise<PreviewOtpResult> => {
+    const result = await requestPreviewOtp('send', { phone });
+    if (result.status !== 'success') return result.status;
+    toast.success('کد تأیید تستی', { description: result.data.devCode, duration: 20000 });
+    return 'success';
   };
 
-  const verifyPreviewOtp = async (phone: string, code: string): Promise<boolean> => {
-    const data = await requestPreviewOtp('verify', { phone, code });
-    if (!data) return false;
-    persistUser(data.user, data.accessToken);
+  const verifyPreviewOtp = async (phone: string, code: string): Promise<PreviewOtpResult> => {
+    const result = await requestPreviewOtp('verify', { phone, code });
+    if (result.status !== 'success') return result.status;
+    persistUser(result.data.user, result.data.accessToken);
     toast.success('وارد حساب تستی شدید');
-    return true;
+    return 'success';
   };
 
   const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {

@@ -15,6 +15,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
   const [otpCode, setOtpCode] = useState('');
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
+  const [previewAccessRequired, setPreviewAccessRequired] = useState(false);
 
   const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,7 +26,14 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     }
     setPending(true);
     try {
-      const result = preview ? { ok: await sendPreviewOtp(number) } : await sendOtp(number, !checkout);
+      if (preview) {
+        const status = await sendPreviewOtp(number);
+        setPreviewAccessRequired(status === 'access-required');
+        if (status === 'success') setOtpSent(true);
+        return;
+      }
+
+      const result = await sendOtp(number, !checkout);
       if (result.ok) {
         setOtpSent(true);
         setDevCodeHint(result.devCode);
@@ -39,9 +47,16 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     e.preventDefault();
     setPending(true);
     try {
-      const ok = preview
-        ? await verifyPreviewOtp(phone.trim(), otpCode.trim())
-        : await verifyOtp(phone.trim(), otpCode.trim(), !checkout);
+      const number = phone.trim();
+      const code = otpCode.trim();
+      let ok: boolean;
+      if (preview) {
+        const status = await verifyPreviewOtp(number, code);
+        setPreviewAccessRequired(status === 'access-required');
+        ok = status === 'success';
+      } else {
+        ok = await verifyOtp(number, code, !checkout);
+      }
       if (ok) {
         setOtpSent(false);
         setOtpCode('');
@@ -105,7 +120,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                   placeholder={managerPhone}
                   autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); setPreviewAccessRequired(false); }}
                   className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                 />
               </div>
@@ -157,6 +172,9 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                 ویرایش شماره موبایل
               </button>
             </form>
+          )}
+          {previewAccessRequired && (
+            <p role="status" className="mt-3 text-center text-xs text-stone-600">کد تستی در این مرورگر در دسترس نیست.</p>
           )}
         </div>
       </div>

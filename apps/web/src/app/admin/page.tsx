@@ -51,7 +51,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { PreviewOtpLogin } from '@/components/PreviewOtpLogin';
+import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
 import { isPageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
@@ -477,6 +477,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   }
 
   if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'STAFF')) {
+    if (process.env.NEXT_PUBLIC_PREVIEW === 'true') return <CustomerLogin managerOnly />;
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-[#FAFAF9] to-pink-50/40 px-4 py-16">
         <div className="w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-xl shadow-stone-200/50">
@@ -484,22 +485,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             <ShieldAlert className="h-8 w-8" />
           </div>
           <h1 className="mb-2 text-xl font-black text-stone-900">دسترسی ویژه مدیران چارقد</h1>
-          {process.env.NEXT_PUBLIC_PREVIEW === 'true' ? (
-            <PreviewOtpLogin />
-          ) : (
-            <>
-              <p className="mb-6 text-xs leading-6 text-stone-500">
-                برای ورود به پنل مدیریت فروشگاه، ابتدا با شماره موبایل مدیر (<b className="font-mono text-stone-800">09162913501</b>) وارد حساب کاربری شوید.
-              </p>
-              <Link
-                href="/my-account"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1C1917] px-7 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#e4097f]"
-              >
-                ورود به حساب مدیریت
-                <ChevronLeft className="h-4 w-4" />
-              </Link>
-            </>
-          )}
+          <p className="mb-6 text-xs leading-6 text-stone-500">
+            برای ورود به پنل مدیریت فروشگاه، ابتدا با شماره موبایل مدیر (<b className="font-mono text-stone-800">09162913501</b>) وارد حساب کاربری شوید.
+          </p>
+          <Link
+            href="/my-account"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1C1917] px-7 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#e4097f]"
+          >
+            ورود به حساب مدیریت
+            <ChevronLeft className="h-4 w-4" />
+          </Link>
         </div>
       </div>
     );

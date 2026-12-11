@@ -2,33 +2,52 @@
 
 import { useState, type FormEvent } from 'react';
 import { ArrowRightLeft, Crown, Sparkles } from 'lucide-react';
-import { PreviewOtpLogin } from '@/components/PreviewOtpLogin';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
+const managerPhone = '09162913501';
 
-export function CustomerLogin({ checkout = false }: { checkout?: boolean }) {
-  const { sendOtp, verifyOtp } = useAuth();
+export function CustomerLogin({ checkout = false, managerOnly = false }: { checkout?: boolean; managerOnly?: boolean }) {
+  const { sendOtp, verifyOtp, sendPreviewOtp, verifyPreviewOtp } = useAuth();
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
+  const [pending, setPending] = useState(false);
 
   const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
-    const res = await sendOtp(phone.trim(), !checkout);
-    if (res.ok) {
-      setOtpSent(true);
-      setDevCodeHint(res.devCode);
+    const number = phone.trim();
+    if (managerOnly && number !== managerPhone) {
+      toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
+      return;
+    }
+    setPending(true);
+    try {
+      const result = preview ? { ok: await sendPreviewOtp(number) } : await sendOtp(number, !checkout);
+      if (result.ok) {
+        setOtpSent(true);
+        setDevCodeHint(result.devCode);
+      }
+    } finally {
+      setPending(false);
     }
   };
 
   const handleVerifyOtp = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await verifyOtp(phone.trim(), otpCode.trim(), !checkout);
-    if (ok) {
-      setOtpSent(false);
-      setOtpCode('');
+    setPending(true);
+    try {
+      const ok = preview
+        ? await verifyPreviewOtp(phone.trim(), otpCode.trim())
+        : await verifyOtp(phone.trim(), otpCode.trim(), !checkout);
+      if (ok) {
+        setOtpSent(false);
+        setOtpCode('');
+      }
+    } finally {
+      setPending(false);
     }
   };
 
@@ -65,24 +84,26 @@ export function CustomerLogin({ checkout = false }: { checkout?: boolean }) {
         {/* OTP Form Side */}
         <div className="flex flex-col justify-center p-8 sm:p-10">
           <div className="mb-6">
-            <h1 className="text-xl font-black text-stone-900">ورود یا ثبت‌نام سریع</h1>
+            <h1 className="text-xl font-black text-stone-900">{managerOnly ? 'ورود به پنل مدیریت' : 'ورود یا ثبت‌نام سریع'}</h1>
             <p className="mt-1 text-xs text-stone-500">
               {checkout
                 ? 'برای ادامهٔ تسویه وارد شوید یا حساب بسازید. سبد خرید شما حفظ می‌شود.'
                 : preview
-                  ? 'کد تأیید تستی روی همین صفحه نمایش داده می‌شود.'
+                  ? 'شماره موبایل را وارد کنید تا کد تأیید در اعلان بالای صفحه نمایش داده شود.'
                   : 'شماره موبایل خود را وارد کنید تا کد تأیید ارسال شود.'}
             </p>
           </div>
 
-          {preview ? <PreviewOtpLogin customer /> : !otpSent ? (
+          {!otpSent ? (
             <form noValidate onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>
+                <label htmlFor="login-phone" className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>
                 <input
+                  id="login-phone"
                   type="tel"
                   dir="ltr"
-                  placeholder="09162913501"
+                  placeholder={managerPhone}
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
@@ -90,10 +111,16 @@ export function CustomerLogin({ checkout = false }: { checkout?: boolean }) {
               </div>
               <button
                 type="submit"
+                disabled={pending}
                 className="w-full rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110"
               >
-                دریافت کد تایید پیامکی
+                {preview ? 'دریافت کد تأیید' : 'دریافت کد تایید پیامکی'}
               </button>
+              {preview && (
+                <div className="rounded-xl bg-stone-50 p-3 text-center text-[11px] text-stone-500">
+                  شمارهٔ مدیر تستی <b dir="ltr" className="ms-1 font-mono text-stone-900">{managerPhone}</b>
+                </div>
+              )}
             </form>
           ) : (
             <form noValidate onSubmit={handleVerifyOtp} className="space-y-4">
@@ -105,6 +132,9 @@ export function CustomerLogin({ checkout = false }: { checkout?: boolean }) {
               <input
                 type="text"
                 dir="ltr"
+                aria-label="کد تأیید"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
                 placeholder="کد ۶ رقمی"
                 value={otpCode}
@@ -113,13 +143,15 @@ export function CustomerLogin({ checkout = false }: { checkout?: boolean }) {
               />
               <button
                 type="submit"
+                disabled={pending}
                 className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#e4097f]"
               >
                 تایید و ورود به حساب
               </button>
               <button
                 type="button"
-                onClick={() => setOtpSent(false)}
+                disabled={pending}
+                onClick={() => { setOtpSent(false); setOtpCode(''); }}
                 className="w-full text-center text-xs font-bold text-stone-500 hover:text-stone-900"
               >
                 ویرایش شماره موبایل

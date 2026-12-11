@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '@prisma/client';
-import { createHash, randomInt, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
-import { getPreviewAdminPassword, PREVIEW_ADMIN_PHONE } from './preview-admin';
+import { getPreviewAdminPassword, PREVIEW_ADMIN_PHONE, PREVIEW_BROWSER_COOKIE, PREVIEW_BROWSER_TTL_SECONDS, PREVIEW_MANAGER_PHONE } from './preview-admin';
 
 @Injectable()
 export class AuthService {
@@ -109,7 +109,7 @@ export class AuthService {
     return this.createSession(await this.findOrCreateUser(phone));
   }
 
-  private requirePreviewPassword(password: string) {
+  async activatePreviewBrowser(password: string) {
     const expected = getPreviewAdminPassword();
     if (!expected) throw new NotFoundException();
 
@@ -117,6 +117,36 @@ export class AuthService {
     if (!timingSafeEqual(digest(password), digest(expected))) {
       throw new UnauthorizedException('رمز دسترسی نسخهٔ تستی اشتباه است.');
     }
+    return this.jwtService.signAsync({}, {
+      secret: this.previewBrowserSigningKey(expected),
+      audience: PREVIEW_BROWSER_COOKIE,
+      expiresIn: PREVIEW_BROWSER_TTL_SECONDS,
+    });
+  }
+
+  private previewBrowserSigningKey(password: string) {
+    return createHmac('sha256', password).update(PREVIEW_BROWSER_COOKIE).digest('hex');
+  }
+
+  private async requirePreviewBrowser(cookies?: string) {
+    const password = getPreviewAdminPassword();
+    if (!password) throw new NotFoundException();
+
+    const prefix = `${PREVIEW_BROWSER_COOKIE}=`;
+    const grant = cookies?.split(';').map((cookie) => cookie.trim()).find((cookie) => cookie.startsWith(prefix));
+    if (grant) {
+      try {
+        await this.jwtService.verifyAsync(grant.slice(prefix.length), {
+          secret: this.previewBrowserSigningKey(password),
+          audience: PREVIEW_BROWSER_COOKIE,
+          algorithms: ['HS256'],
+        });
+        return;
+      } catch {
+        // Ask the tester to activate this browser again after the grant expires.
+      }
+    }
+    throw new ForbiddenException('برای دریافت کد، ابتدا این مرورگر را برای نسخهٔ تستی فعال کنید.');
   }
 
   private async getPreviewAdmin() {
@@ -127,25 +157,27 @@ export class AuthService {
     return user;
   }
 
-  async sendPreviewOtp(password: string, phone?: string) {
-    this.requirePreviewPassword(password);
-    if (phone) {
+  async sendPreviewOtp(cookies: string | undefined, phone: string) {
+    await this.requirePreviewBrowser(cookies);
+    const manager = phone === PREVIEW_MANAGER_PHONE;
+    if (manager) {
+      await this.getPreviewAdmin();
+    } else {
       const user = await this.prisma.user.findUnique({ where: { phone } });
       if (user && (!user.isActive || user.role !== UserRole.CUSTOMER)) {
         throw new UnauthorizedException('این شماره برای ورود به حساب مشتری تستی در دسترس نیست.');
       }
-    } else {
-      await this.getPreviewAdmin();
     }
 
-    return { devCode: await this.issueOtp(phone ?? PREVIEW_ADMIN_PHONE) };
+    return { devCode: await this.issueOtp(manager ? PREVIEW_ADMIN_PHONE : phone) };
   }
 
-  async verifyPreviewOtp(password: string, code: string, phone?: string) {
-    this.requirePreviewPassword(password);
-    await this.consumeOtp(phone ?? PREVIEW_ADMIN_PHONE, code);
+  async verifyPreviewOtp(cookies: string | undefined, phone: string, code: string) {
+    await this.requirePreviewBrowser(cookies);
+    const manager = phone === PREVIEW_MANAGER_PHONE;
+    await this.consumeOtp(manager ? PREVIEW_ADMIN_PHONE : phone, code);
 
-    if (!phone) return this.createSession(await this.getPreviewAdmin());
+    if (manager) return this.createSession(await this.getPreviewAdmin());
 
     const user = await this.findOrCreateUser(phone);
     if (!user.isActive || user.role !== UserRole.CUSTOMER) {

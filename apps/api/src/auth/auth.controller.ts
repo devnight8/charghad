@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Header, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Patch, Post, Request, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { SendOtpDto, SendPreviewOtpDto, UpdateProfileDto, VerifyOtpDto, VerifyPreviewOtpDto } from './dto/auth.dto';
+import { ActivatePreviewBrowserDto, SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PREVIEW_BROWSER_COOKIE, PREVIEW_BROWSER_TTL_SECONDS } from './preview-admin';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -21,16 +23,30 @@ export class AuthController {
     return this.authService.verifyOtp(dto.phone, dto.code);
   }
 
+  @Post('preview-otp/activate')
+  @Header('Cache-Control', 'no-store')
+  async activatePreviewBrowser(@Body() dto: ActivatePreviewBrowserDto, @Res({ passthrough: true }) res: Response) {
+    const grant = await this.authService.activatePreviewBrowser(dto.password);
+    res.cookie(PREVIEW_BROWSER_COOKIE, grant, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/api/v1/auth/preview-otp',
+      maxAge: PREVIEW_BROWSER_TTL_SECONDS * 1000,
+    });
+    return { activated: true };
+  }
+
   @Post('preview-otp/send')
   @Header('Cache-Control', 'no-store')
-  sendPreviewOtp(@Body() dto: SendPreviewOtpDto) {
-    return this.authService.sendPreviewOtp(dto.password, dto.phone);
+  sendPreviewOtp(@Body() dto: SendOtpDto, @Headers('cookie') cookies?: string) {
+    return this.authService.sendPreviewOtp(cookies, dto.phone);
   }
 
   @Post('preview-otp/verify')
   @Header('Cache-Control', 'no-store')
-  verifyPreviewOtp(@Body() dto: VerifyPreviewOtpDto) {
-    return this.authService.verifyPreviewOtp(dto.password, dto.code, dto.phone);
+  verifyPreviewOtp(@Body() dto: VerifyOtpDto, @Headers('cookie') cookies?: string) {
+    return this.authService.verifyPreviewOtp(cookies, dto.phone, dto.code);
   }
 
   @Get('me')

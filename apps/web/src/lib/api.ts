@@ -1,6 +1,6 @@
 import {
-  FALLBACK_CATEGORIES,
   FALLBACK_PRODUCTS,
+  getCategoryBySlug,
   StoreCategory,
   StoreProduct,
 } from './catalog';
@@ -26,7 +26,7 @@ interface ApiProductRaw {
   ratingCount: number;
   soldCount?: number;
   images?: { url: string }[];
-  categories?: { category: { slug: string; name: string } }[];
+  categories?: { isPrimary?: boolean; category: { slug: string; name: string } }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
   variants?: {
     id: string;
@@ -51,7 +51,7 @@ interface ApiProductRaw {
 
 function mapApiProduct(raw: ApiProductRaw): StoreProduct {
   const fallbackMatch = FALLBACK_PRODUCTS.find((p) => p.slug === raw.slug);
-  const primaryCat = raw.categories?.[0]?.category;
+  const primaryCat = (raw.categories?.find((item) => item.isPrimary) ?? raw.categories?.[0])?.category;
   const images = raw.images?.map((i) => i.url) || [];
   const mainImage = images[0] || fallbackMatch?.imageUrl || '/images/products/laya-2.webp';
 
@@ -76,6 +76,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     ratingCount: raw.ratingCount || 0,
     soldCount: raw.soldCount || 0,
     categorySlug: primaryCat?.slug || fallbackMatch?.categorySlug || 'chador',
+    categorySlugs: raw.categories?.map(({ category }) => category.slug),
     categoryName: primaryCat?.name || fallbackMatch?.categoryName || 'چادر',
     sizeGuideTitle: raw.sizeGuide?.title || fallbackMatch?.sizeGuideTitle,
     sizeGuideRows: Array.isArray(raw.sizeGuide?.tableJson)
@@ -104,25 +105,19 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
   };
 }
 
-export async function fetchLiveCategories(): Promise<StoreCategory[]> {
+export async function fetchLiveCategoryBySlug(slug: string): Promise<StoreCategory | undefined> {
+  const fallback = getCategoryBySlug(slug);
   try {
-    const res = await fetch(`${API_BASE}/categories?featured=true`, {
-      next: { revalidate: 30 },
+    const res = await fetch(`${API_BASE}/categories/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
     });
-    if (!res.ok) return FALLBACK_CATEGORIES;
-    const data = await res.json();
-    if (!Array.isArray(data) || data.length === 0) return FALLBACK_CATEGORIES;
-    return data.map((c: StoreCategory) => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-      imageUrl: c.imageUrl || FALLBACK_CATEGORIES.find((f) => f.slug === c.slug)?.imageUrl || '',
-      badgeText: c.badgeText,
-      description: c.description,
-      children: c.children,
-    }));
+    if (res.status === 404) return undefined;
+    if (!res.ok) return fallback;
+
+    const category: StoreCategory = await res.json();
+    return { ...category, imageUrl: category.imageUrl || fallback?.imageUrl || '' };
   } catch {
-    return FALLBACK_CATEGORIES;
+    return fallback;
   }
 }
 
@@ -152,7 +147,7 @@ export async function fetchLiveProducts(params?: {
     });
     if (!res.ok) return FALLBACK_PRODUCTS;
     const data = await res.json();
-    if (!Array.isArray(data?.items) || data.items.length === 0) {
+    if (!Array.isArray(data?.items)) {
       return FALLBACK_PRODUCTS;
     }
     return data.items.map(mapApiProduct);

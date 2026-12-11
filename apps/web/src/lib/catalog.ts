@@ -178,6 +178,7 @@ export interface StoreProduct {
   ratingCount: number;
   soldCount?: number;
   categorySlug: string;
+  categorySlugs?: string[];
   categoryName: string;
   variants: ProductVariantItem[];
   reviews?: ProductReviewItem[];

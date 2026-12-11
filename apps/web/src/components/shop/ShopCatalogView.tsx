@@ -96,7 +96,7 @@ export function ShopCatalogView({
   const products = useMemo(() => {
     let list = [...catalogProducts];
     if (category?.slug) {
-      list = list.filter((p) => p.categorySlug === category.slug);
+      list = list.filter((p) => (p.categorySlugs ?? [p.categorySlug]).includes(category.slug));
     }
     if (onlySpecial) {
       list = list.filter((p) => p.isSpecialOffer);

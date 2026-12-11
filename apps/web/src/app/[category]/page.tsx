@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { fetchLiveCategories, fetchLiveProducts } from '@/lib/api';
+import { fetchLiveCategoryBySlug, fetchLiveProducts } from '@/lib/api';
 import { ShopCatalogView } from '@/components/shop/ShopCatalogView';
 
 export default async function CategoryPage({
@@ -8,15 +8,11 @@ export default async function CategoryPage({
   params: Promise<{ category: string }>;
 }) {
   const { category: slug } = await params;
-  const [categories, products] = await Promise.all([
-    fetchLiveCategories(),
-    fetchLiveProducts({ limit: 48 }),
-  ]);
-
-  const category = categories.find((c) => c.slug === slug);
+  const category = await fetchLiveCategoryBySlug(slug);
   if (!category) {
     notFound();
   }
 
-  return <ShopCatalogView category={category} initialProducts={products} />;
+  const products = await fetchLiveProducts({ category: category.slug, limit: 48 });
+  return <ShopCatalogView key={category.slug} category={category} initialProducts={products} />;
 }

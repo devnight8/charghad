@@ -7,7 +7,12 @@ export default async function ShopPage({
   searchParams: Promise<{ search?: string; specialOffer?: string; length?: string }>;
 }) {
   const params = await searchParams;
-  const products = await fetchLiveProducts({ limit: 48 });
+  const products = await fetchLiveProducts({
+    search: params.search,
+    specialOffer: params.specialOffer === 'true',
+    length: params.length,
+    limit: 48,
+  });
 
   return (
     <ShopCatalogView

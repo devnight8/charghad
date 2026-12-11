@@ -1,9 +1,11 @@
 import {
   FALLBACK_PRODUCTS,
+  FALLBACK_CATEGORIES,
   getCategoryBySlug,
   StoreCategory,
   StoreProduct,
 } from './catalog';
+import { productImageUrls } from './product-images';
 
 const API_BASE = (typeof window === 'undefined' && process.env.SERVER_API_URL)
   || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -26,7 +28,7 @@ interface ApiProductRaw {
   ratingAvg: number;
   ratingCount: number;
   soldCount?: number;
-  images?: { url: string }[];
+  images?: { url: string; isPrimary?: boolean }[];
   categories?: { isPrimary?: boolean; category: { slug: string; name: string } }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
   variants?: {
@@ -53,7 +55,7 @@ interface ApiProductRaw {
 function mapApiProduct(raw: ApiProductRaw): StoreProduct {
   const fallbackMatch = FALLBACK_PRODUCTS.find((p) => p.slug === raw.slug);
   const primaryCat = (raw.categories?.find((item) => item.isPrimary) ?? raw.categories?.[0])?.category;
-  const images = raw.images?.map((i) => i.url) || [];
+  const images = productImageUrls(raw.images);
   const mainImage = images[0] || fallbackMatch?.imageUrl || '/images/products/laya-2.webp';
 
   return {
@@ -116,9 +118,26 @@ export async function fetchLiveCategoryBySlug(slug: string): Promise<StoreCatego
     if (!res.ok) return fallback;
 
     const category: StoreCategory = await res.json();
-    return { ...category, imageUrl: category.imageUrl || fallback?.imageUrl || '' };
+    return { ...category, imageUrl: category.imageUrl ?? fallback?.imageUrl ?? '' };
   } catch {
     return fallback;
+  }
+}
+
+export async function fetchHomeCategories(): Promise<StoreCategory[]> {
+  try {
+    const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
+    if (!response.ok) return FALLBACK_CATEGORIES;
+    type CategoryImage = { slug: string; imageUrl?: string | null };
+    const categories: Array<CategoryImage & { children?: CategoryImage[] }> = await response.json();
+    const bySlug = new Map(categories.flatMap((category) => [category, ...(category.children ?? [])])
+      .map((category) => [category.slug, category]));
+    return FALLBACK_CATEGORIES.map((category) => {
+      const live = bySlug.get(category.slug);
+      return live ? { ...category, imageUrl: live.imageUrl ?? category.imageUrl } : category;
+    });
+  } catch {
+    return FALLBACK_CATEGORIES;
   }
 }
 

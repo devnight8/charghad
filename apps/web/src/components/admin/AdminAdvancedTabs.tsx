@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatToman as formatPrice } from '@/lib/catalog';
+import { AdminImageField } from './AdminImageField';
 
 export interface AdminVariantRow {
   id: string;
@@ -517,14 +518,17 @@ export function AdminSystemTab({
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [previewBanner, setPreviewBanner] = useState<AdminBannerRow | null>(null);
   const [savingBanner, setSavingBanner] = useState(false);
+  const [uploadingDesktop, setUploadingDesktop] = useState(false);
+  const [uploadingMobile, setUploadingMobile] = useState(false);
   const [copyingBannerId, setCopyingBannerId] = useState<string | null>(null);
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
 
   const addBanner = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingDesktop || uploadingMobile) return;
     if (!bannerImage.trim()) {
-      toast.error('آدرس تصویر دسکتاپ را وارد کنید.');
+      toast.error('تصویر دسکتاپ بنر را انتخاب کنید.');
       return;
     }
     setSavingBanner(true);
@@ -724,22 +728,10 @@ export function AdminSystemTab({
               placeholder="توضیحات کوتاه"
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs sm:col-span-2"
             />
-            <input
-              type="text"
-              value={bannerImage}
-              onChange={(e) => setBannerImage(e.target.value)}
-              placeholder="آدرس تصویر دسکتاپ *"
-              dir="ltr"
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={bannerMobileImage}
-              onChange={(e) => setBannerMobileImage(e.target.value)}
-              placeholder="آدرس تصویر موبایل (اختیاری)"
-              dir="ltr"
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
-            />
+            <AdminImageField key={`desktop:${editingBannerId}`} label="تصویر دسکتاپ بنر" value={bannerImage} onChange={setBannerImage}
+              apiBase={apiBase} token={token} onBusyChange={setUploadingDesktop} />
+            <AdminImageField key={`mobile:${editingBannerId}`} label="تصویر موبایل بنر (اختیاری)" value={bannerMobileImage} onChange={setBannerMobileImage}
+              apiBase={apiBase} token={token} onBusyChange={setUploadingMobile} removable />
             <input
               type="text"
               value={bannerCtaText}
@@ -797,7 +789,7 @@ export function AdminSystemTab({
               )}
               <button
                 type="submit"
-                disabled={savingBanner}
+                disabled={savingBanner || uploadingDesktop || uploadingMobile}
                 className="flex items-center justify-center gap-1 rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 disabled:opacity-50"
               >
                 {editingBannerId ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}

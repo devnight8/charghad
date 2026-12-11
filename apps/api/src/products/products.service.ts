@@ -124,7 +124,7 @@ export class ProductsService {
         skip,
         take: limit,
         include: {
-          images: { orderBy: { sortOrder: 'asc' }, take: 4 },
+          images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 4 },
           categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
           variants: {
             where: { isActive: true },
@@ -172,7 +172,7 @@ export class ProductsService {
     const product = await this.prisma.product.findUnique({
       where: { slug },
       include: {
-        images: { orderBy: { sortOrder: 'asc' } },
+        images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] },
         sizeGuide: true,
         categories: {
           include: {

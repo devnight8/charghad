@@ -7,6 +7,7 @@ import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
+import { productImageUrls } from '@/lib/product-images';
 
 export interface AdminProductEditorData {
   id: string;
@@ -27,7 +28,7 @@ export interface AdminProductEditorData {
   isSpecialOffer: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
-  images?: Array<{ url: string }>;
+  images?: Array<{ url: string; isPrimary?: boolean }>;
   categories?: Array<{ category: { id: string } }>;
   variants?: Array<{
     id: string;
@@ -126,7 +127,7 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
     isSpecialOffer: product.isSpecialOffer,
     seoTitle: product.seoTitle || '',
     seoDescription: product.seoDescription || '',
-    imageUrls: product.images?.map((image) => image.url).join('\n') || '',
+    imageUrls: productImageUrls(product.images).join('\n'),
     categoryIds: product.categories?.map((item) => item.category.id) || [],
     attributeValueIds: [],
     specs: product.specs?.map((spec) => ({ label: spec.label, value: spec.value })) || [],
@@ -234,7 +235,7 @@ export function ProductEditorModal({
       seoTitle: draft.seoTitle.trim() || null,
       seoDescription: draft.seoDescription.trim() || null,
       categoryIds: draft.categoryIds,
-      imageUrls,
+      ...(!product || imageUrls.join('\n') !== productImageUrls(product.images).join('\n') ? { imageUrls } : {}),
     };
 
     if (!product && variantCombinations.length) {
@@ -329,11 +330,8 @@ export function ProductEditorModal({
               توضیح کوتاه (نمایش کنار قیمت)
               <textarea rows={2} value={draft.shortDescription} onChange={(e) => updateDraft('shortDescription', e.target.value)} className={fieldClass} />
             </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              تصویرها (هر آدرس در یک خط؛ اولین تصویر اصلی)
-              <textarea dir="ltr" rows={2} value={draft.imageUrls} onChange={(e) => updateDraft('imageUrls', e.target.value)} className={`${fieldClass} font-mono`} />
-            </label>
           </div>
+          <h4 className="text-xs font-bold text-stone-700">تصویر اصلی و گالری محصول</h4>
           {canManageMedia && (
             <div className="flex flex-wrap items-center gap-2">
               <MediaUploadButton apiBase={apiBase} token={token} onBusyChange={setUploadingImages}
@@ -349,9 +347,25 @@ export function ProductEditorModal({
           {showMedia && <MediaLibrary apiBase={apiBase} token={token} selectedUrls={imageUrls} onSelect={(url) => appendImages([url])} />}
           {imageUrls.length > 0 && (
             <div className="flex flex-wrap gap-2" aria-label="تصاویر انتخاب‌شدهٔ محصول">
-              {imageUrls.map((url, index) => <img key={`${index}:${url}`} src={url} alt={index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`} className="h-28 w-20 rounded-xl border border-stone-200 object-cover" />)}
+              {imageUrls.map((url, index) => (
+                <div key={`${index}:${url}`} className="relative w-28 space-y-1 rounded-xl border border-stone-200 p-1.5 text-center">
+                  <img src={url} alt={index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`} className="h-28 w-full rounded-lg object-cover" />
+                  <button type="button" aria-label={`حذف تصویر ${index + 1} محصول`}
+                    onClick={() => updateDraft('imageUrls', imageUrls.filter((_, position) => position !== index).join('\n'))}
+                    className="absolute start-2 top-1 rounded-full bg-white p-1 text-rose-700"><X aria-hidden="true" className="h-4 w-4" /></button>
+                  {index === 0 ? <span className="text-xs font-bold text-pink-800">تصویر اصلی</span> : (
+                    <button type="button" aria-label={`انتخاب تصویر ${index + 1} به عنوان تصویر اصلی`}
+                      onClick={() => updateDraft('imageUrls', [url, ...imageUrls.filter((_, position) => position !== index)].join('\n'))}
+                      className="text-xs font-bold text-stone-700 hover:text-pink-700">انتخاب به‌عنوان اصلی</button>
+                  )}
+                </div>
+              ))}
             </div>
           )}
+          <details className="text-xs text-stone-600">
+            <summary className="cursor-pointer">ویرایش آدرس تصویرها</summary>
+            <textarea aria-label="آدرس تصاویر محصول" dir="ltr" rows={2} value={draft.imageUrls} onChange={(e) => updateDraft('imageUrls', e.target.value)} className={`${fieldClass} mt-2 font-mono`} />
+          </details>
           <div className="space-y-1">
             <label className="block text-[11px] font-bold text-stone-600">
               توضیحات کامل محصول

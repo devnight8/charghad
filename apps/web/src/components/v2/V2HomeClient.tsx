@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FALLBACK_CATEGORIES,
   formatToman,
 } from '@/lib/catalog';
 import { V2Header } from './V2Header';
@@ -92,19 +91,22 @@ export function V2HomeClient({ articles, content, catalog }: { articles: Magazin
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {BENTO_MAIN.map((item) => (
+            {BENTO_MAIN.map((item) => ({
+              ...item,
+              imageUrl: catalog.categories.find((category) => category.slug === item.slug)?.imageUrl ?? item.imageUrl,
+            })).map((item) => (
               <Link
                 key={item.slug}
                 href={`/${item.slug}`}
                 className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
                 <div className="aspect-square w-full overflow-hidden bg-[#FAF8F6]">
-                  <img
+                  {item.imageUrl && <img
                     src={item.imageUrl}
                     alt={content[item.title]}
                     loading="lazy"
                     className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
-                  />
+                  />}
                 </div>
                 <div className="flex items-center justify-between gap-2 px-4 py-4">
                   <div>
@@ -123,17 +125,17 @@ export function V2HomeClient({ articles, content, catalog }: { articles: Magazin
 
           {/* Sleek Pill Rail for Remaining Categories */}
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            {FALLBACK_CATEGORIES.map((cat) => (
+            {catalog.categories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/${cat.slug}`}
                 className="flex items-center gap-2 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 transition hover:border-[#1C1917] hover:bg-[#1C1917] hover:text-white"
               >
-                <img
+                {cat.imageUrl && <img
                   src={cat.imageUrl}
                   alt={cat.name}
                   className="h-5 w-5 rounded-full object-cover"
-                />
+                />}
                 <span>{cat.name}</span>
               </Link>
             ))}

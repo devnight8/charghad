@@ -1,16 +1,17 @@
-import { fetchLiveProducts } from './api';
+import { fetchHomeCategories, fetchLiveProducts } from './api';
 
 const latest = { sort: 'newest', limit: 4 };
 
 export async function fetchHomeCatalog() {
-  const [all, chador, manto, scarf, offers] = await Promise.all([
+  const [all, chador, manto, scarf, offers, categories] = await Promise.all([
     fetchLiveProducts(latest, []),
     fetchLiveProducts({ ...latest, category: 'chador', includeDescendants: true }, []),
     fetchLiveProducts({ ...latest, category: 'abaya-manto', includeDescendants: true }, []),
     fetchLiveProducts({ ...latest, category: 'scarves-and-shawls', includeDescendants: true }, []),
     fetchLiveProducts({ ...latest, specialOffer: true }, []),
+    fetchHomeCategories(),
   ]);
-  return { latest: { all, chador, manto, scarf }, offers };
+  return { latest: { all, chador, manto, scarf }, offers, categories };
 }
 
 export type HomeCatalog = Awaited<ReturnType<typeof fetchHomeCatalog>>;

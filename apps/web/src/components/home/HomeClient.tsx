@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FALLBACK_CATEGORIES,
   SITE_ASSETS,
   formatToman,
 } from '@/lib/catalog';
@@ -185,18 +184,18 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
         </div>
 
         <StaggerContainer className="grid grid-cols-2 gap-4 lg:grid-cols-4" staggerDelay={0.04}>
-          {FALLBACK_CATEGORIES.map((cat) => (
+          {catalog.categories.map((cat) => (
             <StaggerItem key={cat.slug}>
               <Link
                 href={`/${cat.slug}`}
                 className="group relative block aspect-square overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
               >
-                <img
+                {cat.imageUrl && <img
                   src={cat.imageUrl}
                   alt={cat.name}
                   className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
                   loading="lazy"
-                />
+                />}
                 <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
                   <div>
                     <h3 className="text-sm font-black">{cat.name}</h3>

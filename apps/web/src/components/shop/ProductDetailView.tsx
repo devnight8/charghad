@@ -197,11 +197,12 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
 
           {/* Thumbnails */}
-          <div className="mt-3 grid grid-cols-4 gap-3">
+          {galleryImages.length > 1 && <div role="group" aria-label="گالری تصاویر محصول" className="mt-3 grid grid-cols-4 gap-3">
             {galleryImages.map((imgUrl, idx) => (
               <button
                 key={imgUrl + idx}
                 type="button"
+                aria-pressed={activeThumb === idx}
                 onClick={() => setActiveThumb(idx)}
                 className={`aspect-square overflow-hidden rounded-xl border bg-surface transition ${
                   activeThumb === idx
@@ -216,7 +217,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 />
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}

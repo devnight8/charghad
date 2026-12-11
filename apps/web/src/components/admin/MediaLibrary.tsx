@@ -24,20 +24,34 @@ export function mediaUrl(apiBase: string, id: string) {
   return `${apiBase.replace(/\/$/, '')}/media/${id}`;
 }
 
-export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange }: MediaAccess & {
+export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange, multiple = true }: MediaAccess & {
   onUploaded: (images: MediaImage[]) => void;
   onBusyChange?: (busy: boolean) => void;
+  multiple?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeUpload = useRef<{ controller: AbortController; onBusyChange?: (busy: boolean) => void } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => () => {
+    const upload = activeUpload.current;
+    if (upload) {
+      upload.controller.abort();
+      upload.onBusyChange?.(false);
+      activeUpload.current = null;
+    }
+  }, []);
+
   async function upload(files: File[]) {
-    if (!files.length) return;
+    if (!files.length || activeUpload.current) return;
+    const controller = new AbortController();
+    activeUpload.current = { controller, onBusyChange };
     setBusy(true);
     onBusyChange?.(true);
     const saved: MediaImage[] = [];
     try {
       for (const file of files) {
+        if (controller.signal.aborted) return;
         if (file.size > 5 * 1024 * 1024) {
           toast.error(`${file.name} بیش از ۵ مگابایت است.`);
           continue;
@@ -49,6 +63,7 @@ export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange }: 
             method: 'POST',
             headers: { Authorization: `Bearer ${token}` },
             body,
+            signal: controller.signal,
           });
           if (!response.ok) {
             const error = await response.json().catch(() => null);
@@ -56,22 +71,26 @@ export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange }: 
           }
           saved.push(await response.json() as MediaImage);
         } catch (error) {
+          if (controller.signal.aborted) return;
           toast.error(file.name, { description: error instanceof Error ? error.message : 'بارگذاری انجام نشد.' });
         }
       }
-      if (saved.length) {
+      if (saved.length && !controller.signal.aborted) {
         onUploaded(saved);
         toast.success('تصاویر بارگذاری شدند.');
       }
     } finally {
-      setBusy(false);
-      onBusyChange?.(false);
+      if (!controller.signal.aborted) {
+        activeUpload.current = null;
+        setBusy(false);
+        onBusyChange?.(false);
+      }
     }
   }
 
   return (
     <>
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple={multiple} hidden
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
@@ -86,9 +105,10 @@ export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange }: 
   );
 }
 
-export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [] }: MediaAccess & {
+export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], selectLabel = 'افزودن به محصول' }: MediaAccess & {
   onSelect?: (url: string) => void;
   selectedUrls?: string[];
+  selectLabel?: string;
 }) {
   const [page, setPage] = useState<MediaPage>({ items: [], cursor: null });
   const [loading, setLoading] = useState(true);
@@ -148,7 +168,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [] }: Me
                 <button type="button" disabled={onSelect ? selected : false} onClick={() => onSelect ? onSelect(url) : void copy(url)}
                   className="inline-flex items-center gap-1 text-xs font-bold text-pink-800 disabled:text-stone-500">
                   {!onSelect && <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
-                  {onSelect ? (selected ? 'انتخاب شده' : 'افزودن به محصول') : 'کپی آدرس'}
+                  {onSelect ? (selected ? 'انتخاب شده' : selectLabel) : 'کپی آدرس'}
                 </button>
               </div>
             </article>

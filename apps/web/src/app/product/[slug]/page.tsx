@@ -107,7 +107,7 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
-      <ProductDetailView product={product} />
+      <ProductDetailView key={product.id} product={product} />
     </>
   );
 }

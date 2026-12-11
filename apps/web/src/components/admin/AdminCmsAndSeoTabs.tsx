@@ -27,6 +27,7 @@ import type {
   LiveFooterSocialLink,
 } from '@/context/SiteConfigContext';
 import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
+import { AdminImageField } from './AdminImageField';
 
 export interface AdminCategoryRow {
   id: string;
@@ -476,6 +477,7 @@ export function AdminCategoriesSeoTab({
 }) {
   const [editing, setEditing] = useState<AdminCategoryRow | null>(null);
   const [creating, setCreating] = useState(false);
+  const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -496,7 +498,7 @@ export function AdminCategoriesSeoTab({
       slug: '',
       parentId: '',
       badgeText: 'بیش از ۳۰ مدل جدید',
-      imageUrl: '/images/products/laya-2.webp',
+      imageUrl: '',
       seoTitle: '',
       seoDescription: '',
       isFeatured: true,
@@ -528,6 +530,7 @@ export function AdminCategoriesSeoTab({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingCategoryImage) return;
     if (!form.name.trim() || !form.slug.trim()) {
       toast.error('نام و نامک انگلیسی دسته‌بندی الزامی است.');
       return;
@@ -537,7 +540,7 @@ export function AdminCategoriesSeoTab({
     const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ ...form, sortOrder: Number(form.sortOrder) || 0 }),
+      body: JSON.stringify({ ...form, imageUrl: form.imageUrl.trim(), sortOrder: Number(form.sortOrder) || 0 }),
     });
     if (res.ok) {
       toast.success(editing ? 'دسته‌بندی و سئو بروزرسانی شد.' : 'دسته‌بندی جدید ساخته شد.');
@@ -703,16 +706,9 @@ export function AdminCategoriesSeoTab({
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-stone-700">آدرس تصویر</label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
-                />
-              </div>
+              <AdminImageField label="تصویر دسته‌بندی" value={form.imageUrl} apiBase={apiBase} token={token}
+                onChange={(imageUrl) => setForm((current) => ({ ...current, imageUrl }))}
+                onBusyChange={setUploadingCategoryImage} removable />
             </div>
 
             <SerpPreviewCard
@@ -742,7 +738,8 @@ export function AdminCategoriesSeoTab({
 
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f]"
+              disabled={uploadingCategoryImage}
+              className="w-full cursor-pointer rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f] disabled:opacity-50"
             >
               ذخیره دسته‌بندی و سئو
             </button>
@@ -774,6 +771,7 @@ export function AdminMagazineCmsTab({
   onArticleOpened: () => void;
 }) {
   const [openModal, setOpenModal] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [editing, setEditing] = useState<AdminBlogPostRow | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -827,6 +825,7 @@ export function AdminMagazineCmsTab({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingCover) return;
     if (!form.title.trim() || !form.slug.trim() || !form.content.trim()) {
       toast.error('عنوان، نامک و متن مقاله الزامی است.');
       return;
@@ -973,14 +972,9 @@ export function AdminMagazineCmsTab({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">مسیر تصویر کاور</label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={form.coverImageUrl}
-                  onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
-                />
+                <AdminImageField label="تصویر کاور مقاله" value={form.coverImageUrl} apiBase={apiBase} token={token}
+                  onChange={(coverImageUrl) => setForm((current) => ({ ...current, coverImageUrl }))}
+                  onBusyChange={setUploadingCover} />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-bold text-stone-700">خلاصه مقاله</label>
@@ -1040,7 +1034,8 @@ export function AdminMagazineCmsTab({
             </label>
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md"
+              disabled={uploadingCover}
+              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md disabled:opacity-50"
             >
               {form.isPublished ? 'ذخیره و انتشار مقاله' : 'ذخیرهٔ پیش‌نویس'}
             </button>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface AuthUser {
@@ -113,6 +113,7 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const activeToken = useRef<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [addresses, setAddresses] = useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [orders, setOrders] = useState<LocalOrder[]>([]);
@@ -120,13 +121,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingOtp, setPendingOtp] = useState<{ phone: string; code: string } | null>(null);
 
   useEffect(() => {
-    try {
-      const savedUser = localStorage.getItem(USER_KEY);
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed.user);
-        setToken(parsed.token);
+    function readSession() {
+      try {
+        const savedUser = localStorage.getItem(USER_KEY);
+        const session = savedUser ? JSON.parse(savedUser) : null;
+        const nextToken = session?.token ?? null;
+        activeToken.current = nextToken;
+        setToken(nextToken);
+        setUser(session?.user ?? null);
+      } catch {
+        // Keep the in-memory session if browser storage is unavailable.
       }
+    }
+
+    function syncSession(event: StorageEvent) {
+      if (event.key === USER_KEY || event.key === null) readSession();
+    }
+
+    readSession();
+    window.addEventListener('storage', syncSession);
+    try {
       const savedAddr = localStorage.getItem(ADDR_KEY);
       if (savedAddr) setAddresses(JSON.parse(savedAddr));
       const savedOrders = localStorage.getItem(ORDERS_KEY);
@@ -138,9 +152,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
+    return () => window.removeEventListener('storage', syncSession);
   }, []);
 
   const persistUser = useCallback((nextUser: AuthUser | null, nextToken: string | null) => {
+    activeToken.current = nextToken;
     setUser(nextUser);
     setToken(nextToken);
     try {
@@ -153,6 +169,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, []);
+
+  function isCurrentSession(sessionToken: string | null) {
+    if (!sessionToken || activeToken.current !== sessionToken) return false;
+    try {
+      const saved = localStorage.getItem(USER_KEY);
+      return Boolean(saved && JSON.parse(saved).token === sessionToken);
+    } catch {
+      return true;
+    }
+  }
 
   const sendOtp = async (phone: string, allowLocal = true): Promise<{ ok: boolean; devCode?: string }> => {
     if (!/^09\d{9}$/.test(phone)) {
@@ -293,6 +319,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // fallback local persist
       }
     }
+    if (!isCurrentSession(token)) return;
     const updated = { ...user, ...data };
     persistUser(updated, token);
     toast.success('اطلاعات حساب کاربری ذخیره شد');
@@ -307,30 +334,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (res.ok) {
         const me = await res.json();
+        if (!isCurrentSession(token)) return;
         if (me && me.id) {
-          persistUser(
-            {
-              id: me.id,
-              phone: me.phone,
-              firstName: me.firstName,
-              lastName: me.lastName,
-              email: me.email,
-              role: me.role,
-              walletBalance: me.walletBalance,
-              loyaltyPoints: me.loyaltyPoints,
-              heightCm: me.heightCm,
-              recommendedSize: me.recommendedSize,
-              fitPreference: me.fitPreference,
-              preferredStyle: me.preferredStyle,
-            },
-            token,
-          );
+          const nextUser: AuthUser = {
+            id: me.id,
+            phone: me.phone,
+            firstName: me.firstName,
+            lastName: me.lastName,
+            email: me.email,
+            role: me.role,
+            walletBalance: me.walletBalance,
+            loyaltyPoints: me.loyaltyPoints,
+            heightCm: me.heightCm,
+            recommendedSize: me.recommendedSize,
+            fitPreference: me.fitPreference,
+            preferredStyle: me.preferredStyle,
+          };
+          setUser(nextUser);
         }
       }
 
       const addressRes = await fetch(`${API_URL}/addresses`, { headers });
       if (addressRes.ok) {
         const remoteAddresses = (await addressRes.json()) as UserAddress[];
+        if (!isCurrentSession(token)) return;
         setAddresses(remoteAddresses);
         localStorage.setItem(ADDR_KEY, JSON.stringify(remoteAddresses));
       }
@@ -373,6 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (!isCurrentSession(token)) return null;
     const updated: AuthUser = {
       ...user,
       heightCm: data.heightCm,

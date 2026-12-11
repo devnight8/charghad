@@ -1373,7 +1373,7 @@ export function AdminSiteSettingsTab({
 
   const updateVideo = async (
     video: AdminVideoRow,
-    patch: Partial<AdminVideoRow>,
+    patch: Partial<Omit<AdminVideoRow, 'id'>>,
   ): Promise<boolean> => {
     try {
       const res = await fetch(`${apiBase}/admin/videos/${video.id}`, {
@@ -1410,9 +1410,22 @@ export function AdminSiteSettingsTab({
       return;
     }
 
-    const { id, ...patch } = editingVideo;
-    setSavingVideoId(id);
-    if (await updateVideo(editingVideo, patch)) setEditingVideo(null);
+    setSavingVideoId(editingVideo.id);
+    const saved = await updateVideo(editingVideo, {
+      title: editingVideo.title,
+      customerName: editingVideo.customerName,
+      city: editingVideo.city,
+      quote: editingVideo.quote,
+      duration: editingVideo.duration,
+      videoUrl: editingVideo.videoUrl,
+      posterUrl: editingVideo.posterUrl,
+      productTitle: editingVideo.productTitle,
+      productSlug: editingVideo.productSlug,
+      rating: editingVideo.rating,
+      sortOrder: editingVideo.sortOrder,
+      isActive: editingVideo.isActive,
+    });
+    if (saved) setEditingVideo((current) => current?.id === editingVideo.id ? null : current);
     setSavingVideoId(null);
   };
 

@@ -13,7 +13,6 @@ import {
 import {
   FALLBACK_CATEGORIES,
   FALLBACK_PRODUCTS,
-  SITE_ASSETS,
   formatToman,
 } from '@/lib/catalog';
 import { V2Header } from './V2Header';
@@ -23,6 +22,7 @@ import { SmartSizeFinder } from './SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import type { MagazineArticle } from '@/data/magazine';
+import type { PageContent } from '@/lib/page-content';
 import {
   LUXURY_EASE,
   Reveal,
@@ -32,32 +32,32 @@ import {
 
 const BENTO_MAIN = [
   {
-    name: 'چادر مشکی و مجلسی',
-    subtitle: 'کرپ مات کره‌ای و کن‌کن ژاپنی',
+    title: 'chadorTitle',
+    text: 'chadorText',
     slug: 'chador',
     imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/chador-1.webp',
   },
   {
-    name: 'مانتو عبایی مزونی',
-    subtitle: 'دوخت اختصاصی و ریزش عالی',
+    title: 'abayaTitle',
+    text: 'abayaText',
     slug: 'abaya-manto',
     imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/abaya-manteau-1.webp',
   },
   {
-    name: 'شال و روسری ابریشم',
-    subtitle: 'قواره‌های ۷۵ تا ۱۴۰',
+    title: 'scarfTitle',
+    text: 'scarfText',
     slug: 'scarves-and-shawls',
     imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/scarves-and-shawls.webp',
   },
   {
-    name: 'کالکشن عقد و عروسی',
-    subtitle: 'حریر مرواریددوزی و نگین‌دار',
+    title: 'weddingTitle',
+    text: 'weddingText',
     slug: 'wedding-chador',
     imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/wedding.webp',
   },
-];
+] as const;
 
-export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
+export function V2HomeClient({ articles, content }: { articles: MagazineArticle[]; content: PageContent<'home'> }) {
   const [activeTab, setActiveTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
@@ -80,16 +80,16 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
         <section className="store-container space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-[#A16207]">دسته‌بندی‌های منتخب</span>
+              <span className="text-xs font-bold text-[#A16207]">{content.categoriesLabel}</span>
               <h2 className="mt-1 text-2xl font-black text-[#1C1917]">
-                استایل حجاب خود را انتخاب کنید
+                {content.categoriesTitle}
               </h2>
             </div>
             <Link
               href="/shop"
               className="flex items-center gap-1 text-xs font-bold text-[#1C1917] hover:text-brand"
             >
-              <span>مشاهده همه ۱۲ دسته‌بندی</span>
+              <span>{content.categoriesLink}</span>
               <ChevronLeft className="h-4 w-4" />
             </Link>
           </div>
@@ -104,7 +104,7 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
                 <div className="aspect-square w-full overflow-hidden bg-[#FAF8F6]">
                   <img
                     src={item.imageUrl}
-                    alt={item.name}
+                    alt={content[item.title]}
                     loading="lazy"
                     className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
                   />
@@ -112,9 +112,9 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
                 <div className="flex items-center justify-between gap-2 px-4 py-4">
                   <div>
                     <h3 className="text-sm font-black text-[#1C1917] transition group-hover:text-brand">
-                      {item.name}
+                      {content[item.title]}
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-stone-500">{item.subtitle}</p>
+                    <p className="mt-0.5 text-[11px] text-stone-500">{content[item.text]}</p>
                   </div>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[#1C1917] transition group-hover:bg-brand group-hover:text-white">
                     <ChevronLeft className="h-4 w-4" />
@@ -147,8 +147,8 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
         <section className="store-container space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-brand">خرید سریع بدون نیاز به خروج از صفحه</span>
-              <h2 className="mt-1 text-2xl font-black text-[#1C1917]">جدیدترین‌های چارقد</h2>
+              <span className="whitespace-pre-line text-xs font-bold text-brand">{content.modernProductsText}</span>
+              <h2 className="mt-1 text-2xl font-black text-[#1C1917]">{content.modernProductsTitle}</h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
 
         {/* 4. Interactive Smart Size Finder */}
         <div id="smart-size-finder">
-          <SmartSizeFinder />
+          <SmartSizeFinder copy={content} />
         </div>
 
         {/* 5. Obsidian Luxury Special Offers Campaign */}
@@ -199,17 +199,17 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/20 px-3 py-1 text-xs font-bold text-pink-300">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>پیشنهادهای محدود فصل</span>
+                  <span>{content.modernOffersLabel}</span>
                 </span>
                 <h2 className="mt-2 text-2xl font-black text-white">
-                  پرتخفیف‌های ویژه چارقد
+                  {content.modernOffersTitle}
                 </h2>
               </div>
               <Link
                 href="/shop?specialOffer=true"
                 className="rounded-full border border-stone-700 px-5 py-2.5 text-xs font-bold text-stone-200 transition hover:border-brand hover:bg-brand hover:text-white"
               >
-                مشاهده همه تخفیف‌ها
+                {content.modernOffersLink}
               </Link>
             </div>
 
@@ -258,17 +258,17 @@ export function V2HomeClient({ articles }: { articles: MagazineArticle[] }) {
         </section>
 
         {/* 6. Shoppable Reels Video Testimonials */}
-        <VideoTestimonialsSection variant="luxury" />
+        <VideoTestimonialsSection variant="luxury" copy={content} />
 
         {/* 7. Editorial Magazine Layout (Featured + Side List) */}
         {featuredPost && <section className="store-container space-y-6">
           <div className="flex items-end justify-between">
             <div>
-              <span className="text-xs font-bold text-[#A16207]">خواندنی‌های استایل و نگهداری</span>
-              <h2 className="mt-1 text-2xl font-black text-[#1C1917]">مجله چارقد</h2>
+              <span className="whitespace-pre-line text-xs font-bold text-[#A16207]">{content.modernMagazineText}</span>
+              <h2 className="mt-1 text-2xl font-black text-[#1C1917]">{content.magazineTitle}</h2>
             </div>
             <Link href="/mag" className="flex items-center gap-1 text-xs font-bold text-[#1C1917] hover:text-brand">
-              <span>همه مقالات</span>
+              <span>{content.modernMagazineLink}</span>
               <ChevronLeft className="h-4 w-4" />
             </Link>
           </div>

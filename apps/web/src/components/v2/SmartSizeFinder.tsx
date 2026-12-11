@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, Ruler, Sparkles } from 'lucide-react';
 import { Reveal } from '@/components/motion/MotionPrimitives';
+import type { PageContent } from '@/lib/page-content';
 
 function recommendSize(heightCm: number, preferLonger: boolean): string {
   const adjusted = preferLonger ? heightCm + 4 : heightCm;
@@ -18,8 +19,10 @@ function recommendSize(heightCm: number, preferLonger: boolean): string {
 
 export function SmartSizeFinder({
   variant = 'luxury',
+  copy,
 }: {
   variant?: 'luxury' | 'classic';
+  copy: Pick<PageContent<'home'>, 'sizeLabel' | 'sizeTitle' | 'sizeText'>;
 }) {
   const [height, setHeight] = useState<number>(162);
   const [preferLonger, setPreferLonger] = useState<boolean>(false);
@@ -48,15 +51,15 @@ export function SmartSizeFinder({
                 }`}
               >
                 <Ruler className="h-3.5 w-3.5" />
-                <span>دستیار هوشمند انتخاب سایز چارقد</span>
+                <span>{copy.sizeLabel}</span>
               </div>
 
               <h2 className="text-2xl font-black text-ink-heading md:text-3xl">
-                قد مناسب چادر و عبای خود را در ۵ ثانیه پیدا کنید
+                {copy.sizeTitle}
               </h2>
 
-              <p className="text-sm leading-7 text-ink-body">
-                قد خود را روی نوار زیر تنظیم کنید تا دقیق‌ترین سایز پیشنهادی و محصولات موجود در همان قد را به شما نشان دهیم.
+              <p className="whitespace-pre-line text-sm leading-7 text-ink-body">
+                {copy.sizeText}
               </p>
 
               {/* Height Slider */}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { LUXURY_EASE, Reveal } from '@/components/motion/MotionPrimitives';
 import { useSiteConfig } from '@/context/SiteConfigContext';
+import type { PageContent } from '@/lib/page-content';
 
 interface TestimonialReel {
   id: string;
@@ -106,8 +107,10 @@ const TESTIMONIAL_REELS: TestimonialReel[] = [
 
 export function VideoTestimonialsSection({
   variant = 'classic',
+  copy,
 }: {
   variant?: 'classic' | 'luxury';
+  copy: Pick<PageContent<'home'>, 'videosLabel' | 'videosTitle' | 'videosText' | 'videosTrust'>;
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -243,21 +246,21 @@ export function VideoTestimonialsSection({
                 }`}
               >
                 <Quote className="h-3.5 w-3.5" />
-                <span>تجربه واقعی خریداران</span>
+                <span>{copy.videosLabel}</span>
               </div>
               <h2
                 className={`text-2xl font-black md:text-3xl ${
                   isLuxury ? 'text-white' : 'text-ink-heading'
                 }`}
               >
-                رضایت شما، زیباترین جلوه چارقد
+                {copy.videosTitle}
               </h2>
               <p
-                className={`text-xs md:text-sm ${
+                className={`whitespace-pre-line text-xs md:text-sm ${
                   isLuxury ? 'text-stone-300' : 'text-ink-body'
                 }`}
               >
-                ویدیوهای ارسالی همراهان چارقد پس از دریافت سفارش — برای پخش تمام‌صفحه روی هر ویدیو کلیک کنید.
+                {copy.videosText}
               </p>
             </div>
 
@@ -281,7 +284,7 @@ export function VideoTestimonialsSection({
                       isLuxury ? 'text-stone-300' : 'text-ink-muted'
                     }`}
                   >
-                    +۱,۲۰۰ خریدار راضی
+                    {copy.videosTrust}
                   </p>
                 </div>
                 <div

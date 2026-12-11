@@ -3,6 +3,51 @@ import { BRAND_CONFIG } from '@charghad/shared';
 const field = (label: string, value: string, multiline = false) => ({ label, value, multiline });
 
 export const PAGE_CONTENT = {
+  home: {
+    name: 'صفحهٔ اصلی',
+    fields: {
+      categoriesLabel: field('برچسب بخش دسته‌بندی‌ها', 'دسته‌بندی‌های منتخب'),
+      categoriesTitle: field('عنوان بخش دسته‌بندی‌ها', 'استایل حجاب خود را انتخاب کنید'),
+      categoriesLink: field('متن لینک همهٔ دسته‌بندی‌ها', 'مشاهده همه ۱۲ دسته‌بندی'),
+      productsTitle: field('عنوان محصولات جدید در نسخهٔ اصلی', 'محصولات جدید فروشگاه'),
+      modernProductsTitle: field('عنوان محصولات جدید در نسخهٔ مدرن', 'جدیدترین‌های چارقد'),
+      modernProductsText: field('متن معرفی محصولات جدید در نسخهٔ مدرن', 'خرید سریع بدون نیاز به خروج از صفحه', true),
+      sizeLabel: field('برچسب دستیار سایز', 'دستیار هوشمند انتخاب سایز چارقد'),
+      sizeTitle: field('عنوان دستیار سایز', 'قد مناسب چادر و عبای خود را در ۵ ثانیه پیدا کنید'),
+      sizeText: field('توضیح دستیار سایز', 'قد خود را روی نوار زیر تنظیم کنید تا دقیق‌ترین سایز پیشنهادی و محصولات موجود در همان قد را به شما نشان دهیم.', true),
+      videosLabel: field('برچسب ویدیوهای مشتریان', 'تجربه واقعی خریداران'),
+      videosTitle: field('عنوان ویدیوهای مشتریان', 'رضایت شما، زیباترین جلوه چارقد'),
+      videosText: field('توضیح ویدیوهای مشتریان', 'ویدیوهای ارسالی همراهان چارقد پس از دریافت سفارش — برای پخش تمام‌صفحه روی هر ویدیو کلیک کنید.', true),
+      videosTrust: field('متن رضایت خریداران', '+۱,۲۰۰ خریدار راضی'),
+      offersLabel: field('برچسب پیشنهادها در نسخهٔ اصلی', 'فروش ویژه با موجودی محدود'),
+      offersTitle: field('عنوان پیشنهادها در نسخهٔ اصلی', 'پیشنهادهای شگفت‌انگیز چارقد'),
+      offersLink: field('متن لینک پیشنهادها در نسخهٔ اصلی', 'مشاهده همه'),
+      modernOffersLabel: field('برچسب پیشنهادها در نسخهٔ مدرن', 'پیشنهادهای محدود فصل'),
+      modernOffersTitle: field('عنوان پیشنهادها در نسخهٔ مدرن', 'پرتخفیف‌های ویژه چارقد'),
+      modernOffersLink: field('متن لینک پیشنهادها در نسخهٔ مدرن', 'مشاهده همه تخفیف‌ها'),
+      magazineTitle: field('عنوان بخش مجله', 'مجله چارقد'),
+      magazineText: field('معرفی مجله در نسخهٔ اصلی', 'راهنمای نگهداری، شناخت پارچه و استایل حجاب', true),
+      magazineLink: field('متن لینک مجله در نسخهٔ اصلی', 'مشاهده همه'),
+      modernMagazineText: field('معرفی مجله در نسخهٔ مدرن', 'خواندنی‌های استایل و نگهداری', true),
+      modernMagazineLink: field('متن لینک مجله در نسخهٔ مدرن', 'همه مقالات'),
+      qualityTitle: field('عنوان کارت کیفیت محصولات', 'کیفیت محصولات'),
+      qualityText: field('متن کارت کیفیت محصولات', 'تضمین اصالت پارچه و دوخت'),
+      shoppingTitle: field('عنوان کارت خرید آسان', 'خرید آسان'),
+      shoppingText: field('متن کارت خرید آسان', 'مشاوره و راهنمای سایز دقیق'),
+      varietyTitle: field('عنوان کارت تنوع محصولات', 'تنوع محصولات حجاب'),
+      varietyText: field('متن کارت تنوع محصولات', 'بیش از ۱۰۰۰ مدل متنوع'),
+      shippingTitle: field('عنوان کارت ارسال', 'ارسال سریع'),
+      shippingText: field('متن کارت ارسال', 'ارسال مطمئن به سراسر کشور'),
+      chadorTitle: field('عنوان کارت چادر در نسخهٔ مدرن', 'چادر مشکی و مجلسی'),
+      chadorText: field('متن کارت چادر در نسخهٔ مدرن', 'کرپ مات کره‌ای و کن‌کن ژاپنی'),
+      abayaTitle: field('عنوان کارت عبا در نسخهٔ مدرن', 'مانتو عبایی مزونی'),
+      abayaText: field('متن کارت عبا در نسخهٔ مدرن', 'دوخت اختصاصی و ریزش عالی'),
+      scarfTitle: field('عنوان کارت روسری در نسخهٔ مدرن', 'شال و روسری ابریشم'),
+      scarfText: field('متن کارت روسری در نسخهٔ مدرن', 'قواره‌های ۷۵ تا ۱۴۰'),
+      weddingTitle: field('عنوان کارت عقد در نسخهٔ مدرن', 'کالکشن عقد و عروسی'),
+      weddingText: field('متن کارت عقد در نسخهٔ مدرن', 'حریر مرواریددوزی و نگین‌دار'),
+    },
+  },
   'about-us': {
     name: 'درباره ما',
     fields: {
@@ -78,6 +123,10 @@ export function isPageContentSlug(value: string): value is PageContentSlug {
 
 export function pageContentKey(slug: PageContentSlug) {
   return `page-content:${slug}`;
+}
+
+export function pageContentHref(slug: PageContentSlug) {
+  return slug === 'home' ? '/' : `/${slug}`;
 }
 
 export function resolvePageContent<S extends PageContentSlug>(slug: S, stored?: Record<string, unknown>): PageContent<S> {

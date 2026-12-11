@@ -26,6 +26,7 @@ import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsS
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import type { MagazineArticle } from '@/data/magazine';
+import type { PageContent } from '@/lib/page-content';
 import {
   LUXURY_EASE,
   Reveal,
@@ -34,11 +35,11 @@ import {
 } from '@/components/motion/MotionPrimitives';
 
 const VALUE_PROPS = [
-  { title: 'کیفیت محصولات', subtitle: 'تضمین اصالت پارچه و دوخت', icon: Sparkles },
-  { title: 'خرید آسان', subtitle: 'مشاوره و راهنمای سایز دقیق', icon: ShoppingCart },
-  { title: 'تنوع محصولات حجاب', subtitle: 'بیش از ۱۰۰۰ مدل متنوع', icon: Layers },
-  { title: 'ارسال سریع', subtitle: 'ارسال مطمئن به سراسر کشور', icon: Truck },
-];
+  { title: 'qualityTitle', text: 'qualityText', icon: Sparkles },
+  { title: 'shoppingTitle', text: 'shoppingText', icon: ShoppingCart },
+  { title: 'varietyTitle', text: 'varietyText', icon: Layers },
+  { title: 'shippingTitle', text: 'shippingText', icon: Truck },
+] as const;
 
 const V1_HERO_SLIDES = [
   {
@@ -85,7 +86,7 @@ const V1_HERO_SLIDES = [
   },
 ];
 
-export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
+export function HomeClient({ articles, content }: { articles: MagazineArticle[]; content: PageContent<'home'> }) {
   const { banners } = useSiteConfig();
   const [newTab, setNewTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
@@ -159,8 +160,8 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-ink-heading">{item.title}</h2>
-                  <p className="text-xs font-medium text-brand">{item.subtitle}</p>
+                  <h2 className="text-sm font-bold text-ink-heading">{content[item.title]}</h2>
+                  <p className="text-xs font-medium text-brand">{content[item.text]}</p>
                 </div>
               </div>
             );
@@ -172,16 +173,16 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
       <section className="store-container space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-bold text-[#A16207]">دسته‌بندی‌های منتخب</span>
+            <span className="text-xs font-bold text-[#A16207]">{content.categoriesLabel}</span>
             <h2 className="mt-1 text-2xl font-black text-ink-heading">
-              استایل حجاب خود را انتخاب کنید
+              {content.categoriesTitle}
             </h2>
           </div>
           <Link
             href="/shop"
             className="flex items-center gap-1 text-xs font-bold text-ink-heading transition hover:text-brand"
           >
-            <span>مشاهده همه ۱۲ دسته‌بندی</span>
+            <span>{content.categoriesLink}</span>
             <ChevronLeft className="h-4 w-4" />
           </Link>
         </div>
@@ -219,7 +220,7 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
       {/* 4. New Products Section with Tabs (چادر / مانتو / روسری) */}
       <section className="store-container">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-xl font-extrabold text-ink-heading">محصولات جدید فروشگاه</h2>
+          <h2 className="text-xl font-extrabold text-ink-heading">{content.productsTitle}</h2>
 
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -259,7 +260,7 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
 
       {/* 4.5 Smart Size Finder (Classic Charghad Theme) */}
       <div id="smart-size-finder">
-        <SmartSizeFinder variant="classic" />
+        <SmartSizeFinder variant="classic" copy={content} />
       </div>
 
       {/* 5. Promo Banner Row 1 (2 Columns) */}
@@ -295,7 +296,7 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
       </section>
 
       {/* 6. Video Testimonials (Shoppable Reels) */}
-      <VideoTestimonialsSection variant="classic" />
+      <VideoTestimonialsSection variant="classic" copy={content} />
 
       {/* 7. Promo Banner Row 2 (3 Columns) */}
       <section className="store-container">
@@ -339,10 +340,10 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-[11px] font-bold backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                  <span>فروش ویژه با موجودی محدود</span>
+                  <span>{content.offersLabel}</span>
                 </span>
                 <h2 className="text-2xl font-black md:text-3xl">
-                  پیشنهادهای شگفت‌انگیز چارقد
+                  {content.offersTitle}
                 </h2>
               </div>
 
@@ -363,7 +364,7 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
                   href="/shop?specialOffer=true"
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-brand shadow-md transition hover:bg-pink-50"
                 >
-                  <span>مشاهده همه</span>
+                  <span>{content.offersLink}</span>
                   <ChevronLeft className="h-4 w-4" />
                 </Link>
               </div>
@@ -382,11 +383,11 @@ export function HomeClient({ articles }: { articles: MagazineArticle[] }) {
       {articles.length > 0 && <section className="store-container">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-extrabold text-ink-heading">مجله چارقد</h2>
-            <p className="mt-1 text-xs text-ink-muted">راهنمای نگهداری، شناخت پارچه و استایل حجاب</p>
+            <h2 className="text-xl font-extrabold text-ink-heading">{content.magazineTitle}</h2>
+            <p className="mt-1 whitespace-pre-line text-xs text-ink-muted">{content.magazineText}</p>
           </div>
           <Link href="/mag" className="flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
-            <span>مشاهده همه</span>
+            <span>{content.magazineLink}</span>
             <ChevronLeft className="h-4 w-4" />
           </Link>
         </div>

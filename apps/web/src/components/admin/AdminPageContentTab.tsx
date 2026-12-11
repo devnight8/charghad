@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import { PAGE_CONTENT, pageContentKey, resolvePageContent, type PageContentSlug } from '@/lib/page-content';
+import { PAGE_CONTENT, pageContentHref, pageContentKey, resolvePageContent, type PageContentSlug } from '@/lib/page-content';
 
 interface AdminPageContentTabProps {
   initialPage?: PageContentSlug;
@@ -61,14 +61,14 @@ function PageContentForm({ page, saved, apiBase, token, onSaved }: {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const title = values.title.trim();
-    if (!title) {
+    const title = values.title?.trim();
+    if (title === '') {
       toast.error('عنوان صفحه را وارد کنید.');
       return;
     }
 
     const key = pageContentKey(page);
-    const value = { ...values, title };
+    const value = title === undefined ? values : { ...values, title };
     setSaving(true);
     try {
       const response = await fetch(`${apiBase}/admin/settings`, {
@@ -94,12 +94,22 @@ function PageContentForm({ page, saved, apiBase, token, onSaved }: {
   return (
     <form onSubmit={save} className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-black text-stone-900">ویرایش صفحهٔ {PAGE_CONTENT[page].name}</h2>
-        <Link prefetch={false} href={`/${page}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-pink-700 hover:underline">
-          <ExternalLink aria-hidden="true" className="h-4 w-4" />
-          مشاهدهٔ صفحه
-        </Link>
+        <h2 className="text-base font-black text-stone-900">
+          {page === 'home' ? 'ویرایش صفحهٔ اصلی' : `ویرایش صفحهٔ ${PAGE_CONTENT[page].name}`}
+        </h2>
+        <div className="flex flex-wrap gap-3 text-sm font-bold text-pink-700">
+          {page === 'home' && <Link prefetch={false} href="/v2" className="hover:underline">مشاهدهٔ نسخهٔ مدرن</Link>}
+          <Link prefetch={false} href={pageContentHref(page)} className="inline-flex items-center gap-1.5 hover:underline">
+            <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            مشاهدهٔ صفحه
+          </Link>
+        </div>
       </div>
+      {page === 'home' && (
+        <Link href="/admin?tab=banners" className="inline-flex rounded-lg bg-stone-100 px-3 py-2 text-sm font-bold text-stone-800 hover:bg-stone-200">
+          ویرایش عنوان و متن بنرها و اسلایدر
+        </Link>
+      )}
       <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
         {fields.map(([name, { label, multiline }]) => {
           const props = {

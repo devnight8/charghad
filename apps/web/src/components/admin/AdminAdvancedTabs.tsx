@@ -491,6 +491,7 @@ interface CmsAndSystemProps {
   token: string;
   onRefresh: () => void;
   view?: 'all' | 'banners' | 'system';
+  canDelete?: boolean;
 }
 
 export function AdminSystemTab({
@@ -502,6 +503,7 @@ export function AdminSystemTab({
   token,
   onRefresh,
   view = 'all',
+  canDelete = true,
 }: CmsAndSystemProps) {
   const [bannerTitle, setBannerTitle] = useState('');
   const [bannerImage, setBannerImage] = useState('');
@@ -849,9 +851,9 @@ export function AdminSystemTab({
                     <input type="checkbox" checked={b.isActive} onChange={() => toggleBanner(b)} className="h-4 w-4 accent-[#e4097f]" />
                     فعال
                   </label>
-                  <button type="button" onClick={() => deleteBanner(b.id)} title="حذف بنر" className="rounded-lg p-2 text-rose-500 hover:bg-rose-50">
+                  {canDelete && <button type="button" onClick={() => deleteBanner(b.id)} title="حذف بنر" className="rounded-lg p-2 text-rose-500 hover:bg-rose-50">
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))

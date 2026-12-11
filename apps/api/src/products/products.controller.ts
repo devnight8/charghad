@@ -1,11 +1,23 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Request, SetMetadata, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PREVIEW_PAGE_EDITOR } from '../auth/preview-admin';
+import { sanitizePreviewHtml, validatePreviewSlug, validatePreviewUrls } from '../admin/preview-content';
 import { CreateProductDto, UpdateProductDto } from './dto/admin-catalog.dto';
 import { ProductsService } from './products.service';
+
+type CatalogRequest = { user: { previewPageEditor?: boolean } };
+
+function previewProduct<T extends CreateProductDto | UpdateProductDto>(dto: T): T {
+  validatePreviewSlug(dto.slug);
+  validatePreviewUrls(...(dto.imageUrls ?? []));
+  return typeof dto.description === 'string'
+    ? { ...dto, description: sanitizePreviewHtml(dto.description) }
+    : dto;
+}
 
 @ApiTags('Products')
 @Controller('products')
@@ -15,19 +27,21 @@ export class ProductsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiBearerAuth()
   @ApiOperation({ summary: '[Admin] Create a new product with categories and variants' })
-  create(@Body() dto: CreateProductDto) {
-    return this.productsService.create(dto);
+  create(@Request() req: CatalogRequest, @Body() dto: CreateProductDto) {
+    return this.productsService.create(req.user.previewPageEditor ? previewProduct(dto) : dto);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiBearerAuth()
   @ApiOperation({ summary: '[Admin] Update full product content, pricing, categories, images & variants' })
-  update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
-    return this.productsService.update(id, dto);
+  update(@Request() req: CatalogRequest, @Param('id') id: string, @Body() dto: UpdateProductDto) {
+    return this.productsService.update(id, req.user.previewPageEditor ? previewProduct(dto) : dto);
   }
 
   @Delete(':id')

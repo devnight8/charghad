@@ -18,3 +18,7 @@ export const STOREFRONT_ADMIN_TABS = [
   'products', 'categories-seo', 'magazine-cms', 'header-settings',
   'footer-settings', 'banners', 'videos', 'site-settings', 'seo-studio', 'page-content',
 ] as const;
+
+export const PREVIEW_CONTENT_TABS: readonly string[] = [
+  'products', 'categories-seo', 'magazine-cms', 'banners', 'page-content',
+];

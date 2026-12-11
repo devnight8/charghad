@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { EDIT_QUERY, type EditKind } from '@/lib/admin-edit';
+import { EDIT_QUERY, PREVIEW_CONTENT_TABS, type EditKind } from '@/lib/admin-edit';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const STOREFRONT_EDIT_SLOT = 'storefront-edit-slot';
@@ -35,10 +35,9 @@ const SECTION_LINKS: Record<string, { tab: string; label: string }[]> = {
 };
 
 export function StorefrontEditLink({ kind, slug }: { kind: EditKind; slug: string }) {
-  const { user } = useAuth();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById(STOREFRONT_EDIT_SLOT)), []);
-  if (!slot || (user?.previewPageEditor && kind !== 'page')) return null;
+  if (!slot) return null;
 
   const query = new URLSearchParams({ [EDIT_QUERY[kind]]: slug });
   return createPortal(
@@ -91,12 +90,12 @@ export function StorefrontAdminToolbar() {
       <div className="store-container flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 py-1 text-xs">
         <Link href="/admin" className="py-2 text-stone-200 hover:text-white">پنل مدیریت</Link>
         <div id={STOREFRONT_EDIT_SLOT} className="empty:hidden" />
-        {!user?.previewPageEditor && [...sectionLinks,
+        {[...sectionLinks,
           { tab: 'header-settings', label: 'ویرایش سربرگ' },
           { tab: 'footer-settings', label: 'ویرایش فوتر' },
           { tab: 'site-settings', label: 'تنظیمات سایت' },
           { tab: 'seo-studio', label: 'سئوی سایت' },
-        ].map(({ tab, label }) => (
+        ].filter(({ tab }) => !user?.previewPageEditor || PREVIEW_CONTENT_TABS.includes(tab)).map(({ tab, label }) => (
           <Link key={tab} href={`/admin?tab=${tab}`} className="py-2 text-stone-200 hover:text-white">
             {label}
           </Link>

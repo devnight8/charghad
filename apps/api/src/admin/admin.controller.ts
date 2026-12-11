@@ -28,6 +28,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizePreviewHtml, validatePreviewSlug, validatePreviewUrls } from './preview-content';
 import {
   AdjustWalletDto,
   AdminReplyTicketDto,
@@ -316,6 +317,7 @@ export class AdminController {
   }
 
   @Patch('products/:id/seo')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Update product quick fields & SEO metadata' })
   async updateProductSeo(
     @Request() req: AuthReq,
@@ -344,6 +346,7 @@ export class AdminController {
   }
 
   @Get('products')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] List all products with details for catalog management' })
   listAdminProducts() {
     return this.prisma.product.findMany({
@@ -620,14 +623,17 @@ export class AdminController {
   // CMS BANNERS & 301 SEO REDIRECTS
   // ==========================================
   @Get('banners')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] List homepage CMS banners' })
   listBanners() {
     return this.prisma.banner.findMany({ orderBy: [{ placement: 'asc' }, { sortOrder: 'asc' }] });
   }
 
   @Post('banners')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Create a homepage CMS banner' })
   async createBanner(@Request() req: AuthReq, @Body() dto: CreateBannerDto) {
+    if (req.user.previewPageEditor) validatePreviewUrls(dto.ctaUrl, dto.imageUrl, dto.mobileImageUrl);
     const lastBanner = await this.prisma.banner.findFirst({
       where: { placement: dto.placement },
       orderBy: { sortOrder: 'desc' },
@@ -651,12 +657,14 @@ export class AdminController {
   }
 
   @Patch('banners/:id')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Update a homepage CMS banner' })
   async updateBanner(
     @Request() req: AuthReq,
     @Param('id') id: string,
     @Body() dto: UpdateBannerDto,
   ) {
+    if (req.user.previewPageEditor) validatePreviewUrls(dto.ctaUrl, dto.imageUrl, dto.mobileImageUrl);
     const banner = await this.prisma.banner.update({
       where: { id },
       data: dto,
@@ -776,6 +784,7 @@ export class AdminController {
   // CATEGORIES & CATEGORY SEO CRUD
   // ==========================================
   @Get('categories')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] List all categories with SEO fields' })
   listCategories() {
     return this.prisma.category.findMany({
@@ -785,8 +794,13 @@ export class AdminController {
   }
 
   @Post('categories')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Create a new category with SEO metadata' })
   async createCategory(@Request() req: AuthReq, @Body() dto: UpsertCategoryAdminDto) {
+    if (req.user.previewPageEditor) {
+      validatePreviewSlug(dto.slug);
+      validatePreviewUrls(dto.imageUrl);
+    }
     const cat = await this.prisma.category.create({
       data: {
         name: dto.name,
@@ -806,12 +820,17 @@ export class AdminController {
   }
 
   @Patch('categories/:id')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Update category & its SEO metadata' })
   async updateCategory(
     @Request() req: AuthReq,
     @Param('id') id: string,
     @Body() dto: UpsertCategoryAdminDto,
   ) {
+    if (req.user.previewPageEditor) {
+      validatePreviewSlug(dto.slug);
+      validatePreviewUrls(dto.imageUrl);
+    }
     const cat = await this.prisma.category.update({
       where: { id },
       data: {
@@ -843,20 +862,26 @@ export class AdminController {
   // MAGAZINE BLOG POSTS & ARTICLE SEO CRUD
   // ==========================================
   @Get('posts')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] List all magazine blog posts' })
   listPosts() {
     return this.prisma.blogPost.findMany({ orderBy: { createdAt: 'desc' } });
   }
 
   @Post('posts')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Create a new SEO magazine article' })
   async createPost(@Request() req: AuthReq, @Body() dto: UpsertBlogPostDto) {
+    if (req.user.previewPageEditor) {
+      validatePreviewSlug(dto.slug);
+      validatePreviewUrls(dto.coverImageUrl);
+    }
     const post = await this.prisma.blogPost.create({
       data: {
         title: dto.title,
         slug: dto.slug.trim().toLowerCase(),
         excerpt: dto.excerpt,
-        content: dto.content,
+        content: req.user.previewPageEditor ? sanitizePreviewHtml(dto.content) : dto.content,
         coverImageUrl: dto.coverImageUrl,
         categoryName: dto.categoryName || 'راهنمای خرید',
         seoTitle: dto.seoTitle,
@@ -870,19 +895,24 @@ export class AdminController {
   }
 
   @Patch('posts/:id')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Update a magazine article & its SEO fields' })
   async updatePost(
     @Request() req: AuthReq,
     @Param('id') id: string,
     @Body() dto: UpsertBlogPostDto,
   ) {
+    if (req.user.previewPageEditor) {
+      validatePreviewSlug(dto.slug);
+      validatePreviewUrls(dto.coverImageUrl);
+    }
     const post = await this.prisma.blogPost.update({
       where: { id },
       data: {
         title: dto.title,
         slug: dto.slug.trim().toLowerCase(),
         excerpt: dto.excerpt,
-        content: dto.content,
+        content: req.user.previewPageEditor ? sanitizePreviewHtml(dto.content) : dto.content,
         coverImageUrl: dto.coverImageUrl,
         categoryName: dto.categoryName,
         seoTitle: dto.seoTitle,
@@ -994,6 +1024,7 @@ export class AdminController {
   // PRODUCT ATTRIBUTES & VALUES CRUD (سایز، رنگ، جنس پارچه و...)
   // ==========================================
   @Get('attributes')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] List all product attributes and their values' })
   listAttributes() {
     return this.prisma.attribute.findMany({

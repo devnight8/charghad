@@ -478,14 +478,14 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
         )}
 
-        {activeTab === 'description' && (
+        {activeTab === 'description' && (product.description ? (
           <article
             className="product-seo-content max-w-4xl"
             dangerouslySetInnerHTML={{
-              __html: product.description || `<p>${product.shortDescription || ''}</p>`,
+              __html: product.description,
             }}
           />
-        )}
+        ) : <p className="product-seo-content max-w-4xl">{product.shortDescription}</p>)}
 
         {activeTab === 'reviews' && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

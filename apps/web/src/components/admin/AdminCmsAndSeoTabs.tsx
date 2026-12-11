@@ -459,6 +459,7 @@ export function AdminSeoStudioTab({
 ========================================== */
 export function AdminCategoriesSeoTab({
   categories,
+  canDelete = true,
   apiBase,
   token,
   onRefresh,
@@ -466,6 +467,7 @@ export function AdminCategoriesSeoTab({
   onCategoryOpened,
 }: {
   categories: AdminCategoryRow[];
+  canDelete?: boolean;
   apiBase: string;
   token: string;
   onRefresh: () => void;
@@ -615,14 +617,14 @@ export function AdminCategoriesSeoTab({
                       >
                         <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
                       </button>
-                      <button
+                      {canDelete && <button
                         type="button"
                         onClick={() => handleDelete(cat.id)}
                         aria-label="حذف دسته‌بندی"
                         className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>
@@ -756,6 +758,7 @@ export function AdminCategoriesSeoTab({
 ========================================== */
 export function AdminMagazineCmsTab({
   posts,
+  canDelete = true,
   apiBase,
   token,
   onRefresh,
@@ -763,6 +766,7 @@ export function AdminMagazineCmsTab({
   onArticleOpened,
 }: {
   posts: AdminBlogPostRow[];
+  canDelete?: boolean;
   apiBase: string;
   token: string;
   onRefresh: () => void;
@@ -904,13 +908,13 @@ export function AdminMagazineCmsTab({
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                 </button>
-                <button
+                {canDelete && <button
                   type="button"
                   onClick={() => handleDelete(p.id)}
                   className="cursor-pointer rounded-xl bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                </button>}
               </div>
             </div>
           ))}

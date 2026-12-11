@@ -52,8 +52,8 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
-import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
-import { isPageContentSlug, type PageContentSlug } from '@/lib/page-content';
+import { EDIT_QUERY, EDIT_TAB, PREVIEW_CONTENT_TABS, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
+import { isPageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
@@ -218,17 +218,13 @@ export default function AdminDashboardPage() {
 
 function AdminDashboardFromUrl() {
   const searchParams = useSearchParams();
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const initialEdit = (Object.keys(EDIT_QUERY) as EditKind[])
     .map((kind) => ({ kind, slug: searchParams.get(EDIT_QUERY[kind]) || '' }))
     .find(({ kind, slug }) => slug && (kind !== 'page' || isPageContentSlug(slug)));
-  const initialTab = initialEdit ? EDIT_TAB[initialEdit.kind]
+  const requestedTab = initialEdit ? EDIT_TAB[initialEdit.kind]
     : STOREFRONT_ADMIN_TABS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
-
-  if (user?.previewPageEditor && token) {
-    const page = initialEdit?.kind === 'page' && isPageContentSlug(initialEdit.slug) ? initialEdit.slug : 'home';
-    return <PreviewPageEditor key={page} page={page} token={token} />;
-  }
+  const initialTab = user?.previewPageEditor && !PREVIEW_CONTENT_TABS.includes(requestedTab) ? 'products' : requestedTab;
 
   return (
     <AdminDashboard
@@ -239,60 +235,10 @@ function AdminDashboardFromUrl() {
   );
 }
 
-function PreviewPageEditor({ page, token }: { page: PageContentSlug; token: string }) {
-  const { logout } = useAuth();
-  const [settings, setSettings] = useState<Record<string, Record<string, unknown>>>({});
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [refresh, setRefresh] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadSettings() {
-      try {
-        const response = await fetch(`${API_BASE}/admin/settings`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('Unable to load preview page settings');
-        const data = await response.json();
-        if (!controller.signal.aborted) {
-          setSettings(data);
-          setStatus('ready');
-        }
-      } catch {
-        if (!controller.signal.aborted) setStatus('error');
-      }
-    }
-    void loadSettings();
-    return () => controller.abort();
-  }, [refresh, token]);
-
-  return (
-    <div className="store-container space-y-5 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-black text-stone-900">مدیریت متن صفحه‌های نسخهٔ تستی</h1>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Link href="/my-account">حساب کاربری</Link>
-          <Link href="/">مشاهدهٔ فروشگاه</Link>
-          <button type="button" onClick={() => { setStatus('loading'); setRefresh(refresh + 1); }}>بروزرسانی</button>
-          <button type="button" className="font-bold text-rose-700" onClick={logout}>خروج از حساب</button>
-        </div>
-      </header>
-      <AdminPageContentTab
-        initialPage={page}
-        settings={settings}
-        status={status}
-        apiBase={API_BASE}
-        token={token}
-        onSaved={(key, value) => setSettings((current) => ({ ...current, [key]: value }))}
-      />
-    </div>
-  );
-}
-
 function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; initialEdit?: StorefrontEdit }) {
   const { user, token, isAuthenticated, isLoading, logout } = useAuth();
+  const previewContentOnly = user?.previewPageEditor === true;
+  const canAccessAdmin = isAuthenticated && (previewContentOnly || user?.role === 'ADMIN' || user?.role === 'STAFF');
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const pendingEdit = useRef(initialEdit?.kind === 'page' ? null : initialEdit ?? null);
@@ -423,6 +369,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     if (!token) return;
     setRefreshing(true);
     const headers = { Authorization: `Bearer ${token}` };
+    const getAdmin = (endpoint: string, previewAllowed = false) =>
+      previewContentOnly && !previewAllowed ? null : fetch(`${API_BASE}/admin/${endpoint}`, { headers });
     try {
       const [
         statsRes,
@@ -444,53 +392,53 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         postsRes,
         vidsRes,
       ] = await Promise.all([
-        fetch(`${API_BASE}/admin/stats`, { headers }),
-        fetch(`${API_BASE}/admin/analytics`, { headers }),
-        fetch(`${API_BASE}/admin/products`, { headers }),
-        fetch(`${API_BASE}/admin/variants`, { headers }),
-        fetch(`${API_BASE}/admin/orders`, { headers }),
-        fetch(`${API_BASE}/admin/returns`, { headers }),
-        fetch(`${API_BASE}/admin/tickets`, { headers }),
-        fetch(`${API_BASE}/admin/customers`, { headers }),
-        fetch(`${API_BASE}/admin/reviews`, { headers }),
-        fetch(`${API_BASE}/admin/coupons`, { headers }),
-        fetch(`${API_BASE}/admin/banners`, { headers }),
-        fetch(`${API_BASE}/admin/redirects`, { headers }),
-        fetch(`${API_BASE}/admin/audit-logs`, { headers }),
-        fetch(`${API_BASE}/admin/settings`, { headers }),
-        fetch(`${API_BASE}/admin/categories`, { headers }),
-        fetch(`${API_BASE}/admin/attributes`, { headers }),
-        fetch(`${API_BASE}/admin/posts`, { headers }),
-        fetch(`${API_BASE}/admin/videos`, { headers }),
+        getAdmin('stats'),
+        getAdmin('analytics'),
+        getAdmin('products', true),
+        getAdmin('variants'),
+        getAdmin('orders'),
+        getAdmin('returns'),
+        getAdmin('tickets'),
+        getAdmin('customers'),
+        getAdmin('reviews'),
+        getAdmin('coupons'),
+        getAdmin('banners', true),
+        getAdmin('redirects'),
+        getAdmin('audit-logs'),
+        getAdmin('settings', true),
+        getAdmin('categories', true),
+        getAdmin('attributes', true),
+        getAdmin('posts', true),
+        getAdmin('videos'),
       ]);
 
-      if (statsRes.ok) setStats(await statsRes.json());
-      if (analyticsRes.ok) setAnalytics(await analyticsRes.json());
-      const productData = prodsRes.ok ? await prodsRes.json() : null;
+      if (statsRes?.ok) setStats(await statsRes.json());
+      if (analyticsRes?.ok) setAnalytics(await analyticsRes.json());
+      const productData = prodsRes?.ok ? await prodsRes.json() : null;
       const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
-      if (prodsRes.ok) setProducts(loadedProducts);
-      if (varsRes.ok) setVariants(await varsRes.json());
-      if (ordersRes.ok) setOrders(await ordersRes.json());
-      if (returnsRes.ok) setReturns(await returnsRes.json());
-      if (ticketsRes.ok) setTickets(await ticketsRes.json());
-      if (custsRes.ok) setCustomers(await custsRes.json());
-      if (revsRes.ok) setReviews(await revsRes.json());
-      if (coupsRes.ok) setCoupons(await coupsRes.json());
-      if (bannersRes.ok) setBanners(await bannersRes.json());
-      if (redirectsRes.ok) setRedirects(await redirectsRes.json());
-      if (auditRes.ok) setAuditLogs(await auditRes.json());
-      if (settingsRes.ok) {
+      if (prodsRes?.ok) setProducts(loadedProducts);
+      if (varsRes?.ok) setVariants(await varsRes.json());
+      if (ordersRes?.ok) setOrders(await ordersRes.json());
+      if (returnsRes?.ok) setReturns(await returnsRes.json());
+      if (ticketsRes?.ok) setTickets(await ticketsRes.json());
+      if (custsRes?.ok) setCustomers(await custsRes.json());
+      if (revsRes?.ok) setReviews(await revsRes.json());
+      if (coupsRes?.ok) setCoupons(await coupsRes.json());
+      if (bannersRes?.ok) setBanners(await bannersRes.json());
+      if (redirectsRes?.ok) setRedirects(await redirectsRes.json());
+      if (auditRes?.ok) setAuditLogs(await auditRes.json());
+      if (settingsRes?.ok) {
         setSiteSettings(await settingsRes.json());
         setSettingsStatus('ready');
       } else {
         setSettingsStatus((status) => status === 'ready' ? status : 'error');
       }
-      const loadedCategories: AdminCategoryRow[] = catsRes.ok ? await catsRes.json() : [];
-      if (catsRes.ok) setCategoriesList(loadedCategories);
-      if (attrsRes.ok) setAttributesList(await attrsRes.json());
-      const loadedPosts: AdminBlogPostRow[] = postsRes.ok ? await postsRes.json() : [];
-      if (postsRes.ok) setBlogPosts(loadedPosts);
-      if (vidsRes.ok) setVideosList(await vidsRes.json());
+      const loadedCategories: AdminCategoryRow[] = catsRes?.ok ? await catsRes.json() : [];
+      if (catsRes?.ok) setCategoriesList(loadedCategories);
+      if (attrsRes?.ok) setAttributesList(await attrsRes.json());
+      const loadedPosts: AdminBlogPostRow[] = postsRes?.ok ? await postsRes.json() : [];
+      if (postsRes?.ok) setBlogPosts(loadedPosts);
+      if (vidsRes?.ok) setVideosList(await vidsRes.json());
 
       const requestedEdit = pendingEdit.current;
       if (requestedEdit) {
@@ -515,13 +463,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     } finally {
       setRefreshing(false);
     }
-  }, [token]);
+  }, [token, previewContentOnly]);
 
   useEffect(() => {
-    if (isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'STAFF')) {
-      fetchAll();
-    }
-  }, [isAuthenticated, user?.role, fetchAll]);
+    if (canAccessAdmin) fetchAll();
+  }, [canAccessAdmin, fetchAll]);
 
   if (isLoading) {
     return (
@@ -534,7 +480,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     );
   }
 
-  if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'STAFF')) {
+  if (!canAccessAdmin) {
     if (process.env.NEXT_PUBLIC_PREVIEW === 'true') return <CustomerLogin managerOnly />;
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-[#FAFAF9] to-pink-50/40 px-4 py-16">
@@ -953,7 +899,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     },
   ];
 
-  const activeTabMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
+  const visibleNavGroups = previewContentOnly
+    ? navGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => PREVIEW_CONTENT_TABS.includes(item.id)),
+    })).filter((group) => group.items.length > 0)
+    : navGroups;
+  const activeTabMeta = visibleNavGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
 
   const renderSidebarContent = (collapsed = false) => (
     <div
@@ -1028,7 +980,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
       {/* Navigation Groups (Hidden native scrollbar for clean look) */}
       <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {navGroups.map((group) => (
+        {visibleNavGroups.map((group) => (
           <div key={group.title}>
             <AnimatePresence initial={false}>
               {!collapsed ? (
@@ -2107,6 +2059,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}
                 {(activeTab === 'banners' || activeTab === 'system') && token && (
                   <AdminSystemTab
+                    canDelete={!previewContentOnly}
                     banners={banners}
                     redirects={redirects}
                     auditLogs={auditLogs}
@@ -2121,6 +2074,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 11. CATEGORIES & CATEGORY SEO */}
                 {activeTab === 'categories-seo' && token && (
                   <AdminCategoriesSeoTab
+                    canDelete={!previewContentOnly}
                     categories={categoriesList}
                     apiBase={API_BASE}
                     token={token}
@@ -2154,6 +2108,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 13. MAGAZINE BLOG CMS & SEO */}
                 {activeTab === 'magazine-cms' && token && (
                   <AdminMagazineCmsTab
+                    canDelete={!previewContentOnly}
                     posts={blogPosts}
                     apiBase={API_BASE}
                     token={token}

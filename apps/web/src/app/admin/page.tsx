@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -198,9 +199,37 @@ const ORDER_STATUS_LABELS: Record<string, { label: string; color: string; dot: s
   REFUNDED: { label: 'مرجوع شده', color: 'bg-stone-100 text-stone-700 border-stone-200', dot: 'bg-stone-500' },
 };
 
+type CatalogEdit = { kind: 'product' | 'category'; slug: string };
+
 export default function AdminDashboardPage() {
+  return (
+    <Suspense>
+      <AdminDashboardFromUrl />
+    </Suspense>
+  );
+}
+
+function AdminDashboardFromUrl() {
+  const searchParams = useSearchParams();
+  const product = searchParams.get('editProduct');
+  const category = searchParams.get('editCategory');
+  const initialEdit: CatalogEdit | null = product
+    ? { kind: 'product', slug: product }
+    : category
+      ? { kind: 'category', slug: category }
+      : null;
+
+  return <AdminDashboard key={initialEdit ? `${initialEdit.kind}:${initialEdit.slug}` : 'overview'} initialEdit={initialEdit} />;
+}
+
+function AdminDashboard({ initialEdit }: { initialEdit: CatalogEdit | null }) {
   const { user, token, isAuthenticated, isLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    initialEdit?.kind === 'product' ? 'products' : initialEdit ? 'categories-seo' : 'overview',
+  );
+  const pendingEdit = useRef(initialEdit);
+  const [categoryToOpen, setCategoryToOpen] = useState<AdminCategoryRow | null>(null);
+  const clearCategoryToOpen = useCallback(() => setCategoryToOpen(null), []);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -365,10 +394,9 @@ export default function AdminDashboardPage() {
 
       if (statsRes.ok) setStats(await statsRes.json());
       if (analyticsRes.ok) setAnalytics(await analyticsRes.json());
-      if (prodsRes.ok) {
-        const d = await prodsRes.json();
-        setProducts(Array.isArray(d) ? d : d.items || []);
-      }
+      const productData = prodsRes.ok ? await prodsRes.json() : null;
+      const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
+      if (prodsRes.ok) setProducts(loadedProducts);
       if (varsRes.ok) setVariants(await varsRes.json());
       if (ordersRes.ok) setOrders(await ordersRes.json());
       if (returnsRes.ok) setReturns(await returnsRes.json());
@@ -380,10 +408,25 @@ export default function AdminDashboardPage() {
       if (redirectsRes.ok) setRedirects(await redirectsRes.json());
       if (auditRes.ok) setAuditLogs(await auditRes.json());
       if (settingsRes.ok) setSiteSettings(await settingsRes.json());
-      if (catsRes.ok) setCategoriesList(await catsRes.json());
+      const loadedCategories: AdminCategoryRow[] = catsRes.ok ? await catsRes.json() : [];
+      if (catsRes.ok) setCategoriesList(loadedCategories);
       if (attrsRes.ok) setAttributesList(await attrsRes.json());
       if (postsRes.ok) setBlogPosts(await postsRes.json());
       if (vidsRes.ok) setVideosList(await vidsRes.json());
+
+      const requestedEdit = pendingEdit.current;
+      if (requestedEdit) {
+        pendingEdit.current = null;
+        if (requestedEdit.kind === 'product') {
+          const product = loadedProducts.find((item) => item.slug === requestedEdit.slug);
+          if (product) setEditingProd(product);
+          else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
+        } else {
+          const category = loadedCategories.find((item) => item.slug === requestedEdit.slug);
+          if (category) setCategoryToOpen(category);
+          else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
+        }
+      }
     } catch {
       toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
     } finally {
@@ -1979,6 +2022,8 @@ export default function AdminDashboardPage() {
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                    categoryToOpen={categoryToOpen}
+                    onCategoryOpened={clearCategoryToOpen}
                   />
                 )}
 

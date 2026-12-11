@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
+import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
@@ -97,6 +98,7 @@ export default async function ProductPage({
 
   return (
     <>
+      <StorefrontEditLink kind="product" slug={product.slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}

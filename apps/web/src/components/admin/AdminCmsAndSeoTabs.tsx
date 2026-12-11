@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -462,11 +462,15 @@ export function AdminCategoriesSeoTab({
   apiBase,
   token,
   onRefresh,
+  categoryToOpen,
+  onCategoryOpened,
 }: {
   categories: AdminCategoryRow[];
   apiBase: string;
   token: string;
   onRefresh: () => void;
+  categoryToOpen: AdminCategoryRow | null;
+  onCategoryOpened: () => void;
 }) {
   const [editing, setEditing] = useState<AdminCategoryRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -498,7 +502,7 @@ export function AdminCategoriesSeoTab({
     });
   };
 
-  const openEdit = (cat: AdminCategoryRow) => {
+  const openEdit = useCallback((cat: AdminCategoryRow) => {
     setCreating(false);
     setEditing(cat);
     setForm({
@@ -512,7 +516,13 @@ export function AdminCategoriesSeoTab({
       isFeatured: cat.isFeatured,
       sortOrder: cat.sortOrder,
     });
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!categoryToOpen) return;
+    openEdit(categoryToOpen);
+    onCategoryOpened();
+  }, [categoryToOpen, onCategoryOpened, openEdit]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

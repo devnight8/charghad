@@ -8,6 +8,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { UiVersionSwitcher } from './UiVersionSwitcher';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { MotionRoot } from '@/components/motion/MotionPrimitives';
+import { STOREFRONT_EDIT_SLOT } from '@/components/admin/StorefrontEditLink';
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -52,6 +53,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionRoot>
+      <div id={STOREFRONT_EDIT_SLOT} />
       <V2Header />
       <main className="flex-1">{children}</main>
       <Footer />

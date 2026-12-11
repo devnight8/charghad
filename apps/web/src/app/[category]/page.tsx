@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { fetchLiveCategoryBySlug, fetchLiveProducts } from '@/lib/api';
 import { ShopCatalogView } from '@/components/shop/ShopCatalogView';
+import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 
 export default async function CategoryPage({
   params,
@@ -14,5 +15,10 @@ export default async function CategoryPage({
   }
 
   const products = await fetchLiveProducts({ category: category.slug, limit: 48 });
-  return <ShopCatalogView key={category.slug} category={category} initialProducts={products} />;
+  return (
+    <>
+      <StorefrontEditLink kind="category" slug={category.slug} />
+      <ShopCatalogView key={category.slug} category={category} initialProducts={products} />
+    </>
+  );
 }

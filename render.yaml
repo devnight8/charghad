@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: charghad-preview
+    runtime: node
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run db:generate && npm run build:api && node scripts/render-preview.mjs build
+    startCommand: node scripts/render-preview.mjs start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: charghad-preview-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SMS_PROVIDER
+        value: console
+      - key: PAYMENT_SANDBOX
+        value: 'false'
+      - key: NEXT_TELEMETRY_DISABLED
+        value: '1'
+
+databases:
+  - name: charghad-preview-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []

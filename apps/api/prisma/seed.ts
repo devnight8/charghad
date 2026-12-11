@@ -8,12 +8,16 @@ import {
 } from '@prisma/client';
 
 const prisma = new PrismaClient();
+const previewSeedKey = 'preview-catalog-initialized';
 
 async function main() {
+  const catalogOnly = process.env.SEED_CATALOG_ONLY === 'true';
+  if (catalogOnly && await prisma.siteSetting.findUnique({ where: { key: previewSeedKey } })) return;
+
   console.log('Seeding Charghad Hejab PostgreSQL database...');
 
   // 1. Seed Admin user (09162913501) + Default Coupon (CHARGHAD10)
-  await prisma.user.upsert({
+  if (!catalogOnly) await prisma.user.upsert({
     where: { phone: '09162913501' },
     update: { role: UserRole.ADMIN, firstName: 'مدیر', lastName: 'چارقد' },
     create: {
@@ -380,6 +384,13 @@ async function main() {
     });
   }
 
+  if (catalogOnly) {
+    await prisma.siteSetting.upsert({
+      where: { key: previewSeedKey },
+      create: { key: previewSeedKey, value: true },
+      update: {},
+    });
+  }
   console.log(`Seed completed! Total products seeded: ${productsSeed.length}`);
 }
 

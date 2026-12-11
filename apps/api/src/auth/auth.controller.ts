@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch, Post, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
+import { PreviewAdminLoginDto, SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @ApiTags('Auth')
@@ -19,6 +19,11 @@ export class AuthController {
   @ApiOperation({ summary: 'Verify OTP code and receive JWT access token' })
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.authService.verifyOtp(dto.phone, dto.code);
+  }
+
+  @Post('preview-admin')
+  previewAdminLogin(@Body() dto: PreviewAdminLoginDto) {
+    return this.authService.loginPreviewAdmin(dto.password);
   }
 
   @Get('me')

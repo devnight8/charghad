@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomInt } from 'crypto';
+import { User, UserRole } from '@prisma/client';
+import { createHash, randomInt, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
+import { getPreviewAdminPassword, PREVIEW_ADMIN_PHONE } from './preview-admin';
 
 @Injectable()
 export class AuthService {
@@ -92,6 +94,26 @@ export class AuthService {
       create: { phone },
     });
 
+    return this.createSession(user);
+  }
+
+  async loginPreviewAdmin(password: string) {
+    const expected = getPreviewAdminPassword();
+    if (!expected) throw new NotFoundException();
+
+    const digest = (value: string) => createHash('sha256').update(value).digest();
+    if (!timingSafeEqual(digest(password), digest(expected))) {
+      throw new UnauthorizedException('رمز حساب مدیر تستی اشتباه است.');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { phone: PREVIEW_ADMIN_PHONE } });
+    if (!user?.isActive || user.role !== UserRole.ADMIN) {
+      throw new UnauthorizedException('حساب مدیر تستی در دسترس نیست.');
+    }
+    return this.createSession(user);
+  }
+
+  private async createSession(user: User) {
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       phone: user.phone,

@@ -71,6 +71,7 @@ interface AuthContextValue {
   wishlistIds: string[];
   sendOtp: (phone: string) => Promise<{ ok: boolean; devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<boolean>;
+  loginPreviewAdmin: (password: string) => Promise<boolean>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   saveSizeProfile: (data: {
     heightCm: number;
@@ -223,6 +224,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     toast.error('کد تایید اشتباه است (کد تست: 123456)');
+    return false;
+  };
+
+  const loginPreviewAdmin = async (password: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_URL}/auth/preview-admin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        persistUser(data.user, data.accessToken);
+        toast.success('وارد حساب مدیر تستی شدید');
+        return true;
+      }
+      if (res.status === 401) {
+        const error = await res.json();
+        toast.error(error.message);
+        return false;
+      }
+    } catch {
+      // Report a connection or response error without starting a local session.
+    }
+    toast.error('اتصال به حساب مدیر تستی برقرار نشد');
     return false;
   };
 
@@ -466,6 +492,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         wishlistIds,
         sendOtp,
         verifyOtp,
+        loginPreviewAdmin,
         updateProfile,
         saveSizeProfile,
         refreshProfile,

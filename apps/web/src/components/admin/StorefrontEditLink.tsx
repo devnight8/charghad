@@ -15,6 +15,7 @@ const EDIT_LABEL = {
   product: 'ویرایش محصول',
   category: 'ویرایش دسته‌بندی',
   article: 'ویرایش مقاله',
+  page: 'ویرایش صفحه',
 };
 
 const SECTION_LINKS: Record<string, { tab: string; label: string }[]> = {

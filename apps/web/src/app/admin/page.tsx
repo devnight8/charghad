@@ -50,6 +50,8 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
+import { isPageContentSlug } from '@/lib/page-content';
+import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
@@ -99,6 +101,7 @@ type AdminTab =
   | 'reviews'
   | 'coupons'
   | 'magazine-cms'
+  | 'page-content'
   | 'header-settings'
   | 'footer-settings'
   | 'seo-studio'
@@ -214,7 +217,7 @@ function AdminDashboardFromUrl() {
   const searchParams = useSearchParams();
   const initialEdit = (Object.keys(EDIT_QUERY) as EditKind[])
     .map((kind) => ({ kind, slug: searchParams.get(EDIT_QUERY[kind]) || '' }))
-    .find(({ slug }) => slug);
+    .find(({ kind, slug }) => slug && (kind !== 'page' || isPageContentSlug(slug)));
   const initialTab = initialEdit ? EDIT_TAB[initialEdit.kind]
     : STOREFRONT_ADMIN_TABS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
 
@@ -230,7 +233,8 @@ function AdminDashboardFromUrl() {
 function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; initialEdit?: StorefrontEdit }) {
   const { user, token, isAuthenticated, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
-  const pendingEdit = useRef(initialEdit ?? null);
+  const pendingEdit = useRef(initialEdit?.kind === 'page' ? null : initialEdit ?? null);
+  const initialPage = initialEdit?.kind === 'page' && isPageContentSlug(initialEdit.slug) ? initialEdit.slug : undefined;
   const [categoryToOpen, setCategoryToOpen] = useState<AdminCategoryRow | null>(null);
   const clearCategoryToOpen = useCallback(() => setCategoryToOpen(null), []);
   const [articleToOpen, setArticleToOpen] = useState<AdminBlogPostRow | null>(null);
@@ -290,6 +294,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [redirects, setRedirects] = useState<AdminRedirectRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditRow[]>([]);
   const [siteSettings, setSiteSettings] = useState<Record<string, Record<string, unknown>>>({});
+  const [settingsStatus, setSettingsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [categoriesList, setCategoriesList] = useState<AdminCategoryRow[]>([]);
   const [attributesList, setAttributesList] = useState<AdminAttributeRow[]>([]);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostRow[]>([]);
@@ -412,7 +417,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       if (bannersRes.ok) setBanners(await bannersRes.json());
       if (redirectsRes.ok) setRedirects(await redirectsRes.json());
       if (auditRes.ok) setAuditLogs(await auditRes.json());
-      if (settingsRes.ok) setSiteSettings(await settingsRes.json());
+      if (settingsRes.ok) {
+        setSiteSettings(await settingsRes.json());
+        setSettingsStatus('ready');
+      } else {
+        setSettingsStatus((status) => status === 'ready' ? status : 'error');
+      }
       const loadedCategories: AdminCategoryRow[] = catsRes.ok ? await catsRes.json() : [];
       if (catsRes.ok) setCategoriesList(loadedCategories);
       if (attrsRes.ok) setAttributesList(await attrsRes.json());
@@ -438,6 +448,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         }
       }
     } catch {
+      setSettingsStatus((status) => status === 'ready' ? status : 'error');
       toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
     } finally {
       setRefreshing(false);
@@ -863,6 +874,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
         { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'page-content', label: 'متن صفحات سایت', icon: <FileText className="h-4 w-4" /> },
         { id: 'header-settings', label: 'سربرگ و منوها', icon: <Menu className="h-4 w-4" /> },
         { id: 'footer-settings', label: 'فوتر و پانوشت', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: 'banners', label: 'مدیریت بنرهای صفحه اصلی', icon: <ImageIcon className="h-4 w-4" /> },
@@ -2067,6 +2079,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     onRefresh={fetchAll}
                     articleToOpen={articleToOpen}
                     onArticleOpened={clearArticleToOpen}
+                  />
+                )}
+
+                {activeTab === 'page-content' && token && (
+                  <AdminPageContentTab
+                    initialPage={initialPage}
+                    settings={siteSettings}
+                    status={settingsStatus}
+                    apiBase={API_BASE}
+                    token={token}
+                    onSaved={(key, value) => setSiteSettings((current) => ({ ...current, [key]: value }))}
                   />
                 )}
 

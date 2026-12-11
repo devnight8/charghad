@@ -55,6 +55,7 @@ import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { EDIT_QUERY, EDIT_TAB, PREVIEW_CONTENT_TABS, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
 import { isPageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
+import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
@@ -1211,6 +1212,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {previewContentOnly && <PreviewGitHubLink />}
                 <Link
                   href="/my-account"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:border-pink-200 hover:text-pink-700"

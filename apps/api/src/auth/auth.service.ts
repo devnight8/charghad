@@ -5,7 +5,7 @@ import { createHash, randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
-import { displayAccountPhone, isPreview, previewAccountPhone, PREVIEW_MANAGER_PHONE } from './preview-admin';
+import { displayAccountPhone, isPreview, previewAccountPhone, PREVIEW_MANAGER_PHONE, PREVIEW_OWNER_ACCOUNT } from './preview-admin';
 
 @Injectable()
 export class AuthService {
@@ -134,6 +134,24 @@ export class AuthService {
       throw new UnauthorizedException('حساب تستی در دسترس نیست.');
     }
     return this.createSession(user, phone === PREVIEW_MANAGER_PHONE);
+  }
+
+  async createPreviewOwnerSession() {
+    if (!isPreview()) throw new NotFoundException();
+    const owner = await this.prisma.user.upsert({
+      where: { phone: PREVIEW_OWNER_ACCOUNT },
+      update: {},
+      create: {
+        phone: PREVIEW_OWNER_ACCOUNT,
+        firstName: 'مدیر',
+        lastName: 'چارقد',
+        role: UserRole.ADMIN,
+      },
+    });
+    if (!owner.isActive || owner.role !== UserRole.ADMIN) {
+      throw new UnauthorizedException('حساب مدیر نسخهٔ تستی در دسترس نیست.');
+    }
+    return this.createSession(owner);
   }
 
   private async createSession(user: User, previewPageEditor = false) {

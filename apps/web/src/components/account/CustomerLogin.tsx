@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRightLeft, Crown, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
 const managerPhone = '09162913501';
@@ -99,6 +100,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
             </p>
           </div>
 
+          {preview && managerOnly && <div className="mb-4"><PreviewGitHubLink /></div>}
           {!otpSent ? (
             <form noValidate onSubmit={handleSendOtp} className="space-y-4">
               <div>

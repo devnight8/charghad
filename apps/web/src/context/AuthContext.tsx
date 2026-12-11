@@ -74,6 +74,7 @@ interface AuthContextValue {
   verifyOtp: (phone: string, code: string, allowLocal?: boolean) => Promise<boolean>;
   sendPreviewOtp: (phone: string) => Promise<boolean>;
   verifyPreviewOtp: (phone: string, code: string) => Promise<boolean>;
+  finishPreviewGitHubLogin: () => Promise<boolean>;
   updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
   saveSizeProfile: (data: {
     heightCm: number;
@@ -305,6 +306,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     toast.success('وارد حساب تستی شدید');
     return true;
   };
+
+  const finishPreviewGitHubLogin = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/auth/preview-github/session`, { method: 'POST' });
+      if (!response.ok) return false;
+      const data = await response.json();
+      if (data.user?.role !== 'ADMIN' || !data.accessToken) return false;
+      setAddresses([]);
+      persistUser(data.user, data.accessToken);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [persistUser]);
 
   const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {
     if (!user) return;
@@ -551,6 +566,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verifyOtp,
         sendPreviewOtp,
         verifyPreviewOtp,
+        finishPreviewGitHubLogin,
         updateProfile,
         saveSizeProfile,
         refreshProfile,

@@ -5,6 +5,8 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { PreviewGitHubController } from './preview-github.controller';
+import { PreviewGitHubService } from './preview-github.service';
 
 @Module({
   imports: [
@@ -20,8 +22,8 @@ import { JwtStrategy } from './jwt.strategy';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController, PreviewGitHubController],
+  providers: [AuthService, JwtStrategy, PreviewGitHubService],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

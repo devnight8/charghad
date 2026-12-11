@@ -5,7 +5,8 @@ import {
   StoreProduct,
 } from './catalog';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_BASE = (typeof window === 'undefined' && process.env.SERVER_API_URL)
+  || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 interface ApiProductRaw {
   id: string;

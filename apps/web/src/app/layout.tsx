@@ -6,7 +6,7 @@ import { SiteConfigProvider } from '@/context/SiteConfigContext';
 import { StoreShell } from '@/components/layout/StoreShell';
 import { BRAND_CONFIG } from '@charghad/shared';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_BASE = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 export async function generateMetadata(): Promise<Metadata> {
   let siteTitle = `${BRAND_CONFIG.name} | فروشگاه تخصصی چادر، عبا، شال و روسری`;

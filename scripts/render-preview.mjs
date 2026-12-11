@@ -14,6 +14,7 @@ const env = {
   NODE_ENV: 'production',
   NEXT_PUBLIC_SITE_URL: publicUrl,
   NEXT_PUBLIC_API_URL: `${publicUrl}/api/v1`,
+  SERVER_API_URL: `http://127.0.0.1:${apiPort}/api/v1`,
   NEXT_PUBLIC_PREVIEW: 'true',
   API_PUBLIC_URL: `${publicUrl}/api/v1`,
   FRONTEND_URL: publicUrl,

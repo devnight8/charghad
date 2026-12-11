@@ -1,7 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 import { articleSectionsToHtml, getArticleBySlug, MAGAZINE_ARTICLES, type MagazineArticle } from '@/data/magazine';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_BASE = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 interface PublicMagazineArticle {
   slug: string;

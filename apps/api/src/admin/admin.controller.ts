@@ -2,12 +2,14 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   NotFoundException,
   Param,
   Patch,
   Post,
   Request,
+  SetMetadata,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -24,6 +26,7 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AdjustWalletDto,
@@ -47,7 +50,7 @@ import {
 } from './dto/admin.dto';
 
 interface AuthReq {
-  user: { userId: string; phone?: string; role: UserRole };
+  user: { userId: string; phone?: string; role: UserRole; previewPageEditor?: boolean };
 }
 
 @ApiTags('Admin')
@@ -730,9 +733,12 @@ export class AdminController {
   // FULL SITE SETTINGS & GLOBAL SEO STUDIO
   // ==========================================
   @Get('settings')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Get all global site & SEO settings' })
-  async getAllSettings() {
-    const rows = await this.prisma.siteSetting.findMany();
+  async getAllSettings(@Request() req: AuthReq) {
+    const rows = await this.prisma.siteSetting.findMany(req.user.previewPageEditor
+      ? { where: { key: { in: PREVIEW_PAGE_SETTING_KEYS } } }
+      : undefined);
     const map: Record<string, unknown> = {};
     for (const r of rows) {
       map[r.key] = r.value;
@@ -741,8 +747,16 @@ export class AdminController {
   }
 
   @Patch('settings')
+  @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Save a global site or SEO setting section' })
   async saveSetting(@Request() req: AuthReq, @Body() dto: UpsertSiteSettingDto) {
+    if (req.user.previewPageEditor && (
+      !PREVIEW_PAGE_SETTING_KEYS.includes(dto.key)
+      || Object.values(dto.value).some((value) => typeof value !== 'string')
+      || JSON.stringify(dto.value).length > 32_000
+    )) {
+      throw new ForbiddenException('در نسخهٔ تستی فقط ویرایش متن صفحه‌ها در دسترس است.');
+    }
     const saved = await this.prisma.siteSetting.upsert({
       where: { key: dto.key },
       update: { value: dto.value as object },

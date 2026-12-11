@@ -294,7 +294,7 @@ export default function MyAccountPage() {
                 </div>
               </div>
 
-              {(user.role === 'ADMIN' || user.role === 'STAFF') && (
+              {(user.role === 'ADMIN' || user.role === 'STAFF' || user.previewPageEditor) && (
                 <Link
                   href="/admin"
                   className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 py-2.5 text-xs font-black text-stone-950 shadow-md transition hover:brightness-110"

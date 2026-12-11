@@ -15,7 +15,6 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
   const [otpCode, setOtpCode] = useState('');
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
-  const [previewAccessRequired, setPreviewAccessRequired] = useState(false);
 
   const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
@@ -27,9 +26,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     setPending(true);
     try {
       if (preview) {
-        const status = await sendPreviewOtp(number);
-        setPreviewAccessRequired(status === 'access-required');
-        if (status === 'success') setOtpSent(true);
+        if (await sendPreviewOtp(number)) setOtpSent(true);
         return;
       }
 
@@ -49,14 +46,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     try {
       const number = phone.trim();
       const code = otpCode.trim();
-      let ok: boolean;
-      if (preview) {
-        const status = await verifyPreviewOtp(number, code);
-        setPreviewAccessRequired(status === 'access-required');
-        ok = status === 'success';
-      } else {
-        ok = await verifyOtp(number, code, !checkout);
-      }
+      const ok = preview ? await verifyPreviewOtp(number, code) : await verifyOtp(number, code, !checkout);
       if (ok) {
         setOtpSent(false);
         setOtpCode('');
@@ -120,7 +110,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                   placeholder={managerPhone}
                   autoComplete="tel"
                   value={phone}
-                  onChange={(e) => { setPhone(e.target.value); setPreviewAccessRequired(false); }}
+                  onChange={(e) => setPhone(e.target.value)}
                   className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                 />
               </div>
@@ -172,9 +162,6 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                 ویرایش شماره موبایل
               </button>
             </form>
-          )}
-          {previewAccessRequired && (
-            <p role="status" className="mt-3 text-center text-xs text-stone-600">کد تستی در این مرورگر در دسترس نیست.</p>
           )}
         </div>
       </div>

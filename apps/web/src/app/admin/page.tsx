@@ -53,7 +53,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { EDIT_QUERY, EDIT_TAB, STOREFRONT_ADMIN_TABS, type EditKind } from '@/lib/admin-edit';
-import { isPageContentSlug } from '@/lib/page-content';
+import { isPageContentSlug, type PageContentSlug } from '@/lib/page-content';
 import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
@@ -218,11 +218,17 @@ export default function AdminDashboardPage() {
 
 function AdminDashboardFromUrl() {
   const searchParams = useSearchParams();
+  const { user, token } = useAuth();
   const initialEdit = (Object.keys(EDIT_QUERY) as EditKind[])
     .map((kind) => ({ kind, slug: searchParams.get(EDIT_QUERY[kind]) || '' }))
     .find(({ kind, slug }) => slug && (kind !== 'page' || isPageContentSlug(slug)));
   const initialTab = initialEdit ? EDIT_TAB[initialEdit.kind]
     : STOREFRONT_ADMIN_TABS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
+
+  if (user?.previewPageEditor && token) {
+    const page = initialEdit?.kind === 'page' && isPageContentSlug(initialEdit.slug) ? initialEdit.slug : 'home';
+    return <PreviewPageEditor key={page} page={page} token={token} />;
+  }
 
   return (
     <AdminDashboard
@@ -230,6 +236,58 @@ function AdminDashboardFromUrl() {
       initialTab={initialTab}
       initialEdit={initialEdit}
     />
+  );
+}
+
+function PreviewPageEditor({ page, token }: { page: PageContentSlug; token: string }) {
+  const { logout } = useAuth();
+  const [settings, setSettings] = useState<Record<string, Record<string, unknown>>>({});
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadSettings() {
+      try {
+        const response = await fetch(`${API_BASE}/admin/settings`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Unable to load preview page settings');
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setSettings(data);
+          setStatus('ready');
+        }
+      } catch {
+        if (!controller.signal.aborted) setStatus('error');
+      }
+    }
+    void loadSettings();
+    return () => controller.abort();
+  }, [refresh, token]);
+
+  return (
+    <div className="store-container space-y-5 py-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-black text-stone-900">مدیریت متن صفحه‌های نسخهٔ تستی</h1>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/my-account">حساب کاربری</Link>
+          <Link href="/">مشاهدهٔ فروشگاه</Link>
+          <button type="button" onClick={() => { setStatus('loading'); setRefresh(refresh + 1); }}>بروزرسانی</button>
+          <button type="button" className="font-bold text-rose-700" onClick={logout}>خروج از حساب</button>
+        </div>
+      </header>
+      <AdminPageContentTab
+        initialPage={page}
+        settings={settings}
+        status={status}
+        apiBase={API_BASE}
+        token={token}
+        onSaved={(key, value) => setSettings((current) => ({ ...current, [key]: value }))}
+      />
+    </div>
   );
 }
 

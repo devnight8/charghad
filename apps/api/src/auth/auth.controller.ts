@@ -1,10 +1,11 @@
 import { Body, Controller, Get, Header, Headers, Patch, Post, Request, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { randomBytes } from 'crypto';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { ActivatePreviewBrowserDto, SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
+import { SendOtpDto, UpdateProfileDto, VerifyOtpDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { PREVIEW_BROWSER_COOKIE, PREVIEW_BROWSER_TTL_SECONDS } from './preview-admin';
+import { PREVIEW_BROWSER_COOKIE, PREVIEW_BROWSER_TTL_SECONDS, readPreviewClient } from './preview-admin';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -23,38 +24,37 @@ export class AuthController {
     return this.authService.verifyOtp(dto.phone, dto.code);
   }
 
-  @Post('preview-otp/activate')
+  @Post('preview-otp/send')
   @Header('Cache-Control', 'no-store')
-  async activatePreviewBrowser(@Body() dto: ActivatePreviewBrowserDto, @Res({ passthrough: true }) res: Response) {
-    const grant = await this.authService.activatePreviewBrowser(dto.password);
-    res.cookie(PREVIEW_BROWSER_COOKIE, grant, {
+  async sendPreviewOtp(
+    @Body() dto: SendOtpDto,
+    @Headers('cookie') cookies: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const client = readPreviewClient(cookies) ?? randomBytes(32).toString('hex');
+    const response = await this.authService.sendPreviewOtp(client, dto.phone);
+    res.cookie(PREVIEW_BROWSER_COOKIE, client, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/api/v1/auth/preview-otp',
       maxAge: PREVIEW_BROWSER_TTL_SECONDS * 1000,
     });
-    return { activated: true };
-  }
-
-  @Post('preview-otp/send')
-  @Header('Cache-Control', 'no-store')
-  sendPreviewOtp(@Body() dto: SendOtpDto, @Headers('cookie') cookies?: string) {
-    return this.authService.sendPreviewOtp(cookies, dto.phone);
+    return response;
   }
 
   @Post('preview-otp/verify')
   @Header('Cache-Control', 'no-store')
   verifyPreviewOtp(@Body() dto: VerifyOtpDto, @Headers('cookie') cookies?: string) {
-    return this.authService.verifyPreviewOtp(cookies, dto.phone, dto.code);
+    return this.authService.verifyPreviewOtp(readPreviewClient(cookies), dto.phone, dto.code);
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get authenticated user profile and addresses' })
-  getProfile(@Request() req: { user: { userId: string } }) {
-    return this.authService.getProfile(req.user.userId);
+  getProfile(@Request() req: { user: { userId: string; previewPageEditor?: boolean } }) {
+    return this.authService.getProfile(req.user.userId, req.user.previewPageEditor);
   }
 
   @Patch('me')

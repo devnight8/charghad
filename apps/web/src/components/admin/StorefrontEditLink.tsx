@@ -35,9 +35,10 @@ const SECTION_LINKS: Record<string, { tab: string; label: string }[]> = {
 };
 
 export function StorefrontEditLink({ kind, slug }: { kind: EditKind; slug: string }) {
+  const { user } = useAuth();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById(STOREFRONT_EDIT_SLOT)), []);
-  if (!slot) return null;
+  if (!slot || (user?.previewPageEditor && kind !== 'page')) return null;
 
   const query = new URLSearchParams({ [EDIT_QUERY[kind]]: slug });
   return createPortal(
@@ -56,7 +57,7 @@ export function StorefrontAdminToolbar() {
   const pathname = usePathname();
   const { user, token } = useAuth();
   const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
-  const adminToken = user?.role === 'ADMIN' ? token : null;
+  const adminToken = user?.role === 'ADMIN' || user?.previewPageEditor ? token : null;
 
   useEffect(() => {
     if (!adminToken) return;
@@ -69,7 +70,8 @@ export function StorefrontAdminToolbar() {
           cache: 'no-store',
           signal: controller.signal,
         });
-        if (response.ok && (await response.json())?.role === 'ADMIN' && !controller.signal.aborted) {
+        const account = response.ok ? await response.json() : null;
+        if ((account?.role === 'ADMIN' || account?.previewPageEditor) && !controller.signal.aborted) {
           setVerifiedToken(adminToken);
         }
       } catch {
@@ -89,7 +91,7 @@ export function StorefrontAdminToolbar() {
       <div className="store-container flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 py-1 text-xs">
         <Link href="/admin" className="py-2 text-stone-200 hover:text-white">پنل مدیریت</Link>
         <div id={STOREFRONT_EDIT_SLOT} className="empty:hidden" />
-        {[...sectionLinks,
+        {!user?.previewPageEditor && [...sectionLinks,
           { tab: 'header-settings', label: 'ویرایش سربرگ' },
           { tab: 'footer-settings', label: 'ویرایش فوتر' },
           { tab: 'site-settings', label: 'تنظیمات سایت' },

@@ -1,12 +1,24 @@
-// This account identifier cannot pass the Iranian mobile number validation for OTP.
-export const PREVIEW_ADMIN_PHONE = '00000000000';
-export const PREVIEW_MANAGER_PHONE = '09162913501';
-export const PREVIEW_BROWSER_COOKIE = 'charghad_preview_browser';
-export const PREVIEW_BROWSER_TTL_SECONDS = 7 * 24 * 60 * 60;
+import { createHash } from 'crypto';
 
-export function getPreviewAdminPassword() {
-  const password = process.env.PREVIEW_ADMIN_PASSWORD;
-  return process.env.PREVIEW_ADMIN_ENABLED === 'true' && password && password.length >= 32
-    ? password
-    : undefined;
+export const PREVIEW_MANAGER_PHONE = '09162913501';
+export const PREVIEW_BROWSER_COOKIE = 'charghad_preview_client';
+export const PREVIEW_BROWSER_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const PREVIEW_PAGE_EDITOR = 'preview-page-editor';
+export const PREVIEW_PAGE_SETTING_KEYS = ['home', 'about-us', 'contact-us', 'refund-returns'].map((page) => `page-content:${page}`);
+
+export function isPreview() {
+  return process.env.PREVIEW_ADMIN_ENABLED === 'true';
+}
+
+export function readPreviewClient(cookies?: string) {
+  return cookies?.match(/(?:^|;\s*)charghad_preview_client=([a-f0-9]{64})(?=;|$)/)?.[1];
+}
+
+export function previewAccountPhone(client: string, phone: string) {
+  const identifier = createHash('sha256').update(client).digest('hex');
+  return `preview:${identifier}:${phone}`;
+}
+
+export function displayAccountPhone(phone: string) {
+  return phone.startsWith('preview:') ? phone.slice(-11) : phone;
 }

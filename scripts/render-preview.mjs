@@ -9,7 +9,7 @@ const node = process.execPath;
 const bin = (...paths) => join(root, 'node_modules', ...paths);
 const apiPort = process.env.PREVIEW_API_PORT || '4000';
 const publicUrl = new URL(process.env.RENDER_EXTERNAL_URL ?? '').origin;
-const { PREVIEW_ADMIN_PASSWORD: previewAdminPassword, ...inheritedEnv } = process.env;
+const { PREVIEW_ADMIN_PASSWORD: _unusedPreviewPassword, ...inheritedEnv } = process.env;
 const env = {
   ...inheritedEnv,
   NODE_ENV: 'production',
@@ -38,10 +38,9 @@ if (process.argv[2] === 'build') {
   if (!env.DATABASE_URL || !env.JWT_SECRET || !env.PORT) throw new Error('Missing preview database, JWT secret, or public port');
   const previewAdminEnv = {
     PREVIEW_ADMIN_ENABLED: 'true',
-    ...(previewAdminPassword && { PREVIEW_ADMIN_PASSWORD: previewAdminPassword }),
   };
   run([bin('prisma', 'build', 'index.js'), 'db', 'push', '--skip-generate'], apiDir);
-  run([bin('tsx', 'dist', 'cli.mjs'), 'prisma/seed.ts'], apiDir, { ...previewAdminEnv, SEED_CATALOG_ONLY: 'true' });
+  run([bin('tsx', 'dist', 'cli.mjs'), 'prisma/seed.ts'], apiDir, { SEED_CATALOG_ONLY: 'true' });
   run([bin('tsx', 'dist', 'cli.mjs'), 'prisma/import-magazine.ts'], apiDir);
 
   const children = [

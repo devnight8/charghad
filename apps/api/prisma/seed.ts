@@ -6,26 +6,12 @@ import {
   ProductStatus,
   UserRole,
 } from '@prisma/client';
-import { getPreviewAdminPassword, PREVIEW_ADMIN_PHONE } from '../src/auth/preview-admin';
 
 const prisma = new PrismaClient();
 const previewSeedKey = 'preview-catalog-initialized';
 
 async function main() {
   const catalogOnly = process.env.SEED_CATALOG_ONLY === 'true';
-  if (catalogOnly && getPreviewAdminPassword()) {
-    await prisma.user.upsert({
-      where: { phone: PREVIEW_ADMIN_PHONE },
-      update: {},
-      create: {
-        phone: PREVIEW_ADMIN_PHONE,
-        firstName: 'مدیر',
-        lastName: 'نسخهٔ تستی',
-        role: UserRole.ADMIN,
-      },
-    });
-    console.log('Preview admin account initialized.');
-  }
   if (catalogOnly && await prisma.siteSetting.findUnique({ where: { key: previewSeedKey } })) return;
 
   console.log('Seeding Charghad Hejab PostgreSQL database...');

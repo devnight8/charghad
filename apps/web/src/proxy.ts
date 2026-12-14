@@ -40,7 +40,7 @@ async function getRedirectMap() {
   return redirectMap;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Skip RSC prefetches, static assets, API, and admin panel

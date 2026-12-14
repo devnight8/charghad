@@ -9,7 +9,7 @@
   "scripts": {
     "dev:api": "npm run start:dev --workspace=@charghad/api",
     "dev:web": "npm run dev --workspace=@charghad/web",
-    "build": "npm run build --workspace=@charghad/shared && npm run build --workspace=@charghad/api && npm run build --workspace=@charghad/web",
+    "build": "npm run db:generate && npm run build --workspace=@charghad/shared && npm run build --workspace=@charghad/api && npm run build --workspace=@charghad/web",
     "build:shared": "npm run build --workspace=@charghad/shared",
     "build:api": "npm run build --workspace=@charghad/api",
     "build:web": "npm run build --workspace=@charghad/web",
@@ -21,6 +21,6 @@
     "db:import-magazine": "npm run db:import-magazine --workspace=@charghad/api"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
 }

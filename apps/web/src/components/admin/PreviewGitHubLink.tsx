@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Github } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -22,7 +22,7 @@ export function PreviewGitHubLink() {
 
   return (
     <a href={`${API_URL}/auth/preview-github/start`} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-800 hover:border-pink-200 hover:text-pink-700">
-      <Github aria-hidden="true" className="h-4 w-4" />
+      <LogIn aria-hidden="true" className="h-4 w-4" />
       ورود کامل مدیر با GitHub
     </a>
   );

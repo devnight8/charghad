@@ -39,7 +39,7 @@ if (process.argv[2] === 'build') {
   const previewAdminEnv = {
     PREVIEW_ADMIN_ENABLED: 'true',
   };
-  run([bin('prisma', 'build', 'index.js'), 'db', 'push', '--skip-generate'], apiDir);
+  run([bin('prisma', 'build', 'index.js'), 'db', 'push'], apiDir);
   run([bin('tsx', 'dist', 'cli.mjs'), 'prisma/seed.ts'], apiDir, { SEED_CATALOG_ONLY: 'true' });
   run([bin('tsx', 'dist', 'cli.mjs'), 'prisma/import-magazine.ts'], apiDir);
 

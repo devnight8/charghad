@@ -23,7 +23,10 @@ import {
   ProductType,
 } from '@prisma/client';
 
-const prisma = new PrismaClient();
+import 'dotenv/config';
+import { databaseAdapter } from '../src/prisma/adapter';
+
+const prisma = new PrismaClient({ adapter: databaseAdapter() });
 
 function parsePrice(val: unknown): number {
   if (typeof val === 'number' && Number.isFinite(val)) return Math.round(val);

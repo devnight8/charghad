@@ -7,7 +7,10 @@ import {
   UserRole,
 } from '@prisma/client';
 
-const prisma = new PrismaClient();
+import 'dotenv/config';
+import { databaseAdapter } from '../src/prisma/adapter';
+
+const prisma = new PrismaClient({ adapter: databaseAdapter() });
 const previewSeedKey = 'preview-catalog-initialized';
 
 async function main() {

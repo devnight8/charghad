@@ -13,7 +13,10 @@ import {
   WalletTxType,
 } from '@prisma/client';
 
-const prisma = new PrismaClient();
+import 'dotenv/config';
+import { databaseAdapter } from '../src/prisma/adapter';
+
+const prisma = new PrismaClient({ adapter: databaseAdapter() });
 
 function daysAgo(days: number): Date {
   const d = new Date();

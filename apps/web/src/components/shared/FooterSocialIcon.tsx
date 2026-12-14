@@ -1,14 +1,23 @@
 import {
   AtSign,
   Globe,
-  Instagram,
+  createLucideIcon,
   Link2,
   MessageCircle,
   Phone,
   Send,
-  Youtube,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+
+const Instagram = createLucideIcon('Instagram', [
+  ['rect', { x: '2', y: '2', width: '20', height: '20', rx: '5', key: 'frame' }],
+  ['circle', { cx: '12', cy: '12', r: '4', key: 'lens' }],
+  ['path', { d: 'M17.5 6.5h.01', key: 'flash' }],
+]);
+const Youtube = createLucideIcon('Youtube', [
+  ['rect', { x: '2', y: '5', width: '20', height: '14', rx: '4', key: 'frame' }],
+  ['path', { d: 'M10 9l5 3-5 3z', key: 'play' }],
+]);
 
 export const FOOTER_SOCIAL_ICON_OPTIONS: Array<{
   value: string;

@@ -13,14 +13,15 @@ if not exist "%PROJECT_DIR%\package.json" (
 
 cd /d "%PROJECT_DIR%"
 
+if exist "dev-logs\runtime\node_modules\node-win-x64\bin\node.exe" set "PATH=%PROJECT_DIR%\dev-logs\runtime\node_modules\node-win-x64\bin;%PROJECT_DIR%\dev-logs\runtime\node_modules\.bin;%PATH%"
 where node >nul 2>&1
 if errorlevel 1 (
-  echo Node.js is required. Install Node.js 20 or newer, then try again.
+  echo Install Node.js 26 LTS, then try again.
   goto :FAILED
 )
-node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 20 ? 0 : 1)"
+node -e "const [major,minor,patch]=process.versions.node.split('.').map(Number);process.exit(major>=26 || major===24 && minor>=15 || major===22 && (minor>22 || minor===22 && patch>=3) ? 0 : 1)"
 if errorlevel 1 (
-  echo Node.js 20 or newer is required. Update Node.js, then try again.
+  echo Update to Node.js 26 LTS, then try again.
   goto :FAILED
 )
 
@@ -89,18 +90,17 @@ if not exist ".env" (
 )
 
 echo Preparing the database...
-if not exist "node_modules\.prisma\client\index.d.ts" (
-  call npm exec --workspace=@charghad/api -- prisma generate
-  if errorlevel 1 goto :FAILED
-)
-
-call npm exec --workspace=@charghad/api -- prisma db push --skip-generate
+call npm run build:shared
+if errorlevel 1 goto :FAILED
+call npm run db:generate
+if errorlevel 1 goto :FAILED
+call npm exec --workspace=@charghad/api -- prisma db push
 if errorlevel 1 goto :FAILED
 
 call npm run db:import-magazine
 if errorlevel 1 goto :FAILED
 
-node -e "const {PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.product.count().then(n=>{console.log(n>0?'Existing catalog found; demo seed skipped.':'Catalog is empty; loading demo data.');process.exit(n>0?0:1)}).catch(e=>{console.error(e);process.exit(2)})"
+node -e "const {PrismaClient}=require('@prisma/client');require('dotenv/config');const {PrismaPg}=require('@prisma/adapter-pg');const p=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});p.product.count().then(n=>{console.log(n>0?'Existing catalog found; demo seed skipped.':'Catalog is empty; loading demo data.');process.exit(n>0?0:1)}).catch(e=>{console.error(e);process.exit(2)})"
 if errorlevel 2 goto :FAILED
 if errorlevel 1 (
   call npm run db:seed

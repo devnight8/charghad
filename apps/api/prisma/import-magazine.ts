@@ -1,7 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 import { MAGAZINE_ARTICLES, articleSectionsToHtml } from '../../web/src/data/magazine';
 
-const prisma = new PrismaClient();
+import 'dotenv/config';
+import { databaseAdapter } from '../src/prisma/adapter';
+
+const prisma = new PrismaClient({ adapter: databaseAdapter() });
 const importKey = 'magazine-articles-imported';
 
 async function main() {

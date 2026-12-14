@@ -1,7 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 import { productSeoContent } from './product-seo-content';
 
-const prisma = new PrismaClient();
+import 'dotenv/config';
+import { databaseAdapter } from '../src/prisma/adapter';
+
+const prisma = new PrismaClient({ adapter: databaseAdapter() });
 
 async function main() {
   if (!process.env.DATABASE_URL) {

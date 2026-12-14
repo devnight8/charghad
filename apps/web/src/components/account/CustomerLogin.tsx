@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import styles from './CustomerLogin.module.css';
+import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRightLeft, Crown, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
@@ -14,6 +15,9 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const [activeDigit, setActiveDigit] = useState(0);
+  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
 
@@ -31,7 +35,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
         return;
       }
 
-      const result = await sendOtp(number, !checkout);
+      const result = await sendOtp(number, false);
       if (result.ok) {
         setOtpSent(true);
         setDevCodeHint(result.devCode);
@@ -41,16 +45,23 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     }
   };
 
-  const handleVerifyOtp = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (code: string) => {
+    if (pending || code.length !== 6) return;
     setPending(true);
+    setStatus('idle');
+    const showSuccess = async () => {
+      setStatus('success');
+      await new Promise(resolve => setTimeout(resolve, 950));
+    };
     try {
       const number = phone.trim();
-      const code = otpCode.trim();
-      const ok = preview ? await verifyPreviewOtp(number, code) : await verifyOtp(number, code, !checkout);
-      if (ok) {
-        setOtpSent(false);
-        setOtpCode('');
+      const ok = preview
+        ? await verifyPreviewOtp(number, code, showSuccess)
+        : await verifyOtp(number, code, false, showSuccess);
+      if (!ok) {
+        setStatus('error');
+        input.current?.focus();
+        input.current?.select();
       }
     } finally {
       setPending(false);
@@ -92,7 +103,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
           <div className="mb-6">
             <h1 className="text-xl font-black text-stone-900">{managerOnly ? 'ورود به پنل مدیریت' : 'ورود یا ثبت‌نام سریع'}</h1>
             <p className="mt-1 text-xs text-stone-500">
-              {checkout
+              {otpSent ? <>کد ۶ رقمی را برای شمارهٔ <bdi dir="ltr">{phone}</bdi> وارد کنید.</> : checkout
                 ? 'برای ادامهٔ تسویه وارد شوید یا حساب بسازید. سبد خرید شما حفظ می‌شود.'
                 : preview
                   ? 'شماره موبایل را وارد کنید تا کد تأیید در اعلان بالای صفحه نمایش داده شود.'
@@ -130,35 +141,68 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
               )}
             </form>
           ) : (
-            <form noValidate onSubmit={handleVerifyOtp} className="space-y-4">
+            <form noValidate onSubmit={event => {
+              event.preventDefault();
+              void handleVerifyOtp(otpCode);
+            }} className="space-y-4">
               {devCodeHint && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-700">
                   کد تایید محیط توسعه: <span className="font-mono text-base">{devCodeHint}</span>
                 </div>
               )}
-              <input
-                type="text"
+              <div
+                className={styles.code}
+                data-status={status}
                 dir="ltr"
-                aria-label="کد تأیید"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="کد ۶ رقمی"
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center font-mono text-xl font-black tracking-[0.45em] outline-none focus:border-[#e4097f] focus:bg-white"
-              />
+              >
+                <input
+                  ref={input}
+                  autoFocus
+                  aria-label="کد تأیید ۶ رقمی"
+                  aria-invalid={status === 'error'}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  readOnly={pending}
+                  value={otpCode}
+                  onSelect={event => setActiveDigit(event.currentTarget.selectionStart ?? 0)}
+                  onClick={event => {
+                    const field = event.currentTarget;
+                    const bounds = field.getBoundingClientRect();
+                    const index = Math.min(5, Math.floor((event.clientX - bounds.left) * 6 / bounds.width));
+                    if (index >= 0) field.setSelectionRange(index, index + 1);
+                  }}
+                  onChange={event => {
+                    const digits = event.target.value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
+                      .replace(/\D/g, '').slice(0, 6);
+                    if (digits === otpCode) return;
+                    setStatus('idle');
+                    setOtpCode(digits);
+                    setActiveDigit(digits.length);
+                    if (digits.length === 6) void handleVerifyOtp(digits);
+                  }}
+                />
+                {Array.from({ length: 6 }, (_, index) => (
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    data-active={index === Math.min(activeDigit, 5)}
+                    style={{ animationDelay: `${index * 75}ms` }}
+                  >
+                    {otpCode[index]}
+                  </span>
+                ))}
+              </div>
               <button
                 type="submit"
-                disabled={pending}
-                className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#e4097f]"
+                disabled={pending || otpCode.length !== 6}
+                className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition enabled:hover:bg-[#e4097f] disabled:opacity-60"
               >
-                تایید و ورود به حساب
+                {status === 'success' ? 'کد تأیید شد' : pending ? 'در حال بررسی…' : 'تأیید و ورود به حساب'}
               </button>
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => { setOtpSent(false); setOtpCode(''); }}
+                onClick={() => { setOtpSent(false); setOtpCode(''); setStatus('idle'); setActiveDigit(0); }}
                 className="w-full text-center text-xs font-bold text-stone-500 hover:text-stone-900"
               >
                 ویرایش شماره موبایل

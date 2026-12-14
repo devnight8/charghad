@@ -1,3 +1,4 @@
+import { validShipping } from '@charghad/shared';
 import { BadRequestException } from '@nestjs/common';
 import {
   Body,
@@ -783,6 +784,9 @@ export class AdminController {
       || JSON.stringify(dto.value).length > 32_000
     )) {
       throw new ForbiddenException('در نسخهٔ تستی فقط ویرایش متن صفحه‌ها در دسترس است.');
+    }
+    if (dto.key === 'shipping' && !validShipping(dto.value)) {
+      throw new BadRequestException('حداقل یک روش فعال و مبلغ معتبر برای ارسال تعیین کنید.');
     }
     const saved = await this.prisma.siteSetting.upsert({
       where: { key: dto.key },

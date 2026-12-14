@@ -1,5 +1,7 @@
 'use client';
 
+import { clientApiUrl as API_URL } from '@/lib/client-api-url';
+
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -70,12 +72,13 @@ interface AuthContextValue {
   addresses: UserAddress[];
   orders: LocalOrder[];
   wishlistIds: string[];
+  wishlistProducts: SavedProduct[];
   sendOtp: (phone: string, allowLocal?: boolean) => Promise<{ ok: boolean; devCode?: string }>;
-  verifyOtp: (phone: string, code: string, allowLocal?: boolean) => Promise<boolean>;
+  verifyOtp: (phone: string, code: string, allowLocal?: boolean, onVerified?: () => Promise<void>) => Promise<boolean>;
   sendPreviewOtp: (phone: string) => Promise<boolean>;
-  verifyPreviewOtp: (phone: string, code: string) => Promise<boolean>;
+  verifyPreviewOtp: (phone: string, code: string, onVerified?: () => Promise<void>) => Promise<boolean>;
   finishPreviewGitHubLogin: () => Promise<boolean>;
-  updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<void>;
+  updateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<boolean>;
   saveSizeProfile: (data: {
     heightCm: number;
     fitPreference: string;
@@ -85,17 +88,17 @@ interface AuthContextValue {
   logout: () => void;
   addAddress: (addr: Omit<UserAddress, 'id'>) => Promise<UserAddress | null>;
   removeAddress: (id: string) => Promise<void>;
-  toggleWishlist: (productId: string, title?: string) => void;
+  toggleWishlist: (productId: string, title?: string, product?: SavedProduct) => void;
   createLocalOrder: (order: Omit<LocalOrder, 'id' | 'orderNumber' | 'createdAt'>) => LocalOrder;
   updateOrderStatus: (orderId: string, status: LocalOrderStatus, trackingCode?: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const USER_KEY = 'charghad_user_v1';
 const ADDR_KEY = 'charghad_addresses_v1';
 const ORDERS_KEY = 'charghad_orders_v1';
+type SavedProduct = Pick<import('@/lib/catalog').StoreProduct, 'id' | 'title' | 'slug' | 'imageUrl' | 'basePrice'>;
 const WISHLIST_KEY = 'charghad_wishlist_v1';
 
 const DEFAULT_ADDRESSES: UserAddress[] = [
@@ -115,11 +118,13 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const profileRevision = useRef(0);
   const activeToken = useRef<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [addresses, setAddresses] = useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [orders, setOrders] = useState<LocalOrder[]>([]);
-  const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-laya', 'prod-nazanin']);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [wishlistProducts, setWishlistProducts] = useState<SavedProduct[]>([]);
   const [pendingOtp, setPendingOtp] = useState<{ phone: string; code: string } | null>(null);
 
   useEffect(() => {
@@ -149,6 +154,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (savedOrders) setOrders(JSON.parse(savedOrders));
       const savedWish = localStorage.getItem(WISHLIST_KEY);
       if (savedWish) setWishlistIds(JSON.parse(savedWish));
+      const products = localStorage.getItem(WISHLIST_KEY + '_products');
+      if (products) setWishlistProducts(JSON.parse(products));
     } catch {
       // Ignore storage read errors
     } finally {
@@ -224,7 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, devCode: fallbackCode };
   };
 
-  const verifyOtp = async (phone: string, code: string, allowLocal = true): Promise<boolean> => {
+  const verifyOtp = async (phone: string, code: string, allowLocal = true, onVerified?: () => Promise<void>): Promise<boolean> => {
     if (code.trim().length !== 6) {
       toast.error('کد تایید باید ۶ رقم باشد');
       return false;
@@ -238,6 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (res.ok) {
         const data = await res.json();
+        await onVerified?.();
         persistUser(data.user, data.accessToken);
         toast.success('ورود شما با موفقیت انجام شد');
         return true;
@@ -265,6 +273,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         lastName: isAdminPhone ? 'چارقد' : 'گرامی',
         role: isAdminPhone ? 'ADMIN' : 'CUSTOMER',
       };
+      await onVerified?.();
       persistUser(localUser, `dev-jwt-${Date.now()}`);
       toast.success(
         isAdminPhone ? 'خوش آمدید مدیر چارقد! (دسترسی پنل ادمین فعال است)' : 'با موفقیت وارد شدید',
@@ -299,9 +308,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
-  const verifyPreviewOtp = async (phone: string, code: string): Promise<boolean> => {
+  const verifyPreviewOtp = async (phone: string, code: string, onVerified?: () => Promise<void>): Promise<boolean> => {
     const data = await requestPreviewOtp('verify', { phone, code });
     if (!data) return false;
+    await onVerified?.();
     persistUser(data.user, data.accessToken);
     toast.success('وارد حساب تستی شدید');
     return true;
@@ -322,38 +332,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persistUser]);
 
   const updateProfile = async (data: { firstName?: string; lastName?: string; email?: string }) => {
-    if (!user) return;
-    if (token && !token.startsWith('dev-jwt-')) {
-      try {
-        await fetch(`${API_URL}/auth/me`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(data),
-        });
-      } catch {
-        // fallback local persist
-      }
+    if (!user || !isCurrentSession(token)) return false;
+    const fields = {
+      firstName: data.firstName?.trim(),
+      lastName: data.lastName?.trim(),
+      email: data.email === undefined ? undefined : data.email.trim() || null,
+    };
+    if (token?.startsWith('dev-jwt-')) {
+      persistUser({
+        ...user,
+        firstName: fields.firstName ?? user.firstName,
+        lastName: fields.lastName ?? user.lastName,
+        email: fields.email === undefined ? user.email : fields.email ?? '',
+      }, token);
+      toast.info('تغییرات حساب آزمایشی فقط در این مرورگر ذخیره شد.');
+      return true;
     }
-    if (!isCurrentSession(token)) return;
-    const updated = { ...user, ...data };
-    persistUser(updated, token);
-    toast.success('اطلاعات حساب کاربری ذخیره شد');
+    try {
+      const response = await fetch(`${API_URL}/auth/me`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(fields),
+      });
+      const saved = await response.json();
+      if (!isCurrentSession(token)) return false;
+      if (!response.ok || saved?.id !== user.id) {
+        const message = Array.isArray(saved?.message) ? saved.message[0] : saved?.message;
+        toast.error(response.status === 401 ? 'دوباره وارد حساب شوید.' :
+          response.status === 400 && message ? message : 'اطلاعات ذخیره نشد. دوباره تلاش کنید.');
+        return false;
+      }
+      profileRevision.current++;
+      persistUser({ ...user, ...saved }, token);
+      toast.success('اطلاعات حساب کاربری ذخیره شد');
+      return true;
+    } catch {
+      toast.error('ذخیره تأیید نشد. اتصال را بررسی و دوباره تلاش کنید.');
+      return false;
+    }
   };
 
   const refreshProfile = async () => {
     if (!token || token.startsWith('dev-jwt-')) return;
     try {
       const headers = { Authorization: `Bearer ${token}` };
+      const revision = profileRevision.current;
       const res = await fetch(`${API_URL}/auth/me`, {
+        cache: 'no-store',
         headers,
       });
       if (res.ok) {
         const me = await res.json();
         if (!isCurrentSession(token)) return;
-        if (me && me.id) {
+        if (me && me.id && revision === profileRevision.current) {
           const nextUser: AuthUser = {
             id: me.id,
             phone: me.phone,
@@ -432,24 +463,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return recommendedSize;
   };
 
-  const toggleWishlist = (productId: string, title?: string) => {
-    setWishlistIds((prev) => {
-      const exists = prev.includes(productId);
-      const next = exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
-      try {
-        localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      toast.success(
-        exists
-          ? 'از لیست علاقه‌مندی‌ها حذف شد'
-          : title
-            ? `«${title}» به علاقه‌مندی‌ها اضافه شد`
-            : 'به لیست علاقه‌مندی‌ها اضافه شد',
-      );
-      return next;
-    });
+  const toggleWishlist = (productId: string, title?: string, product?: SavedProduct) => {
+    const exists = wishlistIds.includes(productId);
+    const next = exists ? wishlistIds.filter(id => id !== productId) : [productId, ...wishlistIds];
+    const products = wishlistProducts.filter(item => item.id !== productId);
+    if (!exists && product) {
+      const { id, title: name, slug, imageUrl, basePrice } = product;
+      products.unshift({ id, title: name, slug, imageUrl, basePrice });
+    }
+    setWishlistIds(next);
+    setWishlistProducts(products);
+    try {
+      localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
+      localStorage.setItem(WISHLIST_KEY + '_products', JSON.stringify(products));
+    } catch {
+      toast.error('ذخیره دائمی در این مرورگر ممکن نیست');
+      return;
+    }
+    toast.success(exists ? 'از علاقه‌مندی‌ها حذف شد' : `«${title || 'محصول'}» به علاقه‌مندی‌ها اضافه شد`);
   };
 
   const logout = useCallback(() => {
@@ -562,6 +593,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         addresses,
         orders,
         wishlistIds,
+        wishlistProducts,
         sendOtp,
         verifyOtp,
         sendPreviewOtp,

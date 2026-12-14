@@ -1,3 +1,4 @@
+import { methodIds, shippingFee, shippingSettings } from '@charghad/shared';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CouponType, OrderStatus, ProductStatus, UserRole, WalletTxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,6 +7,15 @@ import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async quoteShipping(requested: string | undefined, net: number) {
+    const rows = await this.prisma.siteSetting.findMany({ where: { key: { in: ['shipping', 'general'] } } });
+    const settings = shippingSettings(rows.find(row => row.key === 'shipping')?.value,
+      rows.find(row => row.key === 'general')?.value);
+    const shippingMethod = methodIds.find(id => settings[id].enabled && (requested === undefined || requested === id));
+    if (!shippingMethod) throw new BadRequestException('روش ارسال فعال نیست. صفحه را تازه کنید.');
+    return { shippingMethod, shippingCost: shippingFee(settings[shippingMethod], net) };
+  }
 
   async validateCoupon(code: string, subtotal: number) {
     const coupon = await this.prisma.coupon.findUnique({
@@ -129,19 +139,7 @@ export class OrdersService {
       appliedCouponCode = validated.coupon.code;
     }
 
-    // Read live shipping settings from Admin SiteSetting
-    const generalRow = await this.prisma.siteSetting.findUnique({ where: { key: 'general' } });
-    const gen = (generalRow?.value as Record<string, number> | null) || {};
-    const freeThreshold = Number(gen.freeShippingMin) || 2_000_000;
-    const pishtazFee = Number(gen.pishtazCost) || 65_000;
-
-    const shippingCost =
-      payload.shippingMethod === 'tipax'
-        ? 0
-        : subtotal - discountAmount >= freeThreshold
-          ? 0
-          : pishtazFee;
-
+    const { shippingMethod, shippingCost } = await this.quoteShipping(payload.shippingMethod, subtotal - discountAmount);
     const grossTotal = Math.max(0, subtotal - discountAmount + shippingCost);
     const orderNumber = `CHG-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
 
@@ -191,7 +189,7 @@ export class OrdersService {
           shippingCost,
           totalAmount: payableAmount,
           couponCode: appliedCouponCode,
-          shippingMethod: payload.shippingMethod || 'post_pishtaz',
+          shippingMethod,
           customerNote: payload.customerNote,
           addressSnapshot: payload.addressSnapshot as object,
           items: { create: resolvedItems },
@@ -249,8 +247,7 @@ export class OrdersService {
       appliedCouponCode = validated.coupon.code;
     }
 
-    // Free shipping threshold: 2,000,000 Toman (configurable later)
-    const shippingCost = subtotal - discountAmount >= 2_000_000 ? 0 : 65_000;
+    const { shippingMethod, shippingCost } = await this.quoteShipping(dto.shippingMethod, subtotal - discountAmount);
     const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
     const orderNumber = `CHG-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
 
@@ -292,7 +289,7 @@ export class OrdersService {
           shippingCost,
           totalAmount,
           couponCode: appliedCouponCode,
-          shippingMethod: dto.shippingMethod || 'post_pishtaz',
+          shippingMethod,
           customerNote: dto.customerNote,
           addressSnapshot: {
             recipientName: address.recipientName,

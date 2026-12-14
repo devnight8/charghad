@@ -259,7 +259,7 @@ export function V2Header() {
 
               {header.showWishlist && (
                 <Link
-                  href="/my-account"
+                  href="/wishlist"
                   aria-label={header.wishlistLabel}
                   title={header.wishlistLabel}
                   className="hidden h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 sm:flex"

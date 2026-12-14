@@ -92,6 +92,7 @@ export default function MyAccountPage() {
     addresses,
     orders: localOrders,
     wishlistIds,
+    wishlistProducts: savedProducts,
     updateProfile,
     saveSizeProfile,
     refreshProfile,
@@ -114,9 +115,9 @@ export default function MyAccountPage() {
   const [myReviews, setMyReviews] = useState<CustomerReview[]>([]);
 
   // Profile Form
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
+  const [draft, setDraft] = useState<{ userId: string; firstName?: string; lastName?: string; email?: string }>();
+  const [savingProfile, setSavingProfile] = useState(false);
+  const edits = draft?.userId === user?.id ? draft : undefined;
 
   // New Address Form
   const [addrTitle, setAddrTitle] = useState('منزل');
@@ -157,9 +158,6 @@ export default function MyAccountPage() {
 
   useEffect(() => {
     if (user) {
-      setFirstName(user.firstName || '');
-      setLastName(user.lastName || '');
-      setEmail(user.email || '');
       setWalletBalance(user.walletBalance ?? 0);
       setLoyaltyPoints(user.loyaltyPoints ?? 0);
     }
@@ -196,7 +194,9 @@ export default function MyAccountPage() {
           })),
         }));
 
-  const wishlistProducts = FALLBACK_PRODUCTS.filter((p) => wishlistIds.includes(p.id));
+  const wishlistProducts = wishlistIds.flatMap(id =>
+    savedProducts.find(item => item.id === id) ?? FALLBACK_PRODUCTS.find(item => item.id === id) ?? []
+  );
 
   const handleReorder = (order: LiveOrder) => {
     for (const item of order.items) {
@@ -762,10 +762,16 @@ export default function MyAccountPage() {
                 {/* 9. PROFILE */}
                 {activeTab === 'profile' && (
                   <form
-                    noValidate
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      await updateProfile({ firstName, lastName, email });
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      if (!edits || savingProfile) return;
+                      setSavingProfile(true);
+                      try {
+                        const { firstName, lastName, email } = edits;
+                        if (await updateProfile({ firstName, lastName, email })) setDraft(undefined);
+                      } finally {
+                        setSavingProfile(false);
+                      }
                     }}
                     className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs"
                   >
@@ -775,8 +781,9 @@ export default function MyAccountPage() {
                         <label className="mb-1.5 block text-xs font-bold text-stone-700">نام</label>
                         <input
                           type="text"
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
+                          value={edits?.firstName ?? user.firstName ?? ''}
+                          disabled={savingProfile}
+                          onChange={event => setDraft({ ...edits, userId: user.id, firstName: event.target.value })}
                           className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                         />
                       </div>
@@ -784,8 +791,9 @@ export default function MyAccountPage() {
                         <label className="mb-1.5 block text-xs font-bold text-stone-700">نام خانوادگی</label>
                         <input
                           type="text"
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
+                          value={edits?.lastName ?? user.lastName ?? ''}
+                          disabled={savingProfile}
+                          onChange={event => setDraft({ ...edits, userId: user.id, lastName: event.target.value })}
                           className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                         />
                       </div>
@@ -794,17 +802,19 @@ export default function MyAccountPage() {
                         <input
                           type="email"
                           dir="ltr"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          value={edits?.email ?? user.email ?? ''}
+                          disabled={savingProfile}
+                          onChange={event => setDraft({ ...edits, userId: user.id, email: event.target.value })}
                           className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
+                      disabled={savingProfile || !edits}
                       className="rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
                     >
-                      ذخیره اطلاعات حساب
+                      {savingProfile ? 'در حال ذخیره…' : 'ذخیره اطلاعات حساب'}
                     </button>
                   </form>
                 )}

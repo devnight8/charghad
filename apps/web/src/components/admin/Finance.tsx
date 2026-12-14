@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { PrintableOrder } from './PrintOrderModal';
 
-const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as api } from '@/lib/client-api-url';
 type Payment = {status:string; gateway:string; amount:number; refId?:string; createdAt:string};
 type Order = PrintableOrder & {status:string; payments?:Payment[]};
 type Customer = {phone:string; firstName?:string|null; lastName?:string|null; role:string};
@@ -22,10 +22,21 @@ export function Finance({orders, customers, token, admin}:{
   const [costs,setCosts] = useState<Record<string,number>>({});
   const [filter,setFilter] = useState('');
   useEffect(() => {
-    if (!admin) return;
-    fetch(api + '/admin/costs',{headers:{Authorization:'Bearer ' + token}})
-      .then(response => response.json()).then((rows:Cost[]) => setCosts(Object.fromEntries(rows.map(row => [row.orderId,row.amount]))))
-      .catch(() => toast.error('هزینه‌ها دریافت نشد'));
+    if (!admin || !token) return;
+    const controller = new AbortController();
+    fetch(api + '/admin/costs', {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error(response.statusText);
+        return response.json();
+      })
+      .then((rows: Cost[]) => setCosts(Object.fromEntries(rows.map(row => [row.orderId, row.amount]))))
+      .catch(() => {
+        if (!controller.signal.aborted) toast.error('هزینه‌ها دریافت نشد', { id: 'admin-costs' });
+      });
+    return () => controller.abort();
   },[admin,token]);
   const transactions = orders.flatMap(order => (order.payments || []).map(payment => ({...payment,number:order.orderNumber})))
     .filter(payment => !filter || payment.status === filter);

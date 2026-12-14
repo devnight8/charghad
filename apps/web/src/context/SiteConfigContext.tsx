@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { BRAND_CONFIG } from '@charghad/shared';
+import { BRAND_CONFIG, shippingSettings, type ShippingSettings } from '@charghad/shared';
 import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings } from '@/lib/header-config';
 
 export interface LiveGeneralSettings {
@@ -13,8 +13,7 @@ export interface LiveGeneralSettings {
   telegram: string;
   eitaa: string;
   rubika: string;
-  freeShippingMin: number;
-  pishtazCost: number;
+  shipping: ShippingSettings;
 }
 
 export interface LiveFooterLink {
@@ -98,8 +97,7 @@ const DEFAULT_GENERAL: LiveGeneralSettings = {
   telegram: 'https://t.me/charghadhejab',
   eitaa: 'https://eitaa.com/charghadhejab',
   rubika: 'https://rubika.ir/charghadhejab',
-  freeShippingMin: 2_000_000,
-  pishtazCost: 65_000,
+  shipping: shippingSettings(),
 };
 
 export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
@@ -199,8 +197,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             telegram: g.telegram || DEFAULT_GENERAL.telegram,
             eitaa: g.eitaa || DEFAULT_GENERAL.eitaa,
             rubika: g.rubika || DEFAULT_GENERAL.rubika,
-            freeShippingMin: Number(g.freeShippingMin) || DEFAULT_GENERAL.freeShippingMin,
-            pishtazCost: Number(g.pishtazCost) || DEFAULT_GENERAL.pishtazCost,
+            shipping: shippingSettings(data.settings?.shipping, g),
           };
           setGeneral(nextGeneral);
 

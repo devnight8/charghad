@@ -1,3 +1,5 @@
+export * from './shipping';
+
 export const BRAND_CONFIG = {
   name: 'حجاب‌سرای چارقد',
   enName: 'Charghad Hejab',

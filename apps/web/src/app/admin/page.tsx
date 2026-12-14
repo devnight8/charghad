@@ -1,5 +1,7 @@
 'use client';
 
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
+
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -58,6 +60,7 @@ import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
 import { MediaLibrary } from '@/components/admin/MediaLibrary';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
+import { ShippingTab } from '@/components/admin/ShippingTab';
 import { Finance } from '@/components/admin/Finance';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
@@ -91,8 +94,6 @@ import {
   ProductEditorModal,
 } from '@/components/admin/ProductEditorModal';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 type AdminTab =
   | 'overview'
@@ -112,6 +113,7 @@ type AdminTab =
   | 'header-settings'
   | 'footer-settings'
   | 'seo-studio'
+  | 'shipping'
   | 'site-settings'
   | 'videos'
   | 'banners'
@@ -464,7 +466,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       }
     } catch {
       setSettingsStatus((status) => status === 'ready' ? status : 'error');
-      toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
+      toast.error('خطا در دریافت اطلاعات پنل مدیریت.', { id: 'admin-load' });
     } finally {
       setRefreshing(false);
     }
@@ -901,6 +903,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       title: 'سیستم و یکپارچه‌سازی',
       items: [
+        { id: 'shipping', label: 'تنظیمات ارسال', icon: <Truck className="h-4 w-4" /> },
         { id: 'site-settings', label: 'تنظیمات عمومی سایت', icon: <Sliders className="h-4 w-4" /> },
         { id: 'system', label: 'پارسیک، ریدایرکت‌ها و لاگ', icon: <Settings className="h-4 w-4" /> },
       ],
@@ -2144,6 +2147,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
 
                 {/* 14. FULL SITE SETTINGS & VIDEOS */}
+                {activeTab === 'shipping' && token && (
+                  <ShippingTab
+                    key={JSON.stringify(siteSettings.shipping ?? siteSettings.general)}
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    onSaved={shipping => setSiteSettings(current => ({ ...current, shipping }))}
+                  />
+                )}
                 {activeTab === 'site-settings' && token && (
                   <AdminSiteSettingsTab
                     settings={siteSettings}

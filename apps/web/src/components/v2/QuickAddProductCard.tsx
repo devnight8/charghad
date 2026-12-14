@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Plus, Star } from 'lucide-react';
+import { WishlistButton } from '@/components/shop/WishlistButton';
+import { Check, Plus } from 'lucide-react';
 import { StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
 
@@ -61,11 +62,7 @@ export function QuickAddProductCard({ product }: { product: StoreProduct }) {
           ) : null}
         </div>
 
-        {/* Rating Pill */}
-        <div className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#1C1917] shadow-sm backdrop-blur-sm">
-          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-          <span>{product.ratingAvg.toLocaleString('fa-IR')}</span>
-        </div>
+        <WishlistButton product={product} />
 
         {/* Hover-Reveal Single-Line Size/Color Bar */}
         {product.variants.length > 0 && (

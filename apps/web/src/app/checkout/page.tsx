@@ -17,6 +17,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth, type UserAddress } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
+import { methodIds, shippingFee, type ShippingId } from '@charghad/shared';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { formatToman } from '@/lib/catalog';
 
@@ -92,7 +93,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   } | null>(null);
   const [couponSubmitting, setCouponSubmitting] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
-  const [shippingMethod, setShippingMethod] = useState<'post_pishtaz' | 'tipax'>('post_pishtaz');
+  const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
+  const methods = methodIds.filter(id => general.shipping[id].enabled);
+  const shippingMethod = methods.includes(selectedShipping) ? selectedShipping : methods[0];
+  const selectedRule = general.shipping[shippingMethod];
   const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
@@ -165,8 +169,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   }, [subtotal, appliedCoupon, setAppliedCoupon]);
 
   const couponDiscount = appliedCoupon?.discountAmount || 0;
-  const freeShipping = subtotal - couponDiscount >= general.freeShippingMin;
-  const shippingCost = shippingMethod === 'tipax' ? 0 : freeShipping ? 0 : general.pishtazCost;
+  const shippingCost = shippingFee(selectedRule, subtotal - couponDiscount);
   const grossTotal = subtotal - couponDiscount + shippingCost;
   const walletAvailable = user?.walletBalance ?? 0;
   const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
@@ -541,35 +544,25 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <Truck className="h-5 w-5 text-brand" />
                 <span>۲. شیوه ارسال</span>
               </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setShippingMethod('post_pishtaz')}
-                  className={`cursor-pointer rounded-xl border p-4 text-right transition ${
-                    shippingMethod === 'post_pishtaz'
-                      ? 'border-2 border-brand bg-pink-50/30'
-                      : 'border-line-light bg-surface'
-                  }`}
-                >
-                  <p className="text-sm font-bold text-ink-heading">پست پیشتاز سراسری</p>
-                  <p className="mt-1 text-xs text-emerald-700">
-                    {freeShipping
-                      ? `ارسال رایگان (خرید بالای ${formatToman(general.freeShippingMin)} تومان)`
-                      : `${formatToman(general.pishtazCost)} تومان`}
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShippingMethod('tipax')}
-                  className={`cursor-pointer rounded-xl border p-4 text-right transition ${
-                    shippingMethod === 'tipax'
-                      ? 'border-2 border-brand bg-pink-50/30'
-                      : 'border-line-light bg-surface'
-                  }`}
-                >
-                  <p className="text-sm font-bold text-ink-heading">ارسال با تیپاکس</p>
-                  <p className="mt-1 text-xs text-ink-muted">پرداخت هزینه ارسال در محل (پس‌کرایه)</p>
-                </button>
+              <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
+                {methods.map(id => {
+                  const rule = general.shipping[id];
+                  const fee = shippingFee(rule, subtotal - couponDiscount);
+                  const active = shippingMethod === id;
+                  return (
+                    <button key={id} type="button" aria-pressed={active} disabled={submitting}
+                      onClick={() => setShippingMethod(id)}
+                      className={`rounded-xl border p-4 text-right transition ${active ? 'border-brand bg-pink-50/30 ring-1 ring-brand' : 'border-line-light bg-surface'}`}>
+                      <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
+                      <span className="mt-1 block text-xs leading-6 text-emerald-700">
+                        {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
+                      </span>
+                      {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
+                        <span className="block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
+                      {rule.description && <span className="block text-xs leading-6 text-ink-muted">{rule.description}</span>}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -744,7 +737,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <div className="flex justify-between">
                   <span className="text-ink-body">هزینه ارسال</span>
                   <span className="font-bold text-emerald-700">
-                    {shippingCost === 0 ? 'رایگان / پس‌کرایه' : `${formatToman(shippingCost)} تومان`}
+                    {selectedRule.collect ? 'پس‌کرایه' : shippingCost === 0 ? 'رایگان' : `${formatToman(shippingCost)} تومان`}
                   </span>
                 </div>
                 {walletDeduction > 0 && (

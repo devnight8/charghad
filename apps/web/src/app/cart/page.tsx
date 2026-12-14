@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { CartReminder } from '@/components/Club';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import { methodIds, shippingFee } from '@charghad/shared';
 import { useCart } from '@/context/CartContext';
 import { formatToman } from '@/lib/catalog';
 
@@ -27,8 +29,9 @@ export default function CartPage() {
   const [couponSubmitting, setCouponSubmitting] = useState(false);
 
   const discountAmount = appliedCoupon?.discountAmount || 0;
-  const freeShipping = subtotal - discountAmount >= 2_000_000;
-  const shippingCost = items.length === 0 ? 0 : freeShipping ? 0 : 65_000;
+  const { general } = useSiteConfig();
+  const rule = methodIds.map(id => general.shipping[id]).find(method => method.enabled)!;
+  const shippingCost = items.length ? shippingFee(rule, subtotal - discountAmount) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
   useEffect(() => {
@@ -261,10 +264,10 @@ export default function CartPage() {
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-ink-body">
                     <Truck className="h-4 w-4 text-brand" />
-                    <span>هزینه ارسال</span>
+                    <span>برآورد ارسال · {rule.title}</span>
                   </span>
                   <span className="font-bold text-green-700">
-                    {freeShipping ? 'ارسال رایگان' : `${formatToman(shippingCost)} تومان`}
+                    {rule.collect ? 'پس‌کرایه' : !shippingCost ? 'ارسال رایگان' : `${formatToman(shippingCost)} تومان`}
                   </span>
                 </div>
               </div>

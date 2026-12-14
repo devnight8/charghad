@@ -1187,8 +1187,6 @@ export function AdminSiteSettingsTab({
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
   const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || '09162913501'));
   const [phoneSecondary, setPhoneSecondary] = useState(String(gen.phoneSecondary || '06132221234'));
-  const [freeShippingMin, setFreeShippingMin] = useState(String(gen.freeShippingMin || '2000000'));
-  const [pishtazCost, setPishtazCost] = useState(String(gen.pishtazCost || '65000'));
   const [saving, setSaving] = useState(false);
 
   // Videos
@@ -1315,16 +1313,15 @@ export function AdminSiteSettingsTab({
         body: JSON.stringify({
           key: 'general',
           value: {
+            ...gen,
             brandName,
             phonePrimary,
             phoneSecondary,
-            freeShippingMin: Number(freeShippingMin) || 2000000,
-            pishtazCost: Number(pishtazCost) || 65000,
           },
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success('تنظیمات عمومی، تماس و ارسال فروشگاه ذخیره شد.');
+      toast.success('تنظیمات عمومی و تماس فروشگاه ذخیره شد.');
       onRefresh();
     } catch {
       toast.error('خطا در ذخیره تنظیمات.');
@@ -1476,7 +1473,7 @@ export function AdminSiteSettingsTab({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
             <Sliders className="h-5 w-5 text-[#e4097f]" />
-            تنظیمات عمومی سایت (تماس، شبکه‌های اجتماعی و ارسال)
+            تنظیمات عمومی سایت (تماس و شبکه‌های اجتماعی)
           </h2>
           <button
             type="submit"
@@ -1519,24 +1516,6 @@ export function AdminSiteSettingsTab({
               value={phoneSecondary}
               onChange={(e) => setPhoneSecondary(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">هزینه پست پیشتاز (تومان)</label>
-            <input
-              type="number"
-              value={pishtazCost}
-              onChange={(e) => setPishtazCost(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-700">سقف ارسال رایگان (تومان)</label>
-            <input
-              type="number"
-              value={freeShippingMin}
-              onChange={(e) => setFreeShippingMin(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
             />
           </div>
           <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800 md:col-span-2">

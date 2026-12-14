@@ -63,7 +63,9 @@ export async function middleware(request: NextRequest) {
   const map = await getRedirectMap();
   const match = map.get(pathname);
   if (match && match.toPath && match.toPath !== pathname) {
+    if (!match.toPath.startsWith('/') || match.toPath.startsWith('//')) return NextResponse.next();
     const target = new URL(match.toPath, request.url);
+    if (target.origin !== new URL(request.url).origin) return NextResponse.next();
     return NextResponse.redirect(target, match.statusCode === 302 ? 302 : 301);
   }
 

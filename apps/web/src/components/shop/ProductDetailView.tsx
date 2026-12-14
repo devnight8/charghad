@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -483,7 +484,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           <article
             className="product-seo-content max-w-4xl"
             dangerouslySetInnerHTML={{
-              __html: product.description,
+              __html: sanitizeHtml(product.description),
             }}
           />
         ) : <p className="product-seo-content max-w-4xl">{product.shortDescription}</p>)}

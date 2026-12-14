@@ -143,7 +143,7 @@ export class OrdersService {
           : pishtazFee;
 
     const grossTotal = Math.max(0, subtotal - discountAmount + shippingCost);
-    const orderNumber = `CHG-${Date.now().toString().slice(-8)}`;
+    const orderNumber = `CHG-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
 
     return this.prisma.$transaction(async (tx) => {
       let walletUsed = 0;
@@ -172,7 +172,7 @@ export class OrdersService {
 
       const payableAmount = Math.max(0, grossTotal - walletUsed);
 
-      if (appliedCouponId) {
+      if (appliedCouponId && payableAmount === 0) {
         await tx.coupon.update({
           where: { id: appliedCouponId },
           data: { usedCount: { increment: 1 } },
@@ -250,7 +250,7 @@ export class OrdersService {
     // Free shipping threshold: 2,000,000 Toman (configurable later)
     const shippingCost = subtotal - discountAmount >= 2_000_000 ? 0 : 65_000;
     const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
-    const orderNumber = `CHG-${Date.now().toString().slice(-8)}`;
+    const orderNumber = `CHG-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
 
     return this.prisma.$transaction(async (tx) => {
       // Atomic stock check & decrement
@@ -273,7 +273,7 @@ export class OrdersService {
         });
       }
 
-      if (appliedCouponId) {
+      if (appliedCouponId && totalAmount === 0) {
         await tx.coupon.update({
           where: { id: appliedCouponId },
           data: { usedCount: { increment: 1 } },
@@ -284,7 +284,7 @@ export class OrdersService {
         data: {
           orderNumber,
           userId,
-          status: OrderStatus.PENDING_PAYMENT,
+          status: totalAmount === 0 ? OrderStatus.PAID : OrderStatus.PENDING_PAYMENT,
           subtotal,
           discountAmount,
           shippingCost,

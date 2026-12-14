@@ -19,7 +19,9 @@ export class AuthService {
   ) {}
 
   private hashCode(code: string): string {
-    return createHash('sha256').update(code).digest('hex');
+    const pepper = process.env.OTP_PEPPER || process.env.JWT_SECRET;
+    if (!pepper) throw new Error('OTP_PEPPER or JWT_SECRET is required to hash OTP codes.');
+    return createHash('sha256').update(`${pepper}:${code}`).digest('hex');
   }
 
   private async issueOtp(phone: string) {

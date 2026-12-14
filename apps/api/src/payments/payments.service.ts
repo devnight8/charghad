@@ -57,7 +57,8 @@ export class PaymentsService {
 
     const zarinpalMerchant = this.config.get<string>('ZARINPAL_MERCHANT_ID') || '';
     const zibalMerchant = this.config.get<string>('ZIBAL_MERCHANT_ID') || '';
-    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled;
+    const isSandbox = this.config.get<string>('NODE_ENV') !== 'production'
+      && (this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled);
 
     // 1. Zarinpal v4
     if (requestedGateway === 'zarinpal' && zarinpalMerchant) {
@@ -200,7 +201,8 @@ export class PaymentsService {
       };
     }
 
-    const isSandbox = this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled;
+    const isSandbox = this.config.get<string>('NODE_ENV') !== 'production'
+      && (this.config.get<string>('PAYMENT_SANDBOX') === 'true' || this.localSimulatorEnabled);
     let verified = false;
     let refId = '';
 
@@ -222,8 +224,9 @@ export class PaymentsService {
             authority,
           }),
         });
-        const json = (await res.json()) as { data?: { code?: number; ref_id?: number } };
-        if (json.data?.code === 100 || json.data?.code === 101) {
+        const json = (await res.json()) as { data?: { code?: number; ref_id?: number; amount?: number } };
+        const amountOk = json.data?.amount == null || json.data.amount === payment.amount * 10;
+        if ((json.data?.code === 100 || json.data?.code === 101) && amountOk) {
           verified = true;
           refId = String(json.data.ref_id || authority);
         }
@@ -236,8 +239,9 @@ export class PaymentsService {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ merchant, trackId: Number(authority) }),
         });
-        const json = (await res.json()) as { result?: number; refNumber?: number };
-        if (json.result === 100 || json.result === 201) {
+        const json = (await res.json()) as { result?: number; refNumber?: number; amount?: number };
+        const amountOk = json.amount == null || json.amount === payment.amount * 10;
+        if ((json.result === 100 || json.result === 201) && amountOk) {
           verified = true;
           refId = String(json.refNumber || authority);
         }
@@ -245,29 +249,44 @@ export class PaymentsService {
     }
 
     if (!verified) {
-      await this.prisma.payment.update({
-        where: { id: payment.id },
+      await this.prisma.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.PENDING },
         data: { status: PaymentStatus.FAILED },
       });
       return { ok: false, orderNumber: payment.order.orderNumber, reason: 'پرداخت لغو یا ناموفق بود.' };
     }
 
-    // Mark Paid + Award Loyalty Points (1 point per 100,000 Toman)
     const earnedPoints = Math.max(5, Math.floor(payment.amount / 100_000));
-    await this.prisma.$transaction([
-      this.prisma.payment.update({
-        where: { id: payment.id },
+    const applied = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.PENDING },
         data: { status: PaymentStatus.VERIFIED, refId, paidAt: new Date() },
-      }),
-      this.prisma.order.update({
-        where: { id: payment.orderId },
+      });
+      if (updated.count === 0) return false;
+      await tx.order.updateMany({
+        where: { id: payment.orderId, status: { not: OrderStatus.PAID } },
         data: { status: OrderStatus.PAID },
-      }),
-      this.prisma.user.update({
+      });
+      await tx.user.update({
         where: { id: payment.order.user.id },
         data: { loyaltyPoints: { increment: earnedPoints } },
-      }),
-    ]);
+      });
+      if (payment.order.couponCode) {
+        await tx.coupon.updateMany({
+          where: { code: payment.order.couponCode },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+      return true;
+    });
+    if (!applied) {
+      return {
+        ok: true,
+        orderNumber: payment.order.orderNumber,
+        refId: payment.refId || refId || authority,
+        amount: payment.amount,
+      };
+    }
 
     await this.smsService.sendNotification(
       payment.order.user.phone,

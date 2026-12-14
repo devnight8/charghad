@@ -21,15 +21,17 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Charghad Hejab API')
-    .setDescription('E-commerce REST API for Web Storefront, Mobile App & Future Parsik Accounting Integration')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  if (process.env.NODE_ENV !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Charghad Hejab API')
+      .setDescription('E-commerce REST API for Web Storefront, Mobile App & Future Parsik Accounting Integration')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = Number(process.env.API_PORT) || 4000;
   const host = process.env.API_HOST;

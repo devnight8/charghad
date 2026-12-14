@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -255,7 +256,7 @@ export function ArticleDetailClient({
               {article.contentHtml && (
                 <div
                   className="whitespace-pre-line text-[15px] leading-9 text-stone-700 [&_a]:text-brand [&_h2]:text-xl [&_h2]:font-black [&_h3]:font-bold [&_li]:ms-6 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:list-disc"
-                  dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.contentHtml || '') }}
                 />
               )}
               {article.sections.map((section, secIndex) => (

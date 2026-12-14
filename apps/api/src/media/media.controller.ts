@@ -103,8 +103,8 @@ export class MediaController {
   @Header('Cache-Control', 'public, max-age=31536000, immutable')
   async image(@Param('id') id: string) {
     if (!mediaId.test(id)) throw new NotFoundException();
-    const image = await this.prisma.mediaImage.findUnique({
-      where: { id },
+    const image = await this.prisma.mediaImage.findFirst({
+      where: { id, removedAt: null },
       select: { data: true, mimeType: true, size: true },
     });
     if (!image) throw new NotFoundException();

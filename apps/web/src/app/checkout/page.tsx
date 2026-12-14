@@ -21,7 +21,6 @@ import { useSiteConfig } from '@/context/SiteConfigContext';
 import { formatToman } from '@/lib/catalog';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-const showSandbox = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PAYMENT_SANDBOX === 'true';
 
 export default function CheckoutPage() {
   const { isLoading, isAuthenticated, token } = useAuth();
@@ -96,6 +95,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [shippingMethod, setShippingMethod] = useState<'post_pishtaz' | 'tipax'>('post_pishtaz');
   const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
   const [useWallet, setUseWallet] = useState(false);
+  const [showSandbox, setShowSandbox] = useState(false);
+  const [sandbox, setSandbox] = useState<{ authority: string; amount: number; orderNumber: string } | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/payments/options`, { cache: 'no-store' })
+      .then(res => res.ok ? res.json() : null)
+      .then(options => setShowSandbox(options?.sandbox === true))
+      .catch(() => setShowSandbox(false));
+  }, []);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(addresses.length === 0);
@@ -309,10 +317,16 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       }
 
       const payData = await payRes.json().catch(() => ({}));
+      if (payRes.ok && gateway === 'sandbox' && payData.gateway === 'sandbox' && payData.authority) {
+        setSandbox(payData);
+        setSubmitting(false);
+        window.scrollTo(0, 0);
+        return;
+      }
       if (!payRes.ok || !payData.paymentUrl) {
         throw new Error(payData.message || 'خطا در اتصال به درگاه پرداخت');
       }
-      clearCart();
+      sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
       toast.info('در حال انتقال به درگاه پرداخت امن...');
       window.location.href = payData.paymentUrl;
     } catch (err) {
@@ -322,6 +336,51 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       return;
     }
   };
+
+  const finishSandbox = async (status: 'OK' | 'NOK') => {
+    if (!sandbox || submitting) return;
+    setSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE}/payments/sandbox`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ authority: sandbox.authority, status }),
+      });
+      if (response.status === 401) return logout();
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      const params = new URLSearchParams({
+        gateway: 'sandbox', status: result.ok ? 'success' : 'failed',
+        orderNumber: sandbox.orderNumber, amount: String(sandbox.amount),
+      });
+      if (result.ok) {
+        params.set('refId', result.refId);
+        clearCart();
+      } else {
+        params.set('reason', result.reason || 'پرداخت آزمایشی ناموفق بود.');
+      }
+      router.replace(`/checkout/result?${params}`);
+    } catch {
+      toast.error('نتیجه پرداخت دریافت نشد. دوباره تلاش کنید.');
+      setSubmitting(false);
+    }
+  };
+
+  if (sandbox) return (
+    <section className="mx-auto my-16 max-w-md rounded-3xl border border-line-light bg-white p-6 text-center shadow-sm">
+      <CreditCard className="mx-auto mb-3 text-brand" size={36} />
+      <h1 className="text-xl font-black text-ink-heading">درگاه پرداخت تستی</h1>
+      <p className="mt-2 text-sm">نتیجه را انتخاب کنید. هیچ مبلغی از حساب شما کسر نمی‌شود.</p>
+      <div className="my-6 rounded-xl bg-surface p-4">
+        <p className="text-xs">سفارش {sandbox.orderNumber}</p>
+        <p className="mt-2 text-lg font-bold text-ink-heading">{formatToman(sandbox.amount)} تومان</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 text-sm font-bold">
+        <button disabled={submitting} onClick={() => finishSandbox('OK')} className="rounded-xl bg-emerald-700 py-3 text-white disabled:opacity-50">پرداخت موفق</button>
+        <button disabled={submitting} onClick={() => finishSandbox('NOK')} className="rounded-xl border border-rose-200 bg-rose-50 py-3 text-rose-800 disabled:opacity-50">پرداخت ناموفق</button>
+      </div>
+    </section>
+  );
 
   return (
     <div className="store-container py-8">
@@ -521,7 +580,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <span>۳. انتخاب درگاه پرداخت اینترنتی</span>
               </h2>
               {/* Optional Wallet Balance Payment Toggle */}
-              {walletAvailable > 0 && (
+              {walletAvailable > 0 && gateway !== 'sandbox' && (
                 <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
                   <div className="flex items-center gap-3">
                     <input
@@ -552,12 +611,17 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 {[
                   { id: 'zarinpal', label: 'درگاه زرین‌پال', sub: 'کلیه کارت‌های عضو شتاب' },
                   { id: 'zibal', label: 'درگاه زیبال', sub: 'پرداخت امن و سریع' },
-                  ...(showSandbox ? [{ id: 'sandbox', label: 'شبیه‌ساز تست لوکال', sub: 'تست فوری بدون کسر وجه' }] : []),
+                  ...(showSandbox ? [{ id: 'sandbox', label: 'درگاه پرداخت تستی', sub: 'موفق یا ناموفق، بدون کسر وجه' }] : []),
                 ].map((gw) => (
                   <button
                     key={gw.id}
                     type="button"
-                    onClick={() => setGateway(gw.id as typeof gateway)}
+                    disabled={submitting}
+                    aria-pressed={gateway === gw.id}
+                    onClick={() => {
+                      if (gw.id === 'sandbox') setUseWallet(false);
+                      setGateway(gw.id as typeof gateway);
+                    }}
                     className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
                       gateway === gw.id
                         ? 'border-2 border-brand bg-pink-50/30'
@@ -704,7 +768,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-brand-hover disabled:opacity-60"
               >
                 <ShieldCheck className="h-5 w-5" />
-                <span>{submitting ? 'در حال ثبت و اتصال...' : 'پرداخت و ثبت نهایی سفارش'}</span>
+                <span>{submitting ? 'در حال ثبت و اتصال...' : gateway === 'sandbox' ? 'ورود به درگاه تستی' : 'پرداخت و ثبت نهایی سفارش'}</span>
               </button>
             </div>
           </div>

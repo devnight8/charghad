@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { fetchLiveProducts } from '@/lib/api';
+import { useState, useEffect, useRef } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -74,7 +75,34 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
     .map((a) => `${a.attributeName}: ${a.label}`)
     .join(' | ');
 
-  const relatedProducts = FALLBACK_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+  const [relatedProducts,setRelated] = useState<StoreProduct[]>([]);
+  const [recent,setRecent] = useState<StoreProduct[]>([]);
+  const [zoom,setZoom] = useState(false);
+  const touch = useRef<number | null>(null);
+  const swipe = {
+    onTouchStart(event: React.TouchEvent) { touch.current = event.touches.length === 1 ? event.touches[0].clientX : null; },
+    onTouchEnd(event: React.TouchEvent) {
+      if (zoom || touch.current === null) return;
+      const distance = event.changedTouches[0].clientX - touch.current;
+      if (Math.abs(distance) > 45) setActiveThumb(previous => (previous + Math.sign(distance) + galleryImages.length) % galleryImages.length);
+      touch.current = null;
+    },
+  };
+  useEffect(() => {
+    let active = true;
+    let history: string[] = [];
+    try {
+      history = JSON.parse(localStorage.getItem('recentProducts') || '[]').filter((slug:string) => slug !== product.slug).slice(0,8);
+      localStorage.setItem('recentProducts',JSON.stringify([product.slug,...history]));
+    } catch { history = []; }
+    fetchLiveProducts({limit: 60}, []).then(items => {
+      if (!active) return;
+      setRecent(history.flatMap(slug => items.filter(item => item.slug === slug)).slice(0,4));
+      setRelated(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
+        .sort((first,second) => Number(first.categorySlug === product.categorySlug)-Number(second.categorySlug === product.categorySlug)).slice(0,4));
+    });
+    return () => { active = false; };
+  },[product.slug,product.categorySlug]);
 
   const handleAddToCart = () => {
     if (activeStock <= 0) return;
@@ -173,7 +201,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Right Column: Gallery */}
         <div className="lg:col-span-5">
-          <div className="relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface">
+          <div {...swipe} className="relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface">
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
                 {product.discountPercent.toLocaleString('fa-IR')}٪ تخفیف
@@ -582,9 +610,16 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         )}
       </section>
 
-      {/* Related Products */}
+      {recent.length > 0 && <section className="mt-12">
+        <h2 className="mb-5 text-xl font-extrabold">اخیراً دیده‌اید</h2>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recent.map(item => <ProductCard product={item} key={item.id}/>)}</div>
+      </section>}
+      <div className="fixed inset-x-0 bottom-16 z-20 flex items-center justify-between border-t bg-white p-3 lg:hidden">
+        <b>{formatToman(activePrice)} تومان</b>
+        <button disabled={activeStock <= 0} onClick={handleAddToCart} className="rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{activeStock > 0 ? 'افزودن به سبد' : 'ناموجود'}</button>
+      </div>
       <section className="mt-12">
-        <h2 className="mb-5 text-xl font-extrabold text-ink-heading">محصولات مشابه</h2>
+        <h2 className="mb-5 text-xl font-extrabold text-ink-heading">پیشنهاد برای ست کردن</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {relatedProducts.map((item) => (
             <ProductCard key={item.id} product={item} />
@@ -681,15 +716,17 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             type="button"
             aria-label="بستن بزرگنمایی"
             onClick={() => setLightboxOpen(false)}
-            className="absolute top-5 left-5 rounded-full bg-white/15 p-2 text-white hover:bg-brand"
+            className="absolute top-5 left-5 z-10 rounded-full bg-white/15 p-2 text-white hover:bg-brand"
           >
             <X className="h-6 w-6" />
           </button>
           <img
             src={currentImage}
             alt={product.title}
-            className="max-h-[88vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            {...swipe}
+            className="max-h-[88vh] max-w-[90vw] cursor-zoom-in rounded-xl object-contain shadow-2xl transition-transform"
+            style={{transform:zoom?'scale(2)':'none'}}
+            onClick={event => {event.stopPropagation();setZoom(!zoom);}}
           />
         </div>
       )}

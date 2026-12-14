@@ -1,3 +1,4 @@
+import { createClient } from 'redis';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDto } from '../products/dto/admin-catalog.dto';
@@ -6,7 +7,32 @@ import { CreateCategoryDto } from '../products/dto/admin-catalog.dto';
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly cache = createClient({
+    socket: {
+      host: process.env.REDIS_HOST?.replace(/^localhost$/, '127.0.0.1') || '127.0.0.1',
+      port: Number(process.env.REDIS_PORT || 6379), connectTimeout: 800, reconnectStrategy:false,
+    },
+    disableOfflineQueue:true,
+  }).on('error', () => {});
+
+  onModuleDestroy() {
+    if (this.cache.isOpen) this.cache.destroy();
+  }
+
   async findAll(onlyFeatured = false) {
+    if (!process.env.REDIS_HOST) return this.loadCategories(onlyFeatured);
+    const key = 'charghad:categories:v1:' + onlyFeatured;
+    try {
+      if (!this.cache.isOpen) await this.cache.connect();
+      const value = await this.cache.get(key);
+      if (value) return JSON.parse(value);
+    } catch { return this.loadCategories(onlyFeatured); }
+    const categories = await this.loadCategories(onlyFeatured);
+    await this.cache.set(key, JSON.stringify(categories), { EX: 30 }).catch(() => {});
+    return categories;
+  }
+
+  private loadCategories(onlyFeatured: boolean) {
     return this.prisma.category.findMany({
       where: {
         isActive: true,

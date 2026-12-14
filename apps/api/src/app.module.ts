@@ -15,6 +15,7 @@ import { AccountModule } from './account/account.module';
 import { SmsModule } from './sms/sms.module';
 import { PaymentsModule } from './payments/payments.module';
 import { SiteConfigModule } from './site-config/site-config.module';
+import { ClubController, ReminderWorker } from './club';
 import { MediaController } from './media/media.controller';
 
 @Module({
@@ -38,6 +39,7 @@ import { MediaController } from './media/media.controller';
     PaymentsModule,
     SiteConfigModule,
   ],
-  controllers: [HealthController, MediaController],
+  controllers: [HealthController, MediaController, ClubController],
+  providers: [ReminderWorker],
 })
 export class AppModule {}

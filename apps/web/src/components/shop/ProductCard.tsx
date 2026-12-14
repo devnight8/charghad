@@ -7,8 +7,11 @@ import { Check, Plus, Star } from 'lucide-react';
 import { StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
 
+import { useRef } from 'react';
+
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
+  const dialog = useRef<HTMLDialogElement>(null);
   const inStockVariants = product.variants.filter((v) => v.stock > 0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
@@ -46,6 +49,14 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       transition={{ duration: 0.25 }}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl"
     >
+      <button type="button" onClick={()=>dialog.current?.showModal()} className="absolute left-2 top-2 z-10 rounded-full bg-white/95 px-3 py-2 text-xs shadow-sm hover:text-brand">نمایش سریع</button>
+      <dialog ref={dialog} className="m-auto w-96 max-w-[92vw] rounded-3xl p-5 backdrop:bg-black/50">
+        <form method="dialog"><button className="mb-3 text-sm">بستن ×</button></form>
+        <img src={product.imageUrl} alt={product.title} className="h-60 w-full rounded-xl object-contain"/>
+        <h3 className="my-3 font-bold">{product.title}</h3>
+        <p className="text-sm">{product.shortDescription}</p>
+        <Link href={'/product/'+product.slug} className="mt-4 block rounded-xl bg-brand p-3 text-center text-white">{product.basePrice.toLocaleString('fa-IR')} تومان · مشاهده و خرید</Link>
+      </dialog>
       {/* Exact 3:4 Portrait Thumbnail (Matches 257x342 Full Fit) */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface">
         <Link href={`/product/${product.slug}`} className="block h-full w-full">

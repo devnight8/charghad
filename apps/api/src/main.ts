@@ -6,6 +6,17 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.use((request: import('express').Request, response: import('express').Response, next: import('express').NextFunction) => {
+    const start = Date.now();
+    response.once('finish', () => {
+      if (response.statusCode >= 500 || Date.now() - start > 3000) {
+        console.error(JSON.stringify({ event: 'store.request', method: request.method,
+          path: request.route?.path || 'unknown', status: response.statusCode, durationMs: Date.now() - start }));
+      }
+    });
+    next();
+  });
+
   app.setGlobalPrefix('api/v1');
 
   app.enableCors({

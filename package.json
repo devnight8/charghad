@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "db:backup": "node scripts/backup.mjs",
     "dev:api": "npm run start:dev --workspace=@charghad/api",
     "dev:web": "npm run dev --workspace=@charghad/web",
     "build": "npm run db:generate && npm run build --workspace=@charghad/shared && npm run build --workspace=@charghad/api && npm run build --workspace=@charghad/web",

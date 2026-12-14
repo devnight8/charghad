@@ -58,6 +58,7 @@ import { AdminPageContentTab } from '@/components/admin/AdminPageContentTab';
 import { MediaLibrary } from '@/components/admin/MediaLibrary';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
+import { Finance } from '@/components/admin/Finance';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
 import {
   AdminAuditRow,
@@ -361,6 +362,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   });
 
   // New Coupon
+  const [expiry, setExpiry] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponType, setCouponType] = useState<'PERCENT' | 'FIXED'>('PERCENT');
   const [couponValue, setCouponValue] = useState('15');
@@ -781,10 +783,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         code: couponCode.trim().toUpperCase(),
         type: couponType,
         value: Number(couponValue) || 10,
+        expiresAt: expiry ? new Date(expiry).toISOString() : undefined,
       }),
     });
     if (res.ok) {
       toast.success('کد تخفیف جدید ساخته شد.');
+      setExpiry('');
       setCouponCode('');
       fetchAll();
     } else {
@@ -1287,6 +1291,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 1. OVERVIEW & ANALYTICS */}
                 {activeTab === 'overview' && (
                   <div className="space-y-6">
+                    {token && !previewContentOnly && <Finance orders={orders} customers={customers} token={token} admin={user?.role === 'ADMIN'} />}
                     {/* Luxury KPI Cards */}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
@@ -2010,6 +2015,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         value={couponCode}
                         onChange={(e) => setCouponCode(e.target.value)}
                         placeholder="کد تخفیف (مثلاً EID1405)"
+                        title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
                         className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase outline-none focus:border-[#e4097f] focus:bg-white"
                       />
                       <select
@@ -2020,6 +2026,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <option value="PERCENT">درصدی (%)</option>
                         <option value="FIXED">مبلغ ثابت (تومان)</option>
                       </select>
+                      <label className="text-xs">انقضا (اختیاری) <input className="rounded-xl border p-2" type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
                       <input
                         type="number"
                         value={couponValue}

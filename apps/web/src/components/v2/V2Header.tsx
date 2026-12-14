@@ -1,5 +1,6 @@
 'use client';
 
+import { fetchLiveProducts } from '@/lib/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -103,16 +104,16 @@ export function V2Header() {
     return () => clearInterval(interval);
   }, [header.promoIntervalMs, promoMessages.length]);
 
-  const liveSearchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return FALLBACK_PRODUCTS.slice(0, 4);
-    return FALLBACK_PRODUCTS.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        (p.shortDescription?.toLowerCase().includes(q) ?? false),
-    ).slice(0, 5);
-  }, [searchQuery]);
+  const [liveSearchResults, setResults] = useState(FALLBACK_PRODUCTS.slice(0, 4));
+  useEffect(() => {
+    if (!searchOpen) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const results = await fetchLiveProducts({ search: searchQuery.trim(), limit: 5 }, []);
+      if (active) setResults(results);
+    }, 220);
+    return () => { active = false; clearTimeout(timer); };
+  }, [searchOpen, searchQuery]);
 
   const activeMegaCategory = header.megaCategories.find(
     (category) => category.slug === activeMegaCatSlug,

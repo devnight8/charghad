@@ -83,10 +83,10 @@ export class SmsService {
   /**
    * Transactional SMS notification (order paid, tracking code, back-in-stock).
    */
-  async sendNotification(phone: string, message: string): Promise<void> {
+  async sendNotification(phone: string, message: string): Promise<boolean> {
     if (!this.apiKey || this.provider === 'console') {
       this.logger.log(`[SMS-DEV] Notify ${phone}: ${message}`);
-      return;
+      return false;
     }
 
     try {
@@ -96,14 +96,16 @@ export class SmsService {
           message,
           ...(this.senderNumber ? { sender: this.senderNumber } : {}),
         });
-        await fetch(
+        const response = await fetch(
           `https://api.kavenegar.com/v1/${encodeURIComponent(this.apiKey)}/sms/send.json?${params.toString()}`,
         );
+        return response.ok;
       } else {
         this.logger.log(`[SMS-${this.provider}] Notify ${phone}: ${message}`);
       }
     } catch (err) {
       this.logger.error(`Transactional SMS failed for ${phone}:`, err);
     }
+    return false;
   }
 }

@@ -89,6 +89,8 @@ if not exist ".env" (
   goto :FAILED
 )
 
+call npm run db:backup
+if errorlevel 1 goto :FAILED
 echo Preparing the database...
 call npm run build:shared
 if errorlevel 1 goto :FAILED

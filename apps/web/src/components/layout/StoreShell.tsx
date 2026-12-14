@@ -1,5 +1,6 @@
 'use client';
 
+import { Offer } from '@/components/Club';
 import { usePathname } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { V2Header } from '@/components/v2/V2Header';
@@ -55,6 +56,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
   return (
     <MotionRoot>
       <StorefrontAdminToolbar />
+      <Offer />
       <V2Header />
       <main className="flex-1">{children}</main>
       <Footer />

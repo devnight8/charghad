@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import {
   BadRequestException, ConflictException, Controller, Delete, Get, Header, HttpCode, NotFoundException, Param, Post, Query,
   StreamableFile, UploadedFile, UseGuards, UseInterceptors,
@@ -49,10 +50,22 @@ export class MediaController {
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @UseInterceptors(FileInterceptor('image', { limits: { fileSize: maxImageBytes, files: 1, fields: 0 } }))
   async upload(@UploadedFile() file?: { originalname: string; buffer: Buffer }) {
-    const data = file?.buffer;
-    const mimeType = data && imageType(data);
+    let data = file?.buffer;
+    let mimeType = data && imageType(data);
     if (!file || !data || !mimeType || data.length > maxImageBytes) {
       throw new BadRequestException('فایل تصویر JPG، PNG، WebP یا GIF تا ۵ مگابایت انتخاب کنید.');
+    }
+
+    const convert = mimeType === 'image/jpeg' || mimeType === 'image/png';
+    if (convert) {
+      try {
+        data = await sharp(data, { limitInputPixels: 40000000 }).rotate()
+          .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 84 }).toBuffer();
+        mimeType = 'image/webp';
+      } catch {
+        throw new BadRequestException('تصویر قابل پردازش نیست.');
+      }
     }
 
     // Multipart filenames may be read as Latin-1 even when the browser sends UTF-8.
@@ -62,7 +75,7 @@ export class MediaController {
     return this.prisma.mediaImage.upsert({
       where: { id },
       update: { removedAt: null },
-      create: { id, name, mimeType, size: data.length, data: new Uint8Array(data) },
+      create: { id, name: convert ? name.replace(/\.[^.]*$/, '') + '.webp' : name, mimeType, size: data.length, data: new Uint8Array(data) },
       select: metadata,
     });
   }

@@ -46,7 +46,16 @@ export function ShopCatalogView({
   const [productsPerPage, setProductsPerPage] = useState(9);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const activeFilterCount =
+  const [color,setColor] = useState('');
+  const [fabric,setFabric] = useState('');
+  const [available,setAvailable] = useState(false);
+  const colors = (product: StoreProduct) => product.variants.flatMap(variant => variant.attributes
+    .filter(attr => attr.displayType === 'COLOR_SWATCH' || /color|رنگ/i.test(attr.attributeName + attr.attributeSlug)).map(attr => attr.label));
+  const fabrics = (product: StoreProduct) => [
+    ...(product.specs || []).filter(spec => /جنس|پارچه/.test(spec.label)).map(spec => spec.value),
+    ...product.variants.flatMap(variant => variant.attributes.filter(attr => /جنس|پارچه|fabric|material/i.test(attr.attributeName + attr.attributeSlug)).map(attr => attr.label)),
+  ];
+  const activeFilterCount = Number(!!color) + Number(!!fabric) + Number(available) +
     Number(Boolean(selectedLength)) +
     Number(Boolean(selectedDimension)) +
     Number(Boolean(onlySpecial)) +
@@ -131,8 +140,10 @@ export function ShopCatalogView({
     if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
-    return list;
-  }, [catalogProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+    return list.filter(product => (!available || product.totalStock > 0)
+      && (!color || colors(product).includes(color))
+      && (!fabric || fabrics(product).includes(fabric)));
+  }, [available, color, fabric, catalogProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
   const totalPages = Math.ceil(products.length / productsPerPage);
   const visibleProducts = products.slice(
     (currentPage - 1) * productsPerPage,
@@ -140,6 +151,10 @@ export function ShopCatalogView({
   );
 
   const resetFilters = () => {
+    setColor('');
+    setFabric('');
+    setAvailable(false);
+    setCurrentPage(1);
     setSelectedLength('');
     setSelectedDimension('');
     setMaxPrice(20000000);
@@ -211,6 +226,16 @@ export function ShopCatalogView({
               </button>
             </div>
 
+            <div className="space-y-3 text-sm">
+              <label className="flex items-center gap-2"><input className="accent-brand" type="checkbox" checked={available} onChange={event=>{setAvailable(event.target.checked);setCurrentPage(1);}}/>فقط کالاهای موجود</label>
+              {([['رنگ',color,setColor,colors],['جنس',fabric,setFabric,fabrics]] as const).map(([label,value,change,values]) =>
+                <label key={label} className="block">{label}
+                  <select className="mt-1 w-full rounded-xl border border-line-light bg-white p-2" value={value} onChange={event=>{change(event.target.value);setCurrentPage(1);}}>
+                    <option value="">همه</option>
+                    {[...new Set(catalogProducts.flatMap(values))].map(option=><option key={option}>{option}</option>)}
+                  </select>
+                </label>)}
+            </div>
             <section className="border-t border-line-light pt-4">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-xs font-bold text-ink-heading">بازه قیمت</h3>

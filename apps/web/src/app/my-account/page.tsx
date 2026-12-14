@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Club } from '@/components/Club';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRightLeft,
@@ -364,6 +365,7 @@ export default function MyAccountPage() {
                 {/* 1. DASHBOARD */}
                 {activeTab === 'dashboard' && (
                   <div className="space-y-6">
+                    <Club points={loyaltyPoints} />
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                       <button
                         type="button"
@@ -484,6 +486,7 @@ export default function MyAccountPage() {
                                 <span className="ml-2 text-base font-black text-[#e4097f]">
                                   {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
                                 </span>
+                                {order.status === 'PENDING_PAYMENT' && <a className="rounded-xl bg-brand px-4 py-2 text-xs text-white" href={'/retry?order=' + encodeURIComponent(order.orderNumber)}>ادامه پرداخت</a>}
                                 <button
                                   type="button"
                                   onClick={() => handleReorder(order)}

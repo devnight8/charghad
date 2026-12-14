@@ -9,6 +9,7 @@ import {
 } from '@prisma/client';
 import {
   IsArray,
+  IsDateString,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -22,6 +23,10 @@ import {
 import { Type } from 'class-transformer';
 
 export class CreateCouponDto {
+  @IsOptional()
+  @IsDateString()
+  expiresAt?: string;
+
   @ApiProperty({ example: 'EID20' })
   @IsString()
   code!: string;

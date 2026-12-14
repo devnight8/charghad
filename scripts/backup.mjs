@@ -1,0 +1,20 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, openSync, closeSync, renameSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const folder = resolve(import.meta.dirname,'../backups');
+mkdirSync(folder,{recursive:true,mode:0o700});
+const date = new Date().toISOString().slice(0,10);
+const target = resolve(folder,'charghad-'+date+'.dump');
+if (existsSync(target)) process.exit(0);
+const temp = target+'.'+process.pid+'.partial';
+const file = openSync(temp,'wx',0o600);
+const dump = spawnSync('docker',['exec','charghad-postgres','pg_dump','-U','charghad','-Fc','charghad_shop'],{stdio:['ignore',file,'inherit']});
+closeSync(file);
+if (dump.status !== 0) throw new Error('Database backup failed');
+const input = openSync(temp,'r');
+const check = spawnSync('docker',['exec','-i','charghad-postgres','pg_restore','--list'],{stdio:[input,'ignore','inherit']});
+closeSync(input);
+if (check.status !== 0) throw new Error('Archive validation failed');
+renameSync(temp,target);
+console.log('Backup verified:',target);

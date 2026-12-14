@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { CartReminder } from '@/components/Club';
 import { useCart } from '@/context/CartContext';
 import { formatToman } from '@/lib/catalog';
 
@@ -244,7 +245,7 @@ export default function CartPage() {
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-ink-body">جمع کل کالاها</span>
+                  <CartReminder/><span className="text-ink-body">جمع کل کالاها</span>
                   <span className="font-bold text-ink-heading">{formatToman(subtotal)} تومان</span>
                 </div>
 

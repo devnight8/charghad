@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import {
   Body,
   Controller,
@@ -369,6 +370,22 @@ export class AdminController {
   // ==========================================
   // ORDERS, CUSTOMERS, REVIEWS, COUPONS
   // ==========================================
+  @Get('costs')
+  @Roles(UserRole.ADMIN)
+  costs() {
+    return this.prisma.orderCost.findMany();
+  }
+
+  @Post('costs/:id')
+  @Roles(UserRole.ADMIN)
+  async saveCost(@Param('id') orderId: string, @Body('amount') amount: number) {
+    if (!Number.isSafeInteger(amount) || amount < 0 || amount > 2147483647) {
+      throw new BadRequestException('هزینه معتبر نیست');
+    }
+    await this.prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    return this.prisma.orderCost.upsert({ where: { orderId }, create: { orderId, amount }, update: { amount } });
+  }
+
   @Get('orders')
   @ApiOperation({ summary: '[Admin] List all store orders with customer & items' })
   listOrders() {
@@ -493,6 +510,7 @@ export class AdminController {
         minOrderAmount: dto.minOrderAmount,
         maxDiscount: dto.maxDiscount,
         usageLimit: dto.usageLimit,
+        expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
         isActive: true,
       },
     });

@@ -155,14 +155,16 @@ export class OrdersService {
         const available = u?.walletBalance ?? 0;
         if (available > 0) {
           walletUsed = Math.min(available, grossTotal);
-          await tx.user.update({
-            where: { id: userId },
+          const debit = await tx.user.updateMany({
+            where: { id: userId, walletBalance: { gte: walletUsed } },
             data: { walletBalance: { decrement: walletUsed } },
           });
+          if (!debit.count) throw new BadRequestException('موجودی کیف پول تغییر کرده است.');
           await tx.walletTransaction.create({
             data: {
               userId,
               amount: -walletUsed,
+              referenceId: orderNumber,
               type: WalletTxType.DEBIT,
               description: `استفاده از کیف پول بابت سفارش ${orderNumber}`,
             },

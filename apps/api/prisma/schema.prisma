@@ -670,6 +670,22 @@ model AuditLog {
   @@index([entityType])
 }
 
+model StoreMember {
+  userId String @id
+  inviteCode String @unique @default(cuid())
+  invitedBy String?
+  rewardedAt DateTime?
+  reminderAt DateTime?
+  cartUpdatedAt DateTime?
+  cartCount Int @default(0)
+  @@index([reminderAt])
+}
+
+model OrderCost {
+  orderId String @id
+  amount Int
+}
+
 model SiteSetting {
   key       String   @id // e.g. "general", "seo", "social", "shipping", "homepage"
   value     Json

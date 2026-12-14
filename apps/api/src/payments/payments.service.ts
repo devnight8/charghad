@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
 import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
@@ -27,15 +28,50 @@ export class PaymentsService {
     return this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
   }
 
-  private get localSimulatorEnabled() {
-    return this.config.get<string>('NODE_ENV') !== 'production'
+  get localSimulatorEnabled() {
+    const mode = this.config.get<string>('NODE_ENV') || (process.env.npm_lifecycle_event === 'start:dev' ? 'development' : '');
+    return ['development', 'test'].includes(mode)
       && this.config.get<string>('PAYMENT_SANDBOX') !== 'false';
   }
 
   /**
    * Request a payment session from Zarinpal v4, Zibal v1, or local Sandbox.
    */
-  async requestPayment(
+  async requestPayment(userId: string, orderId: string, gateway: 'zarinpal' | 'zibal' | 'sandbox' = 'zarinpal') {
+    try {
+      return await this.initiate(userId, orderId, gateway);
+    } catch (error) {
+      await this.releaseWallet(orderId, userId);
+      throw error;
+    }
+  }
+
+  private async releaseWallet(orderId: string, userId: string) {
+    await this.prisma.$transaction(async tx => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, userId, status: OrderStatus.PENDING_PAYMENT, payments: { none: { status: PaymentStatus.PENDING } } },
+      });
+      if (!order) return;
+      const debit = await tx.walletTransaction.findFirst({
+        where: { userId, referenceId: order.orderNumber, type: 'DEBIT' },
+      });
+      if (!debit) return;
+      const amount = -debit.amount;
+      const claimed = await tx.order.updateMany({
+        where: { id: orderId, status: OrderStatus.PENDING_PAYMENT, totalAmount: order.totalAmount, discountAmount: { gte: amount } },
+        data: { totalAmount: { increment: amount }, discountAmount: { decrement: amount } },
+      });
+      if (!claimed.count) return;
+      await tx.walletTransaction.update({ where: { id: debit.id }, data: { referenceId: 'released:' + order.orderNumber } });
+      await tx.user.update({ where: { id: userId }, data: { walletBalance: { increment: amount } } });
+      await tx.walletTransaction.create({ data: {
+        userId, amount, referenceId: order.orderNumber, type: 'REFUND',
+        description: 'بازگشت اعتبار سفارش ' + order.orderNumber,
+      } });
+    });
+  }
+
+  private async initiate(
     userId: string,
     orderId: string,
     requestedGateway: 'zarinpal' | 'zibal' | 'sandbox' = 'zarinpal',
@@ -47,8 +83,8 @@ export class PaymentsService {
     if (!order) {
       throw new NotFoundException('سفارش مورد نظر یافت نشد.');
     }
-    if (order.status === OrderStatus.PAID) {
-      throw new BadRequestException('این سفارش قبلاً پرداخت شده است.');
+    if (order.status !== OrderStatus.PENDING_PAYMENT) {
+      throw new BadRequestException('این سفارش در انتظار پرداخت نیست.');
     }
 
     const amountRials = order.totalAmount * 10; // Convert Toman -> Rials for Iranian PSPs
@@ -142,11 +178,10 @@ export class PaymentsService {
       throw new BadRequestException('خطا در اتصال به درگاه زیبال.');
     }
 
-    // 3. Built-in Local Sandbox (Instant test gateway when no merchant keys are set in .env)
-    if (!this.localSimulatorEnabled) {
+    if (requestedGateway !== 'sandbox' || !this.localSimulatorEnabled) {
       throw new BadRequestException('درگاه پرداخت انتخاب‌شده در دسترس نیست.');
     }
-    const authority = `SBX-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
+    const authority = `SBX-${randomUUID()}`;
     const payment = await this.prisma.payment.create({
       data: {
         orderId: order.id,
@@ -160,7 +195,8 @@ export class PaymentsService {
       paymentId: payment.id,
       gateway: 'sandbox',
       authority,
-      paymentUrl: `${callbackUrl}?gateway=sandbox&Authority=${encodeURIComponent(authority)}&Status=OK`,
+      amount: payment.amount,
+      orderNumber: order.orderNumber,
     };
   }
 
@@ -173,7 +209,7 @@ export class PaymentsService {
     Status?: string;
     trackId?: string;
     success?: string;
-  }) {
+  }, simulatorUserId?: string) {
     const authority = query.Authority || query.trackId || '';
     if (!authority) {
       return { ok: false, reason: 'کد تراکنش یافت نشد.' };
@@ -188,10 +224,14 @@ export class PaymentsService {
     }
 
     const gateway = payment.gateway;
-    if ((query.gateway && query.gateway !== gateway) || (gateway === 'sandbox' && !this.localSimulatorEnabled)) {
+    if ((query.gateway && query.gateway !== gateway) ||
+        (gateway === 'sandbox' && (!this.localSimulatorEnabled || simulatorUserId !== payment.order.user.id))) {
       return { ok: false, reason: 'درگاه پرداخت با تراکنش ثبت‌شده مطابقت ندارد.' };
     }
 
+    if (payment.status === PaymentStatus.FAILED) {
+      return { ok: false, orderNumber: payment.order.orderNumber, reason: 'این تراکنش ناموفق بوده است.' };
+    }
     if (payment.status === PaymentStatus.VERIFIED) {
       return {
         ok: true,
@@ -253,6 +293,7 @@ export class PaymentsService {
         where: { id: payment.id, status: PaymentStatus.PENDING },
         data: { status: PaymentStatus.FAILED },
       });
+      await this.releaseWallet(payment.orderId, payment.order.user.id);
       return { ok: false, orderNumber: payment.order.orderNumber, reason: 'پرداخت لغو یا ناموفق بود.' };
     }
 
@@ -263,14 +304,24 @@ export class PaymentsService {
         data: { status: PaymentStatus.VERIFIED, refId, paidAt: new Date() },
       });
       if (updated.count === 0) return false;
-      await tx.order.updateMany({
-        where: { id: payment.orderId, status: { not: OrderStatus.PAID } },
+      const updatedOrder = await tx.order.updateMany({
+        where: { id: payment.orderId, status: OrderStatus.PENDING_PAYMENT, totalAmount: payment.amount },
         data: { status: OrderStatus.PAID },
       });
+      if (!updatedOrder.count) throw new BadRequestException('وضعیت یا مبلغ سفارش تغییر کرده است.');
+      if (gateway === 'sandbox') return true;
       await tx.user.update({
         where: { id: payment.order.user.id },
         data: { loyaltyPoints: { increment: earnedPoints } },
       });
+      const member = await tx.storeMember.findUnique({where:{userId:payment.order.user.id}});
+      if (member?.invitedBy && !member.rewardedAt) {
+        const first = await tx.storeMember.updateMany({where:{userId:member.userId,rewardedAt:null},data:{rewardedAt:new Date()}});
+        if (first.count) {
+          await tx.user.update({where:{id:member.invitedBy},data:{walletBalance:{increment:20000}}});
+          await tx.walletTransaction.create({data:{userId:member.invitedBy,amount:20000,type:'CREDIT',referenceId:payment.orderId,description:'پاداش معرفی دوست'}});
+        }
+      }
       if (payment.order.couponCode) {
         await tx.coupon.updateMany({
           where: { code: payment.order.couponCode },
@@ -280,6 +331,13 @@ export class PaymentsService {
       return true;
     });
     if (!applied) {
+      const current = await this.prisma.payment.findUnique({ where: { authority } });
+      if (current?.status !== PaymentStatus.VERIFIED) {
+        return { ok: false, reason: 'پرداخت آزمایشی ناموفق بود.' };
+      }
+      refId = current.refId || authority;
+    }
+    if (!applied || gateway === 'sandbox') {
       return {
         ok: true,
         orderNumber: payment.order.orderNumber,

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
+import React, { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, ChevronLeft, ShoppingBag, XCircle } from 'lucide-react';
@@ -9,14 +11,34 @@ import { formatToman } from '@/lib/catalog';
 function PaymentResultInner() {
   const params = useSearchParams();
   const isSuccess = params.get('status') === 'success';
+  const sandbox = params.get('gateway') === 'sandbox';
   const orderNumber = params.get('orderNumber');
   const refId = params.get('refId');
   const amount = Number(params.get('amount') || 0);
   const reason = params.get('reason');
+  const { token } = useAuth();
+  const { items, clearCart } = useCart();
+  useEffect(() => {
+    if (!token || !orderNumber || !isSuccess || !items.length) return;
+    const key = 'payment:' + orderNumber;
+    if (sessionStorage.getItem(key) !== JSON.stringify(items)) return;
+    const controller = new AbortController();
+    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1') + '/orders/' + encodeURIComponent(orderNumber),
+      { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal, cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(order => {
+        if (!controller.signal.aborted && ['PAID','PROCESSING','SHIPPED','DELIVERED'].includes(order?.status)) {
+          sessionStorage.removeItem(key);
+          clearCart();
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [items, token, orderNumber, isSuccess, clearCart]);
 
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-[#FAFAF9] px-4 py-16">
       <div className="w-full max-w-lg rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-xl">
+        {sandbox && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">پرداخت آزمایشی · وجهی کسر نشد</p>}
         {isSuccess ? (
           <>
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
@@ -24,7 +46,7 @@ function PaymentResultInner() {
             </div>
             <h1 className="text-2xl font-black text-stone-900">پرداخت شما با موفقیت انجام شد!</h1>
             <p className="mt-2 text-xs leading-6 text-stone-500">
-              سفارش شما در حجاب‌سرای چارقد ثبت و وارد مرحله آماده‌سازی شد. پیامک تایید برای شما ارسال گردید.
+              {sandbox ? 'نتیجهٔ موفق در سفارش آزمایشی ثبت شد.' : 'سفارش شما در حجاب‌سرای چارقد ثبت و وارد مرحله آماده‌سازی شد. پیامک تایید برای شما ارسال گردید.'}
             </p>
 
             <div className="mt-6 space-y-2.5 rounded-2xl bg-stone-50 p-5 text-xs">
@@ -36,7 +58,7 @@ function PaymentResultInner() {
               )}
               {refId && (
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-500">کد رهگیری بانکی:</span>
+                  <span className="text-stone-500">{sandbox ? 'کد پیگیری تست:' : 'کد رهگیری بانکی:'}</span>
                   <span className="font-mono font-black text-emerald-700">{refId}</span>
                 </div>
               )}
@@ -76,7 +98,7 @@ function PaymentResultInner() {
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
-                href="/checkout"
+                href={orderNumber ? '/retry?order=' + encodeURIComponent(orderNumber) : '/my-account'}
                 className="rounded-2xl bg-[#e4097f] px-6 py-3 text-xs font-bold text-white hover:bg-[#c5076d]"
               >
                 تلاش مجدد برای پرداخت

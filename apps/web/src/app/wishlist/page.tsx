@@ -3,14 +3,12 @@
 import { ArrowLeft, Heart, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
-import { WishlistButton } from '@/components/shop/WishlistButton';
+import { formatToman } from '@/lib/catalog';
+import { useWishlistProducts } from '@/components/shop/useWishlistProducts';
 
 export default function WishlistPage() {
-  const { wishlistProducts, wishlistIds, isLoading } = useAuth();
-  const products = wishlistIds.flatMap(id =>
-    wishlistProducts.find(item => item.id === id) ?? FALLBACK_PRODUCTS.find(item => item.id === id) ?? []
-  );
+  const { toggleWishlist } = useAuth();
+  const { products, loading: isLoading, loadFailed, retry } = useWishlistProducts();
 
   return (
     <section className="store-container py-7 sm:py-10" aria-busy={isLoading}>
@@ -55,20 +53,28 @@ export default function WishlistPage() {
           </Link>
         </div>
       ) : (
+        <>
+        {loadFailed && <p className="mb-4 text-sm" role="alert">دریافت قیمت‌ها انجام نشد. <button className="font-bold text-brand" onClick={retry}>تلاش دوباره</button></p>}
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
           {products.map(product => (
             <article key={product.id} className="relative overflow-hidden rounded-2xl border border-stone-200 bg-white transition-shadow hover:shadow-md sm:rounded-3xl">
-              <WishlistButton product={product} />
-              <Link href={'/product/' + product.slug} className="group flex h-full flex-col rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
-                <img src={product.imageUrl} alt="" className="aspect-[3/4] w-full bg-stone-50 object-cover" />
-                <h2 className="px-3 pt-3 text-sm font-bold leading-6 text-ink-heading group-hover:text-brand sm:px-5 sm:pt-4 sm:text-base">{product.title}</h2>
-                <p className="mt-auto px-3 pb-4 pt-2 text-sm font-black text-ink-heading sm:px-5 sm:pb-5 sm:text-base">
-                  {formatToman(product.basePrice)} <span className="text-xs font-normal text-stone-500">تومان</span>
-                </p>
-              </Link>
+              <button type="button" aria-label={`حذف ${product.title} از علاقه‌مندی‌ها`}
+                onClick={() => toggleWishlist(product.id)}
+                className="absolute left-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-white text-brand shadow-sm">
+                <Heart size={19} fill="currentColor" aria-hidden="true" />
+              </button>
+              {product.imageUrl ? <img src={product.imageUrl} alt="" className="aspect-[3/4] w-full bg-stone-50 object-cover" />
+                : <div className="aspect-[3/4] bg-stone-50" />}
+              <h2 className="px-3 pt-3 text-sm font-bold leading-6 text-ink-heading sm:px-5 sm:pt-4 sm:text-base">
+                {product.slug ? <Link className="hover:text-brand after:absolute after:inset-0" href={'/product/' + product.slug}>{product.title}</Link> : product.title}
+              </h2>
+              <p className="px-3 pb-4 pt-2 text-sm font-bold sm:px-5 sm:pb-5">
+                {product.basePrice === undefined ? (loadFailed ? 'قیمت در دسترس نیست' : 'محصول در دسترس نیست') : `${formatToman(product.basePrice)} تومان`}
+              </p>
             </article>
           ))}
         </div>
+        </>
       )}
     </section>
   );

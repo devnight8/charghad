@@ -10,6 +10,22 @@ export type ShippingRule = {
 };
 export type ShippingSettings = Record<ShippingId, ShippingRule>;
 
+export type CheckoutAmounts = {
+  subtotal: number;
+  discountAmount: number;
+  shippingCost: number;
+  collect: boolean;
+  walletUsed: number;
+  payableAmount: number;
+};
+
+export function checkoutAmounts(subtotal: number, discountAmount: number, rule: ShippingRule, walletBalance: number): CheckoutAmounts {
+  const shippingCost = shippingFee(rule, subtotal - discountAmount);
+  const gross = Math.max(0, subtotal - discountAmount + shippingCost);
+  const walletUsed = Math.min(Math.max(0, walletBalance), gross);
+  return { subtotal, discountAmount, shippingCost, collect: rule.collect, walletUsed, payableAmount: gross - walletUsed };
+}
+
 function validAmount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1_000_000_000;
 }

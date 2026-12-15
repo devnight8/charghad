@@ -30,7 +30,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { useCart } from '@/context/CartContext';
-import { FALLBACK_PRODUCTS, formatToman as formatPrice } from '@/lib/catalog';
+import { formatToman as formatPrice } from '@/lib/catalog';
+import { useWishlistProducts } from '@/components/shop/useWishlistProducts';
 import {
   CustomerReturn,
   CustomerReview,
@@ -91,8 +92,6 @@ export default function MyAccountPage() {
     isLoading,
     addresses,
     orders: localOrders,
-    wishlistIds,
-    wishlistProducts: savedProducts,
     updateProfile,
     saveSizeProfile,
     refreshProfile,
@@ -105,6 +104,8 @@ export default function MyAccountPage() {
 
   // Account Tabs & Live Data
   const [activeTab, setActiveTab] = useState<AccountTab>('dashboard');
+  const { products: wishlistProducts, loading: wishlistLoading, loadFailed: wishlistLoadFailed, retry: retryWishlist } =
+    useWishlistProducts(activeTab === 'wishlist');
   const [liveOrders, setLiveOrders] = useState<LiveOrder[]>([]);
   const [walletBalance, setWalletBalance] = useState(0);
   const [loyaltyPoints, setLoyaltyPoints] = useState(0);
@@ -194,9 +195,6 @@ export default function MyAccountPage() {
           })),
         }));
 
-  const wishlistProducts = wishlistIds.flatMap(id =>
-    savedProducts.find(item => item.id === id) ?? FALLBACK_PRODUCTS.find(item => item.id === id) ?? []
-  );
 
   const handleReorder = (order: LiveOrder) => {
     for (const item of order.items) {
@@ -726,24 +724,27 @@ export default function MyAccountPage() {
                 {/* 8. WISHLIST */}
                 {activeTab === 'wishlist' && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {wishlistProducts.length === 0 ? (
+                    {wishlistLoading ? <p role="status">در حال دریافت قیمت‌ها…</p> : wishlistLoadFailed && (
+                      <p className="col-span-full" role="alert">دریافت قیمت‌ها انجام نشد. <button className="font-bold text-brand" onClick={retryWishlist}>تلاش دوباره</button></p>
+                    )}
+                    {!wishlistLoading && (wishlistProducts.length === 0 ? (
                       <div className="col-span-full rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center text-sm text-stone-400">
                         لیست علاقه‌مندی‌های شما خالی است.
                       </div>
                     ) : (
                       wishlistProducts.map((p) => (
                         <div key={p.id} className="group overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-3.5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
-                          <Link href={`/product/${p.slug}`}>
-                            <img
+                          {p.imageUrl && <img
                               src={p.imageUrl}
                               alt={p.title}
                               className="mb-3 aspect-[3/4] w-full rounded-2xl object-cover"
-                            />
-                            <div className="text-xs font-extrabold text-stone-900 group-hover:text-[#e4097f]">{p.title}</div>
-                          </Link>
+                            />}
+                          <div className="text-xs font-extrabold text-stone-900">
+                            {p.slug ? <Link href={`/product/${p.slug}`} className="hover:text-brand">{p.title}</Link> : p.title}
+                          </div>
                           <div className="mt-2.5 flex items-center justify-between">
                             <span className="text-xs font-black text-[#e4097f]">
-                              {formatPrice(p.basePrice)} تومان
+                              {p.basePrice === undefined ? (wishlistLoadFailed ? 'قیمت در دسترس نیست' : 'محصول در دسترس نیست') : `${formatPrice(p.basePrice)} تومان`}
                             </span>
                             <button
                               type="button"
@@ -755,7 +756,7 @@ export default function MyAccountPage() {
                           </div>
                         </div>
                       ))
-                    )}
+                    ))}
                   </div>
                 )}
 

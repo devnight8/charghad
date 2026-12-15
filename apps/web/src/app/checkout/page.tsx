@@ -17,11 +17,11 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth, type UserAddress } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
-import { methodIds, shippingFee, type ShippingId } from '@charghad/shared';
-import { useSiteConfig } from '@/context/SiteConfigContext';
+import { checkoutAmounts, methodIds, shippingFee, type ShippingId, type ShippingSettings } from '@charghad/shared';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 import { formatToman } from '@/lib/catalog';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+type CheckoutQuote = { subtotal: number; discountAmount: number; shipping: ShippingSettings; walletBalance: number };
 
 export default function CheckoutPage() {
   const { isLoading, isAuthenticated, token } = useAuth();
@@ -84,7 +84,6 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const router = useRouter();
   const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { user, addAddress, refreshProfile, logout } = useAuth();
-  const { general } = useSiteConfig();
 
   const [couponCode, setCouponCode] = useState('');
   const [couponFeedback, setCouponFeedback] = useState<{
@@ -94,9 +93,8 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [couponSubmitting, setCouponSubmitting] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
   const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
-  const methods = methodIds.filter(id => general.shipping[id].enabled);
-  const shippingMethod = methods.includes(selectedShipping) ? selectedShipping : methods[0];
-  const selectedRule = general.shipping[shippingMethod];
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+  const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
   const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
@@ -168,12 +166,52 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     return () => controller.abort();
   }, [subtotal, appliedCoupon, setAppliedCoupon]);
 
-  const couponDiscount = appliedCoupon?.discountAmount || 0;
-  const shippingCost = shippingFee(selectedRule, subtotal - couponDiscount);
-  const grossTotal = subtotal - couponDiscount + shippingCost;
-  const walletAvailable = user?.walletBalance ?? 0;
-  const walletDeduction = useWallet ? Math.min(walletAvailable, grossTotal) : 0;
-  const totalAmount = Math.max(0, grossTotal - walletDeduction);
+  const checkoutPayload = {
+    items: items.map(({ productId, slug, variantId, variantLabel, quantity }) => ({
+      productId, slug, variantId, variantLabel, quantity,
+    })),
+    couponCode: appliedCoupon?.code,
+  };
+  const checkoutCart = items.length ? JSON.stringify(checkoutPayload) : '';
+  const quoteKey = quoteAttempt + ':' + checkoutCart;
+  const currentQuote = quoteResult?.key === quoteKey ? quoteResult : undefined;
+  const quote = currentQuote && 'quote' in currentQuote ? currentQuote.quote : undefined;
+  const quoteError = currentQuote && 'error' in currentQuote ? currentQuote.error : undefined;
+
+  useEffect(() => {
+    if (!checkoutCart) return;
+    const controller = new AbortController();
+    async function loadQuote() {
+      try {
+        const response = await fetch(`${API_BASE}/orders/checkout-quote`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: checkoutCart,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) return logout();
+        const data = await response.json();
+        if (!response.ok) throw new Error(typeof data.message === 'string' ? data.message : 'محاسبهٔ مبلغ سفارش انجام نشد.');
+        if (!controller.signal.aborted) setQuoteResult({ key: quoteKey, quote: data });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setQuoteResult({ key: quoteKey, error: error instanceof Error ? error.message : 'محاسبهٔ مبلغ سفارش انجام نشد.' });
+        }
+      }
+    }
+    void loadQuote();
+    return () => controller.abort();
+  }, [checkoutCart, logout, quoteKey, token]);
+
+  const methods = quote ? methodIds.filter(id => quote.shipping[id].enabled) : [];
+  const shippingMethod = methods.includes(selectedShipping) ? selectedShipping : methods[0];
+  const walletAvailable = quote?.walletBalance ?? 0;
+  const applyWallet = useWallet && gateway !== 'sandbox';
+  const amounts = quote && shippingMethod
+    ? checkoutAmounts(quote.subtotal, quote.discountAmount, quote.shipping[shippingMethod], applyWallet ? walletAvailable : 0)
+    : undefined;
+  const walletDeduction = amounts?.walletUsed ?? 0;
 
   const applyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,6 +285,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   };
 
   const handlePlaceOrder = async () => {
+    if (!amounts || submitting || couponSubmitting) return;
     const chosenAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
     if (!chosenAddress) {
       toast.error('لطفاً ابتدا یک آدرس در حساب کاربری ثبت کنید');
@@ -266,19 +305,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          items: items.map((i) => ({
-            productId: i.productId,
-            slug: i.slug,
-            title: i.title,
-            variantId: i.variantId,
-            variantLabel: i.variantLabel,
-            unitPrice: i.unitPrice,
-            quantity: i.quantity,
-          })),
+          ...checkoutPayload,
           addressSnapshot: chosenAddress,
           shippingMethod,
-          couponCode: appliedCoupon?.code,
-          useWallet,
+          useWallet: applyWallet,
+          expectedAmounts: amounts,
           customerNote: note || undefined,
         }),
       });
@@ -289,6 +320,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
       if (!orderRes.ok) {
         const err = await orderRes.json().catch(() => ({}));
+        if (orderRes.status === 409) setQuoteAttempt(attempt => attempt + 1);
         throw new Error(err.message || 'خطا در ثبت سفارش');
       }
 
@@ -545,9 +577,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <span>۲. شیوه ارسال</span>
               </h2>
               <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
-                {methods.map(id => {
-                  const rule = general.shipping[id];
-                  const fee = shippingFee(rule, subtotal - couponDiscount);
+                {quote && methods.map(id => {
+                  const rule = quote.shipping[id];
+                  const fee = shippingFee(rule, quote.subtotal - quote.discountAmount);
                   const active = shippingMethod === id;
                   return (
                     <button key={id} type="button" aria-pressed={active} disabled={submitting}
@@ -670,7 +702,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 {appliedCoupon && (
                   <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2">
                     <span className="min-w-0 truncate text-[11px] font-semibold text-emerald-700">
-                      {appliedCoupon.code} · {formatToman(couponDiscount)} تومان تخفیف
+                      {appliedCoupon.code}{amounts ? ` · ${formatToman(amounts.discountAmount)} تومان تخفیف` : ''}
                     </span>
                     <button
                       type="button"
@@ -723,21 +755,21 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 </form>
               </div>
 
-              <div className="space-y-2.5 text-xs">
+              {amounts ? <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-ink-body">جمع کالاها</span>
-                  <span className="font-bold">{formatToman(subtotal)} تومان</span>
+                  <span className="font-bold">{formatToman(amounts.subtotal)} تومان</span>
                 </div>
-                {couponDiscount > 0 && appliedCoupon && (
+                {amounts.discountAmount > 0 && appliedCoupon && (
                   <div className="flex justify-between text-emerald-700">
                     <span>کد تخفیف ({appliedCoupon.code})</span>
-                    <span className="font-bold">-{formatToman(couponDiscount)} تومان</span>
+                    <span className="font-bold">-{formatToman(amounts.discountAmount)} تومان</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span className="text-ink-body">هزینه ارسال</span>
                   <span className="font-bold text-emerald-700">
-                    {selectedRule.collect ? 'پس‌کرایه' : shippingCost === 0 ? 'رایگان' : `${formatToman(shippingCost)} تومان`}
+                    {amounts.collect ? 'پس‌کرایه' : amounts.shippingCost === 0 ? 'رایگان' : `${formatToman(amounts.shippingCost)} تومان`}
                   </span>
                 </div>
                 {walletDeduction > 0 && (
@@ -749,14 +781,19 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <div className="flex items-center justify-between border-t border-line-light pt-3 text-sm">
                   <span className="font-extrabold text-ink-heading">مبلغ قابل پرداخت</span>
                   <span className="text-lg font-black text-brand">
-                    {formatToman(totalAmount)} تومان
+                    {formatToman(amounts.payableAmount)} تومان
                   </span>
                 </div>
-              </div>
+              </div> : quoteError ? (
+                <div className="space-y-2 text-sm" role="alert">
+                  <p>{quoteError}</p>
+                  <button type="button" className="font-bold text-brand" onClick={() => setQuoteAttempt(attempt => attempt + 1)}>محاسبهٔ دوباره</button>
+                </div>
+              ) : <p className="text-sm" role="status">در حال محاسبهٔ مبلغ سفارش و کرایه…</p>}
 
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || couponSubmitting || !amounts}
                 onClick={handlePlaceOrder}
                 className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-brand-hover disabled:opacity-60"
               >

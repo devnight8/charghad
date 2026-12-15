@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Param, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import type { CheckoutAmounts } from '@charghad/shared';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CartService } from '../cart/cart.service';
-import { OrdersService } from './orders.service';
+import { OrdersService, type CheckoutCart } from './orders.service';
 import { CreateOrderDto, UpdateOrderStatusDto, ValidateCouponDto } from './dto/order.dto';
 
 @ApiTags('Orders')
@@ -36,6 +37,14 @@ export class OrdersController {
     };
   }
 
+  @Post('checkout-quote')
+  quoteCheckout(
+    @Request() req: { user: { userId: string } },
+    @Body() body: CheckoutCart,
+  ) {
+    return this.ordersService.quoteCheckout(req.user.userId, body);
+  }
+
   @Post('direct-checkout')
   @ApiOperation({ summary: 'Create order directly from storefront cart with optional wallet deduction' })
   directCheckout(
@@ -56,6 +65,7 @@ export class OrdersController {
       couponCode?: string;
       useWallet?: boolean;
       customerNote?: string;
+      expectedAmounts?: CheckoutAmounts;
     },
   ) {
     return this.ordersService.directCheckout(req.user.userId, body);

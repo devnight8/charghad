@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { CardAdmin } from '../CardTransfer';
 import type { PrintableOrder } from './PrintOrderModal';
 
 import { clientApiUrl as api } from '@/lib/client-api-url';
@@ -38,7 +39,12 @@ export function Finance({orders, customers, token, admin}:{
       });
     return () => controller.abort();
   },[admin,token]);
-  const transactions = orders.flatMap(order => (order.payments || []).map(payment => ({...payment,number:order.orderNumber})))
+  const transactions = orders.flatMap(order => {
+    const titles = [...new Set(order.items.map(item => item.titleSnapshot).filter(Boolean))];
+    return (order.payments || []).map(payment => ({
+      ...payment, number: order.orderNumber, products: titles.join('، ') || 'نام محصول ثبت نشده',
+    }));
+  })
     .filter(payment => !filter || payment.status === filter);
   const sales = orders.filter(order => ['PAID','PROCESSING','SHIPPED','DELIVERED'].includes(order.status)
     && !order.payments?.some(payment => payment.gateway === 'sandbox' && payment.status === 'VERIFIED'));
@@ -66,12 +72,21 @@ export function Finance({orders, customers, token, admin}:{
         <button className={button}>ثبت</button>
         {costs[order.id]!==undefined && <><span>{money(order.totalAmount-costs[order.id])}</span><div className="min-w-20 flex-1"><div className="h-2 rounded" style={{background:order.totalAmount>=costs[order.id]?'#059669':'#e11d48',width:100*Math.abs(order.totalAmount-costs[order.id])/maximum+'%'}}/></div></>}
       </form>)}</div></details>}
+    {admin&&<CardAdmin token={token}/>}
     <details><summary className="cursor-pointer font-bold">پرداخت‌ها و کدهای پیگیری</summary>
       <select className={button+' my-3'} value={filter} onChange={event=>setFilter(event.target.value)}>
         <option value="">همه</option><option value="VERIFIED">موفق</option><option value="FAILED">ناموفق</option><option value="PENDING">در انتظار</option><option value="REFUNDED">برگشتی</option>
       </select>
-      <div className="max-h-72 overflow-auto"><table className="w-full whitespace-nowrap text-right"><thead><tr>{['سفارش','زمان','درگاه','تومان','وضعیت','پیگیری'].map(title=><th key={title}>{title}</th>)}</tr></thead>
-        <tbody>{transactions.map((payment,index)=><tr key={index} className="border-t">{[payment.number,new Date(payment.createdAt).toLocaleString('fa-IR'),payment.gateway,money(payment.amount),payment.status,payment.refId||'—'].map((cell,column)=><td className="p-2" key={column}>{cell}</td>)}</tr>)}</tbody>
+      <div className="max-h-72 overflow-auto"><table className="w-full whitespace-nowrap text-right"><thead><tr>{['نام محصول','زمان','درگاه','تومان','وضعیت','پیگیری'].map(title=><th key={title}>{title}</th>)}</tr></thead>
+        <tbody>{transactions.map((payment,index) => (
+          <tr key={index} className="border-t">
+            <td className="min-w-52 max-w-xs p-2">
+              <div className="whitespace-normal break-words font-bold leading-6">{payment.products}</div>
+              <div className="text-[11px] opacity-75">شماره سفارش: <bdi dir="ltr">{payment.number}</bdi></div>
+            </td>
+            {[new Date(payment.createdAt).toLocaleString('fa-IR'),payment.gateway,money(payment.amount),payment.status,payment.refId||'—'].map((cell,column)=><td className="p-2" key={column}>{cell}</td>)}
+          </tr>
+        ))}</tbody>
       </table>{!transactions.length && 'تراکنشی وجود ندارد.'}</div>
     </details>
   </section>;

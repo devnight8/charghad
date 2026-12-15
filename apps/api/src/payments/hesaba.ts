@@ -25,6 +25,7 @@ export async function enqueueSale(tx: Prisma.TransactionClient, orderId: string,
 export class HesabaDelivery implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private running = false;
+  private readonly attempts = new Map<string, number>();
   private readonly log = new Logger(HesabaDelivery.name);
   constructor(private readonly db: PrismaService) {}
 
@@ -47,9 +48,20 @@ export class HesabaDelivery implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
+      // Atomically claim up to 30 due rows with a 2-minute lease so concurrent API instances never double-send.
       const rows = await this.db.$queryRaw<{orderId:string; payload:unknown}[]>`
-        SELECT "orderId",payload FROM "HesabaSale" WHERE "deliveredAt" IS NULL
-        AND "nextTry" <= now() ORDER BY "createdAt","orderId" LIMIT 30`;
+        WITH due AS (
+          SELECT "orderId" FROM "HesabaSale"
+          WHERE "deliveredAt" IS NULL AND "nextTry" <= now()
+          ORDER BY "createdAt", "orderId"
+          LIMIT 30
+          FOR UPDATE SKIP LOCKED
+        )
+        UPDATE "HesabaSale" h
+        SET "nextTry" = now() + interval '2 minutes'
+        FROM due
+        WHERE h."orderId" = due."orderId"
+        RETURNING h."orderId", h.payload`;
       for (const row of rows) {
         try {
           const result = await fetch(endpoint, {
@@ -57,14 +69,32 @@ export class HesabaDelivery implements OnModuleInit, OnModuleDestroy {
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
             body: JSON.stringify(row.payload),
           });
-          if (!result.ok || (await result.json() as {accepted?: string}).accepted !== row.orderId) throw Error();
+          if (!result.ok) {
+            const snippet = (await result.text().catch(() => '')).slice(0, 200);
+            throw Error(`HTTP ${result.status}${snippet ? ': ' + snippet : ''}`);
+          }
+          const body = (await result.json().catch(() => null)) as {accepted?: string} | null;
+          if (body?.accepted !== row.orderId) {
+            throw Error(`Unexpected response accepted=${String(body?.accepted ?? 'none')}`);
+          }
           await this.db.$executeRaw`UPDATE "HesabaSale" SET "deliveredAt"=now() WHERE "orderId"=${row.orderId}`;
-        } catch {
-          this.log.warn('Hesaba delivery pending: ' + row.orderId);
-          await this.db.$executeRaw`UPDATE "HesabaSale" SET "nextTry"=now()+interval '1 minute' WHERE "orderId"=${row.orderId}`;
+          this.attempts.delete(row.orderId);
+        } catch (err) {
+          const tries = (this.attempts.get(row.orderId) ?? 0) + 1;
+          this.attempts.set(row.orderId, tries);
+          const delayMinutes = Math.min(30, 2 ** Math.min(tries - 1, 5));
+          const reason = err instanceof Error ? err.message : String(err);
+          this.log.warn(`Hesaba delivery pending for ${row.orderId} (attempt ${tries}, retry in ${delayMinutes}m): ${reason}`);
+          await this.db.$executeRaw`
+            UPDATE "HesabaSale"
+            SET "nextTry" = now() + make_interval(mins => ${delayMinutes})
+            WHERE "orderId" = ${row.orderId}`;
         }
       }
-    } catch { this.log.error('Hesaba queue unavailable'); }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.log.error(`Hesaba queue unavailable: ${reason}`);
+    }
     finally { this.running = false; }
   }
 }

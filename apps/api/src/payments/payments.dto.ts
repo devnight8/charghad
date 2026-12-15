@@ -14,8 +14,8 @@ export class RequestPaymentDto {
   @IsString()
   orderId!: string;
 
-  @ApiPropertyOptional({ enum: ['zarinpal', 'zibal', 'sandbox'], default: 'zarinpal' })
+  @ApiPropertyOptional({ enum: ['zarinpal', 'zibal', 'sandbox', 'card'], default: 'zarinpal' })
   @IsOptional()
-  @IsIn(['zarinpal', 'zibal', 'sandbox'])
-  gateway?: 'zarinpal' | 'zibal' | 'sandbox';
+  @IsIn(['zarinpal', 'zibal', 'sandbox', 'card'])
+  gateway?: 'zarinpal' | 'zibal' | 'sandbox' | 'card';
 }

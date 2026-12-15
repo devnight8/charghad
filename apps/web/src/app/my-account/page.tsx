@@ -1,4 +1,5 @@
 'use client';
+import { MyTransfers } from '@/components/CardTransfer';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -452,6 +453,7 @@ export default function MyAccountPage() {
                 {/* 2. ORDERS WITH CONNECTED TIMELINE & REORDER */}
                 {activeTab === 'orders' && (
                   <div className="space-y-4">
+                    {token&&<MyTransfers token={token}/>}
                     {allOrders.length === 0 ? (
                       <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center">
                         <Package className="mx-auto mb-3 h-12 w-12 text-stone-300" />

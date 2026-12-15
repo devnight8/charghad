@@ -375,12 +375,17 @@ export class OrdersService {
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
     const currentOrder = await this.prisma.order.findUnique({
       where: { id },
-      select: { trackingCode: true },
+      select: { trackingCode: true, payments:{select:{gateway:true,status:true}} },
     });
     if (!currentOrder) {
       throw new NotFoundException('سفارش یافت نشد.');
     }
 
+    if (dto.status && ['PAID','PROCESSING','SHIPPED','DELIVERED'].includes(dto.status)
+      && currentOrder.payments.some(payment=>payment.gateway==='card'&&payment.status==='PENDING')
+      && !currentOrder.payments.some(payment=>payment.status==='VERIFIED')) {
+      throw new BadRequestException('ابتدا رسید کارت به کارت را در بخش مالی تأیید کنید.');
+    }
     const trackingCode = dto.trackingCode?.trim() || currentOrder.trackingCode;
     if (dto.status === OrderStatus.SHIPPED && !trackingCode) {
       throw new BadRequestException('برای ثبت ارسال، کد رهگیری پستی را وارد کنید.');

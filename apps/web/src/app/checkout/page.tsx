@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { Transfer, type Receipt } from '@/components/CardTransfer';
 import { useAuth, type UserAddress } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { checkoutAmounts, methodIds, shippingFee, type ShippingId, type ShippingSettings } from '@charghad/shared';
@@ -95,7 +96,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
-  const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox'>('zarinpal');
+  const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox' | 'card'>('zarinpal');
+  const [cardEnabled,setCardEnabled]=useState(false);
+  const [transfer,setTransfer]=useState<Receipt>();
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [sandbox, setSandbox] = useState<{ authority: string; amount: number; orderNumber: string } | null>(null);
@@ -103,7 +106,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   useEffect(() => {
     fetch(`${API_BASE}/payments/options`, { cache: 'no-store' })
       .then(res => res.ok ? res.json() : null)
-      .then(options => setShowSandbox(options?.sandbox === true))
+      .then(options => {setShowSandbox(options?.sandbox === true);setCardEnabled(options?.card===true)})
       .catch(() => setShowSandbox(false));
   }, []);
   const [note, setNote] = useState('');
@@ -352,6 +355,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       }
 
       const payData = await payRes.json().catch(() => ({}));
+      if (payRes.ok && gateway === 'card' && payData.gateway === 'card') {
+        setTransfer(payData);
+        window.scrollTo(0,0);
+        return;
+      }
       if (payRes.ok && gateway === 'sandbox' && payData.gateway === 'sandbox' && payData.authority) {
         setSandbox(payData);
         setSubmitting(false);
@@ -401,6 +409,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     }
   };
 
+  if (transfer) return <Transfer token={token} row={transfer} onSent={clearCart}/>;
   if (sandbox) return (
     <section className="mx-auto my-16 max-w-md rounded-3xl border border-line-light bg-white p-6 text-center shadow-sm">
       <CreditCard className="mx-auto mb-3 text-brand" size={36} />
@@ -636,6 +645,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 {[
                   { id: 'zarinpal', label: 'درگاه زرین‌پال', sub: 'کلیه کارت‌های عضو شتاب' },
                   { id: 'zibal', label: 'درگاه زیبال', sub: 'پرداخت امن و سریع' },
+                  ...(cardEnabled ? [{ id:'card', label:'کارت به کارت', sub:'واریز و ثبت کد پیگیری برای تأیید فروشگاه' }] : []),
                   ...(showSandbox ? [{ id: 'sandbox', label: 'درگاه پرداخت تستی', sub: 'موفق یا ناموفق، بدون کسر وجه' }] : []),
                 ].map((gw) => (
                   <button
@@ -798,7 +808,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-brand-hover disabled:opacity-60"
               >
                 <ShieldCheck className="h-5 w-5" />
-                <span>{submitting ? 'در حال ثبت و اتصال...' : gateway === 'sandbox' ? 'ورود به درگاه تستی' : 'پرداخت و ثبت نهایی سفارش'}</span>
+                <span>{submitting ? 'در حال ثبت و اتصال...' : gateway === 'card' ? 'ثبت سفارش و نمایش شماره کارت' : gateway === 'sandbox' ? 'ورود به درگاه تستی' : 'پرداخت و ثبت نهایی سفارش'}</span>
               </button>
             </div>
           </div>

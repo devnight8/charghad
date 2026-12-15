@@ -26,6 +26,7 @@ import {
   WalletTxType,
 } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { cardSettings } from '../payments/card';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { displayAccountPhone, PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
@@ -784,6 +785,10 @@ export class AdminController {
       || JSON.stringify(dto.value).length > 32_000
     )) {
       throw new ForbiddenException('در نسخهٔ تستی فقط ویرایش متن صفحه‌ها در دسترس است.');
+    }
+    if (dto.key === 'cardTransfer') {
+      if (req.user.role !== UserRole.ADMIN) throw new ForbiddenException();
+      dto.value = cardSettings(dto.value);
     }
     if (dto.key === 'shipping' && !validShipping(dto.value)) {
       throw new BadRequestException('حداقل یک روش فعال و مبلغ معتبر برای ارسال تعیین کنید.');

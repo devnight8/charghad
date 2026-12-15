@@ -12,6 +12,10 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RequestPaymentDto, SandboxPaymentDto } from './payments.dto';
+import { Param } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { PaymentsService } from './payments.service';
 
 @ApiTags('Payments')
@@ -20,8 +24,35 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Get('options')
-  options() {
-    return { sandbox: this.paymentsService.localSimulatorEnabled };
+  async options() {
+    return { sandbox: this.paymentsService.localSimulatorEnabled, card: (await this.paymentsService.cardOptions()).enabled };
+  }
+
+  @Get('card/mine')
+  @UseGuards(JwtAuthGuard)
+  mine(@Request() req: {user:{userId:string}}) {
+    return this.paymentsService.cardList(req.user.userId);
+  }
+
+  @Post('card/:id/receipt')
+  @UseGuards(JwtAuthGuard)
+  receipt(@Param('id') id:string, @Body('reference') reference:string, @Request() req:{user:{userId:string}}) {
+    return this.paymentsService.submitCard(id,req.user.userId,reference);
+  }
+
+  @Get('card/review')
+  @UseGuards(JwtAuthGuard,RolesGuard)
+  @Roles(UserRole.ADMIN)
+  review() {
+    return this.paymentsService.cardList();
+  }
+
+  @Post('card/:id/review')
+  @UseGuards(JwtAuthGuard,RolesGuard)
+  @Roles(UserRole.ADMIN)
+  decide(@Param('id') id:string, @Body('reference') reference:string, @Body('approve') approve:boolean,
+    @Request() req:{user:{userId:string}}) {
+    return this.paymentsService.reviewCard(id,reference,approve,req.user.userId);
   }
 
   @Post('sandbox')

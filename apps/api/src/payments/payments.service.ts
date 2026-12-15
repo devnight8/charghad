@@ -8,8 +8,11 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cardSettings } from './card';
 import { enqueueSale } from './hesaba';
 import { SmsService } from '../sms/sms.service';
+
+const reviewable = [OrderStatus.PENDING_PAYMENT,OrderStatus.PAID,OrderStatus.PROCESSING,OrderStatus.SHIPPED,OrderStatus.DELIVERED];
 
 @Injectable()
 export class PaymentsService {
@@ -38,7 +41,31 @@ export class PaymentsService {
   /**
    * Request a payment session from Zarinpal v4, Zibal v1, or local Sandbox.
    */
-  async requestPayment(userId: string, orderId: string, gateway: 'zarinpal' | 'zibal' | 'sandbox' = 'zarinpal') {
+  async cardOptions() {
+    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'cardTransfer' } });
+    return cardSettings(row?.value);
+  }
+
+  async cardList(userId?: string) {
+    return this.prisma.payment.findMany({
+      where: { gateway: 'card', status: 'PENDING', order: { userId, status: {in:reviewable}, payments:{none:{status:'VERIFIED'}} },
+        ...(!userId ? { refId: { not: null } } : {}) },
+      select: { id: true, amount: true, refId: true, rawResponse: true, order: { select: { orderNumber: true } } },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  async submitCard(id: string, userId: string, reference: string) {
+    if (typeof reference !== 'string' || !/^\d{4,24}$/.test(reference)) throw new BadRequestException('کد پیگیری معتبر نیست.');
+    const updated = await this.prisma.payment.updateMany({
+      where: { id, gateway: 'card', status: 'PENDING', refId: null, order: { userId, status:{in:reviewable}, payments:{none:{status:'VERIFIED'}} } },
+      data: { refId: reference },
+    });
+    if (!updated.count) throw new BadRequestException('رسید قبلاً ثبت شده یا سفارش معتبر نیست.');
+    return { ok: true };
+  }
+
+  async requestPayment(userId: string, orderId: string, gateway: 'zarinpal' | 'zibal' | 'sandbox' | 'card' = 'zarinpal') {
     try {
       return await this.initiate(userId, orderId, gateway);
     } catch (error) {
@@ -75,7 +102,7 @@ export class PaymentsService {
   private async initiate(
     userId: string,
     orderId: string,
-    requestedGateway: 'zarinpal' | 'zibal' | 'sandbox' = 'zarinpal',
+    requestedGateway: 'zarinpal' | 'zibal' | 'sandbox' | 'card' = 'zarinpal',
   ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, userId },
@@ -88,6 +115,16 @@ export class PaymentsService {
       throw new BadRequestException('این سفارش در انتظار پرداخت نیست.');
     }
 
+    if (requestedGateway === 'card') {
+      const destination = await this.cardOptions();
+      if (!destination.enabled || order.totalAmount <= 0) throw new BadRequestException('کارت به کارت فعال نیست.');
+      const payment = await this.prisma.payment.upsert({
+        where: { authority: 'card:' + order.id }, update: {},
+        create: { orderId, amount: order.totalAmount, gateway: 'card', authority: 'card:' + order.id, rawResponse: destination },
+      });
+      return { gateway: 'card', id: payment.id, amount: payment.amount, refId: payment.refId,
+        rawResponse: payment.rawResponse, order: { orderNumber: order.orderNumber } };
+    }
     const amountRials = order.totalAmount * 10; // Convert Toman -> Rials for Iranian PSPs
     const callbackUrl = `${this.apiPublicUrl}/payments/callback`;
     const description = `پرداخت سفارش ${order.orderNumber} - حجاب‌سرای چارقد`;
@@ -204,13 +241,32 @@ export class PaymentsService {
   /**
    * Verify callback from Zarinpal / Zibal / Sandbox and update Order + Loyalty Points atomically.
    */
+  async reviewCard(id:string, reference:string, approve:boolean, reviewer:string) {
+    if (typeof reference !== 'string' || !/^\d{4,24}$/.test(reference) || typeof approve !== 'boolean')
+      throw new BadRequestException('رسید نامعتبر است.');
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, gateway:'card', status:'PENDING', refId:reference, order:{status:{in:reviewable},payments:{none:{status:'VERIFIED'}}} },
+    });
+    if (!payment) {
+      throw new NotFoundException('رسید در انتظار بررسی یافت نشد یا قبلاً بررسی شده است.');
+    }
+    if (!approve) {
+      await this.prisma.payment.update({
+        where:{id, status:'PENDING', refId:reference},
+        data:{refId:null,rawResponse:{...payment.rawResponse as object,rejected:true,reviewer}},
+      });
+      return {ok:true};
+    }
+    return this.verifyCallback({gateway:'card',Authority:payment.authority!},undefined,{reference,reviewer});
+  }
+
   async verifyCallback(query: {
     gateway?: string;
     Authority?: string;
     Status?: string;
     trackId?: string;
     success?: string;
-  }, simulatorUserId?: string) {
+  }, simulatorUserId?: string, approval?:{reference:string;reviewer:string}) {
     const authority = query.Authority || query.trackId || '';
     if (!authority) {
       return { ok: false, reason: 'کد تراکنش یافت نشد.' };
@@ -225,6 +281,8 @@ export class PaymentsService {
     }
 
     const gateway = payment.gateway;
+    if (gateway === 'card' && (!approval || approval.reference !== payment.refId))
+      throw new BadRequestException('تأیید مدیر لازم است.');
     if ((query.gateway && query.gateway !== gateway) ||
         (gateway === 'sandbox' && (!this.localSimulatorEnabled || simulatorUserId !== payment.order.user.id))) {
       return { ok: false, reason: 'درگاه پرداخت با تراکنش ثبت‌شده مطابقت ندارد.' };
@@ -247,7 +305,10 @@ export class PaymentsService {
     let verified = false;
     let refId = '';
 
-    if (gateway === 'sandbox') {
+    if (gateway === 'card' && approval) {
+      verified = true;
+      refId = approval.reference;
+    } else if (gateway === 'sandbox') {
       verified = query.Status === 'OK';
       refId = `REF-${Date.now().toString().slice(-8)}`;
     } else if (gateway === 'zarinpal') {
@@ -301,18 +362,25 @@ export class PaymentsService {
     const earnedPoints = Math.max(5, Math.floor(payment.amount / 100_000));
     const paidAt = new Date();
     const applied = await this.prisma.$transaction(async (tx) => {
+      if (approval) {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${'card:'+refId}))`;
+        if (await tx.payment.findFirst({where:{gateway:'card',refId,status:'VERIFIED',id:{not:payment.id}}}))
+          throw new BadRequestException('این کد پیگیری قبلاً تأیید شده است.');
+      }
       const updated = await tx.payment.updateMany({
-        where: { id: payment.id, status: PaymentStatus.PENDING },
-        data: { status: PaymentStatus.VERIFIED, refId, paidAt },
+        where: { id: payment.id, status: PaymentStatus.PENDING, ...(approval ? {refId} : {}) },
+        data: { status: PaymentStatus.VERIFIED, refId, paidAt,
+          ...(approval ? {rawResponse:{...payment.rawResponse as object,reviewer:approval.reviewer,rejected:false}} : {}) },
       });
       if (updated.count === 0) return false;
       const updatedOrder = await tx.order.updateMany({
-        where: { id: payment.orderId, status: OrderStatus.PENDING_PAYMENT, totalAmount: payment.amount },
-        data: { status: OrderStatus.PAID },
+        where: { id: payment.orderId, status: approval ? {in:reviewable} : OrderStatus.PENDING_PAYMENT,
+          totalAmount: payment.amount, payments:{none:{status:'VERIFIED',id:{not:payment.id}}} },
+        data: { status: approval && payment.order.status !== OrderStatus.PENDING_PAYMENT ? payment.order.status : OrderStatus.PAID },
       });
       if (!updatedOrder.count) throw new BadRequestException('وضعیت یا مبلغ سفارش تغییر کرده است.');
       if (gateway === 'sandbox') return true;
-      if ((gateway === 'zarinpal' && !isSandbox) ||
+      if (gateway === 'card' || (gateway === 'zarinpal' && !isSandbox) ||
           (gateway === 'zibal' && (this.config.get<string>('ZIBAL_MERCHANT_ID') || 'zibal') !== 'zibal')) {
         await enqueueSale(tx, payment.orderId, paidAt);
       }

@@ -1,17 +1,32 @@
-import { methodIds, shippingFee, shippingSettings } from '@charghad/shared';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { checkoutAmounts, methodIds, shippingFee, shippingSettings, type CheckoutAmounts } from '@charghad/shared';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CouponType, OrderStatus, ProductStatus, UserRole, WalletTxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
+
+export type CheckoutCart = {
+  items: Array<{
+    productId: string;
+    slug?: string;
+    variantId?: string;
+    variantLabel?: string;
+    quantity: number;
+  }>;
+  couponCode?: string;
+};
 
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async quoteShipping(requested: string | undefined, net: number) {
+  private async loadShipping() {
     const rows = await this.prisma.siteSetting.findMany({ where: { key: { in: ['shipping', 'general'] } } });
-    const settings = shippingSettings(rows.find(row => row.key === 'shipping')?.value,
+    return shippingSettings(rows.find(row => row.key === 'shipping')?.value,
       rows.find(row => row.key === 'general')?.value);
+  }
+
+  private async quoteShipping(requested: string | undefined, net: number) {
+    const settings = await this.loadShipping();
     const shippingMethod = methodIds.find(id => settings[id].enabled && (requested === undefined || requested === id));
     if (!shippingMethod) throw new BadRequestException('روش ارسال فعال نیست. صفحه را تازه کنید.');
     return { shippingMethod, shippingCost: shippingFee(settings[shippingMethod], net) };
@@ -54,25 +69,7 @@ export class OrdersService {
     return { coupon, discountAmount };
   }
 
-  async directCheckout(
-    userId: string,
-    payload: {
-      items: Array<{
-        productId: string;
-        slug?: string;
-        title: string;
-        variantId?: string;
-        variantLabel?: string;
-        unitPrice: number;
-        quantity: number;
-      }>;
-      addressSnapshot: Record<string, unknown>;
-      shippingMethod?: string;
-      couponCode?: string;
-      useWallet?: boolean;
-      customerNote?: string;
-    },
-  ) {
+  private async priceCheckout(payload: CheckoutCart) {
     if (!Array.isArray(payload.items) || payload.items.length === 0) {
       throw new BadRequestException('سبد خرید شما خالی است.');
     }
@@ -139,38 +136,62 @@ export class OrdersService {
       appliedCouponCode = validated.coupon.code;
     }
 
-    const { shippingMethod, shippingCost } = await this.quoteShipping(payload.shippingMethod, subtotal - discountAmount);
-    const grossTotal = Math.max(0, subtotal - discountAmount + shippingCost);
+    return { resolvedItems, subtotal, discountAmount, appliedCouponId, appliedCouponCode };
+  }
+
+  async quoteCheckout(userId: string, payload: CheckoutCart) {
+    const [{ subtotal, discountAmount }, shipping, user] = await Promise.all([
+      this.priceCheckout(payload),
+      this.loadShipping(),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { walletBalance: true } }),
+    ]);
+    return { subtotal, discountAmount, shipping, walletBalance: user?.walletBalance ?? 0 };
+  }
+
+  async directCheckout(userId: string, payload: CheckoutCart & {
+    addressSnapshot: Record<string, unknown>;
+    shippingMethod?: string;
+    useWallet?: boolean;
+    customerNote?: string;
+    expectedAmounts?: CheckoutAmounts;
+  }) {
+    const [{ resolvedItems, subtotal, discountAmount, appliedCouponId, appliedCouponCode }, shipping] =
+      await Promise.all([this.priceCheckout(payload), this.loadShipping()]);
+    const shippingMethod = methodIds.find(id => shipping[id].enabled &&
+      (payload.shippingMethod === undefined || payload.shippingMethod === id));
+    if (!shippingMethod) throw new ConflictException('روش ارسال تغییر کرده است. گزینه‌های جدید را بررسی کنید.');
     const orderNumber = `CHG-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
 
     return this.prisma.$transaction(async (tx) => {
-      let walletUsed = 0;
-      if (payload.useWallet) {
-        const u = await tx.user.findUnique({
+      const wallet = payload.useWallet
+        ? await tx.user.findUnique({
           where: { id: userId },
           select: { walletBalance: true },
-        });
-        const available = u?.walletBalance ?? 0;
-        if (available > 0) {
-          walletUsed = Math.min(available, grossTotal);
-          const debit = await tx.user.updateMany({
-            where: { id: userId, walletBalance: { gte: walletUsed } },
-            data: { walletBalance: { decrement: walletUsed } },
-          });
-          if (!debit.count) throw new BadRequestException('موجودی کیف پول تغییر کرده است.');
-          await tx.walletTransaction.create({
-            data: {
-              userId,
-              amount: -walletUsed,
-              referenceId: orderNumber,
-              type: WalletTxType.DEBIT,
-              description: `استفاده از کیف پول بابت سفارش ${orderNumber}`,
-            },
-          });
-        }
+        })
+        : null;
+      const amounts = checkoutAmounts(subtotal, discountAmount, shipping[shippingMethod], wallet?.walletBalance ?? 0);
+      if (payload.expectedAmounts !== undefined && Object.entries(amounts).some(
+        ([key, amount]) => payload.expectedAmounts?.[key as keyof CheckoutAmounts] !== amount,
+      )) {
+        throw new ConflictException('مبلغ سفارش تغییر کرده است. مبلغ جدید را بررسی و دوباره تأیید کنید.');
       }
-
-      const payableAmount = Math.max(0, grossTotal - walletUsed);
+      const { walletUsed, payableAmount, shippingCost } = amounts;
+      if (walletUsed > 0) {
+        const debit = await tx.user.updateMany({
+          where: { id: userId, walletBalance: { gte: walletUsed } },
+          data: { walletBalance: { decrement: walletUsed } },
+        });
+        if (!debit.count) throw new ConflictException('موجودی کیف پول تغییر کرده است.');
+        await tx.walletTransaction.create({
+          data: {
+            userId,
+            amount: -walletUsed,
+            referenceId: orderNumber,
+            type: WalletTxType.DEBIT,
+            description: `استفاده از کیف پول بابت سفارش ${orderNumber}`,
+          },
+        });
+      }
 
       if (appliedCouponId && payableAmount === 0) {
         await tx.coupon.update({

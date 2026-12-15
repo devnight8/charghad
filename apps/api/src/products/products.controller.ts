@@ -94,6 +94,12 @@ export class ProductsController {
     });
   }
 
+  @Get('lookup/wishlist')
+  findWishlistProducts(@Query('ids') ids?: string, @Query('slugs') slugs?: string) {
+    const values = (input: unknown) => typeof input === 'string' ? input.split(',').filter(Boolean).slice(0, 40) : [];
+    return this.productsService.findWishlistProducts(values(ids), values(slugs));
+  }
+
   @Get(':slug')
   @ApiOperation({ summary: 'Get full product details by slug (with variants, images, size guide & reviews)' })
   findBySlug(@Param('slug') slug: string) {

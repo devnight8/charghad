@@ -21,6 +21,19 @@ export interface ProductQueryParams {
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  findWishlistProducts(ids: string[], slugs: string[]) {
+    return this.prisma.product.findMany({
+      where: { status: ProductStatus.PUBLISHED, OR: [{ id: { in: ids } }, { slug: { in: slugs } }] },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        basePrice: true,
+        images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1, select: { url: true } },
+      },
+    });
+  }
+
   async findAll(params: ProductQueryParams) {
     const page = Math.max(1, params.page || 1);
     const limit = Math.min(48, Math.max(1, params.limit || 12));

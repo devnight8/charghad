@@ -1,6 +1,7 @@
 import { methodIds, shippingFee, shippingSettings } from '@charghad/shared';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CouponType, OrderStatus, ProductStatus, UserRole, WalletTxType } from '@prisma/client';
+import { enqueueSale } from '../payments/hesaba';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
@@ -197,6 +198,7 @@ export class OrdersService {
         include: { items: true },
       });
 
+      if (payableAmount === 0 && walletUsed > 0) await enqueueSale(tx, order.id, order.createdAt);
       return { order, walletUsed, payableAmount };
     });
   }

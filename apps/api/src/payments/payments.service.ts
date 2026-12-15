@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { enqueueSale } from './hesaba';
 import { SmsService } from '../sms/sms.service';
 
 @Injectable()
@@ -298,10 +299,11 @@ export class PaymentsService {
     }
 
     const earnedPoints = Math.max(5, Math.floor(payment.amount / 100_000));
+    const paidAt = new Date();
     const applied = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.payment.updateMany({
         where: { id: payment.id, status: PaymentStatus.PENDING },
-        data: { status: PaymentStatus.VERIFIED, refId, paidAt: new Date() },
+        data: { status: PaymentStatus.VERIFIED, refId, paidAt },
       });
       if (updated.count === 0) return false;
       const updatedOrder = await tx.order.updateMany({
@@ -310,6 +312,10 @@ export class PaymentsService {
       });
       if (!updatedOrder.count) throw new BadRequestException('وضعیت یا مبلغ سفارش تغییر کرده است.');
       if (gateway === 'sandbox') return true;
+      if ((gateway === 'zarinpal' && !isSandbox) ||
+          (gateway === 'zibal' && (this.config.get<string>('ZIBAL_MERCHANT_ID') || 'zibal') !== 'zibal')) {
+        await enqueueSale(tx, payment.orderId, paidAt);
+      }
       await tx.user.update({
         where: { id: payment.order.user.id },
         data: { loyaltyPoints: { increment: earnedPoints } },

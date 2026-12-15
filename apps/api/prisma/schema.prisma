@@ -484,6 +484,15 @@ model OrderItem {
   @@index([orderId])
 }
 
+model HesabaSale {
+  orderId String @id
+  payload Json
+  createdAt DateTime @default(now())
+  nextTry DateTime @default(now())
+  deliveredAt DateTime?
+  @@index([deliveredAt, nextTry])
+}
+
 model Payment {
   id          String        @id @default(cuid())
   orderId     String

@@ -86,57 +86,223 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
   </section>;
 }
 
-export function CardAdmin({token}:{token:string}){
-  const [settings,change]=useState<Settings>();
-  const [rows,setRows]=useState<Receipt[]>([]);
-  const [busy,lock]=useState(false);
-  useEffect(()=>{
-    request(token,'/admin/settings').then(data=>change(data.cardTransfer??{enabled:false,number:'',holder:'',bank:''}))
-      .catch(()=>toast.error('تنظیمات کارت دریافت نشد'));
-    request(token,'/payments/card/review').then(setRows).catch(()=>toast.error('رسیدها دریافت نشد'));
-  },[token]);
-  async function action(work:()=>Promise<void>){
+export function CardAdmin({ token, embedded = false }: { token: string; embedded?: boolean }) {
+  const [settings, change] = useState<Settings>();
+  const [rows, setRows] = useState<Receipt[]>([]);
+  const [busy, lock] = useState(false);
+  useEffect(() => {
+    request(token, '/admin/settings')
+      .then((data) => change(data.cardTransfer ?? { enabled: false, number: '', holder: '', bank: '' }))
+      .catch(() => toast.error('تنظیمات کارت دریافت نشد'));
+    request(token, '/payments/card/review').then(setRows).catch(() => toast.error('رسیدها دریافت نشد'));
+  }, [token]);
+  async function action(work: () => Promise<void>) {
     lock(true);
-    try{await work()}catch(error){toast.error((error as Error).message)}finally{lock(false)}
+    try {
+      await work();
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      lock(false);
+    }
   }
-  return <details className="rounded-xl border border-stone-200 p-4">
-    <summary className="cursor-pointer font-bold">کارت به کارت · تنظیمات و بررسی رسیدها ({rows.length.toLocaleString('fa-IR')})</summary>
-    {settings&&<fieldset disabled={busy} className="my-4 grid gap-3 sm:grid-cols-3">
-      <label className="sm:col-span-3"><input type="checkbox" checked={settings.enabled} onChange={event=>change({...settings,enabled:event.target.checked})}/> فعال در تسویه حساب</label>
-      <label>شماره کارت<input className={field} dir="ltr" inputMode="numeric" value={settings.number} onChange={event=>change({...settings,number:digits(event.target.value).slice(0,16)})}/></label>
-      <label>نام صاحب کارت<input className={field} value={settings.holder} onChange={event=>change({...settings,holder:event.target.value})}/></label>
-      <label>بانک<input className={field} value={settings.bank} onChange={event=>change({...settings,bank:event.target.value})}/></label>
-      <button className={button} onClick={()=>action(async()=>{
-        await request(token,'/admin/settings',{key:'cardTransfer',value:settings},'PATCH');
-        toast.success('تنظیمات کارت ذخیره شد');
-      })}>ذخیره تنظیمات</button>
-    </fieldset>}
-    <button disabled={busy} className="py-3 font-bold text-pink-700" onClick={()=>action(async()=>setRows(await request(token,'/payments/card/review')))}>به‌روزرسانی رسیدها</button>
-    {rows.map(row=><div key={row.id} className="flex flex-wrap items-center gap-3 border-t border-stone-200 py-4">
-      <span>سفارش <bdi>{row.order.orderNumber}</bdi></span>
-      <strong>{row.amount.toLocaleString('fa-IR')} تومان</strong>
-      <span>مقصد: {row.rawResponse.bank} · {row.rawResponse.number.slice(-4)}</span>
-      <span>پیگیری: <bdi>{row.refId}</bdi></span>
-      {row.rawResponse.receiptImageUrl && (
-        <a
-          href={row.rawResponse.receiptImageUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-bold text-pink-700 hover:bg-pink-50"
-        >
-          <img src={row.rawResponse.receiptImageUrl} alt="فیش" className="h-6 w-6 rounded object-cover" />
-          <span>مشاهده فیش</span>
-        </a>
+
+  const content = (
+    <div className="space-y-5">
+      {settings && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Live Bank Card Preview */}
+          <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#1C1917] via-stone-800 to-stone-900 p-5 text-white shadow-md lg:col-span-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-stone-300">{settings.bank || 'نام بانک'}</span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                  settings.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-stone-300'
+                }`}
+              >
+                {settings.enabled ? 'فعال در تسویه' : 'غیرفعال'}
+              </span>
+            </div>
+            <div dir="ltr" className="my-5 text-center font-mono text-lg font-bold tracking-widest text-white">
+              {settings.number
+                ? settings.number.match(/.{1,4}/g)?.join(' ')
+                : '•••• •••• •••• ••••'}
+            </div>
+            <div className="flex items-center justify-between text-xs text-stone-300">
+              <span>{settings.holder || 'نام صاحب کارت'}</span>
+              <span className="text-[10px] opacity-70">کارت‌به‌کارت چارقد</span>
+            </div>
+          </div>
+
+          {/* Settings Form */}
+          <fieldset
+            disabled={busy}
+            className="grid grid-cols-1 gap-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-4 sm:grid-cols-2 lg:col-span-7"
+          >
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-800 sm:col-span-2">
+              <span>فعال بودن پرداخت کارت‌به‌کارت در تسویه‌حساب</span>
+              <input
+                type="checkbox"
+                checked={settings.enabled}
+                onChange={(event) => change({ ...settings, enabled: event.target.checked })}
+                className="h-4 w-4 accent-pink-600"
+              />
+            </label>
+            <label className="block text-xs font-bold text-stone-700 sm:col-span-2">
+              شماره ۱۶ رقمی کارت
+              <input
+                className={`${field} mt-1 font-mono`}
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="6037991122334455"
+                value={settings.number}
+                onChange={(event) => change({ ...settings, number: digits(event.target.value).slice(0, 16) })}
+              />
+            </label>
+            <label className="block text-xs font-bold text-stone-700">
+              نام صاحب کارت
+              <input
+                className={`${field} mt-1`}
+                value={settings.holder}
+                onChange={(event) => change({ ...settings, holder: event.target.value })}
+              />
+            </label>
+            <label className="block text-xs font-bold text-stone-700">
+              نام بانک
+              <input
+                className={`${field} mt-1`}
+                value={settings.bank}
+                onChange={(event) => change({ ...settings, bank: event.target.value })}
+              />
+            </label>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                className={`${button} w-full cursor-pointer`}
+                onClick={() =>
+                  action(async () => {
+                    await request(token, '/admin/settings', { key: 'cardTransfer', value: settings }, 'PATCH');
+                    toast.success('تنظیمات کارت ذخیره شد');
+                  })
+                }
+              >
+                ذخیره تنظیمات کارت‌به‌کارت
+              </button>
+            </div>
+          </fieldset>
+        </div>
       )}
-      {[true,false].map(approve=><button key={String(approve)} disabled={busy} className={approve?button:'text-red-700'} onClick={()=>action(async()=>{
-        if(!window.confirm(approve?'واریز این مبلغ و کد پیگیری را در گردش حساب بانکی بررسی و تأیید می‌کنید؟':'رسید برای اصلاح به مشتری برگردد؟'))return;
-        const result=await request(token,'/payments/card/'+row.id+'/review',{approve,reference:row.refId});
-        if(!result.ok)throw Error('ثبت نتیجه ناموفق بود');
-        if(approve)window.location.reload();
-        else setRows(rows.filter(item=>item.id!==row.id));
-      })}>{approve?'تأیید واریز':'رد و درخواست اصلاح'}</button>)}
-    </div>)}
-  </details>;
+
+      {/* Pending Receipts Queue */}
+      <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-black text-[#1C1917]">رسیدهای در انتظار بررسی</h3>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                rows.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+              }`}
+            >
+              {rows.length.toLocaleString('fa-IR')} مورد
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            className="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-[11px] font-bold text-pink-700 transition hover:bg-pink-50"
+            onClick={() => action(async () => setRows(await request(token, '/payments/card/review')))}
+          >
+            به‌روزرسانی لیست
+          </button>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-stone-200 py-8 text-center text-xs text-stone-400">
+            هیچ رسید کارت‌به‌کارت در انتظار بررسی وجود ندارد.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {rows.map((row) => (
+              <div
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-bold text-[#1C1917]">
+                    سفارش <bdi dir="ltr">{row.order.orderNumber}</bdi>
+                  </span>
+                  <strong className="text-pink-700">{row.amount.toLocaleString('fa-IR')} تومان</strong>
+                  <span className="text-stone-500">
+                    مقصد: {row.rawResponse.bank} · {row.rawResponse.number.slice(-4)}
+                  </span>
+                  <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700 ring-1 ring-stone-200">
+                    پیگیری: <bdi dir="ltr">{row.refId}</bdi>
+                  </span>
+                  {row.rawResponse.receiptImageUrl && (
+                    <a
+                      href={row.rawResponse.receiptImageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-pink-700 hover:bg-pink-50"
+                    >
+                      <img src={row.rawResponse.receiptImageUrl} alt="فیش" className="h-6 w-6 rounded object-cover" />
+                      <span>مشاهده فیش</span>
+                    </a>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {[true, false].map((approve) => (
+                    <button
+                      key={String(approve)}
+                      type="button"
+                      disabled={busy}
+                      className={
+                        approve
+                          ? 'cursor-pointer rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50'
+                          : 'cursor-pointer rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50'
+                      }
+                      onClick={() =>
+                        action(async () => {
+                          if (
+                            !window.confirm(
+                              approve
+                                ? 'واریز این مبلغ و کد پیگیری را در گردش حساب بانکی بررسی و تأیید می‌کنید؟'
+                                : 'رسید برای اصلاح به مشتری برگردد؟',
+                            )
+                          )
+                            return;
+                          const result = await request(token, '/payments/card/' + row.id + '/review', {
+                            approve,
+                            reference: row.refId,
+                          });
+                          if (!result.ok) throw Error('ثبت نتیجه ناموفق بود');
+                          if (approve) window.location.reload();
+                          else setRows(rows.filter((item) => item.id !== row.id));
+                        })
+                      }
+                    >
+                      {approve ? 'تأیید واریز' : 'رد و درخواست اصلاح'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <details className="rounded-2xl border border-stone-200 p-4">
+      <summary className="cursor-pointer font-bold">
+        کارت به کارت · تنظیمات و بررسی رسیدها ({rows.length.toLocaleString('fa-IR')})
+      </summary>
+      <div className="mt-4">{content}</div>
+    </details>
+  );
 }
 
 export function MyTransfers({token}:{token:string}){

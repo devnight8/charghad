@@ -1,27 +1,63 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {
+  CreditCard,
+  FileSpreadsheet,
+  ReceiptText,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { CardAdmin } from '../CardTransfer';
 import type { PrintableOrder } from './PrintOrderModal';
-
 import { clientApiUrl as api } from '@/lib/client-api-url';
-type Payment = {status:string; gateway:string; amount:number; refId?:string; createdAt:string};
-type Order = PrintableOrder & {status:string; payments?:Payment[]};
-type Customer = {phone:string; firstName?:string|null; lastName?:string|null; role:string};
-type Cost = {orderId:string; amount:number};
-const money = (value:number) => value.toLocaleString('fa-IR');
-async function download(name:string, rows:(string|number)[][]) {
-  const {default:write} = await import('write-excel-file/browser');
-  await write(rows.map(row => row.map(value => typeof value === 'number'
-    ? {type:Number,value} : {type:String,value}))).toFile(name + '.xlsx');
+
+type Payment = { status: string; gateway: string; amount: number; refId?: string; createdAt: string };
+type Order = PrintableOrder & { status: string; payments?: Payment[] };
+type Customer = { phone: string; firstName?: string | null; lastName?: string | null; role: string };
+type Cost = { orderId: string; amount: number };
+
+const money = (value: number) => value.toLocaleString('fa-IR');
+
+const STATUS_META: Record<string, { label: string; cls: string }> = {
+  VERIFIED: { label: 'موفق', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  PENDING: { label: 'در انتظار', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  FAILED: { label: 'ناموفق', cls: 'bg-red-50 text-red-700 border-red-200' },
+  REFUNDED: { label: 'برگشتی', cls: 'bg-stone-100 text-stone-700 border-stone-200' },
+};
+
+const GATEWAY_LABELS: Record<string, string> = {
+  zarinpal: 'زرین‌پال',
+  zibal: 'زیبال',
+  card: 'کارت‌به‌کارت',
+  sandbox: 'درگاه تستی',
+};
+
+async function download(name: string, rows: (string | number)[][]) {
+  const { default: write } = await import('write-excel-file/browser');
+  await write(
+    rows.map((row) =>
+      row.map((value) => (typeof value === 'number' ? { type: Number, value } : { type: String, value })),
+    ),
+  ).toFile(name + '.xlsx');
 }
 
-export function Finance({orders, customers, token, admin}:{
-  orders:Order[]; customers:Customer[]; token:string; admin:boolean;
+export function Finance({
+  orders,
+  customers,
+  token,
+  admin,
+}: {
+  orders: Order[];
+  customers: Customer[];
+  token: string;
+  admin: boolean;
 }) {
-  const [costs,setCosts] = useState<Record<string,number>>({});
-  const [filter,setFilter] = useState('');
+  const [costs, setCosts] = useState<Record<string, number>>({});
+  const [filter, setFilter] = useState('');
+  const [activePanel, setActivePanel] = useState<'transactions' | 'card' | 'profit'>('transactions');
+
   useEffect(() => {
     if (!admin || !token) return;
     const controller = new AbortController();
@@ -29,65 +65,350 @@ export function Finance({orders, customers, token, admin}:{
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
     })
-      .then(response => {
+      .then((response) => {
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
       })
-      .then((rows: Cost[]) => setCosts(Object.fromEntries(rows.map(row => [row.orderId, row.amount]))))
+      .then((rows: Cost[]) => setCosts(Object.fromEntries(rows.map((row) => [row.orderId, row.amount]))))
       .catch(() => {
         if (!controller.signal.aborted) toast.error('هزینه‌ها دریافت نشد', { id: 'admin-costs' });
       });
     return () => controller.abort();
-  },[admin,token]);
-  const transactions = orders.flatMap(order => {
-    const titles = [...new Set(order.items.map(item => item.titleSnapshot).filter(Boolean))];
-    return (order.payments || []).map(payment => ({
-      ...payment, number: order.orderNumber, products: titles.join('، ') || 'نام محصول ثبت نشده',
+  }, [admin, token]);
+
+  const allTransactions = orders.flatMap((order) => {
+    const titles = [...new Set(order.items.map((item) => item.titleSnapshot).filter(Boolean))];
+    return (order.payments || []).map((payment) => ({
+      ...payment,
+      number: order.orderNumber,
+      products: titles.join('، ') || 'نام محصول ثبت نشده',
     }));
-  })
-    .filter(payment => !filter || payment.status === filter);
-  const sales = orders.filter(order => ['PAID','PROCESSING','SHIPPED','DELIVERED'].includes(order.status)
-    && !order.payments?.some(payment => payment.gateway === 'sandbox' && payment.status === 'VERIFIED'));
-  const complete = sales.filter(order => costs[order.id] !== undefined);
-  const profit = complete.reduce((sum,order) => sum + order.totalAmount - costs[order.id],0);
-  const button = 'rounded-xl border border-stone-200 px-3 py-2 hover:border-brand';
-  const maximum = Math.max(1,...complete.map(order => Math.abs(order.totalAmount-costs[order.id])));
-  return <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 text-xs">
-    <div className="flex flex-wrap items-center gap-3">
-      <h2 className="ml-auto text-base font-black">گزارش مالی · {money(orders.length)} سفارش اخیر</h2>
-      <button className={button} onClick={()=>download('orders',[['سفارش','تلفن','مبلغ','وضعیت','تاریخ'],...orders.map(order=>[order.orderNumber,order.user?.phone||'',order.totalAmount,order.status,order.createdAt])])}>اکسل سفارش‌ها</button>
-      <button className={button} onClick={()=>download('customers',[['مشتری','تلفن','نقش'],...customers.map(customer=>[[customer.firstName,customer.lastName].join(' '),customer.phone,customer.role])])}>اکسل مشتریان</button>
-    </div>
-    {admin && <details><summary className="cursor-pointer font-bold">سود بر اساس هزینه ثبت‌شده: {complete.length ? money(profit)+' تومان' : 'هنوز محاسبه نشده'} · {complete.length} از {sales.length} فروش</summary>
-      <p className="my-3">برای هر سفارش، مجموع هزینه کالا و ارسال را به تومان وارد کنید. سفارش بدون هزینه و پرداخت تستی در سود محاسبه نمی‌شود.</p>
-      <div className="max-h-72 overflow-auto">{sales.map(order => <form key={order.id} className="flex flex-wrap items-center gap-3 border-t py-2" onSubmit={async event=>{
-        event.preventDefault();
-        const amount=Number(new FormData(event.currentTarget).get('amount'));
-        const response=await fetch(api+'/admin/costs/'+order.id,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({amount})});
-        if(response.ok) setCosts(previous=>({...previous,[order.id]:amount}));
-        else toast.error('هزینه ذخیره نشد');
-      }}>
-        <span>{order.orderNumber} · {money(order.totalAmount)}</span>
-        <input key={costs[order.id]} required name="amount" type="number" min="0" className="w-32 rounded-lg border p-2" defaultValue={costs[order.id]} placeholder="هزینه کل"/>
-        <button className={button}>ثبت</button>
-        {costs[order.id]!==undefined && <><span>{money(order.totalAmount-costs[order.id])}</span><div className="min-w-20 flex-1"><div className="h-2 rounded" style={{background:order.totalAmount>=costs[order.id]?'#059669':'#e11d48',width:100*Math.abs(order.totalAmount-costs[order.id])/maximum+'%'}}/></div></>}
-      </form>)}</div></details>}
-    {admin&&<CardAdmin token={token}/>}
-    <details><summary className="cursor-pointer font-bold">پرداخت‌ها و کدهای پیگیری</summary>
-      <select className={button+' my-3'} value={filter} onChange={event=>setFilter(event.target.value)}>
-        <option value="">همه</option><option value="VERIFIED">موفق</option><option value="FAILED">ناموفق</option><option value="PENDING">در انتظار</option><option value="REFUNDED">برگشتی</option>
-      </select>
-      <div className="max-h-72 overflow-auto"><table className="w-full whitespace-nowrap text-right"><thead><tr>{['نام محصول','زمان','درگاه','تومان','وضعیت','پیگیری'].map(title=><th key={title}>{title}</th>)}</tr></thead>
-        <tbody>{transactions.map((payment,index) => (
-          <tr key={index} className="border-t">
-            <td className="min-w-52 max-w-xs p-2">
-              <div className="whitespace-normal break-words font-bold leading-6">{payment.products}</div>
-              <div className="text-[11px] opacity-75">شماره سفارش: <bdi dir="ltr">{payment.number}</bdi></div>
-            </td>
-            {[new Date(payment.createdAt).toLocaleString('fa-IR'),payment.gateway,money(payment.amount),payment.status,payment.refId||'—'].map((cell,column)=><td className="p-2" key={column}>{cell}</td>)}
-          </tr>
-        ))}</tbody>
-      </table>{!transactions.length && 'تراکنشی وجود ندارد.'}</div>
-    </details>
-  </section>;
+  });
+  const transactions = allTransactions.filter((payment) => !filter || payment.status === filter);
+
+  const sales = orders.filter(
+    (order) =>
+      ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) &&
+      !order.payments?.some((payment) => payment.gateway === 'sandbox' && payment.status === 'VERIFIED'),
+  );
+  const totalSalesAmount = sales.reduce((sum, order) => sum + order.totalAmount, 0);
+  const complete = sales.filter((order) => costs[order.id] !== undefined);
+  const completeRevenue = complete.reduce((sum, order) => sum + order.totalAmount, 0);
+  const profit = complete.reduce((sum, order) => sum + order.totalAmount - costs[order.id], 0);
+  const marginPct = completeRevenue > 0 ? Math.round((profit / completeRevenue) * 100) : 0;
+  const maximum = Math.max(1, ...complete.map((order) => Math.abs(order.totalAmount - costs[order.id])));
+  const verifiedCount = allTransactions.filter((t) => t.status === 'VERIFIED').length;
+
+  return (
+    <section className="overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-[0_10px_30px_rgba(28,25,23,0.04)]">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+            <Wallet className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-base font-black text-[#1C1917]">مرکز مالی و حسابداری</h2>
+            <p className="text-[11px] text-stone-500">
+              گزارش زنده از {money(orders.length)} سفارش اخیر · سود خالص، کارت‌به‌کارت و تراکنش‌ها
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              download('orders', [
+                ['سفارش', 'تلفن', 'مبلغ', 'وضعیت', 'تاریخ'],
+                ...orders.map((order) => [
+                  order.orderNumber,
+                  order.user?.phone || '',
+                  order.totalAmount,
+                  order.status,
+                  order.createdAt,
+                ]),
+              ])
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+            <span>اکسل سفارش‌ها</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              download('customers', [
+                ['مشتری', 'تلفن', 'نقش'],
+                ...customers.map((customer) => [
+                  [customer.firstName, customer.lastName].filter(Boolean).join(' '),
+                  customer.phone,
+                  customer.role,
+                ]),
+              ])
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-sky-600" />
+            <span>اکسل مشتریان</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 3 Mini KPI Cards */}
+      <div className="grid grid-cols-1 gap-3 border-b border-stone-100 bg-stone-50/50 p-5 sm:grid-cols-3 sm:px-6">
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-stone-500">فروش واقعی تأییدشده</span>
+            <span className="rounded-lg bg-pink-50 p-1.5 text-brand">
+              <TrendingUp className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-lg font-black text-[#1C1917]">
+            {money(totalSalesAmount)} <span className="text-xs font-semibold text-stone-400">تومان</span>
+          </div>
+          <div className="mt-1 text-[11px] text-stone-500">از {money(sales.length)} سفارش پرداخت‌شده</div>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-stone-500">سود خالص ثبت‌شده</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                profit >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+              }`}
+            >
+              {complete.length ? `حاشیه سود ${marginPct.toLocaleString('fa-IR')}٪` : 'در انتظار ثبت هزینه'}
+            </span>
+          </div>
+          <div className={`mt-2 text-lg font-black ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+            {complete.length ? (
+              <>
+                {money(profit)} <span className="text-xs font-semibold text-stone-400">تومان</span>
+              </>
+            ) : (
+              <span className="text-sm text-stone-400">هنوز محاسبه نشده</span>
+            )}
+          </div>
+          <div className="mt-1 text-[11px] text-stone-500">
+            ثبت‌شده برای {money(complete.length)} از {money(sales.length)} فروش
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-stone-500">تراکنش‌های درگاه و کارت</span>
+            <span className="rounded-lg bg-indigo-50 p-1.5 text-indigo-600">
+              <ReceiptText className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-lg font-black text-[#1C1917]">
+            {money(verifiedCount)}{' '}
+            <span className="text-xs font-semibold text-stone-400">موفق از {money(allTransactions.length)}</span>
+          </div>
+          <div className="mt-1 text-[11px] text-stone-500">رهگیری کامل کد پیگیری بانکی و کارت‌به‌کارت</div>
+        </div>
+      </div>
+
+      {/* Segmented Navigation Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-stone-100 px-5 py-3 sm:px-6">
+        {[
+          { id: 'transactions' as const, label: 'پرداخت‌ها و کدهای پیگیری', icon: ReceiptText, show: true },
+          { id: 'card' as const, label: 'کارت‌به‌کارت و بررسی رسیدها', icon: CreditCard, show: admin },
+          { id: 'profit' as const, label: 'ثبت هزینه و محاسبه سود', icon: TrendingUp, show: admin },
+        ]
+          .filter((tab) => tab.show)
+          .map((tab) => {
+            const Icon = tab.icon;
+            const active = activePanel === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActivePanel(tab.id)}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+                  active
+                    ? 'bg-[#1C1917] text-white shadow-sm'
+                    : 'bg-stone-100/80 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+      </div>
+
+      {/* Active Panel Content */}
+      <div className="p-5 sm:px-6">
+        {activePanel === 'transactions' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { value: '', label: 'همه' },
+                { value: 'VERIFIED', label: 'موفق' },
+                { value: 'PENDING', label: 'در انتظار' },
+                { value: 'FAILED', label: 'ناموفق' },
+                { value: 'REFUNDED', label: 'برگشتی' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setFilter(opt.value)}
+                  className={`cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                    filter === opt.value
+                      ? 'bg-brand text-white'
+                      : 'border border-stone-200 bg-white text-stone-600 hover:border-brand hover:text-brand'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="max-h-80 overflow-auto rounded-2xl border border-stone-200/80">
+              <table className="w-full whitespace-nowrap text-right text-xs">
+                <thead className="sticky top-0 bg-stone-50 text-stone-600">
+                  <tr>
+                    {['محصول و سفارش', 'زمان', 'درگاه', 'مبلغ (تومان)', 'وضعیت', 'کد پیگیری'].map((title) => (
+                      <th key={title} className="px-3.5 py-3 font-extrabold">
+                        {title}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {transactions.map((payment, index) => {
+                    const st = STATUS_META[payment.status] || {
+                      label: payment.status,
+                      cls: 'bg-stone-100 text-stone-700 border-stone-200',
+                    };
+                    return (
+                      <tr key={index} className="hover:bg-stone-50/70">
+                        <td className="min-w-52 max-w-xs px-3.5 py-3">
+                          <div className="whitespace-normal break-words font-bold text-[#1C1917] leading-5">
+                            {payment.products}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-stone-400">
+                            سفارش: <bdi dir="ltr">{payment.number}</bdi>
+                          </div>
+                        </td>
+                        <td className="px-3.5 py-3 text-stone-500">
+                          {new Date(payment.createdAt).toLocaleString('fa-IR')}
+                        </td>
+                        <td className="px-3.5 py-3 font-semibold text-stone-700">
+                          {GATEWAY_LABELS[payment.gateway] || payment.gateway}
+                        </td>
+                        <td className="px-3.5 py-3 font-black text-[#1C1917]">{money(payment.amount)}</td>
+                        <td className="px-3.5 py-3">
+                          <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                            {st.label}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-3 font-mono text-[11px] text-stone-600">
+                          <bdi dir="ltr">{payment.refId || '—'}</bdi>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {!transactions.length && (
+                <div className="py-10 text-center text-xs font-medium text-stone-400">
+                  تراکنشی با این فیلتر یافت نشد.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activePanel === 'card' && admin && <CardAdmin token={token} embedded />}
+
+        {activePanel === 'profit' && admin && (
+          <div className="space-y-3">
+            <p className="rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600">
+              برای هر سفارش، مجموع هزینه خرید کالا و ارسال را به تومان وارد کنید تا سود خالص و نمودار حاشیه سود به‌صورت زنده محاسبه شود.
+            </p>
+            <div className="max-h-80 space-y-2 overflow-auto">
+              {sales.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-stone-200 py-10 text-center text-xs text-stone-400">
+                  هنوز سفارش فروش واقعی ثبت نشده است.
+                </div>
+              ) : (
+                sales.map((order) => {
+                  const hasCost = costs[order.id] !== undefined;
+                  const net = hasCost ? order.totalAmount - costs[order.id] : 0;
+                  return (
+                    <form
+                      key={order.id}
+                      className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200/80 bg-stone-50/40 px-4 py-3"
+                      onSubmit={async (event) => {
+                        event.preventDefault();
+                        const amount = Number(new FormData(event.currentTarget).get('amount'));
+                        const response = await fetch(api + '/admin/costs/' + order.id, {
+                          method: 'POST',
+                          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ amount }),
+                        });
+                        if (response.ok) {
+                          setCosts((previous) => ({ ...previous, [order.id]: amount }));
+                          toast.success('هزینه سفارش ذخیره شد');
+                        } else {
+                          toast.error('هزینه ذخیره نشد');
+                        }
+                      }}
+                    >
+                      <div className="min-w-36">
+                        <div dir="ltr" className="font-mono text-xs font-black text-[#1C1917]">
+                          {order.orderNumber}
+                        </div>
+                        <div className="text-[11px] text-stone-500">فروش: {money(order.totalAmount)} تومان</div>
+                      </div>
+                      <input
+                        key={costs[order.id]}
+                        required
+                        name="amount"
+                        type="number"
+                        min="0"
+                        className="w-36 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-brand"
+                        defaultValue={costs[order.id]}
+                        placeholder="هزینه کل (تومان)"
+                      />
+                      <button
+                        type="submit"
+                        className="cursor-pointer rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand"
+                      >
+                        ثبت
+                      </button>
+                      {hasCost && (
+                        <div className="flex min-w-44 flex-1 items-center gap-2.5">
+                          <span
+                            className={`whitespace-nowrap text-xs font-black ${
+                              net >= 0 ? 'text-emerald-700' : 'text-red-600'
+                            }`}
+                          >
+                            {net >= 0 ? '+' : ''}
+                            {money(net)} تومان
+                          </span>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                background: net >= 0 ? '#059669' : '#e11d48',
+                                width: `${Math.max(6, (100 * Math.abs(net)) / maximum)}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </form>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }

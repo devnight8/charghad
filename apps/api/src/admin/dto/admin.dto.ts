@@ -275,6 +275,26 @@ export class UpsertCategoryAdminDto {
   seoDescription?: string;
 
   @IsOptional()
+  @IsString()
+  seoH1?: string;
+
+  @IsOptional()
+  @IsString()
+  seoFocusKeyword?: string;
+
+  @IsOptional()
+  @IsString()
+  seoCanonical?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  seoNoIndex?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  seoFaqs?: Array<{ question: string; answer: string }>;
+
+  @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
 

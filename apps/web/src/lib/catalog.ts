@@ -116,6 +116,11 @@ export const SITE_ASSETS = {
   ],
 } as const;
 
+export interface StoreCategoryFaq {
+  question: string;
+  answer: string;
+}
+
 export interface StoreCategory {
   id: string;
   name: string;
@@ -123,6 +128,13 @@ export interface StoreCategory {
   imageUrl: string;
   badgeText?: string | null;
   description?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoH1?: string | null;
+  seoFocusKeyword?: string | null;
+  seoCanonical?: string | null;
+  seoNoIndex?: boolean;
+  seoFaqs?: StoreCategoryFaq[] | null;
   children?: { id: string; name: string; slug: string }[];
 }
 

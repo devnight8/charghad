@@ -177,10 +177,15 @@ model Category {
   parentId       String?
   imageUrl       String?
   badgeText      String? // e.g. "بیش از ۱۲۰ مدل جدید"
-  description    String?
-  seoTitle       String?
-  seoDescription String?
-  sortOrder      Int      @default(0)
+  description     String?
+  seoTitle        String?
+  seoDescription  String?
+  seoH1           String?
+  seoFocusKeyword String?
+  seoCanonical    String?
+  seoNoIndex      Boolean  @default(false)
+  seoFaqs         Json? // Array<{ question: string; answer: string }>
+  sortOrder       Int      @default(0)
   isFeatured     Boolean  @default(false)
   isActive       Boolean  @default(true)
   wpTermId       Int?     @unique // For WordPress migration mapping

@@ -28,6 +28,12 @@ import type {
 } from '@/context/SiteConfigContext';
 import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
 import { AdminImageField } from './AdminImageField';
+import { ProductRichTextEditor } from './ProductRichTextEditor';
+
+export interface AdminCategoryFaq {
+  question: string;
+  answer: string;
+}
 
 export interface AdminCategoryRow {
   id: string;
@@ -39,6 +45,11 @@ export interface AdminCategoryRow {
   description?: string | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
+  seoH1?: string | null;
+  seoFocusKeyword?: string | null;
+  seoCanonical?: string | null;
+  seoNoIndex?: boolean;
+  seoFaqs?: AdminCategoryFaq[] | null;
   isFeatured: boolean;
   sortOrder: number;
   _count?: { products: number };
@@ -484,8 +495,14 @@ export function AdminCategoriesSeoTab({
     parentId: '',
     badgeText: '',
     imageUrl: '',
+    description: '',
     seoTitle: '',
     seoDescription: '',
+    seoH1: '',
+    seoFocusKeyword: '',
+    seoCanonical: '',
+    seoNoIndex: false,
+    seoFaqs: [] as AdminCategoryFaq[],
     isFeatured: true,
     sortOrder: 0,
   });
@@ -499,8 +516,14 @@ export function AdminCategoriesSeoTab({
       parentId: '',
       badgeText: 'بیش از ۳۰ مدل جدید',
       imageUrl: '',
+      description: '',
       seoTitle: '',
       seoDescription: '',
+      seoH1: '',
+      seoFocusKeyword: '',
+      seoCanonical: '',
+      seoNoIndex: false,
+      seoFaqs: [],
       isFeatured: true,
       sortOrder: categories.length + 1,
     });
@@ -515,8 +538,14 @@ export function AdminCategoriesSeoTab({
       parentId: cat.parentId || '',
       badgeText: cat.badgeText || '',
       imageUrl: cat.imageUrl || '',
+      description: cat.description || '',
       seoTitle: cat.seoTitle || '',
       seoDescription: cat.seoDescription || '',
+      seoH1: cat.seoH1 || '',
+      seoFocusKeyword: cat.seoFocusKeyword || '',
+      seoCanonical: cat.seoCanonical || '',
+      seoNoIndex: Boolean(cat.seoNoIndex),
+      seoFaqs: Array.isArray(cat.seoFaqs) ? cat.seoFaqs : [],
       isFeatured: cat.isFeatured,
       sortOrder: cat.sortOrder,
     });
@@ -540,7 +569,12 @@ export function AdminCategoriesSeoTab({
     const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ ...form, imageUrl: form.imageUrl.trim(), sortOrder: Number(form.sortOrder) || 0 }),
+      body: JSON.stringify({
+        ...form,
+        imageUrl: form.imageUrl.trim(),
+        seoFaqs: form.seoFaqs.filter((f) => f.question.trim() && f.answer.trim()),
+        sortOrder: Number(form.sortOrder) || 0,
+      }),
     });
     if (res.ok) {
       toast.success(editing ? 'دسته‌بندی و سئو بروزرسانی شد.' : 'دسته‌بندی جدید ساخته شد.');
@@ -642,7 +676,7 @@ export function AdminCategoriesSeoTab({
           <form
             noValidate
             onSubmit={handleSave}
-            className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[92vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-black text-stone-900">
@@ -717,6 +751,80 @@ export function AdminCategoriesSeoTab({
               slugPath={`/${form.slug || 'category'}`}
             />
 
+            {/* Live On-Page SEO Score & Checklist */}
+            {(() => {
+              const kw = form.seoFocusKeyword.trim().toLowerCase();
+              const plainText = form.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              const words = plainText ? plainText.split(' ').filter(Boolean).length : 0;
+              const titleText = (form.seoTitle || `خرید ${form.name} | حجاب‌سرای چارقد`).trim();
+              const h1Text = (form.seoH1 || form.name).trim();
+              const hasH2 = /<h2\b/i.test(form.description);
+              const hasLink = /<a\b[^>]*href=/i.test(form.description);
+              const validFaqs = form.seoFaqs.filter((f) => f.question.trim() && f.answer.trim()).length;
+              const checks = [
+                { ok: titleText.length >= 30 && titleText.length <= 65, label: `طول عنوان سئو (${titleText.length} کاراکتر — بهینه ۳۰ تا ۶۵)` },
+                { ok: form.seoDescription.trim().length >= 110 && form.seoDescription.trim().length <= 165, label: `طول توضیحات متا (${form.seoDescription.trim().length} کاراکتر — بهینه ۱۱۰ تا ۱۶۵)` },
+                { ok: Boolean(kw) && (titleText.toLowerCase().includes(kw) || h1Text.toLowerCase().includes(kw)), label: 'وجود کلمه کلیدی کانونی در عنوان سئو یا H1' },
+                { ok: Boolean(kw) && form.seoDescription.toLowerCase().includes(kw), label: 'وجود کلمه کلیدی کانونی در توضیحات متا' },
+                { ok: Boolean(kw) && plainText.toLowerCase().includes(kw), label: 'وجود کلمه کلیدی کانونی در متن محتوای دسته‌بندی' },
+                { ok: words >= 300, label: `تعداد کلمات محتوا (${words.toLocaleString('fa-IR')} کلمه — توصیه حداقل ۳۰۰ کلمه)` },
+                { ok: hasH2, label: 'استفاده از زیرتیتر H2 در محتوای دسته‌بندی' },
+                { ok: hasLink || validFaqs > 0, label: 'وجود لینک داخلی در متن یا سوالات متداول (FAQ Schema)' },
+              ];
+              const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
+              return (
+                <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-stone-800">آنالیز زنده سئو دسته‌بندی</span>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-black ${
+                        score >= 75
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : score >= 50
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      امتیاز سئو: {score.toLocaleString('fa-IR')}٪
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {checks.map((c) => (
+                      <div key={c.label} className="flex items-center gap-1.5 text-[11px]">
+                        <span className={c.ok ? 'font-black text-emerald-600' : 'text-amber-600'}>
+                          {c.ok ? '✓' : '○'}
+                        </span>
+                        <span className={c.ok ? 'text-stone-700' : 'text-stone-500'}>{c.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-700">کلمه کلیدی کانونی (Focus Keyword)</label>
+                <input
+                  type="text"
+                  placeholder="مثلاً: خرید چادر مجلسی"
+                  value={form.seoFocusKeyword}
+                  onChange={(e) => setForm({ ...form, seoFocusKeyword: e.target.value })}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-700">عنوان H1 سفارشی صفحه (اختیاری)</label>
+                <input
+                  type="text"
+                  placeholder={form.name ? `پیش‌فرض: ${form.name}` : 'مثلاً: خرید چادر مجلسی شیک و جدید'}
+                  value={form.seoH1}
+                  onChange={(e) => setForm({ ...form, seoH1: e.target.value })}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="mb-1 block text-xs font-bold text-stone-700">عنوان سئو دسته‌بندی (Meta Title)</label>
               <input
@@ -734,6 +842,111 @@ export function AdminCategoriesSeoTab({
                 onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-700">لینک Canonical سفارشی (اختیاری)</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder={`/${form.slug || 'category'}`}
+                  value={form.seoCanonical}
+                  onChange={(e) => setForm({ ...form, seoCanonical: e.target.value })}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 sm:mt-5">
+                <span>عدم ایندکس در گوگل (noindex)</span>
+                <input
+                  type="checkbox"
+                  checked={form.seoNoIndex}
+                  onChange={(e) => setForm({ ...form, seoNoIndex: e.target.checked })}
+                  className="h-4 w-4 accent-[#e4097f]"
+                />
+              </label>
+            </div>
+
+            {/* Rich HTML SEO Content Editor */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-black text-stone-800">
+                  محتوای کامل سئو (نمایش در پایین صفحه دسته‌بندی)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const catName = form.name.trim() || 'این دسته‌بندی';
+                    const template = `<h2>راهنمای خرید ${catName} در حجاب‌سرای چارقد</h2><p>در این صفحه می‌توانید جدیدترین مدل‌های ${catName} را با ضمانت اصالت پارچه، دوخت مزونی دقیق و امکان تعویض سایز بررسی و مقایسه کنید.</p><h3>نکات مهم هنگام انتخاب ${catName}</h3><ul><li><strong>جنس پارچه:</strong> انتخاب پارچه متناسب با فصل و موقعیت استفاده (مجلسی یا روزمره).</li><li><strong>سایز و قدبندی دقیق:</strong> استفاده از سایزیاب هوشمند چارقد برای انتخاب قد استاندارد.</li><li><strong>نگهداری و شستشو:</strong> شستشو با آب سرد و شوینده ملایم برای حفظ مشکی بودن و ریزش پارچه.</li></ul><h2>قیمت و خرید اینترنتی ${catName}</h2><p>تمامی محصولات با بسته‌بندی شیک و ارسال سریع به سراسر ایران تقدیم شما می‌شوند.</p>`;
+                    setForm((prev) => ({ ...prev, description: prev.description ? prev.description + template : template }));
+                  }}
+                  className="cursor-pointer rounded-lg border border-pink-200 bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[#e4097f] hover:bg-[#e4097f] hover:text-white"
+                >
+                  + درج ساختار آماده سئو (H2/H3)
+                </button>
+              </div>
+              <ProductRichTextEditor
+                value={form.description}
+                onChange={(description) => setForm((prev) => ({ ...prev, description }))}
+              />
+            </div>
+
+            {/* Category FAQ Builder (Generates FAQPage Schema) */}
+            <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-black text-stone-800">سوالات متداول دسته‌بندی (FAQPage Schema)</h4>
+                  <p className="text-[11px] text-stone-500">هم در پایین صفحه دسته‌بندی نمایش داده می‌شود و هم اسکیمای رسمی گوگل می‌سازد</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, seoFaqs: [...prev.seoFaqs, { question: '', answer: '' }] }))
+                  }
+                  className="cursor-pointer rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#e4097f]"
+                >
+                  + افزودن سوال
+                </button>
+              </div>
+              {form.seoFaqs.map((faq, idx) => (
+                <div key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="متن سوال (مثلاً: بهترین پارچه برای این مدل چیست؟)"
+                      value={faq.question}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          seoFaqs: prev.seoFaqs.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item)),
+                        }))
+                      }
+                      className="flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#e4097f]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, seoFaqs: prev.seoFaqs.filter((_, i) => i !== idx) }))
+                      }
+                      className="cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="پاسخ کامل و دقیق..."
+                    value={faq.answer}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        seoFaqs: prev.seoFaqs.map((item, i) => (i === idx ? { ...item, answer: e.target.value } : item)),
+                      }))
+                    }
+                    className="w-full rounded-lg border border-stone-200 p-2.5 text-xs outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+              ))}
             </div>
 
             <button

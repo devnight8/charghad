@@ -185,7 +185,7 @@ export function ShopCatalogView({
       {/* Page Header & Subcategories Strip */}
       <div className="mb-6 rounded-2xl bg-surface p-6">
         <h1 className="text-2xl font-extrabold text-ink-heading">
-          {category ? category.name : initialSearch ? `نتایج جستجو برای «${initialSearch}»` : 'فروشگاه حجاب‌سرای چارقد'}
+          {category ? (category.seoH1?.trim() || category.name) : initialSearch ? `نتایج جستجو برای «${initialSearch}»` : 'فروشگاه حجاب‌سرای چارقد'}
         </h1>
         {category?.badgeText && (
           <p className="mt-1 text-xs font-medium text-brand">{category.badgeText}</p>

@@ -179,6 +179,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    fetch(`${API_URL}/auth/me`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          persistUser(null, null);
+          return;
+        }
+        if (res.ok) {
+          const profile = await res.json();
+          if (active && profile?.id) persistUser(profile, token);
+        }
+      })
+      .catch(() => {
+        // Keep current session if API is temporarily offline
+      });
+    return () => { active = false; };
+  }, [token, persistUser]);
+
   function isCurrentSession(sessionToken: string | null) {
     if (!sessionToken || activeToken.current !== sessionToken) return false;
     try {

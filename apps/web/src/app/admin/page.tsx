@@ -420,6 +420,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         getAdmin('posts', true),
         getAdmin('videos'),
       ]);
+      if (statsRes?.status === 401 || settingsRes?.status === 401 || prodsRes?.status === 401) {
+        logout();
+        toast.error('نشست مدیریت منقضی شده یا نامعتبر است؛ لطفاً دوباره وارد شوید.');
+        return;
+      }
 
       if (statsRes?.ok) setStats(await statsRes.json());
       if (analyticsRes?.ok) setAnalytics(await analyticsRes.json());

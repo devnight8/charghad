@@ -2,17 +2,20 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Post,
   Query,
   Request,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RequestPaymentDto, SandboxPaymentDto } from './payments.dto';
-import { Param } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -38,6 +41,17 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   receipt(@Param('id') id:string, @Body('reference') reference:string, @Request() req:{user:{userId:string}}) {
     return this.paymentsService.submitCard(id,req.user.userId,reference);
+  }
+
+  @Post('card/:id/receipt-image')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } }))
+  receiptImage(
+    @Param('id') id: string,
+    @UploadedFile() file: { originalname: string; buffer: Buffer } | undefined,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.paymentsService.uploadCardReceiptImage(id, req.user.userId, file);
   }
 
   @Get('card/review')

@@ -542,32 +542,67 @@ export function V2Header() {
               </form>
 
               <div className="p-4">
+                <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1">
+                  <span className="text-[11px] font-bold opacity-60" style={{ color: header.textColor }}>
+                    جستجوهای پرتکرار:
+                  </span>
+                  {['چادر عربی', 'چادر کن‌کن', 'عبا', 'روسری نخی', 'شال مجلسی'].map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => setSearchQuery(term)}
+                      className="cursor-pointer rounded-full border border-stone-200 px-2.5 py-1 text-[11px] font-semibold transition hover:border-brand hover:text-brand"
+                      style={{ color: header.textColor }}
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
                 <p className="mb-3 px-2 text-xs font-bold opacity-60" style={{ color: header.textColor }}>
                   {searchQuery ? 'نتایج لحظه‌ای' : 'پیشنهادهای محبوب چارقد'}
                 </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {liveSearchResults.map((p) => (
+                {liveSearchResults.length === 0 ? (
+                  <p className="rounded-xl bg-black/5 py-6 text-center text-xs font-medium opacity-70" style={{ color: header.textColor }}>
+                    محصولی با عبارت «{searchQuery}» یافت نشد.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {liveSearchResults.map((p) => (
+                      <Link
+                        key={p.id}
+                        href={`/product/${p.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-black/5"
+                      >
+                        <img
+                          src={p.imageUrl}
+                          alt={p.title}
+                          className="h-14 w-14 rounded-lg object-cover object-top"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold" style={{ color: header.textColor }}>{p.title}</p>
+                          <p className="text-[11px] text-stone-400">{p.categoryName}</p>
+                          <p className="mt-0.5 text-xs font-black" style={{ color: header.accentColor }}>
+                            {formatToman(p.basePrice)} تومان
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {searchQuery.trim() && (
+                  <div className="mt-3 border-t pt-3 text-center" style={{ borderColor: header.borderColor }}>
                     <Link
-                      key={p.id}
-                      href={`/product/${p.slug}`}
+                      href={`/shop?search=${encodeURIComponent(searchQuery.trim())}`}
                       onClick={() => setSearchOpen(false)}
-                      className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-black/5"
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold transition hover:opacity-80"
+                      style={{ color: header.accentColor }}
                     >
-                      <img
-                        src={p.imageUrl}
-                        alt={p.title}
-                        className="h-14 w-14 rounded-lg object-cover object-top"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold" style={{ color: header.textColor }}>{p.title}</p>
-                        <p className="text-[11px] text-stone-400">{p.categoryName}</p>
-                        <p className="mt-0.5 text-xs font-black" style={{ color: header.accentColor }}>
-                          {formatToman(p.basePrice)} تومان
-                        </p>
-                      </div>
+                      مشاهده همه نتایج برای «{searchQuery.trim()}»
+                      <ChevronLeft className="h-3.5 w-3.5" />
                     </Link>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           </motion.div>

@@ -1,13 +1,55 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Minus, Plus, ShoppingBag, Sparkles, Trash2, Truck, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCart } from '@/context/CartContext';
-import { formatToman } from '@/lib/catalog';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import { fetchLiveProducts } from '@/lib/api';
+import { formatToman, StoreProduct } from '@/lib/catalog';
 
 export function CartDrawer() {
-  const { items, isDrawerOpen, closeDrawer, subtotal, updateQuantity, removeItem } = useCart();
+  const { items, isDrawerOpen, closeDrawer, subtotal, updateQuantity, removeItem, addItem } = useCart();
+  const { general } = useSiteConfig();
+  const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
+
+  const freeFrom = general.shipping?.post_pishtaz?.freeFrom ?? 2_000_000;
+  const remaining = Math.max(0, freeFrom - subtotal);
+  const progress = freeFrom > 0 ? Math.min(100, Math.round((subtotal / freeFrom) * 100)) : 100;
+
+  useEffect(() => {
+    if (!isDrawerOpen || items.length === 0 || remaining <= 0) return;
+    let active = true;
+    fetchLiveProducts({ sort: 'price_asc', limit: 8 }, []).then((list) => {
+      if (!active) return;
+      const inCartIds = new Set(items.map((item) => item.productId));
+      const picks = list
+        .filter((p) => p.totalStock > 0 && !inCartIds.has(p.id) && p.variants.some((v) => v.stock > 0))
+        .slice(0, 2);
+      setSuggestions(picks);
+    });
+    return () => { active = false; };
+  }, [isDrawerOpen, items, remaining]);
+
+  const handleQuickAddSuggestion = (product: StoreProduct) => {
+    const variant = product.variants.find((v) => v.stock > 0);
+    if (!variant) return;
+    const variantLabel = variant.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
+    addItem({
+      productId: product.id,
+      slug: product.slug,
+      title: product.title,
+      imageUrl: product.imageUrl,
+      variantId: variant.id,
+      variantLabel,
+      unitPrice: variant.price,
+      quantity: 1,
+      maxStock: variant.stock,
+    });
+    toast.success(`«${product.title}» به سبد خرید اضافه شد.`);
+  };
 
   return (
     <AnimatePresence>
@@ -44,6 +86,35 @@ export function CartDrawer() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {/* Free Shipping Progress Bar */}
+            {items.length > 0 && freeFrom > 0 && (
+              <div className="border-b border-line-light bg-gradient-to-l from-pink-50/80 to-white px-5 py-3">
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  {remaining === 0 ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span className="text-emerald-700">تبریک! ارسال سفارش شما رایگان شد</span>
+                    </>
+                  ) : (
+                    <>
+                      <Truck className="h-4 w-4 shrink-0 text-brand" />
+                      <span className="text-ink-heading">
+                        فقط <strong className="text-brand">{formatToman(remaining)} تومان</strong> تا ارسال رایگان!
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                  <motion.div
+                    initial={false}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ duration: 0.35 }}
+                    className={`h-full rounded-full ${remaining === 0 ? 'bg-emerald-500' : 'bg-brand'}`}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Items */}
             <div className="flex-1 overflow-y-auto p-4">
@@ -144,6 +215,41 @@ export function CartDrawer() {
                     ))}
                   </AnimatePresence>
                 </ul>
+              )}
+
+              {/* Cross-sell suggestions to reach free shipping */}
+              {items.length > 0 && remaining > 0 && suggestions.length > 0 && (
+                <div className="mt-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3">
+                  <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold text-ink-heading">
+                    <Sparkles className="h-3.5 w-3.5 text-brand" />
+                    تکمیل سبد برای ارسال رایگان
+                  </p>
+                  <div className="space-y-2">
+                    {suggestions.map((p) => {
+                      const v = p.variants.find((item) => item.stock > 0);
+                      return (
+                        <div key={p.id} className="flex items-center gap-2.5 rounded-xl bg-white p-2 shadow-2xs">
+                          <img src={p.imageUrl} alt={p.title} className="h-11 w-11 shrink-0 rounded-lg object-cover object-top" />
+                          <div className="min-w-0 flex-1">
+                            <Link href={`/product/${p.slug}`} onClick={closeDrawer} className="block truncate text-[11px] font-bold text-ink-heading hover:text-brand">
+                              {p.title}
+                            </Link>
+                            <span className="text-[11px] font-extrabold text-brand">
+                              {formatToman(v?.price ?? p.basePrice)} تومان
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickAddSuggestion(p)}
+                            className="shrink-0 cursor-pointer rounded-lg bg-[#1C1917] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-brand"
+                          >
+                            + افزودن
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </div>
 

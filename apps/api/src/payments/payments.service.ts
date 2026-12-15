@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { cardSettings } from './card';
@@ -63,6 +64,65 @@ export class PaymentsService {
     });
     if (!updated.count) throw new BadRequestException('رسید قبلاً ثبت شده یا سفارش معتبر نیست.');
     return { ok: true };
+  }
+
+  async uploadCardReceiptImage(
+    id: string,
+    userId: string,
+    file?: { originalname: string; buffer: Buffer },
+  ) {
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        id,
+        gateway: 'card',
+        status: 'PENDING',
+        order: { userId, status: { in: reviewable }, payments: { none: { status: 'VERIFIED' } } },
+      },
+      select: { id: true, rawResponse: true },
+    });
+    if (!payment) throw new NotFoundException('پرداخت کارت‌به‌کارت در انتظار بررسی یافت نشد.');
+
+    const raw = file?.buffer;
+    const validMagic =
+      raw &&
+      raw.length >= 16 &&
+      (raw.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ||
+        raw.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
+        (raw.toString('ascii', 0, 4) === 'RIFF' && raw.toString('ascii', 8, 12) === 'WEBP'));
+    if (!raw || !validMagic || raw.length > 5 * 1024 * 1024) {
+      throw new BadRequestException('تصویر معتبر JPG، PNG یا WebP تا ۵ مگابایت انتخاب کنید.');
+    }
+
+    let converted: Buffer;
+    try {
+      converted = await sharp(raw, { limitInputPixels: 40_000_000 })
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer();
+    } catch {
+      throw new BadRequestException('تصویر فیش قابل پردازش نیست.');
+    }
+
+    const mediaId = createHash('sha256').update(converted).digest('hex');
+    await this.prisma.mediaImage.upsert({
+      where: { id: mediaId },
+      update: { removedAt: null },
+      create: {
+        id: mediaId,
+        name: `card-receipt-${id}.webp`,
+        mimeType: 'image/webp',
+        size: converted.length,
+        data: new Uint8Array(converted),
+      },
+    });
+
+    const receiptImageUrl = `/api/v1/media/${mediaId}`;
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: { rawResponse: { ...(payment.rawResponse as object), receiptImageUrl } },
+    });
+    return { ok: true, receiptImageUrl };
   }
 
   async requestPayment(userId: string, orderId: string, gateway: 'zarinpal' | 'zibal' | 'sandbox' | 'card' = 'zarinpal') {
@@ -246,6 +306,7 @@ export class PaymentsService {
       throw new BadRequestException('رسید نامعتبر است.');
     const payment = await this.prisma.payment.findFirst({
       where: { id, gateway:'card', status:'PENDING', refId:reference, order:{status:{in:reviewable},payments:{none:{status:'VERIFIED'}}} },
+      include: { order: { select: { orderNumber: true, user: { select: { phone: true } } } } },
     });
     if (!payment) {
       throw new NotFoundException('رسید در انتظار بررسی یافت نشد یا قبلاً بررسی شده است.');
@@ -255,9 +316,22 @@ export class PaymentsService {
         where:{id, status:'PENDING', refId:reference},
         data:{refId:null,rawResponse:{...payment.rawResponse as object,rejected:true,reviewer}},
       });
+      if (payment.order.user.phone) {
+        void this.smsService.sendNotification(
+          payment.order.user.phone,
+          `حجاب‌سرای چارقد: رسید کارت‌به‌کارت سفارش ${payment.order.orderNumber} تأیید نشد. لطفاً کد پیگیری را در حساب کاربری اصلاح کنید.`,
+        );
+      }
       return {ok:true};
     }
-    return this.verifyCallback({gateway:'card',Authority:payment.authority!},undefined,{reference,reviewer});
+    const verifiedResult = await this.verifyCallback({gateway:'card',Authority:payment.authority!},undefined,{reference,reviewer});
+    if (verifiedResult.ok && payment.order.user.phone) {
+      void this.smsService.sendNotification(
+        payment.order.user.phone,
+        `حجاب‌سرای چارقد: واریز کارت‌به‌کارت سفارش ${payment.order.orderNumber} تأیید شد و سفارش شما در صف آماده‌سازی قرار گرفت.`,
+      );
+    }
+    return verifiedResult;
   }
 
   async verifyCallback(query: {

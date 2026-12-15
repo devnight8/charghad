@@ -158,6 +158,28 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           )}
         </div>
 
+        {/* Touch-friendly inline variant pills on mobile */}
+        {product.variants.length > 1 && inStockVariants.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1 lg:hidden">
+            {inStockVariants.slice(0, 4).map((v) => {
+              const active = v.id === selectedVariant?.id;
+              const label = v.attributes.map((a) => a.label).join('/');
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedVariantId(v.id)}
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition ${
+                    active ? 'bg-[#1C1917] text-white' : 'bg-stone-100 text-stone-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Quick-Add CTA Button */}
         {inStockVariants.length > 0 ? (
           <motion.button

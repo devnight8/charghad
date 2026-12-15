@@ -26,6 +26,8 @@ import { FALLBACK_PRODUCTS, ProductReviewItem, StoreProduct, formatToman } from 
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { ProductCard } from './ProductCard';
+import { ChadorComparisonModal, QuickSizeAssistantModal } from './ChadorComparisonModal';
+import { CompleteTheLook } from './CompleteTheLook';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -49,6 +51,10 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'description' | 'reviews'>('description');
   const [sizeGuideOpen, setSizeGuideOpen] = useState<boolean>(false);
+  const [comparisonOpen, setComparisonOpen] = useState<boolean>(false);
+  const [sizeAssistantOpen, setSizeAssistantOpen] = useState<boolean>(false);
+  const [customRecommendedSize, setCustomRecommendedSize] = useState<string | null>(null);
+  const [lensPos, setLensPos] = useState<{ x: number; y: number } | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
   const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
   const [activeThumb, setActiveThumb] = useState<number>(0);
@@ -76,6 +82,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
     .join(' | ');
 
   const [relatedProducts,setRelated] = useState<StoreProduct[]>([]);
+  const [complementaryProducts, setComplementary] = useState<StoreProduct[]>([]);
   const [recent,setRecent] = useState<StoreProduct[]>([]);
   const [zoom,setZoom] = useState(false);
   const touch = useRef<number | null>(null);
@@ -100,6 +107,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       setRecent(history.flatMap(slug => items.filter(item => item.slug === slug)).slice(0,4));
       setRelated(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
         .sort((first,second) => Number(first.categorySlug === product.categorySlug)-Number(second.categorySlug === product.categorySlug)).slice(0,4));
+      setComplementary(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
+        .sort((a, b) => Number(a.categorySlug === product.categorySlug) - Number(b.categorySlug === product.categorySlug))
+        .slice(0, 3));
     });
     return () => { active = false; };
   },[product.slug,product.categorySlug]);
@@ -201,18 +211,47 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Right Column: Gallery */}
         <div className="lg:col-span-5">
-          <div {...swipe} className="relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface">
+          <div
+            {...swipe}
+            onMouseMove={(e) => {
+              if (/\.(mp4|webm|mov)(\?|$)/i.test(currentImage)) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              setLensPos({
+                x: ((e.clientX - rect.left) / rect.width) * 100,
+                y: ((e.clientY - rect.top) / rect.height) * 100,
+              });
+            }}
+            onMouseLeave={() => setLensPos(null)}
+            className="group/gallery relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface"
+          >
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
                 {product.discountPercent.toLocaleString('fa-IR')}٪ تخفیف
               </span>
             ) : null}
 
-            <img
-              src={currentImage}
-              alt={product.title}
-              className="h-full w-full object-cover object-top"
-            />
+            {/\.(mp4|webm|mov)(\?|$)/i.test(currentImage) ? (
+              <video
+                src={currentImage}
+                controls
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <img
+                src={currentImage}
+                alt={product.title}
+                style={
+                  lensPos
+                    ? { transformOrigin: `${lensPos.x}% ${lensPos.y}%`, transform: 'scale(1.85)' }
+                    : undefined
+                }
+                className="h-full w-full cursor-zoom-in object-cover object-top transition-transform duration-150 ease-out"
+              />
+            )}
 
             <button
               type="button"
@@ -221,7 +260,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               className="absolute right-4 bottom-4 flex items-center gap-1.5 rounded-pill bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-heading shadow hover:bg-brand hover:text-white"
             >
               <Maximize2 className="h-3.5 w-3.5" />
-              <span>بزرگنمایی تصویر</span>
+              <span>بزرگنمایی بافت پارچه</span>
             </button>
           </div>
 
@@ -310,16 +349,33 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   انتخاب گزینه:{' '}
                   <span className="font-semibold text-brand">{variantLabel}</span>
                 </span>
-                {product.sizeGuideRows && (
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setSizeGuideOpen(true)}
-                    className="flex items-center gap-1.5 rounded-md bg-black px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-brand"
+                    onClick={() => setSizeAssistantOpen(true)}
+                    className="flex cursor-pointer items-center gap-1.5 rounded-md border border-brand/40 bg-pink-50 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
                   >
-                    <Ruler className="h-3.5 w-3.5" />
-                    <span>راهنمای انتخاب سایز</span>
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>سایزیاب با قد</span>
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setComparisonOpen(true)}
+                    className="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
+                  >
+                    <span>مقایسه مدل‌ها</span>
+                  </button>
+                  {product.sizeGuideRows && (
+                    <button
+                      type="button"
+                      onClick={() => setSizeGuideOpen(true)}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-md bg-black px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-brand"
+                    >
+                      <Ruler className="h-3.5 w-3.5" />
+                      <span>جدول سایز</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-2.5">
@@ -328,8 +384,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   const outOfStock = variant.stock <= 0;
                   const colorAttr = variant.attributes.find((a) => a.displayType === 'COLOR_SWATCH');
                   const labelText = variant.attributes.map((a) => a.label).join(' / ');
+                  const effectiveRecommended = customRecommendedSize || user?.recommendedSize;
                   const isRecommended =
-                    Boolean(user?.recommendedSize) && labelText.includes(user!.recommendedSize!);
+                    Boolean(effectiveRecommended) && labelText.includes(effectiveRecommended!);
 
                   return (
                     <button
@@ -359,6 +416,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                         />
                       )}
                       <span>{labelText}</span>
+                      {isRecommended && !outOfStock && (
+                        <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          پیشنهاد برای قد شما
+                        </span>
+                      )}
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] ${
                           outOfStock
@@ -454,6 +516,17 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 </span>
               </button>
             )}
+          </div>
+
+          {/* Delivery Estimate & Order Tracking Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2 font-bold text-emerald-900">
+              <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>ارسال سریع از فروشگاه چارقد · تحویل تقریبی ۲ تا ۴ روز کاری</span>
+            </div>
+            <Link href="/track-order" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
+              پیگیری سفارش
+            </Link>
           </div>
 
           {/* 2x3 Feature Highlights Grid (Matches Charghad PDP) */}
@@ -867,6 +940,59 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Complete the Look (Bundle Set) */}
+      <CompleteTheLook mainProduct={product} complementary={complementaryProducts} />
+
+      {/* Chador Model Comparison & Contextual Size Assistant Modals */}
+      <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />
+      <QuickSizeAssistantModal
+        open={sizeAssistantOpen}
+        onClose={() => setSizeAssistantOpen(false)}
+        initialHeight={user?.heightCm || 162}
+        token={token}
+        apiBase={API_BASE}
+        onSelectSize={(size) => {
+          setCustomRecommendedSize(size);
+          const match = product.variants.find(
+            (v) => v.stock > 0 && v.attributes.some((a) => a.label.includes(size) || a.slug === size),
+          );
+          if (match) {
+            setSelectedVariantId(match.id);
+            setQuantity(1);
+          }
+        }}
+      />
+
+      {/* Sticky Mobile Buy Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="truncate text-[11px] text-stone-500">{variantLabel || product.title}</div>
+            <div className="text-sm font-black text-[#1C1917]">
+              {activeStock > 0 ? `${formatToman(activePrice)} تومان` : 'ناموجود'}
+            </div>
+          </div>
+          {activeStock > 0 ? (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>افزودن به سبد</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 300, behavior: 'smooth' })}
+              className="shrink-0 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white"
+            >
+              موجود شد خبرم کن
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

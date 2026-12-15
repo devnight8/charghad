@@ -7,7 +7,9 @@ import {
   ChevronRight,
   RotateCcw,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
+import { ChadorComparisonModal } from './ChadorComparisonModal';
 import {
   FALLBACK_CATEGORIES,
   StoreCategory,
@@ -43,6 +45,7 @@ export function ShopCatalogView({
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   const [productsPerPage, setProductsPerPage] = useState(9);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -186,7 +189,7 @@ export function ShopCatalogView({
           <p className="mt-1 text-xs font-medium text-brand">{category.badgeText}</p>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {(category?.children?.length ? category.children : FALLBACK_CATEGORIES.slice(0, 7)).map(
             (sub) => (
               <Link
@@ -198,12 +201,44 @@ export function ShopCatalogView({
               </Link>
             ),
           )}
+          <button
+            type="button"
+            onClick={() => setComparisonOpen(true)}
+            className="cursor-pointer rounded-pill border border-brand/30 bg-pink-50 px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+          >
+            مقایسه مدل‌های چادر و عبا
+          </button>
         </div>
       </div>
 
+      <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Product filters */}
-        <aside className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 lg:block lg:col-span-3`}>
+        {/* Product filters (Desktop Sidebar + Mobile Bottom Sheet) */}
+        {filtersOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+            onClick={() => setFiltersOpen(false)}
+          />
+        )}
+        <aside
+          className={`${
+            filtersOpen
+              ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none'
+              : 'hidden'
+          } space-y-5 lg:block lg:col-span-3`}
+        >
+          <div className="mb-2 flex items-center justify-between lg:hidden">
+            <span className="text-sm font-black text-ink-heading">فیلتر محصولات</span>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(false)}
+              aria-label="بستن فیلترها"
+              className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
           <div className="rounded-2xl border border-line-light bg-white p-4 shadow-[0_8px_28px_rgba(30,24,24,0.035)] sm:p-5">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -320,6 +355,17 @@ export function ShopCatalogView({
                 className="h-4 w-4 shrink-0 cursor-pointer rounded accent-brand"
               />
             </label>
+
+            {/* Mobile Bottom Sheet Apply CTA */}
+            <div className="sticky bottom-0 mt-5 border-t border-line-light bg-white pt-3 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="w-full cursor-pointer rounded-xl bg-brand py-3 text-xs font-bold text-white shadow-sm"
+              >
+                نمایش {products.length.toLocaleString('fa-IR')} محصول
+              </button>
+            </div>
           </div>
         </aside>
 

@@ -89,6 +89,7 @@ import {
   AdminAttributesTab,
 } from '@/components/admin/AdminAttributesTab';
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
+import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -114,6 +115,7 @@ type AdminTab =
   | 'footer-settings'
   | 'seo-studio'
   | 'shipping'
+  | 'ux-settings'
   | 'site-settings'
   | 'videos'
   | 'banners'
@@ -904,6 +906,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       title: 'سیستم و یکپارچه‌سازی',
       items: [
         { id: 'shipping', label: 'تنظیمات ارسال', icon: <Truck className="h-4 w-4" /> },
+        { id: 'ux-settings', label: 'تنظیمات تجربه کاربری (UX)', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'site-settings', label: 'تنظیمات عمومی سایت', icon: <Sliders className="h-4 w-4" /> },
         { id: 'system', label: 'پارسیک، ریدایرکت‌ها و لاگ', icon: <Settings className="h-4 w-4" /> },
       ],
@@ -2154,6 +2157,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     apiBase={API_BASE}
                     token={token}
                     onSaved={shipping => setSiteSettings(current => ({ ...current, shipping }))}
+                  />
+                )}
+                {activeTab === 'ux-settings' && token && (
+                  <AdminUxSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
                   />
                 )}
                 {activeTab === 'site-settings' && token && (

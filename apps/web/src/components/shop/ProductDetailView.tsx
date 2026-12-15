@@ -25,6 +25,7 @@ import {
 import { FALLBACK_PRODUCTS, ProductReviewItem, StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCard } from './ProductCard';
 import { ChadorComparisonModal, QuickSizeAssistantModal } from './ChadorComparisonModal';
 import { CompleteTheLook } from './CompleteTheLook';
@@ -43,6 +44,7 @@ const FEATURE_HIGHLIGHTS = [
 export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const { user, token, isAuthenticated } = useAuth();
+  const { ux } = useSiteConfig();
   const [alertSaved, setAlertSaved] = useState(false);
 
   // Select first in-stock variant by default
@@ -214,7 +216,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           <div
             {...swipe}
             onMouseMove={(e) => {
-              if (/\.(mp4|webm|mov)(\?|$)/i.test(currentImage)) return;
+              if (!ux.showFabricZoom || /\.(mp4|webm|mov)(\?|$)/i.test(currentImage)) return;
               const rect = e.currentTarget.getBoundingClientRect();
               setLensPos({
                 x: ((e.clientX - rect.left) / rect.width) * 100,
@@ -350,21 +352,25 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   <span className="font-semibold text-brand">{variantLabel}</span>
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSizeAssistantOpen(true)}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-md border border-brand/40 bg-pink-50 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>سایزیاب با قد</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setComparisonOpen(true)}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
-                  >
-                    <span>مقایسه مدل‌ها</span>
-                  </button>
+                  {ux.showSizeAssistant && (
+                    <button
+                      type="button"
+                      onClick={() => setSizeAssistantOpen(true)}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-md border border-brand/40 bg-pink-50 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>سایزیاب با قد</span>
+                    </button>
+                  )}
+                  {ux.showModelComparison && (
+                    <button
+                      type="button"
+                      onClick={() => setComparisonOpen(true)}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
+                    >
+                      <span>مقایسه مدل‌ها</span>
+                    </button>
+                  )}
                   {product.sizeGuideRows && (
                     <button
                       type="button"
@@ -519,15 +525,21 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
 
           {/* Delivery Estimate & Order Tracking Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2 font-bold text-emerald-900">
-              <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>ارسال سریع از فروشگاه چارقد · تحویل تقریبی ۲ تا ۴ روز کاری</span>
+          {(ux.showDeliveryEstimate || ux.showOrderTrackingLink) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs">
+              {ux.showDeliveryEstimate ? (
+                <div className="flex items-center gap-2 font-bold text-emerald-900">
+                  <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{ux.deliveryEstimateText}</span>
+                </div>
+              ) : <span />}
+              {ux.showOrderTrackingLink && (
+                <Link href="/track-order" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
+                  پیگیری سفارش
+                </Link>
+              )}
             </div>
-            <Link href="/track-order" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
-              پیگیری سفارش
-            </Link>
-          </div>
+          )}
 
           {/* 2x3 Feature Highlights Grid (Matches Charghad PDP) */}
           <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-3">
@@ -942,7 +954,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       </AnimatePresence>
 
       {/* Complete the Look (Bundle Set) */}
-      <CompleteTheLook mainProduct={product} complementary={complementaryProducts} />
+      {ux.showCompleteTheLook && (
+        <CompleteTheLook
+          mainProduct={product}
+          complementary={complementaryProducts}
+          title={ux.completeTheLookTitle}
+        />
+      )}
 
       {/* Chador Model Comparison & Contextual Size Assistant Modals */}
       <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />
@@ -965,34 +983,36 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       />
 
       {/* Sticky Mobile Buy Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate text-[11px] text-stone-500">{variantLabel || product.title}</div>
-            <div className="text-sm font-black text-[#1C1917]">
-              {activeStock > 0 ? `${formatToman(activePrice)} تومان` : 'ناموجود'}
+      {ux.showStickyBuyBar && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="truncate text-[11px] text-stone-500">{variantLabel || product.title}</div>
+              <div className="text-sm font-black text-[#1C1917]">
+                {activeStock > 0 ? `${formatToman(activePrice)} تومان` : 'ناموجود'}
+              </div>
             </div>
+            {activeStock > 0 ? (
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                <span>افزودن به سبد</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 300, behavior: 'smooth' })}
+                className="shrink-0 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white"
+              >
+                موجود شد خبرم کن
+              </button>
+            )}
           </div>
-          {activeStock > 0 ? (
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span>افزودن به سبد</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 300, behavior: 'smooth' })}
-              className="shrink-0 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white"
-            >
-              موجود شد خبرم کن
-            </button>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

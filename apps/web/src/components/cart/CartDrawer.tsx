@@ -12,7 +12,7 @@ import { formatToman, StoreProduct } from '@/lib/catalog';
 
 export function CartDrawer() {
   const { items, isDrawerOpen, closeDrawer, subtotal, updateQuantity, removeItem, addItem } = useCart();
-  const { general } = useSiteConfig();
+  const { general, ux } = useSiteConfig();
   const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
 
   const freeFrom = general.shipping?.post_pishtaz?.freeFrom ?? 2_000_000;
@@ -88,7 +88,7 @@ export function CartDrawer() {
             </div>
 
             {/* Free Shipping Progress Bar */}
-            {items.length > 0 && freeFrom > 0 && (
+            {ux.showFreeShippingBar && items.length > 0 && freeFrom > 0 && (
               <div className="border-b border-line-light bg-gradient-to-l from-pink-50/80 to-white px-5 py-3">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   {remaining === 0 ? (
@@ -218,7 +218,7 @@ export function CartDrawer() {
               )}
 
               {/* Cross-sell suggestions to reach free shipping */}
-              {items.length > 0 && remaining > 0 && suggestions.length > 0 && (
+              {ux.showCartCrossSell && items.length > 0 && remaining > 0 && suggestions.length > 0 && (
                 <div className="mt-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3">
                   <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold text-ink-heading">
                     <Sparkles className="h-3.5 w-3.5 text-brand" />

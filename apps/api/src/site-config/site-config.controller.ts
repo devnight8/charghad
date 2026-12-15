@@ -14,7 +14,7 @@ export class SiteConfigController {
       this.prisma.siteSetting.findMany({
         where: {
           OR: [
-            { key: { in: ['general', 'seo', 'shipping'] } },
+            { key: { in: ['general', 'seo', 'shipping', 'header', 'footer', 'storefrontUx'] } },
             { key: { startsWith: 'page-content:' } },
           ],
         },

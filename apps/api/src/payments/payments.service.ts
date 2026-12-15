@@ -311,24 +311,40 @@ export class PaymentsService {
     if (!payment) {
       throw new NotFoundException('رسید در انتظار بررسی یافت نشد یا قبلاً بررسی شده است.');
     }
+    const uxRow = await this.prisma.siteSetting.findUnique({ where: { key: 'storefrontUx' } });
+    const ux = (uxRow?.value ?? {}) as {
+      cardSmsEnabled?: boolean;
+      cardApproveSmsText?: string;
+      cardRejectSmsText?: string;
+    };
+    const smsEnabled = ux.cardSmsEnabled !== false;
+
     if (!approve) {
       await this.prisma.payment.update({
         where:{id, status:'PENDING', refId:reference},
         data:{refId:null,rawResponse:{...payment.rawResponse as object,rejected:true,reviewer}},
       });
-      if (payment.order.user.phone) {
+      if (smsEnabled && payment.order.user.phone) {
+        const template =
+          typeof ux.cardRejectSmsText === 'string' && ux.cardRejectSmsText.trim()
+            ? ux.cardRejectSmsText
+            : 'حجاب‌سرای چارقد: رسید کارت‌به‌کارت سفارش {orderNumber} تأیید نشد. لطفاً کد پیگیری را در حساب کاربری اصلاح کنید.';
         void this.smsService.sendNotification(
           payment.order.user.phone,
-          `حجاب‌سرای چارقد: رسید کارت‌به‌کارت سفارش ${payment.order.orderNumber} تأیید نشد. لطفاً کد پیگیری را در حساب کاربری اصلاح کنید.`,
+          template.replace(/\{orderNumber\}/g, payment.order.orderNumber),
         );
       }
       return {ok:true};
     }
     const verifiedResult = await this.verifyCallback({gateway:'card',Authority:payment.authority!},undefined,{reference,reviewer});
-    if (verifiedResult.ok && payment.order.user.phone) {
+    if (smsEnabled && verifiedResult.ok && payment.order.user.phone) {
+      const template =
+        typeof ux.cardApproveSmsText === 'string' && ux.cardApproveSmsText.trim()
+          ? ux.cardApproveSmsText
+          : 'حجاب‌سرای چارقد: واریز کارت‌به‌کارت سفارش {orderNumber} تأیید شد و سفارش شما در صف آماده‌سازی قرار گرفت.';
       void this.smsService.sendNotification(
         payment.order.user.phone,
-        `حجاب‌سرای چارقد: واریز کارت‌به‌کارت سفارش ${payment.order.orderNumber} تأیید شد و سفارش شما در صف آماده‌سازی قرار گرفت.`,
+        template.replace(/\{orderNumber\}/g, payment.order.orderNumber),
       );
     }
     return verifiedResult;

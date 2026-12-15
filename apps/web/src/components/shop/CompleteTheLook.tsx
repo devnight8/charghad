@@ -10,9 +10,11 @@ import { formatToman, StoreProduct } from '@/lib/catalog';
 export function CompleteTheLook({
   mainProduct,
   complementary,
+  title = 'ست پیشنهادی با این محصول',
 }: {
   mainProduct: StoreProduct;
   complementary: StoreProduct[];
+  title?: string;
 }) {
   const { addItem } = useCart();
   const candidates = complementary
@@ -62,7 +64,7 @@ export function CompleteTheLook({
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-black text-[#1C1917] sm:text-base">ست پیشنهادی با این محصول</h2>
+            <h2 className="text-sm font-black text-[#1C1917] sm:text-base">{title}</h2>
             <p className="text-[11px] text-stone-500">محصولات هماهنگ را انتخاب و یک‌جا به سبد خرید اضافه کنید</p>
           </div>
         </div>

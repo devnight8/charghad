@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChadorComparisonModal } from './ChadorComparisonModal';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import {
   FALLBACK_CATEGORIES,
   StoreCategory,
@@ -46,6 +47,7 @@ export function ShopCatalogView({
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const { ux } = useSiteConfig();
   const [productsPerPage, setProductsPerPage] = useState(9);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -201,13 +203,15 @@ export function ShopCatalogView({
               </Link>
             ),
           )}
-          <button
-            type="button"
-            onClick={() => setComparisonOpen(true)}
-            className="cursor-pointer rounded-pill border border-brand/30 bg-pink-50 px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
-          >
-            مقایسه مدل‌های چادر و عبا
-          </button>
+          {ux.showModelComparison && (
+            <button
+              type="button"
+              onClick={() => setComparisonOpen(true)}
+              className="cursor-pointer rounded-pill border border-brand/30 bg-pink-50 px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+            >
+              مقایسه مدل‌های چادر و عبا
+            </button>
+          )}
         </div>
       </div>
 

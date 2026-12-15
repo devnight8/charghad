@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BRAND_CONFIG, shippingSettings, type ShippingSettings } from '@charghad/shared';
 import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings } from '@/lib/header-config';
+import { DEFAULT_UX_SETTINGS, resolveUxSettings, StorefrontUxSettings } from '@/lib/ux-settings';
 
 export interface LiveGeneralSettings {
   brandName: string;
@@ -159,12 +160,14 @@ const SiteConfigContext = createContext<{
   general: LiveGeneralSettings;
   footer: LiveFooterSettings;
   header: LiveHeaderSettings;
+  ux: StorefrontUxSettings;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
 }>({
   general: DEFAULT_GENERAL,
   footer: DEFAULT_FOOTER_SETTINGS,
   header: DEFAULT_HEADER_SETTINGS,
+  ux: DEFAULT_UX_SETTINGS,
   videos: [],
   banners: [],
 });
@@ -175,6 +178,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [general, setGeneral] = useState<LiveGeneralSettings>(DEFAULT_GENERAL);
   const [footer, setFooter] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
+  const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
 
@@ -249,6 +253,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
               promoMessages: [nextGeneral.promoText, ...DEFAULT_HEADER_SETTINGS.promoMessages.slice(1)],
             });
           }
+          setUx(resolveUxSettings(data.settings?.storefrontUx));
         })
         .catch(() => {
           // Keep the last loaded configuration when the API is unavailable.
@@ -264,7 +269,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

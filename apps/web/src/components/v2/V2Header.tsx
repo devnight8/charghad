@@ -34,7 +34,7 @@ export function V2Header() {
   const { user, isAuthenticated } = useAuth();
   const accountName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || user?.phone;
-  const { general, header } = useSiteConfig();
+  const { general, header, ux } = useSiteConfig();
   const accountLabel = isAuthenticated ? header.accountLabel : header.guestAccountLabel;
   const promoMessages = useMemo(
     () => {
@@ -542,22 +542,24 @@ export function V2Header() {
               </form>
 
               <div className="p-4">
-                <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1">
-                  <span className="text-[11px] font-bold opacity-60" style={{ color: header.textColor }}>
-                    جستجوهای پرتکرار:
-                  </span>
-                  {['چادر عربی', 'چادر کن‌کن', 'عبا', 'روسری نخی', 'شال مجلسی'].map((term) => (
-                    <button
-                      key={term}
-                      type="button"
-                      onClick={() => setSearchQuery(term)}
-                      className="cursor-pointer rounded-full border border-stone-200 px-2.5 py-1 text-[11px] font-semibold transition hover:border-brand hover:text-brand"
-                      style={{ color: header.textColor }}
-                    >
-                      {term}
-                    </button>
-                  ))}
-                </div>
+                {ux.popularSearchTerms.length > 0 && (
+                  <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1">
+                    <span className="text-[11px] font-bold opacity-60" style={{ color: header.textColor }}>
+                      جستجوهای پرتکرار:
+                    </span>
+                    {ux.popularSearchTerms.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => setSearchQuery(term)}
+                        className="cursor-pointer rounded-full border border-stone-200 px-2.5 py-1 text-[11px] font-semibold transition hover:border-brand hover:text-brand"
+                        style={{ color: header.textColor }}
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="mb-3 px-2 text-xs font-bold opacity-60" style={{ color: header.textColor }}>
                   {searchQuery ? 'نتایج لحظه‌ای' : 'پیشنهادهای محبوب چارقد'}
                 </p>

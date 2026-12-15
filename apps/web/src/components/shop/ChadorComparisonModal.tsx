@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Ruler, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 
 const CHADOR_MODELS = [
   {
@@ -66,6 +67,8 @@ export function ChadorComparisonModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { ux } = useSiteConfig();
+  const models = ux.chadorModels.length > 0 ? ux.chadorModels : CHADOR_MODELS;
   return (
     <AnimatePresence>
       {open && (
@@ -95,7 +98,7 @@ export function ChadorComparisonModal({
 
             <div className="max-h-[calc(85vh-76px)] overflow-auto p-5">
               <div className="grid grid-cols-1 gap-3 md:hidden">
-                {CHADOR_MODELS.map((m) => (
+                {models.map((m) => (
                   <div key={m.name} className="space-y-1.5 rounded-2xl border border-stone-200 bg-stone-50/70 p-4 text-xs">
                     <div className="flex items-center justify-between">
                       <h4 className="font-black text-[#1C1917]">{m.name}</h4>
@@ -120,7 +123,7 @@ export function ChadorComparisonModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {CHADOR_MODELS.map((m) => (
+                  {models.map((m) => (
                     <tr key={m.name} className="hover:bg-pink-50/30">
                       <td className="p-3 font-black text-[#1C1917]">{m.name}</td>
                       <td className="p-3 text-stone-600">{m.sleeve}</td>

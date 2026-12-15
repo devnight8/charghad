@@ -1,0 +1,371 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Plus, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  ChadorModelRow,
+  DEFAULT_UX_SETTINGS,
+  resolveUxSettings,
+  StorefrontUxSettings,
+} from '@/lib/ux-settings';
+
+interface Props {
+  settings: Record<string, unknown>;
+  apiBase: string;
+  token: string;
+  onRefresh: () => void;
+}
+
+const TOGGLE_ITEMS: Array<{
+  key: keyof Pick<
+    StorefrontUxSettings,
+    | 'showFreeShippingBar'
+    | 'showCartCrossSell'
+    | 'showSizeAssistant'
+    | 'showModelComparison'
+    | 'showCompleteTheLook'
+    | 'showFabricZoom'
+    | 'showStickyBuyBar'
+    | 'showDeliveryEstimate'
+    | 'showOrderTrackingLink'
+  >;
+  label: string;
+  hint: string;
+}> = [
+  { key: 'showFreeShippingBar', label: 'نوار پیشرفت ارسال رایگان در سبد خرید', hint: 'نمایش مبلغ باقی‌مانده تا ارسال رایگان داخل کشوی سبد' },
+  { key: 'showCartCrossSell', label: 'پیشنهاد تکمیل سبد در سبد خرید', hint: 'نمایش ۲ محصول ارزان‌تر برای رسیدن به ارسال رایگان' },
+  { key: 'showSizeAssistant', label: 'سایزیاب سریع با قد در صفحه محصول', hint: 'نمایش دکمه محاسبه سایز از روی قد و پیشنهاد روی سایزها' },
+  { key: 'showModelComparison', label: 'مقایسه مدل‌های چادر و عبا', hint: 'دکمه باز کردن جدول مقایسه در صفحه محصول و فروشگاه' },
+  { key: 'showCompleteTheLook', label: 'بخش «ست پیشنهادی با این محصول»', hint: 'افزودن چند محصول هماهنگ به سبد خرید با یک کلیک' },
+  { key: 'showFabricZoom', label: 'بزرگنمایی بافت پارچه روی تصویر', hint: 'لنز زوم روی تصویر اصلی محصول هنگام حرکت ماوس' },
+  { key: 'showStickyBuyBar', label: 'نوار خرید چسبان پایین موبایل', hint: 'نمایش ثابت قیمت و دکمه خرید در پایین صفحه محصول در موبایل' },
+  { key: 'showDeliveryEstimate', label: 'نمایش تخمین زمان تحویل', hint: 'نوار زمان تقریبی ارسال در صفحه محصول' },
+  { key: 'showOrderTrackingLink', label: 'لینک پیگیری سریع سفارش بدون ورود', hint: 'نمایش لینک صفحه /track-order در صفحه محصول' },
+];
+
+export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Props) {
+  const [form, setForm] = useState<StorefrontUxSettings>(() => resolveUxSettings(settings?.storefrontUx));
+  const [newTerm, setNewTerm] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setForm(resolveUxSettings(settings?.storefrontUx));
+  }, [settings?.storefrontUx]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/settings`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ key: 'storefrontUx', value: form }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || 'ذخیره تنظیمات انجام نشد.');
+        return;
+      }
+      toast.success('تنظیمات تجربه کاربری با موفقیت ذخیره شد.');
+      window.dispatchEvent(new Event('site-config:refresh'));
+      onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addSearchTerm = () => {
+    const clean = newTerm.trim();
+    if (!clean) return;
+    if (form.popularSearchTerms.includes(clean)) {
+      setNewTerm('');
+      return;
+    }
+    setForm((prev) => ({ ...prev, popularSearchTerms: [...prev.popularSearchTerms, clean] }));
+    setNewTerm('');
+  };
+
+  const updateModel = (index: number, field: keyof ChadorModelRow, value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      chadorModels: prev.chadorModels.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)),
+    }));
+  };
+
+  const addModel = () => {
+    setForm((prev) => ({
+      ...prev,
+      chadorModels: [
+        ...prev.chadorModels,
+        { name: '', sleeve: '', coverage: '', occasion: '', fabric: '', drape: '' },
+      ],
+    }));
+  };
+
+  const removeModel = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      chadorModels: prev.chadorModels.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-base font-black text-stone-900">تنظیمات تجربه کاربری (UX) فروشگاه</h2>
+            <p className="text-xs text-stone-500">
+              کنترل قابلیت‌های هوشمند صفحه محصول، سبد خرید، جستجو، مقایسه مدل‌ها و پیامک کارت‌به‌کارت
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setForm(DEFAULT_UX_SETTINGS)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>بازنشانی پیش‌فرض</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            <span>{saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات UX'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 1. Feature Toggles */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+        <h3 className="mb-4 text-sm font-black text-stone-900">۱. فعال / غیرفعال‌سازی قابلیت‌های فروشگاه</h3>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {TOGGLE_ITEMS.map((item) => (
+            <label
+              key={item.key}
+              className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 transition hover:border-brand/40"
+            >
+              <div>
+                <div className="text-xs font-extrabold text-stone-900">{item.label}</div>
+                <div className="mt-0.5 text-[11px] text-stone-500">{item.hint}</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={form[item.key]}
+                onChange={(e) => setForm((prev) => ({ ...prev, [item.key]: e.target.checked }))}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand"
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      {/* 2. Copy & Popular Search Terms */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+          <h3 className="text-sm font-black text-stone-900">۲. جستجوهای پرتکرار در هدر</h3>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newTerm}
+              onChange={(e) => setNewTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addSearchTerm();
+                }
+              }}
+              placeholder="مثلاً: چادر بحرینی"
+              className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={addSearchTerm}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>افزودن</span>
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {form.popularSearchTerms.map((term) => (
+              <span
+                key={term}
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-800"
+              >
+                {term}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      popularSearchTerms: prev.popularSearchTerms.filter((t) => t !== term),
+                    }))
+                  }
+                  className="cursor-pointer text-stone-400 hover:text-red-600"
+                  aria-label={`حذف ${term}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+          <h3 className="text-sm font-black text-stone-900">۳. متون صفحه محصول</h3>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-700">متن نوار تخمین زمان ارسال</label>
+            <input
+              type="text"
+              value={form.deliveryEstimateText}
+              onChange={(e) => setForm((prev) => ({ ...prev, deliveryEstimateText: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-700">عنوان بخش ست پیشنهادی</label>
+            <input
+              type="text"
+              value={form.completeTheLookTitle}
+              onChange={(e) => setForm((prev) => ({ ...prev, completeTheLookTitle: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Chador Models Comparison Table Editor */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-stone-900">۴. جدول مقایسه مدل‌های چادر و عبا</h3>
+            <p className="text-[11px] text-stone-500">این ردیف‌ها در پنجره «مقایسه مدل‌ها» در صفحه محصول و فروشگاه نمایش داده می‌شوند</p>
+          </div>
+          <button
+            type="button"
+            onClick={addModel}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>افزودن مدل جدید</span>
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {form.chadorModels.map((row, idx) => (
+            <div key={idx} className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 lg:grid-cols-6">
+              <input
+                type="text"
+                placeholder="نام مدل (مثلاً عربی اصیل)"
+                value={row.name}
+                onChange={(e) => updateModel(idx, 'name', e.target.value)}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs font-bold"
+              />
+              <input
+                type="text"
+                placeholder="نوع آستین"
+                value={row.sleeve}
+                onChange={(e) => updateModel(idx, 'sleeve', e.target.value)}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="میزان پوشش"
+                value={row.coverage}
+                onChange={(e) => updateModel(idx, 'coverage', e.target.value)}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="مناسبت (مجلسی/روزمره)"
+                value={row.occasion}
+                onChange={(e) => updateModel(idx, 'occasion', e.target.value)}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="پارچه پیشنهادی"
+                value={row.fabric}
+                onChange={(e) => updateModel(idx, 'fabric', e.target.value)}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+              />
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  placeholder="ریزش و ایستایی"
+                  value={row.drape}
+                  onChange={(e) => updateModel(idx, 'drape', e.target.value)}
+                  className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeModel(idx)}
+                  aria-label="حذف مدل"
+                  className="shrink-0 cursor-pointer rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Card-to-Card SMS Templates */}
+      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-stone-900">۵. پیامک خودکار تأیید / رد رسید کارت‌به‌کارت</h3>
+            <p className="text-[11px] text-stone-500">
+              از <code dir="ltr" className="rounded bg-stone-100 px-1 py-0.5 text-brand">{'{orderNumber}'}</code> برای درج خودکار شماره سفارش استفاده کنید
+            </p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800">
+            <input
+              type="checkbox"
+              checked={form.cardSmsEnabled}
+              onChange={(e) => setForm((prev) => ({ ...prev, cardSmsEnabled: e.target.checked }))}
+              className="h-4 w-4 accent-brand"
+            />
+            <span>ارسال خودکار پیامک فعال باشد</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-emerald-700">متن پیامک هنگام تأیید واریز</label>
+            <textarea
+              rows={3}
+              value={form.cardApproveSmsText}
+              onChange={(e) => setForm((prev) => ({ ...prev, cardApproveSmsText: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs leading-6 focus:border-brand focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-red-700">متن پیامک هنگام رد و درخواست اصلاح رسید</label>
+            <textarea
+              rows={3}
+              value={form.cardRejectSmsText}
+              onChange={(e) => setForm((prev) => ({ ...prev, cardRejectSmsText: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs leading-6 focus:border-brand focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

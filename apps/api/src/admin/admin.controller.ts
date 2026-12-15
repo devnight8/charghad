@@ -553,15 +553,24 @@ export class AdminController {
     const existing = await this.prisma.returnRequest.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('درخواست مرجوعی یافت نشد.');
 
+    if (dto.refundToWalletAmount && dto.refundToWalletAmount > 0 && req.user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('بازگشت وجه به کیف پول فقط توسط مدیر کل مجاز است.');
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
-      const rma = await tx.returnRequest.update({
-        where: { id },
-        data: {
-          status: dto.status,
-          adminNote: dto.adminNote,
-        },
-      });
       if (dto.refundToWalletAmount && dto.refundToWalletAmount > 0) {
+        const refundRef = `rma:${existing.id}`;
+        const alreadyRefunded = await tx.walletTransaction.findFirst({
+          where: {
+            userId: existing.userId,
+            type: WalletTxType.REFUND,
+            referenceId: { in: [refundRef, existing.orderId] },
+          },
+          select: { id: true },
+        });
+        if (alreadyRefunded) {
+          throw new BadRequestException('بازگشت وجه برای این درخواست مرجوعی قبلاً انجام شده است.');
+        }
         await tx.user.update({
           where: { id: existing.userId },
           data: { walletBalance: { increment: dto.refundToWalletAmount } },
@@ -572,10 +581,17 @@ export class AdminController {
             amount: dto.refundToWalletAmount,
             type: WalletTxType.REFUND,
             description: `بازگشت وجه بابت درخواست مرجوعی`,
-            referenceId: existing.orderId,
+            referenceId: refundRef,
           },
         });
       }
+      const rma = await tx.returnRequest.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          adminNote: dto.adminNote,
+        },
+      });
       return rma;
     });
 
@@ -765,9 +781,12 @@ export class AdminController {
   @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Get all global site & SEO settings' })
   async getAllSettings(@Request() req: AuthReq) {
-    const rows = await this.prisma.siteSetting.findMany(req.user.previewPageEditor
-      ? { where: { key: { in: PREVIEW_PAGE_SETTING_KEYS } } }
-      : undefined);
+    const where = req.user.previewPageEditor
+      ? { key: { in: PREVIEW_PAGE_SETTING_KEYS } }
+      : req.user.role !== UserRole.ADMIN
+        ? { key: { not: 'cardTransfer' } }
+        : undefined;
+    const rows = await this.prisma.siteSetting.findMany({ where });
     const map: Record<string, unknown> = {};
     for (const r of rows) {
       map[r.key] = r.value;

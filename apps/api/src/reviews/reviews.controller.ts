@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { assertRateLimit, getClientIp } from '../common/rate-limit';
 import { ReviewsService } from './reviews.service';
 import {
   BulkModerateReviewsDto,
@@ -34,7 +35,13 @@ export class ReviewsController {
 
   @Post(':id/vote')
   @ApiOperation({ summary: 'Vote whether a review was helpful (بله/خیر)' })
-  vote(@Param('id') id: string, @Body() dto: VoteReviewDto) {
+  vote(
+    @Param('id') id: string,
+    @Body() dto: VoteReviewDto,
+    @Req() req: { ip?: string; socket?: { remoteAddress?: string } },
+  ) {
+    assertRateLimit(`review-vote:ip:${getClientIp(req)}`, 20, 10 * 60 * 1000);
+    assertRateLimit(`review-vote:ip:${getClientIp(req)}:review:${id}`, 2, 60 * 60 * 1000);
     return this.reviewsService.vote(id, dto.helpful);
   }
 

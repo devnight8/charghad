@@ -98,23 +98,18 @@ export class AccountController {
   @Post('loyalty/redeem')
   @ApiOperation({ summary: 'Convert loyalty points into wallet credit (100 pts = 100,000 Toman)' })
   async redeemLoyalty(@Request() req: AuthReq, @Body() dto: RedeemLoyaltyDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: req.user.userId },
-      select: { loyaltyPoints: true },
-    });
-    if (!user || user.loyaltyPoints < dto.points) {
-      throw new BadRequestException('امتیاز باشگاه مشتریان شما برای این تبدیل کافی نیست.');
-    }
     const creditAmount = dto.points * 1000; // 100 points = 100,000 Toman
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.user.update({
-        where: { id: req.user.userId },
+      const claimed = await tx.user.updateMany({
+        where: { id: req.user.userId, loyaltyPoints: { gte: dto.points } },
         data: {
           loyaltyPoints: { decrement: dto.points },
           walletBalance: { increment: creditAmount },
         },
-        select: { walletBalance: true, loyaltyPoints: true },
       });
+      if (claimed.count === 0) {
+        throw new BadRequestException('امتیاز باشگاه مشتریان شما برای این تبدیل کافی نیست.');
+      }
       await tx.walletTransaction.create({
         data: {
           userId: req.user.userId,
@@ -123,7 +118,10 @@ export class AccountController {
           description: `تبدیل ${dto.points} امتیاز باشگاه مشتریان به اعتبار کیف پول`,
         },
       });
-      return updated;
+      return tx.user.findUniqueOrThrow({
+        where: { id: req.user.userId },
+        select: { walletBalance: true, loyaltyPoints: true },
+      });
     });
   }
 
@@ -242,6 +240,15 @@ export class AccountController {
   @Post('tickets')
   @ApiOperation({ summary: 'Open a new support ticket' })
   async createTicket(@Request() req: AuthReq, @Body() dto: CreateTicketDto) {
+    if (dto.orderId) {
+      const ownedOrder = await this.prisma.order.findFirst({
+        where: { id: dto.orderId, userId: req.user.userId },
+        select: { id: true },
+      });
+      if (!ownedOrder) {
+        throw new NotFoundException('سفارش مورد نظر در حساب شما یافت نشد.');
+      }
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: req.user.userId },
       select: { firstName: true, lastName: true, phone: true },

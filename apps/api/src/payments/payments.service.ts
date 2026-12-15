@@ -379,6 +379,13 @@ export class PaymentsService {
         data: { status: approval && payment.order.status !== OrderStatus.PENDING_PAYMENT ? payment.order.status : OrderStatus.PAID },
       });
       if (!updatedOrder.count) throw new BadRequestException('وضعیت یا مبلغ سفارش تغییر کرده است.');
+      if (payment.order.couponCode && payment.order.status === OrderStatus.PENDING_PAYMENT) {
+        await tx.$executeRaw`
+          UPDATE "Coupon"
+          SET "usedCount" = "usedCount" + 1
+          WHERE code = ${payment.order.couponCode}
+        `;
+      }
       if (gateway === 'sandbox') return true;
       if (gateway === 'card' || (gateway === 'zarinpal' && !isSandbox) ||
           (gateway === 'zibal' && (this.config.get<string>('ZIBAL_MERCHANT_ID') || 'zibal') !== 'zibal')) {

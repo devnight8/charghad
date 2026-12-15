@@ -1,6 +1,7 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Req } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { IsIn, IsString, Length, Matches } from 'class-validator';
+import { assertRateLimit, getClientIp } from '../common/rate-limit';
 import { PrismaService } from '../prisma/prisma.service';
 
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
@@ -30,7 +31,9 @@ export class ContactController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Post()
-  submit(@Body() dto: SubmitContactDto) {
+  submit(@Body() dto: SubmitContactDto, @Req() req: { ip?: string; socket?: { remoteAddress?: string } }) {
+    assertRateLimit(`contact:ip:${getClientIp(req)}`, 5, 10 * 60 * 1000);
+    assertRateLimit(`contact:phone:${dto.phone}`, 3, 10 * 60 * 1000);
     return this.prisma.supportTicket.create({
       data: {
         subject: dto.subject,

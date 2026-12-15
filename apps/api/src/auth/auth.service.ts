@@ -1,7 +1,7 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '@prisma/client';
-import { createHash, randomInt } from 'crypto';
+import { createHash, randomInt, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
 import { UpdateProfileDto } from './dto/auth.dto';
@@ -82,7 +82,9 @@ export class AuthService {
       throw new UnauthorizedException('تعداد تلاش‌های ناموفق بیش از حد مجاز است. مجدداً درخواست کد دهید.');
     }
 
-    if (otpRecord.codeHash !== this.hashCode(code)) {
+    const expectedBuf = Buffer.from(otpRecord.codeHash, 'hex');
+    const actualBuf = Buffer.from(this.hashCode(code), 'hex');
+    if (expectedBuf.length !== actualBuf.length || !timingSafeEqual(expectedBuf, actualBuf)) {
       await this.prisma.otpCode.update({
         where: { id: otpRecord.id },
         data: { attempts: { increment: 1 } },
@@ -109,7 +111,11 @@ export class AuthService {
   async verifyOtp(phone: string, code: string) {
     if (isPreview()) throw new NotFoundException();
     await this.consumeOtp(phone, code);
-    return this.createSession(await this.findOrCreateUser(phone));
+    const user = await this.findOrCreateUser(phone);
+    if (!user.isActive) {
+      throw new UnauthorizedException('حساب کاربری شما غیرفعال شده است.');
+    }
+    return this.createSession(user);
   }
 
   async sendPreviewOtp(client: string, phone: string) {

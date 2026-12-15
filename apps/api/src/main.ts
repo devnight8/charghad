@@ -5,8 +5,19 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.disable('x-powered-by');
+  if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+    expressApp.set('trust proxy', 1);
+  }
 
   app.use((request: import('express').Request, response: import('express').Response, next: import('express').NextFunction) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('X-Frame-Options', 'DENY');
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (process.env.NODE_ENV === 'production') {
+      response.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     const start = Date.now();
     response.once('finish', () => {
       if (response.statusCode >= 500 || Date.now() - start > 3000) {

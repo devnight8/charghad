@@ -11,7 +11,14 @@ export class SiteConfigController {
   @ApiOperation({ summary: 'Get live public site settings, SEO metadata, banners & videos' })
   async getPublicConfig() {
     const [settingsRows, banners, videos] = await Promise.all([
-      this.prisma.siteSetting.findMany({ where: { key: { not: 'cardTransfer' } } }),
+      this.prisma.siteSetting.findMany({
+        where: {
+          OR: [
+            { key: { in: ['general', 'seo', 'shipping'] } },
+            { key: { startsWith: 'page-content:' } },
+          ],
+        },
+      }),
       this.prisma.banner.findMany({
         where: { isActive: true },
         orderBy: [{ placement: 'asc' }, { sortOrder: 'asc' }],

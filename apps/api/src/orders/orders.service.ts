@@ -74,6 +74,12 @@ export class OrdersService {
     if (!Array.isArray(payload.items) || payload.items.length === 0) {
       throw new BadRequestException('سبد خرید شما خالی است.');
     }
+    if (payload.items.length > 50) {
+      throw new BadRequestException('حداکثر ۵۰ قلم کالا در هر سفارش مجاز است.');
+    }
+    if (payload.couponCode !== undefined && (typeof payload.couponCode !== 'string' || payload.couponCode.length > 64)) {
+      throw new BadRequestException('کد تخفیف معتبر نیست.');
+    }
 
     const requestedUnits = new Map<string, number>();
     const resolvedItems = await Promise.all(payload.items.map(async (item) => {
@@ -156,6 +162,15 @@ export class OrdersService {
     customerNote?: string;
     expectedAmounts?: CheckoutAmounts;
   }) {
+    if (!payload.addressSnapshot || typeof payload.addressSnapshot !== 'object' || Array.isArray(payload.addressSnapshot)) {
+      throw new BadRequestException('اطلاعات آدرس ارسال معتبر نیست.');
+    }
+    if (JSON.stringify(payload.addressSnapshot).length > 4000) {
+      throw new BadRequestException('حجم اطلاعات آدرس ارسال بیش از حد مجاز است.');
+    }
+    if (payload.customerNote !== undefined && (typeof payload.customerNote !== 'string' || payload.customerNote.length > 1000)) {
+      throw new BadRequestException('یادداشت سفارش نباید بیش از ۱۰۰۰ کاراکتر باشد.');
+    }
     const [{ resolvedItems, subtotal, discountAmount, appliedCouponId, appliedCouponCode }, shipping] =
       await Promise.all([this.priceCheckout(payload), this.loadShipping()]);
     const shippingMethod = methodIds.find(id => shipping[id].enabled &&
@@ -194,11 +209,48 @@ export class OrdersService {
         });
       }
 
+      // Atomic stock check & decrement
+      for (const item of resolvedItems) {
+        if (item.variantId) {
+          const updated = await tx.productVariant.updateMany({
+            where: { id: item.variantId, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (updated.count === 0) {
+            throw new ConflictException(`موجودی «${item.titleSnapshot}» کافی نیست.`);
+          }
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              totalStock: { decrement: item.quantity },
+              soldCount: { increment: item.quantity },
+            },
+          });
+        } else {
+          const updatedProduct = await tx.product.updateMany({
+            where: { id: item.productId, totalStock: { gte: item.quantity } },
+            data: {
+              totalStock: { decrement: item.quantity },
+              soldCount: { increment: item.quantity },
+            },
+          });
+          if (updatedProduct.count === 0) {
+            throw new ConflictException(`موجودی «${item.titleSnapshot}» کافی نیست.`);
+          }
+        }
+      }
+
       if (appliedCouponId && payableAmount === 0) {
-        await tx.coupon.update({
-          where: { id: appliedCouponId },
-          data: { usedCount: { increment: 1 } },
-        });
+        const bumped = await tx.$executeRaw`
+          UPDATE "Coupon"
+          SET "usedCount" = "usedCount" + 1
+          WHERE id = ${appliedCouponId}
+            AND "isActive" = true
+            AND ("usageLimit" IS NULL OR "usedCount" < "usageLimit")
+        `;
+        if (bumped === 0) {
+          throw new ConflictException('ظرفیت استفاده از این کد تخفیف تکمیل شده است.');
+        }
       }
 
       const order = await tx.order.create({
@@ -285,21 +337,38 @@ export class OrdersService {
           if (updated.count === 0) {
             throw new BadRequestException(`موجودی محصول «${item.product.title}» کافی نیست.`);
           }
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              totalStock: { decrement: item.quantity },
+              soldCount: { increment: item.quantity },
+            },
+          });
+        } else {
+          const updatedProduct = await tx.product.updateMany({
+            where: { id: item.productId, totalStock: { gte: item.quantity } },
+            data: {
+              totalStock: { decrement: item.quantity },
+              soldCount: { increment: item.quantity },
+            },
+          });
+          if (updatedProduct.count === 0) {
+            throw new BadRequestException(`موجودی محصول «${item.product.title}» کافی نیست.`);
+          }
         }
-        await tx.product.update({
-          where: { id: item.productId },
-          data: {
-            totalStock: { decrement: item.quantity },
-            soldCount: { increment: item.quantity },
-          },
-        });
       }
 
       if (appliedCouponId && totalAmount === 0) {
-        await tx.coupon.update({
-          where: { id: appliedCouponId },
-          data: { usedCount: { increment: 1 } },
-        });
+        const bumped = await tx.$executeRaw`
+          UPDATE "Coupon"
+          SET "usedCount" = "usedCount" + 1
+          WHERE id = ${appliedCouponId}
+            AND "isActive" = true
+            AND ("usageLimit" IS NULL OR "usedCount" < "usageLimit")
+        `;
+        if (bumped === 0) {
+          throw new ConflictException('ظرفیت استفاده از این کد تخفیف تکمیل شده است.');
+        }
       }
 
       const order = await tx.order.create({

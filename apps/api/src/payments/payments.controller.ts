@@ -71,8 +71,8 @@ export class PaymentsController {
   @Get('card/review')
   @UseGuards(JwtAuthGuard,RolesGuard)
   @Roles(UserRole.ADMIN)
-  review() {
-    return this.paymentsService.cardList();
+  review(@Query('all') all?: string) {
+    return this.paymentsService.cardList(undefined, all === 'true');
   }
 
   @Post('card/:id/review')

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { clientApiUrl as api } from '@/lib/client-api-url';
 
 type Settings = { number:string; bank:string; holder:string; enabled:boolean };
-export type Receipt = { id:string; order:{orderNumber:string}; amount:number; refId:string|null; rawResponse:Settings & {rejected?:boolean; receiptImageUrl?:string} };
+export type Receipt = { id:string; status?:string; updatedAt?:string; order:{orderNumber:string; status?:string}; amount:number; refId:string|null; rawResponse:Settings & {rejected?:boolean; receiptImageUrl?:string} };
 const digits = (value:string) => value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0)%16)).replace(/\D/g,'');
 const field = 'w-full rounded-xl border border-stone-200 bg-white p-3 text-sm';
 const button = 'rounded-xl bg-pink-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50';
@@ -136,13 +136,24 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
 export function CardAdmin({ token, embedded = false }: { token: string; embedded?: boolean }) {
   const [settings, change] = useState<Settings>();
   const [rows, setRows] = useState<Receipt[]>([]);
+  const [view, setView] = useState<'pending' | 'archive'>('pending');
   const [busy, lock] = useState(false);
+
+  const loadRows = async (targetView: 'pending' | 'archive' = view) => {
+    const path = targetView === 'archive' ? '/payments/card/review?all=true' : '/payments/card/review';
+    setRows(await request(token, path));
+  };
+
   useEffect(() => {
     request(token, '/admin/settings')
       .then((data) => change(data.cardTransfer ?? { enabled: false, number: '', holder: '', bank: '' }))
       .catch(() => toast.error('تنظیمات کارت دریافت نشد'));
-    request(token, '/payments/card/review').then(setRows).catch(() => toast.error('رسیدها دریافت نشد'));
   }, [token]);
+
+  useEffect(() => {
+    const path = view === 'archive' ? '/payments/card/review?all=true' : '/payments/card/review';
+    request(token, path).then(setRows).catch(() => toast.error('رسیدها دریافت نشد'));
+  }, [token, view]);
   async function action(work: () => Promise<void>) {
     lock(true);
     try {
@@ -240,14 +251,33 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
         </div>
       )}
 
-      {/* Pending Receipts Queue */}
+      {/* Pending Receipts Queue / Archive */}
       <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-black text-[#1C1917]">رسیدهای در انتظار بررسی</h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl bg-stone-100 p-1 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setView('pending')}
+                className={`cursor-pointer rounded-lg px-3 py-1 transition ${
+                  view === 'pending' ? 'bg-white text-[#1C1917] shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                در انتظار بررسی
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('archive')}
+                className={`cursor-pointer rounded-lg px-3 py-1 transition ${
+                  view === 'archive' ? 'bg-white text-[#1C1917] shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                بایگانی همه رسیدها
+              </button>
+            </div>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                rows.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+                rows.length > 0 && view === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
               }`}
             >
               {rows.length.toLocaleString('fa-IR')} مورد
@@ -257,7 +287,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
             type="button"
             disabled={busy}
             className="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-[11px] font-bold text-pink-700 transition hover:bg-pink-50"
-            onClick={() => action(async () => setRows(await request(token, '/payments/card/review')))}
+            onClick={() => action(() => loadRows(view))}
           >
             به‌روزرسانی لیست
           </button>
@@ -265,11 +295,20 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
 
         {rows.length === 0 ? (
           <div className="rounded-xl border border-dashed border-stone-200 py-8 text-center text-xs text-stone-400">
-            هیچ رسید کارت‌به‌کارت در انتظار بررسی وجود ندارد.
+            {view === 'pending'
+              ? 'هیچ رسید کارت‌به‌کارت در انتظار بررسی وجود ندارد.'
+              : 'هنوز هیچ رسید کارت‌به‌کارتی در سیستم ثبت نشده است.'}
           </div>
         ) : (
           <div className="space-y-2.5">
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const canReview =
+                view === 'pending' ||
+                (row.status === 'PENDING' &&
+                  Boolean(row.refId) &&
+                  row.order.status !== 'CANCELLED' &&
+                  row.order.status !== 'REFUNDED');
+              return (
               <div
                 key={row.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3.5 text-xs"
@@ -283,12 +322,38 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                     مقصد: {row.rawResponse.bank} · {row.rawResponse.number.slice(-4)}
                   </span>
                   <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700 ring-1 ring-stone-200">
-                    پیگیری: <bdi dir="ltr">{row.refId}</bdi>
+                    پیگیری: <bdi dir="ltr">{row.refId || 'ثبت نشده'}</bdi>
                   </span>
+                  {view === 'archive' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        row.status === 'VERIFIED'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.order.status === 'CANCELLED' || row.order.status === 'REFUNDED'
+                            ? 'bg-red-50 text-red-700'
+                            : row.rawResponse.rejected
+                              ? 'bg-amber-50 text-amber-800'
+                              : 'bg-stone-200/80 text-stone-700'
+                      }`}
+                    >
+                      {row.status === 'VERIFIED'
+                        ? 'تأییدشده'
+                        : row.order.status === 'REFUNDED'
+                          ? 'سفارش مرجوع‌شده'
+                          : row.order.status === 'CANCELLED'
+                            ? 'سفارش لغوشده'
+                            : row.rawResponse.rejected
+                              ? 'رد شده (منتظر اصلاح)'
+                              : row.refId
+                                ? 'در انتظار تأیید'
+                                : 'منتظر ثبت کد پیگیری'}
+                    </span>
+                  )}
                   {row.rawResponse.receiptImageUrl && (
                     <PrivateReceiptPreview paymentId={row.id} token={token} compact />
                   )}
                 </div>
+                {canReview && (
                 <div className="flex items-center gap-2">
                   {[true, false].map((approve) => (
                     <button
@@ -324,8 +389,10 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                     </button>
                   ))}
                 </div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

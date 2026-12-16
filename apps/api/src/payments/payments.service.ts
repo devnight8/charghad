@@ -50,11 +50,27 @@ export class PaymentsService {
     return cardSettings(row?.value);
   }
 
-  async cardList(userId?: string) {
+  async cardList(userId?: string, includeArchive = false) {
+    if (!userId && includeArchive) {
+      return this.prisma.payment.findMany({
+        where: { gateway: 'card' },
+        select: {
+          id: true,
+          status: true,
+          amount: true,
+          refId: true,
+          rawResponse: true,
+          updatedAt: true,
+          order: { select: { orderNumber: true, status: true } },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 50,
+      });
+    }
     return this.prisma.payment.findMany({
       where: { gateway: 'card', status: 'PENDING', order: { userId, status: {in:reviewable}, payments:{none:{status:'VERIFIED'}} },
         ...(!userId ? { refId: { not: null } } : {}) },
-      select: { id: true, amount: true, refId: true, rawResponse: true, order: { select: { orderNumber: true } } },
+      select: { id: true, status: true, amount: true, refId: true, rawResponse: true, updatedAt: true, order: { select: { orderNumber: true, status: true } } },
       orderBy: { updatedAt: 'desc' },
     });
   }

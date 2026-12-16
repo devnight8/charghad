@@ -15,7 +15,9 @@ export function BulkPrintModal({
   onClose: () => void;
 }) {
   const printRef = useRef<HTMLDivElement>(null);
-  const { general } = useSiteConfig();
+  const { general, ux } = useSiteConfig();
+  const senderName = ux.senderName || general.brandName;
+  const senderPhone = ux.senderPhone || general.phonePrimary;
 
   const handlePrint = () => {
     const el = printRef.current;
@@ -92,11 +94,13 @@ export function BulkPrintModal({
                       className="label-card space-y-2 rounded-xl border-2 border-dashed border-stone-700 p-4 text-xs"
                     >
                       <div className="row flex items-center justify-between border-b border-stone-200 pb-2">
-                        <strong className="text-sm font-black">{general.brandName}</strong>
+                        <strong className="text-sm font-black">{senderName}</strong>
                         <span dir="ltr" className="font-mono text-xs font-bold">{order.orderNumber}</span>
                       </div>
                       <div className="muted text-[11px] text-stone-500">
-                        فرستنده: {general.brandName} · تلفن: <bdi dir="ltr">{general.phonePrimary}</bdi>
+                        فرستنده: {senderName} · تلفن: <bdi dir="ltr">{senderPhone}</bdi>
+                        {ux.senderPostalCode ? <> · کد پستی: <bdi dir="ltr">{ux.senderPostalCode}</bdi></> : null}
+                        {ux.senderAddress ? <div className="mt-0.5">{ux.senderAddress}</div> : null}
                       </div>
                       <div className="rounded-lg bg-stone-50 p-2.5">
                         <div className="font-black text-stone-900">
@@ -129,8 +133,8 @@ export function BulkPrintModal({
                     <div key={order.id} className="invoice-page rounded-2xl border border-stone-300 p-5 text-xs">
                       <div className="row flex items-center justify-between border-b border-stone-200 pb-3">
                         <div>
-                          <div className="text-base font-black">{general.brandName}</div>
-                          <div className="muted text-[11px] text-stone-500">فاکتور فروش · تلفن: {general.phonePrimary}</div>
+                          <div className="text-base font-black">{senderName}</div>
+                          <div className="muted text-[11px] text-stone-500">فاکتور فروش · تلفن: {senderPhone}</div>
                         </div>
                         <div className="text-left">
                           <div dir="ltr" className="font-mono font-black">{order.orderNumber}</div>
@@ -170,6 +174,11 @@ export function BulkPrintModal({
                         <span>تخفیف: {(order.discountAmount ?? 0).toLocaleString('fa-IR')} تومان</span>
                         <span>مبلغ نهایی: {order.totalAmount.toLocaleString('fa-IR')} تومان</span>
                       </div>
+                      {ux.invoiceFooterNote && (
+                        <div className="muted mt-3 border-t border-stone-200 pt-2 text-center text-[11px] text-stone-500">
+                          {ux.invoiceFooterNote}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

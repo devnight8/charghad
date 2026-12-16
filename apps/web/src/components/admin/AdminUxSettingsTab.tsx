@@ -9,6 +9,7 @@ import {
   resolveUxSettings,
   StorefrontUxSettings,
 } from '@/lib/ux-settings';
+import { PROVINCE_NAMES } from '@/data/iran-locations';
 
 interface Props {
   settings: Record<string, unknown>;
@@ -442,6 +443,145 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
               onChange={(e) => setForm((prev) => ({ ...prev, cardRejectSmsText: e.target.value }))}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs leading-6 focus:border-brand focus:bg-white focus:outline-none"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* 5.5 Print Sender, Address Validation, Magazine Shoppable Cards & SEO Targets */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
+          <h3 className="text-sm font-black text-stone-900">تنظیمات چاپ برچسب پستی و فاکتور گروهی</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">نام فرستنده روی برچسب</label>
+              <input
+                type="text"
+                value={form.senderName}
+                onChange={(e) => setForm((prev) => ({ ...prev, senderName: e.target.value }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">تلفن فرستنده</label>
+              <input
+                type="text"
+                dir="ltr"
+                value={form.senderPhone}
+                onChange={(e) => setForm((prev) => ({ ...prev, senderPhone: e.target.value }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">کد پستی فرستنده</label>
+              <input
+                type="text"
+                dir="ltr"
+                value={form.senderPostalCode}
+                onChange={(e) => setForm((prev) => ({ ...prev, senderPostalCode: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                placeholder="۱۰ رقمی"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">استان پیش‌فرض فرم آدرس</label>
+              <select
+                value={form.defaultProvince}
+                onChange={(e) => setForm((prev) => ({ ...prev, defaultProvince: e.target.value }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
+              >
+                <option value="">بدون پیش‌فرض</option>
+                {PROVINCE_NAMES.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-700">آدرس فرستنده روی برچسب پستی</label>
+            <input
+              type="text"
+              value={form.senderAddress}
+              onChange={(e) => setForm((prev) => ({ ...prev, senderAddress: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-700">یادداشت پایین فاکتور</label>
+            <input
+              type="text"
+              value={form.invoiceFooterNote}
+              onChange={(e) => setForm((prev) => ({ ...prev, invoiceFooterNote: e.target.value }))}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
+            />
+          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold text-stone-700">
+            <span>اعتبارسنجی سخت‌گیرانه کد پستی ۱۰ رقمی ایران</span>
+            <input
+              type="checkbox"
+              checked={form.strictPostalCodeValidation}
+              onChange={(e) => setForm((prev) => ({ ...prev, strictPostalCodeValidation: e.target.checked }))}
+              className="h-4 w-4 accent-brand"
+            />
+          </label>
+        </div>
+
+        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+          <h3 className="text-sm font-black text-stone-900">تنظیمات محصولات داخل مجله و آنالیزور سئو</h3>
+          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold text-stone-700">
+            <span>نمایش کارت خرید محصولات مرتبط وسط مقالات مجله</span>
+            <input
+              type="checkbox"
+              checked={form.showArticleProducts}
+              onChange={(e) => setForm((prev) => ({ ...prev, showArticleProducts: e.target.checked }))}
+              className="h-4 w-4 accent-brand"
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-bold text-stone-700">عنوان باکس محصولات در مقاله</label>
+              <input
+                type="text"
+                value={form.articleProductsTitle}
+                onChange={(e) => setForm((prev) => ({ ...prev, articleProductsTitle: e.target.value }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">تعداد محصولات</label>
+              <select
+                value={form.articleProductsCount}
+                onChange={(e) => setForm((prev) => ({ ...prev, articleProductsCount: Number(e.target.value) }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
+              >
+                {[2, 3, 4, 6].map((n) => (
+                  <option key={n} value={n}>{n.toLocaleString('fa-IR')} محصول</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 border-t border-stone-100 pt-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">حداقل کلمه استاندارد سئو محصول</label>
+              <input
+                type="number"
+                min={50}
+                max={2000}
+                value={form.seoMinProductWords}
+                onChange={(e) => setForm((prev) => ({ ...prev, seoMinProductWords: Number(e.target.value) || 180 }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">حداقل کلمه استاندارد سئو مقاله</label>
+              <input
+                type="number"
+                min={100}
+                max={5000}
+                value={form.seoMinArticleWords}
+                onChange={(e) => setForm((prev) => ({ ...prev, seoMinArticleWords: Number(e.target.value) || 300 }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
+              />
+            </div>
           </div>
         </div>
       </section>

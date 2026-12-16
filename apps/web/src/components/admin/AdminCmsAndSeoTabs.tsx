@@ -26,6 +26,7 @@ import type {
   LiveFooterSettings,
   LiveFooterSocialLink,
 } from '@/context/SiteConfigContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
 import { AdminImageField } from './AdminImageField';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
@@ -986,6 +987,7 @@ export function AdminMagazineCmsTab({
 }) {
   const [openModal, setOpenModal] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const { ux } = useSiteConfig();
   const [editing, setEditing] = useState<AdminBlogPostRow | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -1222,7 +1224,7 @@ export function AdminMagazineCmsTab({
               seoTitle={form.seoTitle}
               seoDescription={form.seoDescription || form.excerpt}
               htmlContent={form.content}
-              minWords={300}
+              minWords={ux.seoMinArticleWords}
             />
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

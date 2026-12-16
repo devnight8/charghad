@@ -31,6 +31,7 @@ import { ArticleComment, MagazineArticle } from '@/data/magazine';
 import { FALLBACK_PRODUCTS, formatToman, StoreProduct } from '@/lib/catalog';
 import { fetchLiveProducts } from '@/lib/api';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
 export function ArticleDetailClient({
@@ -65,6 +66,7 @@ export function ArticleDetailClient({
   }, []);
 
   const { addItem } = useCart();
+  const { ux } = useSiteConfig();
   const [liveProducts, setLiveProducts] = useState<StoreProduct[]>([]);
 
   useEffect(() => {
@@ -78,10 +80,10 @@ export function ArticleDetailClient({
           (article.category && p.categoryName.includes(article.category)) ||
           article.title.includes(p.categoryName),
       );
-      setLiveProducts((matched.length >= 2 ? matched : inStock).slice(0, 3));
+      setLiveProducts((matched.length >= 2 ? matched : inStock).slice(0, ux.articleProductsCount));
     });
     return () => { active = false; };
-  }, [article.slug, article.category, article.title, article.relatedProductSlugs]);
+  }, [article.slug, article.category, article.title, article.relatedProductSlugs, ux.articleProductsCount]);
 
   const relatedProducts = liveProducts.length > 0
     ? liveProducts
@@ -300,13 +302,13 @@ export function ArticleDetailClient({
               )}
 
               {/* Live Shoppable Products Strip Inside Article */}
-              {relatedProducts.length > 0 && (
+              {ux.showArticleProducts && relatedProducts.length > 0 && (
                 <div className="rounded-2xl border border-pink-100 bg-gradient-to-l from-stone-50 to-pink-50/40 p-4 sm:p-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <ShoppingBag className="h-4 w-4 text-brand" />
                       <h3 className="text-xs font-black text-[#1C1917] sm:text-sm">
-                        محصولات پیشنهادی مرتبط با این راهنما
+                        {ux.articleProductsTitle}
                       </h3>
                     </div>
                     <Link href="/shop" className="text-[11px] font-bold text-brand hover:underline">
@@ -314,7 +316,7 @@ export function ArticleDetailClient({
                     </Link>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {relatedProducts.slice(0, 3).map((p) => {
+                    {relatedProducts.slice(0, ux.articleProductsCount).map((p) => {
                       const v = p.variants.find((item) => item.stock > 0);
                       return (
                         <div key={p.id} className="flex flex-col justify-between rounded-xl border border-stone-200/80 bg-white p-3 shadow-2xs">

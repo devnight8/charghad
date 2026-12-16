@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { Transfer, type Receipt } from '@/components/CardTransfer';
 import { IranLocationSelect } from '@/components/shared/IranLocationSelect';
 import { isValidIranPostalCode, normalizeDigits } from '@/data/iran-locations';
@@ -86,6 +87,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 }) {
   const router = useRouter();
   const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
+  const { ux } = useSiteConfig();
   const { user, addAddress, refreshProfile, logout } = useAuth();
 
   const [couponCode, setCouponCode] = useState('');
@@ -272,8 +274,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       toast.error('تمام فیلدهای آدرس و اطلاعات گیرنده را به‌درستی وارد کنید');
       return;
     }
-    if (!isValidIranPostalCode(cleanPostal)) {
-      toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست (اعداد ۵ رقم اول نباید شامل ۰ یا ۲ باشد)');
+    const postalValid = ux.strictPostalCodeValidation
+      ? isValidIranPostalCode(cleanPostal)
+      : /^\d{10}$/.test(cleanPostal);
+    if (!postalValid) {
+      toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست');
       return;
     }
 

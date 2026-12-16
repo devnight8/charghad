@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
 import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
@@ -162,6 +163,7 @@ export function ProductEditorModal({
   onClose,
   onSaved,
 }: ProductEditorModalProps) {
+  const { ux } = useSiteConfig();
   const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
   const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
   const [saving, setSaving] = useState(false);
@@ -538,7 +540,7 @@ export function ProductEditorModal({
             seoTitle={draft.seoTitle}
             seoDescription={draft.seoDescription || draft.shortDescription}
             htmlContent={draft.description}
-            minWords={180}
+            minWords={ux.seoMinProductWords}
           />
         </section>
 

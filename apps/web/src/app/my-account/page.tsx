@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { useCart } from '@/context/CartContext';
 import { formatToman as formatPrice } from '@/lib/catalog';
@@ -103,6 +104,7 @@ export default function MyAccountPage() {
     removeAddress,
     toggleWishlist,
   } = useAuth();
+  const { ux } = useSiteConfig();
   const { addItem } = useCart();
 
   // Account Tabs & Live Data
@@ -227,8 +229,11 @@ export default function MyAccountPage() {
       return;
     }
     const cleanPostal = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
-    if (!isValidIranPostalCode(cleanPostal)) {
-      toast.error('کد پستی ۱۰ رقمی معتبر نیست (۵ رقم اول نباید شامل ۰ یا ۲ باشد)');
+    const postalValid = ux.strictPostalCodeValidation
+      ? isValidIranPostalCode(cleanPostal)
+      : /^\d{10}$/.test(cleanPostal);
+    if (!postalValid) {
+      toast.error('کد پستی ۱۰ رقمی معتبر نیست');
       return;
     }
     await addAddress({

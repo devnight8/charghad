@@ -24,6 +24,22 @@ export interface StorefrontUxSettings {
   cardSmsEnabled: boolean;
   cardApproveSmsText: string;
   cardRejectSmsText: string;
+  // Bulk Print & Postal Label Sender Settings
+  senderName: string;
+  senderPhone: string;
+  senderPostalCode: string;
+  senderAddress: string;
+  invoiceFooterNote: string;
+  // Address & Postal Validation Settings
+  defaultProvince: string;
+  strictPostalCodeValidation: boolean;
+  // In-Article Magazine Products Settings
+  showArticleProducts: boolean;
+  articleProductsTitle: string;
+  articleProductsCount: number;
+  // SEO Analyzer Thresholds
+  seoMinProductWords: number;
+  seoMinArticleWords: number;
 }
 
 export const DEFAULT_CHADOR_MODELS: ChadorModelRow[] = [
@@ -88,6 +104,18 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
     'حجاب‌سرای چارقد: واریز کارت‌به‌کارت سفارش {orderNumber} تأیید شد و سفارش شما در صف آماده‌سازی قرار گرفت.',
   cardRejectSmsText:
     'حجاب‌سرای چارقد: رسید کارت‌به‌کارت سفارش {orderNumber} تأیید نشد. لطفاً کد پیگیری را در حساب کاربری اصلاح کنید.',
+  senderName: 'حجاب‌سرای چارقد',
+  senderPhone: '09162913501',
+  senderPostalCode: '',
+  senderAddress: 'اهواز — فروشگاه اینترنتی حجاب‌سرای چارقد',
+  invoiceFooterNote: 'از اعتماد و خرید شما سپاسگزاریم · امکان تعویض سایز تا ۷ روز پس از تحویل',
+  defaultProvince: 'خوزستان',
+  strictPostalCodeValidation: true,
+  showArticleProducts: true,
+  articleProductsTitle: 'محصولات پیشنهادی مرتبط با این راهنما',
+  articleProductsCount: 3,
+  seoMinProductWords: 180,
+  seoMinArticleWords: 300,
 };
 
 export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
@@ -117,5 +145,17 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
       typeof src.deliveryEstimateText === 'string' && src.deliveryEstimateText.trim()
         ? src.deliveryEstimateText.trim()
         : DEFAULT_UX_SETTINGS.deliveryEstimateText,
+    articleProductsCount:
+      Number.isInteger(src.articleProductsCount) && src.articleProductsCount! >= 1 && src.articleProductsCount! <= 6
+        ? src.articleProductsCount!
+        : DEFAULT_UX_SETTINGS.articleProductsCount,
+    seoMinProductWords:
+      Number.isInteger(src.seoMinProductWords) && src.seoMinProductWords! >= 50 && src.seoMinProductWords! <= 2000
+        ? src.seoMinProductWords!
+        : DEFAULT_UX_SETTINGS.seoMinProductWords,
+    seoMinArticleWords:
+      Number.isInteger(src.seoMinArticleWords) && src.seoMinArticleWords! >= 100 && src.seoMinArticleWords! <= 5000
+        ? src.seoMinArticleWords!
+        : DEFAULT_UX_SETTINGS.seoMinArticleWords,
   };
 }

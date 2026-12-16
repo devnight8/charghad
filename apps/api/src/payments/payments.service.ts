@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
-import { OrderStatus, PaymentStatus } from '@prisma/client';
+import { OrderStatus, PaymentStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { cardSettings } from './card';
 import { enqueueSale } from './hesaba';
@@ -123,12 +124,42 @@ export class PaymentsService {
       },
     });
 
-    const receiptImageUrl = `/api/v1/media/${mediaId}`;
+    const receiptImageUrl = `/api/v1/payments/card/${payment.id}/receipt-image`;
     await this.prisma.payment.update({
       where: { id: payment.id },
-      data: { rawResponse: { ...(payment.rawResponse as object), receiptImageUrl } },
+      data: {
+        rawResponse: {
+          ...(payment.rawResponse as object),
+          receiptMediaId: mediaId,
+          receiptImageUrl,
+        },
+      },
     });
     return { ok: true, receiptImageUrl };
+  }
+
+  async getCardReceiptImage(id: string, requester: { userId: string; role: UserRole }) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, gateway: 'card' },
+      select: { rawResponse: true, order: { select: { userId: true } } },
+    });
+    if (!payment) throw new NotFoundException('رسید یافت نشد.');
+    if (requester.role !== UserRole.ADMIN && payment.order.userId !== requester.userId) {
+      throw new ForbiddenException('دسترسی به تصویر فیش مجاز نیست.');
+    }
+    const raw = (payment.rawResponse ?? {}) as { receiptMediaId?: string; receiptImageUrl?: string };
+    const mediaId =
+      raw.receiptMediaId ||
+      raw.receiptImageUrl?.match(/\/media\/([a-f0-9]{64})$/)?.[1];
+    if (!mediaId || !/^[a-f0-9]{64}$/.test(mediaId)) {
+      throw new NotFoundException('تصویر فیشی ثبت نشده است.');
+    }
+    const image = await this.prisma.mediaImage.findFirst({
+      where: { id: mediaId, removedAt: null },
+      select: { data: true, mimeType: true, size: true },
+    });
+    if (!image) throw new NotFoundException('تصویر فیش یافت نشد.');
+    return image;
   }
 
   async requestPayment(userId: string, orderId: string, gateway: 'zarinpal' | 'zibal' | 'sandbox' | 'card' = 'zarinpal') {

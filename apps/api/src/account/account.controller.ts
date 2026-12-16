@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TicketStatus, WalletTxType } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { assertRateLimit } from '../common/rate-limit';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminAlertService } from '../sms/admin-alert.service';
 import {
@@ -244,6 +245,7 @@ export class AccountController {
   @Post('tickets')
   @ApiOperation({ summary: 'Open a new support ticket' })
   async createTicket(@Request() req: AuthReq, @Body() dto: CreateTicketDto) {
+    assertRateLimit(`ticket-create:user:${req.user.userId}`, 10, 60 * 60 * 1000);
     if (dto.orderId) {
       const ownedOrder = await this.prisma.order.findFirst({
         where: { id: dto.orderId, userId: req.user.userId },

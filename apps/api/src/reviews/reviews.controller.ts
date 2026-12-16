@@ -30,6 +30,7 @@ export class ReviewsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit a new product review (auto-detects verified buyer)' })
   create(@Request() req: { user: { userId: string } }, @Body() dto: CreateReviewDto) {
+    assertRateLimit(`review-create:user:${req.user.userId}`, 10, 60 * 60 * 1000);
     return this.reviewsService.createReview(req.user.userId, dto);
   }
 

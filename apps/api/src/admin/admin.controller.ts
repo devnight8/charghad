@@ -861,10 +861,20 @@ export class AdminController {
   @SetMetadata(PREVIEW_PAGE_EDITOR, true)
   @ApiOperation({ summary: '[Admin] Create a new category with SEO metadata' })
   async createCategory(@Request() req: AuthReq, @Body() dto: UpsertCategoryAdminDto) {
+    if (dto.seoCanonical?.trim()) {
+      const c = dto.seoCanonical.trim();
+      const validCanonical = (c.startsWith('/') && !c.startsWith('//')) || /^https:\/\/[^\s]+$/i.test(c);
+      if (!validCanonical) {
+        throw new BadRequestException('لینک Canonical باید با / یا https:// شروع شود.');
+      }
+    }
     if (req.user.previewPageEditor) {
       validatePreviewSlug(dto.slug);
       validatePreviewUrls(dto.imageUrl);
     }
+    const safeDescription = req.user.previewPageEditor && typeof dto.description === 'string'
+      ? sanitizePreviewHtml(dto.description)
+      : dto.description;
     const cat = await this.prisma.category.create({
       data: {
         name: dto.name,
@@ -872,7 +882,7 @@ export class AdminController {
         parentId: dto.parentId || null,
         imageUrl: dto.imageUrl,
         badgeText: dto.badgeText,
-        description: dto.description,
+        description: safeDescription,
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
         seoH1: dto.seoH1 || null,
@@ -896,10 +906,20 @@ export class AdminController {
     @Param('id') id: string,
     @Body() dto: UpsertCategoryAdminDto,
   ) {
+    if (dto.seoCanonical?.trim()) {
+      const c = dto.seoCanonical.trim();
+      const validCanonical = (c.startsWith('/') && !c.startsWith('//')) || /^https:\/\/[^\s]+$/i.test(c);
+      if (!validCanonical) {
+        throw new BadRequestException('لینک Canonical باید با / یا https:// شروع شود.');
+      }
+    }
     if (req.user.previewPageEditor) {
       validatePreviewSlug(dto.slug);
       validatePreviewUrls(dto.imageUrl);
     }
+    const safeDescription = req.user.previewPageEditor && typeof dto.description === 'string'
+      ? sanitizePreviewHtml(dto.description)
+      : dto.description;
     const cat = await this.prisma.category.update({
       where: { id },
       data: {
@@ -908,7 +928,7 @@ export class AdminController {
         ...(dto.parentId !== undefined ? { parentId: dto.parentId || null } : {}),
         imageUrl: dto.imageUrl,
         badgeText: dto.badgeText,
-        description: dto.description,
+        description: safeDescription,
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
         ...(dto.seoH1 !== undefined ? { seoH1: dto.seoH1 || null } : {}),

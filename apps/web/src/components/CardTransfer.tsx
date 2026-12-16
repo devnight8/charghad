@@ -18,6 +18,57 @@ async function request(token:string,path:string,body?:object,method='POST'){
   return data;
 }
 
+function PrivateReceiptPreview({
+  paymentId,
+  token,
+  compact = false,
+}: {
+  paymentId: string;
+  token: string;
+  compact?: boolean;
+}) {
+  const [blobUrl, setBlobUrl] = useState('');
+  useEffect(() => {
+    let active = true;
+    let objectUrl = '';
+    fetch(`${api}/payments/card/${paymentId}/receipt-image`, {
+      cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token },
+    })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!active || !blob) return;
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [paymentId, token]);
+
+  if (!blobUrl) return null;
+  if (compact) {
+    return (
+      <a
+        href={blobUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-pink-700 hover:bg-pink-50"
+      >
+        <img src={blobUrl} alt="فیش" className="h-6 w-6 rounded object-cover" />
+        <span>مشاهده فیش</span>
+      </a>
+    );
+  }
+  return (
+    <a href={blobUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block">
+      <img src={blobUrl} alt="تصویر فیش واریزی" className="mx-auto max-h-36 rounded-lg border border-stone-200 object-contain" />
+    </a>
+  );
+}
+
 export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()=>void}){
   const [reference,setReference]=useState('');
   const [sent,setSent]=useState(row.refId);
@@ -70,11 +121,7 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
           />
           <span>{uploading ? 'در حال آپلود تصویر فیش...' : receiptUrl ? 'تغییر تصویر فیش واریزی ✓' : 'آپلود تصویر فیش واریزی (اختیاری)'}</span>
         </label>
-        {receiptUrl && (
-          <a href={receiptUrl} target="_blank" rel="noreferrer" className="mt-2 block">
-            <img src={receiptUrl} alt="تصویر فیش واریزی" className="mx-auto max-h-36 rounded-lg border border-stone-200 object-contain" />
-          </a>
-        )}
+        {receiptUrl && <PrivateReceiptPreview paymentId={row.id} token={token} />}
       </div>
       <button className={button} disabled={busy||uploading||reference.length<4} onClick={async()=>{
         setBusy(true);
@@ -239,15 +286,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                     پیگیری: <bdi dir="ltr">{row.refId}</bdi>
                   </span>
                   {row.rawResponse.receiptImageUrl && (
-                    <a
-                      href={row.rawResponse.receiptImageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-pink-700 hover:bg-pink-50"
-                    >
-                      <img src={row.rawResponse.receiptImageUrl} alt="فیش" className="h-6 w-6 rounded object-cover" />
-                      <span>مشاهده فیش</span>
-                    </a>
+                    <PrivateReceiptPreview paymentId={row.id} token={token} compact />
                   )}
                 </div>
                 <div className="flex items-center gap-2">

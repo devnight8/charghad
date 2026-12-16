@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddToCartDto } from './dto/cart.dto';
 
@@ -81,7 +82,7 @@ export class CartService {
       include: { variants: true },
     });
 
-    if (!product) {
+    if (!product || product.status !== ProductStatus.PUBLISHED) {
       throw new NotFoundException('محصول مورد نظر یافت نشد.');
     }
 

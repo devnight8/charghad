@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
   Query,
   Request,
   Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -52,6 +54,18 @@ export class PaymentsController {
     @Request() req: { user: { userId: string } },
   ) {
     return this.paymentsService.uploadCardReceiptImage(id, req.user.userId, file);
+  }
+
+  @Get('card/:id/receipt-image')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async getReceiptImage(
+    @Param('id') id: string,
+    @Request() req: { user: { userId: string; role: UserRole } },
+  ) {
+    const img = await this.paymentsService.getCardReceiptImage(id, req.user);
+    return new StreamableFile(Buffer.from(img.data), { type: img.mimeType, length: img.size });
   }
 
   @Get('card/review')

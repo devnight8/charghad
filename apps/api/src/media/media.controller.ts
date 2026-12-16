@@ -35,7 +35,7 @@ export class MediaController {
   async list(@Query('cursor') cursor?: string) {
     if (cursor !== undefined && !mediaId.test(cursor)) throw new BadRequestException('نشانگر صفحه معتبر نیست.');
     const images = await this.prisma.mediaImage.findMany({
-      where: { removedAt: null },
+      where: { removedAt: null, NOT: { name: { startsWith: 'card-receipt-' } } },
       select: metadata,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: pageSize + 1,
@@ -117,7 +117,7 @@ export class MediaController {
   async image(@Param('id') id: string) {
     if (!mediaId.test(id)) throw new NotFoundException();
     const image = await this.prisma.mediaImage.findFirst({
-      where: { id, removedAt: null },
+      where: { id, removedAt: null, NOT: { name: { startsWith: 'card-receipt-' } } },
       select: { data: true, mimeType: true, size: true },
     });
     if (!image) throw new NotFoundException();

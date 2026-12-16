@@ -58,50 +58,61 @@ export class AdminAlertService {
         if (event === 'lowStock' && !cfg.notifyOnLowStock) return { sent, errors };
       }
 
+      const BOT_TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]{20,}$/;
       const tasks: Promise<void>[] = [];
 
       // 1. Telegram Bot API
-      if (cfg.telegramBotToken?.trim() && cfg.telegramChatId?.trim()) {
-        tasks.push(
-          fetch(`https://api.telegram.org/bot${cfg.telegramBotToken.trim()}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: cfg.telegramChatId.trim(),
-              text: message,
-            }),
-            signal: AbortSignal.timeout(7000),
-          })
-            .then((res) => {
-              if (res.ok) sent.push('telegram');
-              else errors.push(`telegram: HTTP ${res.status}`);
+      const tgToken = cfg.telegramBotToken?.trim() || '';
+      if (tgToken && cfg.telegramChatId?.trim()) {
+        if (!BOT_TOKEN_PATTERN.test(tgToken)) {
+          errors.push('telegram: invalid token format');
+        } else {
+          tasks.push(
+            fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: cfg.telegramChatId.trim(),
+                text: message,
+              }),
+              signal: AbortSignal.timeout(7000),
             })
-            .catch((err) => {
-              errors.push(`telegram: ${err instanceof Error ? err.message : 'failed'}`);
-            }),
-        );
+              .then((res) => {
+                if (res.ok) sent.push('telegram');
+                else errors.push(`telegram: HTTP ${res.status}`);
+              })
+              .catch(() => {
+                errors.push('telegram: request failed');
+              }),
+          );
+        }
       }
 
       // 2. Bale Messenger Bot API (Iranian Telegram-compatible Bot API)
-      if (cfg.baleBotToken?.trim() && cfg.baleChatId?.trim()) {
-        tasks.push(
-          fetch(`https://tapi.bale.ai/bot${cfg.baleBotToken.trim()}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: cfg.baleChatId.trim(),
-              text: message,
-            }),
-            signal: AbortSignal.timeout(7000),
-          })
-            .then((res) => {
-              if (res.ok) sent.push('bale');
-              else errors.push(`bale: HTTP ${res.status}`);
+      const baleToken = cfg.baleBotToken?.trim() || '';
+      if (baleToken && cfg.baleChatId?.trim()) {
+        if (!BOT_TOKEN_PATTERN.test(baleToken)) {
+          errors.push('bale: invalid token format');
+        } else {
+          tasks.push(
+            fetch(`https://tapi.bale.ai/bot${baleToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: cfg.baleChatId.trim(),
+                text: message,
+              }),
+              signal: AbortSignal.timeout(7000),
             })
-            .catch((err) => {
-              errors.push(`bale: ${err instanceof Error ? err.message : 'failed'}`);
-            }),
-        );
+              .then((res) => {
+                if (res.ok) sent.push('bale');
+                else errors.push(`bale: HTTP ${res.status}`);
+              })
+              .catch(() => {
+                errors.push('bale: request failed');
+              }),
+          );
+        }
       }
 
       // 3. Admin SMS numbers

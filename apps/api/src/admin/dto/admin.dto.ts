@@ -8,6 +8,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import {
+  ArrayMaxSize,
   IsArray,
   IsDateString,
   IsBoolean,
@@ -17,6 +18,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -284,6 +286,7 @@ export class UpsertCategoryAdminDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(300)
   seoCanonical?: string;
 
   @IsOptional()
@@ -292,6 +295,7 @@ export class UpsertCategoryAdminDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(30)
   seoFaqs?: Array<{ question: string; answer: string }>;
 
   @IsOptional()

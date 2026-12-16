@@ -31,6 +31,7 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  ChevronDown,
   Search,
   Settings,
   ShieldAlert,
@@ -320,6 +321,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
+  const [menuSearch, setMenuSearch] = useState('');
+  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
+    sales: true,
+    catalog: false,
+    appearance: false,
+    content: false,
+    settings: false,
+  });
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
   const [updatingOrderIds, setUpdatingOrderIds] = useState<Record<string, boolean>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -863,71 +872,81 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const maxDailyRev = Math.max(...(analytics?.dailySales.map((d) => d.revenue) || [1]), 1);
 
   const navGroups: Array<{
+    key: string;
     title: string;
-    items: Array<{ id: AdminTab; label: string; icon: React.ReactNode; badge?: number }>;
+    items: Array<{ id: AdminTab; label: string; keywords?: string; icon: React.ReactNode; badge?: number; isAlert?: boolean }>;
   }> = [
     {
-      title: 'فروش و سفارش‌ها',
+      key: 'sales',
+      title: 'فروش و پشتیبانی',
       items: [
-        { id: 'overview', label: 'داشبورد و آنالیتیکس', icon: <LayoutDashboard className="h-4 w-4" /> },
-        { id: 'orders', label: 'سفارش‌ها و چاپ', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders },
-        { id: 'returns', label: 'مرجوعی و تعویض سایز', icon: <ArrowRightLeft className="h-4 w-4" />, badge: stats?.openReturns },
+        { id: 'overview', label: 'داشبورد و مالی', keywords: 'آمار گزارش سود کارت به کارت رسید اکسل', icon: <LayoutDashboard className="h-4 w-4" /> },
+        { id: 'orders', label: 'سفارش‌ها و چاپ', keywords: 'فاکتور برچسب پستی رهگیری گروهی', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders, isAlert: true },
+        { id: 'returns', label: 'مرجوعی و تعویض', keywords: 'سایز بازگشت وجه', icon: <ArrowRightLeft className="h-4 w-4" />, badge: stats?.openReturns, isAlert: true },
+        { id: 'customers', label: 'مشتریان و کیف پول', keywords: 'کاربران نقش دسترسی', icon: <Users className="h-4 w-4" /> },
+        { id: 'tickets', label: 'تیکت‌های پشتیبانی', keywords: 'پیام تماس', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets, isAlert: true },
+        { id: 'reviews', label: 'مدیریت نظرات', keywords: 'دیدگاه امتیاز', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews, isAlert: true },
       ],
     },
     {
-      title: 'کاتالوگ و انبار',
+      key: 'catalog',
+      title: 'فروشگاه و انبار',
       items: [
-        { id: 'products', label: 'محصولات و کاتالوگ', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
-        { id: 'categories-seo', label: 'دسته‌بندی‌ها', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
-        { id: 'attributes', label: 'ویژگی‌ها و مقادیر', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
-        { id: 'bulk-stock', label: 'ویرایش گروهی موجودی', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts },
+        { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
+        { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', keywords: 'زیردسته محتوا faq', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
+        { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
+        { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
+        { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Tag className="h-4 w-4" /> },
       ],
     },
     {
-      title: 'بازاریابی و وفاداری',
+      key: 'appearance',
+      title: 'ظاهر و ویترین سایت',
       items: [
-        { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="h-4 w-4" /> },
+        { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا', icon: <Menu className="h-4 w-4" /> },
+        { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام', icon: <SlidersHorizontal className="h-4 w-4" /> },
+        { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
+        { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
     },
     {
-      title: 'مشتریان و ارتباطات',
+      key: 'content',
+      title: 'محتوا، مجله و سئو',
       items: [
-        { id: 'customers', label: 'مشتریان و حساب‌ها', icon: <Users className="h-4 w-4" /> },
-        { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="h-4 w-4" />, badge: stats?.openTickets },
-        { id: 'reviews', label: 'مدیریت نظرات', icon: <Star className="h-4 w-4" />, badge: stats?.pendingReviews },
+        { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'videos', label: 'ویدیوهای مشتری', keywords: 'تجربه ویدیو', icon: <Video className="h-4 w-4" /> },
+        { id: 'media', label: 'کتابخانه رسانه', keywords: 'عکس تصویر آپلود', icon: <ImageIcon className="h-4 w-4" /> },
+        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات', icon: <Globe className="h-4 w-4" /> },
       ],
     },
     {
-      title: 'محتوا و سئو',
+      key: 'settings',
+      title: 'تنظیمات و سیستم',
       items: [
-        { id: 'media', label: 'رسانه', icon: <ImageIcon className="h-4 w-4" /> },
-        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', icon: <Globe className="h-4 w-4" /> },
-        { id: 'magazine-cms', label: 'مجله و مقالات', icon: <BookOpen className="h-4 w-4" /> },
-        { id: 'page-content', label: 'متن صفحات سایت', icon: <FileText className="h-4 w-4" /> },
-        { id: 'header-settings', label: 'سربرگ و منوها', icon: <Menu className="h-4 w-4" /> },
-        { id: 'footer-settings', label: 'فوتر و پانوشت', icon: <SlidersHorizontal className="h-4 w-4" /> },
-        { id: 'banners', label: 'مدیریت بنرهای صفحه اصلی', icon: <ImageIcon className="h-4 w-4" /> },
-        { id: 'videos', label: 'ویدیوهای تجربه مشتری', icon: <Video className="h-4 w-4" /> },
-      ],
-    },
-    {
-      title: 'سیستم و یکپارچه‌سازی',
-      items: [
-        { id: 'shipping', label: 'تنظیمات ارسال', icon: <Truck className="h-4 w-4" /> },
-        { id: 'ux-settings', label: 'تنظیمات تجربه کاربری (UX)', icon: <Sparkles className="h-4 w-4" /> },
-        { id: 'site-settings', label: 'تنظیمات عمومی سایت', icon: <Sliders className="h-4 w-4" /> },
-        { id: 'system', label: 'پارسیک، ریدایرکت‌ها و لاگ', icon: <Settings className="h-4 w-4" /> },
+        { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
+        { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
+        { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },
   ];
 
-  const visibleNavGroups = previewContentOnly
-    ? navGroups.map((group) => ({
+  const menuQuery = menuSearch.trim().toLowerCase();
+  const visibleNavGroups = navGroups
+    .map((group) => ({
       ...group,
-      items: group.items.filter((item) => PREVIEW_CONTENT_TABS.includes(item.id)),
-    })).filter((group) => group.items.length > 0)
-    : navGroups;
-  const activeTabMeta = visibleNavGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
+      items: group.items.filter((item) => {
+        if (previewContentOnly && !PREVIEW_CONTENT_TABS.includes(item.id)) return false;
+        if (!menuQuery) return true;
+        return (
+          item.label.toLowerCase().includes(menuQuery) ||
+          (item.keywords?.toLowerCase().includes(menuQuery) ?? false) ||
+          group.title.toLowerCase().includes(menuQuery)
+        );
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+  const activeTabMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
 
   const renderSidebarContent = (collapsed = false) => (
     <div
@@ -1000,29 +1019,78 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         </div>
       </div>
 
+      {/* Quick Menu Search */}
+      {!collapsed && (
+        <div className="px-3 pt-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+              placeholder="جستجو در منو..."
+              className={`w-full rounded-xl border py-2 pr-8 pl-7 text-[11px] font-medium outline-none transition ${
+                darkMode
+                  ? 'border-white/10 bg-white/5 text-stone-200 placeholder:text-stone-500 focus:border-pink-500/60'
+                  : 'border-stone-200 bg-stone-50 text-stone-800 placeholder:text-stone-400 focus:border-[#e4097f] focus:bg-white'
+              }`}
+            />
+            {menuSearch && (
+              <button
+                type="button"
+                onClick={() => setMenuSearch('')}
+                aria-label="پاک کردن جستجو"
+                className="absolute top-1/2 left-2 -translate-y-1/2 cursor-pointer text-stone-400 hover:text-stone-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Navigation Groups (Hidden native scrollbar for clean look) */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {visibleNavGroups.map((group) => (
-          <div key={group.title}>
+      <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {visibleNavGroups.map((group) => {
+          const hasActiveItem = group.items.some((item) => item.id === activeTab);
+          const isGroupOpen = collapsed || Boolean(menuQuery) || hasActiveItem || Boolean(openNavGroups[group.key]);
+          const alertSum = group.items.reduce((sum, item) => sum + (item.isAlert && item.badge ? item.badge : 0), 0);
+
+          return (
+          <div key={group.key}>
             <AnimatePresence initial={false}>
               {!collapsed ? (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.16 }}
-                  className={`mb-2 overflow-hidden whitespace-nowrap px-3 text-[10px] font-bold tracking-wider ${
-                    darkMode ? 'text-stone-500' : 'text-stone-400'
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenNavGroups((prev) => ({ ...prev, [group.key]: !isGroupOpen }))
+                  }
+                  className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                    darkMode
+                      ? 'text-stone-400 hover:bg-white/5 hover:text-stone-200'
+                      : 'text-stone-500 hover:bg-stone-100/80 hover:text-stone-800'
                   }`}
                 >
-                  {group.title}
-                </motion.div>
+                  <span className="flex items-center gap-2">
+                    <span>{group.title}</span>
+                    {!isGroupOpen && alertSum > 0 && (
+                      <span className="rounded-full bg-[#e4097f] px-1.5 py-0.5 text-[9px] font-black text-white">
+                        {alertSum.toLocaleString('fa-IR')}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      isGroupOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
               ) : (
                 <div className={`mx-auto mb-2 h-px w-6 ${darkMode ? 'bg-white/10' : 'bg-stone-200'}`} />
               )}
             </AnimatePresence>
 
-            <div className="space-y-1">
+            {isGroupOpen && <div className="space-y-1">
               {group.items.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
@@ -1096,9 +1164,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   </button>
                 );
               })}
-            </div>
+            </div>}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Footer Admin Card */}

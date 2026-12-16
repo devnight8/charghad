@@ -15,6 +15,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TicketStatus, WalletTxType } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminAlertService } from '../sms/admin-alert.service';
 import {
   CreateReturnRequestDto,
   CreateStockAlertDto,
@@ -44,7 +45,10 @@ function computeRecommendedSize(heightCm: number, fitPreference: string): string
 @UseGuards(JwtAuthGuard)
 @Controller('account')
 export class AccountController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adminAlerts: AdminAlertService,
+  ) {}
 
   // ==========================================
   // SMART SIZE PROFILE
@@ -256,7 +260,7 @@ export class AccountController {
     const senderName =
       [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.phone || 'مشتری';
 
-    return this.prisma.supportTicket.create({
+    const created = await this.prisma.supportTicket.create({
       data: {
         userId: req.user.userId,
         orderId: dto.orderId || null,
@@ -273,6 +277,11 @@ export class AccountController {
       },
       include: { messages: true, order: { select: { id: true, orderNumber: true } } },
     });
+    void this.adminAlerts.notify(
+      'newTicket',
+      `🎫 تیکت پشتیبانی جدید ثبت شد\nمشتری: ${senderName}\nموضوع: ${dto.subject}`,
+    );
+    return created;
   }
 
   @Post('tickets/:id/reply')

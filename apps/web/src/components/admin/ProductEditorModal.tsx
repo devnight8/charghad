@@ -5,6 +5,7 @@ import { Plus, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
+import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
@@ -531,6 +532,14 @@ export function ProductEditorModal({
             <div className="mt-1 font-bold text-[#1a0dab]">{draft.seoTitle || draft.title || 'عنوان محصول'}</div>
             <p className="mt-1 text-xs leading-5 text-stone-600">{draft.seoDescription || draft.shortDescription || 'توضیحات صفحه محصول در نتایج جستجو'}</p>
           </div>
+          <SeoScoreAnalyzer
+            entityLabel="محصول"
+            title={draft.title}
+            seoTitle={draft.seoTitle}
+            seoDescription={draft.seoDescription || draft.shortDescription}
+            htmlContent={draft.description}
+            minWords={180}
+          />
         </section>
 
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">

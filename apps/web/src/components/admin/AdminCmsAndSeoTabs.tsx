@@ -29,6 +29,7 @@ import type {
 import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
 import { AdminImageField } from './AdminImageField';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
+import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
 
 export interface AdminCategoryFaq {
   question: string;
@@ -1213,6 +1214,15 @@ export function AdminMagazineCmsTab({
               title={form.seoTitle || form.title}
               description={form.seoDescription || form.excerpt}
               slugPath={`/mag/${form.slug || 'article'}`}
+            />
+
+            <SeoScoreAnalyzer
+              entityLabel="مقاله مجله"
+              title={form.title}
+              seoTitle={form.seoTitle}
+              seoDescription={form.seoDescription || form.excerpt}
+              htmlContent={form.content}
+              minWords={300}
             />
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -27,6 +27,7 @@ import {
 } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { cardSettings } from '../payments/card';
+import { AdminAlertService } from '../sms/admin-alert.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { displayAccountPhone, PREVIEW_PAGE_EDITOR, PREVIEW_PAGE_SETTING_KEYS } from '../auth/preview-admin';
@@ -63,7 +64,10 @@ interface AuthReq {
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adminAlerts: AdminAlertService,
+  ) {}
 
   private async logAction(
     req: AuthReq,
@@ -784,7 +788,7 @@ export class AdminController {
     const where = req.user.previewPageEditor
       ? { key: { in: PREVIEW_PAGE_SETTING_KEYS } }
       : req.user.role !== UserRole.ADMIN
-        ? { key: { not: 'cardTransfer' } }
+        ? { key: { notIn: ['cardTransfer', 'adminAlerts'] } }
         : undefined;
     const rows = await this.prisma.siteSetting.findMany({ where });
     const map: Record<string, unknown> = {};
@@ -809,6 +813,9 @@ export class AdminController {
       if (req.user.role !== UserRole.ADMIN) throw new ForbiddenException();
       dto.value = cardSettings(dto.value);
     }
+    if (dto.key === 'adminAlerts' && req.user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException();
+    }
     if (dto.key === 'shipping' && !validShipping(dto.value)) {
       throw new BadRequestException('حداقل یک روش فعال و مبلغ معتبر برای ارسال تعیین کنید.');
     }
@@ -825,6 +832,16 @@ export class AdminController {
       `بروزرسانی تنظیمات بخش ${dto.key}`,
     );
     return saved;
+  }
+
+  @Post('alerts/test')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: '[Admin] Send a test alert to configured Telegram / Bale / SMS channels' })
+  testAdminAlert() {
+    return this.adminAlerts.notify(
+      'test',
+      '🔔 پیام تست اطلاع‌رسانی فوری حجاب‌سرای چارقد — اتصال با موفقیت برقرار است.',
+    );
   }
 
   // ==========================================

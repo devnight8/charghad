@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import { IsIn, IsString, Length, Matches } from 'class-validator';
 import { assertRateLimit, getClientIp } from '../common/rate-limit';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminAlertService } from '../sms/admin-alert.service';
 
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
 
@@ -28,13 +29,16 @@ export class SubmitContactDto {
 
 @Controller('contact')
 export class ContactController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adminAlerts: AdminAlertService,
+  ) {}
 
   @Post()
-  submit(@Body() dto: SubmitContactDto, @Req() req: { ip?: string; socket?: { remoteAddress?: string } }) {
+  async submit(@Body() dto: SubmitContactDto, @Req() req: { ip?: string; socket?: { remoteAddress?: string } }) {
     assertRateLimit(`contact:ip:${getClientIp(req)}`, 5, 10 * 60 * 1000);
     assertRateLimit(`contact:phone:${dto.phone}`, 3, 10 * 60 * 1000);
-    return this.prisma.supportTicket.create({
+    const created = await this.prisma.supportTicket.create({
       data: {
         subject: dto.subject,
         category: 'فرم تماس سایت',
@@ -49,5 +53,10 @@ export class ContactController {
       },
       select: { id: true },
     });
+    void this.adminAlerts.notify(
+      'newTicket',
+      `📩 پیام جدید از فرم تماس سایت\nنام: ${dto.name} (${dto.phone})\nموضوع: ${dto.subject}`,
+    );
+    return created;
   }
 }

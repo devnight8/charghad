@@ -1,0 +1,183 @@
+'use client';
+
+import { useRef } from 'react';
+import { Printer, X } from 'lucide-react';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import type { PrintableOrder } from './PrintOrderModal';
+
+export function BulkPrintModal({
+  orders,
+  mode,
+  onClose,
+}: {
+  orders: PrintableOrder[];
+  mode: 'label' | 'invoice';
+  onClose: () => void;
+}) {
+  const printRef = useRef<HTMLDivElement>(null);
+  const { general } = useSiteConfig();
+
+  const handlePrint = () => {
+    const el = printRef.current;
+    if (!el) return;
+    const win = window.open('', '_blank', 'width=960,height=780');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+      <html lang="fa" dir="rtl">
+      <head>
+        <meta charset="utf-8" />
+        <title>${mode === 'label' ? 'چاپ گروهی برچسب پستی' : 'چاپ گروهی فاکتور'} (${orders.length})</title>
+        <style>
+          @page { size: A4; margin: 10mm; }
+          body { font-family: Tahoma, system-ui, sans-serif; direction: rtl; margin: 0; color: #111; }
+          .labels-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+          .label-card { border: 2px dashed #27272a; border-radius: 10px; padding: 12px; break-inside: avoid; page-break-inside: avoid; font-size: 12px; }
+          .invoice-page { border: 1.5px solid #27272a; border-radius: 12px; padding: 16px; margin-bottom: 16px; page-break-after: always; break-after: page; font-size: 12px; }
+          .invoice-page:last-child { page-break-after: auto; break-after: auto; }
+          .row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e4e4e7; padding-bottom: 6px; margin-bottom: 8px; }
+          .muted { color: #52525b; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+          th, td { border: 1px solid #d4d4d8; padding: 6px; text-align: right; }
+          th { background: #f4f4f5; }
+        </style>
+      </head>
+      <body>${el.innerHTML}</body>
+      </html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
+          <div>
+            <h3 className="text-base font-black text-[#1C1917]">
+              {mode === 'label' ? 'پیش‌نمایش چاپ گروهی برچسب پستی' : 'پیش‌نمایش چاپ گروهی فاکتور رسمی'} ({orders.length.toLocaleString('fa-IR')} سفارش)
+            </h3>
+            <p className="text-xs text-stone-500">
+              {mode === 'label' ? 'چیدمان ۲ برچسب در هر ردیف روی برگه A4 با خط برش' : 'هر فاکتور در یک صفحه مجزای A4 چاپ می‌شود'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+            >
+              <Printer className="h-4 w-4" />
+              <span>چاپ یک‌جا ({orders.length.toLocaleString('fa-IR')})</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="بستن"
+              className="cursor-pointer rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          <div ref={printRef}>
+            {mode === 'label' ? (
+              <div className="labels-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {orders.map((order) => {
+                  const addr = order.addressSnapshot;
+                  return (
+                    <div
+                      key={order.id}
+                      className="label-card space-y-2 rounded-xl border-2 border-dashed border-stone-700 p-4 text-xs"
+                    >
+                      <div className="row flex items-center justify-between border-b border-stone-200 pb-2">
+                        <strong className="text-sm font-black">{general.brandName}</strong>
+                        <span dir="ltr" className="font-mono text-xs font-bold">{order.orderNumber}</span>
+                      </div>
+                      <div className="muted text-[11px] text-stone-500">
+                        فرستنده: {general.brandName} · تلفن: <bdi dir="ltr">{general.phonePrimary}</bdi>
+                      </div>
+                      <div className="rounded-lg bg-stone-50 p-2.5">
+                        <div className="font-black text-stone-900">
+                          گیرنده: {addr?.recipientName || `${order.user?.firstName || ''} ${order.user?.lastName || ''}`.trim() || 'مشتری چارقد'}
+                        </div>
+                        <div className="mt-1 text-stone-700">
+                          تلفن: <bdi dir="ltr">{addr?.recipientPhone || order.user?.phone || '—'}</bdi>
+                        </div>
+                        <div className="mt-1 text-stone-700">
+                          استان {addr?.province || '—'}، شهر {addr?.city || '—'}
+                        </div>
+                        <div className="mt-1 leading-6 text-stone-800">{addr?.fullAddress || '—'}</div>
+                        <div className="mt-1 font-mono font-bold text-stone-900">
+                          کد پستی: <bdi dir="ltr">{addr?.postalCode || '—'}</bdi>
+                        </div>
+                      </div>
+                      <div className="text-[11px] text-stone-600">
+                        اقلام ({order.items.reduce((s, i) => s + i.quantity, 0).toLocaleString('fa-IR')} عدد):{' '}
+                        {order.items.map((i) => `${i.titleSnapshot} (${i.quantity})`).join('، ')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {orders.map((order) => {
+                  const addr = order.addressSnapshot;
+                  return (
+                    <div key={order.id} className="invoice-page rounded-2xl border border-stone-300 p-5 text-xs">
+                      <div className="row flex items-center justify-between border-b border-stone-200 pb-3">
+                        <div>
+                          <div className="text-base font-black">{general.brandName}</div>
+                          <div className="muted text-[11px] text-stone-500">فاکتور فروش · تلفن: {general.phonePrimary}</div>
+                        </div>
+                        <div className="text-left">
+                          <div dir="ltr" className="font-mono font-black">{order.orderNumber}</div>
+                          <div className="muted text-[11px] text-stone-500">
+                            {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="my-2 text-stone-700">
+                        <strong>خریدار:</strong> {addr?.recipientName || order.user?.phone || '—'} ·{' '}
+                        {addr?.province} {addr?.city} {addr?.fullAddress} · کد پستی: {addr?.postalCode || '—'}
+                      </div>
+                      <table className="w-full border-collapse text-right text-xs">
+                        <thead>
+                          <tr className="bg-stone-50">
+                            <th className="border border-stone-200 p-2">شرح کالا</th>
+                            <th className="border border-stone-200 p-2">تعداد</th>
+                            <th className="border border-stone-200 p-2">مبلغ کل (تومان)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {order.items.map((item, idx) => (
+                            <tr key={idx}>
+                              <td className="border border-stone-200 p-2">
+                                {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''}
+                              </td>
+                              <td className="border border-stone-200 p-2">{item.quantity.toLocaleString('fa-IR')}</td>
+                              <td className="border border-stone-200 p-2 font-bold">
+                                {(item.totalPrice ?? (item.unitPrice ?? 0) * item.quantity).toLocaleString('fa-IR')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="mt-3 flex flex-wrap justify-between gap-2 font-black text-stone-900">
+                        <span>هزینه ارسال: {(order.shippingCost ?? 0).toLocaleString('fa-IR')} تومان</span>
+                        <span>تخفیف: {(order.discountAmount ?? 0).toLocaleString('fa-IR')} تومان</span>
+                        <span>مبلغ نهایی: {order.totalAmount.toLocaleString('fa-IR')} تومان</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

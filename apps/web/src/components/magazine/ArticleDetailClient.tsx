@@ -28,7 +28,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ArticleComment, MagazineArticle } from '@/data/magazine';
-import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
+import { FALLBACK_PRODUCTS, formatToman, StoreProduct } from '@/lib/catalog';
+import { fetchLiveProducts } from '@/lib/api';
+import { useCart } from '@/context/CartContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
 export function ArticleDetailClient({
@@ -62,10 +64,47 @@ export function ArticleDetailClient({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const relatedProducts = FALLBACK_PRODUCTS.filter((p) =>
-    article.relatedProductSlugs.includes(p.slug),
-  );
+  const { addItem } = useCart();
+  const [liveProducts, setLiveProducts] = useState<StoreProduct[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchLiveProducts({ limit: 16 }, FALLBACK_PRODUCTS).then((items) => {
+      if (!active) return;
+      const inStock = items.filter((p) => p.totalStock > 0 && p.variants.some((v) => v.stock > 0));
+      const matched = inStock.filter(
+        (p) =>
+          article.relatedProductSlugs.includes(p.slug) ||
+          (article.category && p.categoryName.includes(article.category)) ||
+          article.title.includes(p.categoryName),
+      );
+      setLiveProducts((matched.length >= 2 ? matched : inStock).slice(0, 3));
+    });
+    return () => { active = false; };
+  }, [article.slug, article.category, article.title, article.relatedProductSlugs]);
+
+  const relatedProducts = liveProducts.length > 0
+    ? liveProducts
+    : FALLBACK_PRODUCTS.filter((p) => article.relatedProductSlugs.includes(p.slug));
   const inlineProduct = relatedProducts[0];
+
+  const handleQuickBuy = (p: StoreProduct) => {
+    const v = p.variants.find((item) => item.stock > 0);
+    if (!v) return;
+    const variantLabel = v.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
+    addItem({
+      productId: p.id,
+      slug: p.slug,
+      title: p.title,
+      imageUrl: p.imageUrl,
+      variantId: v.id,
+      variantLabel,
+      unitPrice: v.price,
+      quantity: 1,
+      maxStock: v.stock,
+    });
+    toast.success(`«${p.title}» به سبد خرید اضافه شد.`);
+  };
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -258,6 +297,56 @@ export function ArticleDetailClient({
                   className="whitespace-pre-line text-[15px] leading-9 text-stone-700 [&_a]:text-brand [&_h2]:text-xl [&_h2]:font-black [&_h3]:font-bold [&_li]:ms-6 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:list-disc"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.contentHtml || '') }}
                 />
+              )}
+
+              {/* Live Shoppable Products Strip Inside Article */}
+              {relatedProducts.length > 0 && (
+                <div className="rounded-2xl border border-pink-100 bg-gradient-to-l from-stone-50 to-pink-50/40 p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShoppingBag className="h-4 w-4 text-brand" />
+                      <h3 className="text-xs font-black text-[#1C1917] sm:text-sm">
+                        محصولات پیشنهادی مرتبط با این راهنما
+                      </h3>
+                    </div>
+                    <Link href="/shop" className="text-[11px] font-bold text-brand hover:underline">
+                      همه محصولات
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {relatedProducts.slice(0, 3).map((p) => {
+                      const v = p.variants.find((item) => item.stock > 0);
+                      return (
+                        <div key={p.id} className="flex flex-col justify-between rounded-xl border border-stone-200/80 bg-white p-3 shadow-2xs">
+                          <Link href={`/product/${p.slug}`} className="flex items-center gap-2.5">
+                            <img src={p.imageUrl} alt={p.title} className="h-14 w-14 shrink-0 rounded-lg object-cover object-top" />
+                            <div className="min-w-0 flex-1">
+                              <div className="line-clamp-2 text-xs font-bold text-[#1C1917] hover:text-brand">{p.title}</div>
+                              <div className="mt-1 text-xs font-black text-brand">
+                                {formatToman(v?.price ?? p.basePrice)} تومان
+                              </div>
+                            </div>
+                          </Link>
+                          <div className="mt-2.5 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleQuickBuy(p)}
+                              className="flex-1 cursor-pointer rounded-lg bg-[#1C1917] py-1.5 text-[11px] font-bold text-white transition hover:bg-brand"
+                            >
+                              افزودن به سبد
+                            </button>
+                            <Link
+                              href={`/product/${p.slug}`}
+                              className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-[11px] font-bold text-stone-600 hover:border-brand hover:text-brand"
+                            >
+                              مشاهده
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
               {article.sections.map((section, secIndex) => (
                 <React.Fragment key={section.id}>

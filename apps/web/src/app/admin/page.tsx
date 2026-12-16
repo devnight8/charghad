@@ -63,6 +63,7 @@ import { SITE_ASSETS, formatToman as formatPrice } from '@/lib/catalog';
 import { ShippingTab } from '@/components/admin/ShippingTab';
 import { Finance } from '@/components/admin/Finance';
 import { PrintOrderModal, PrintableOrder } from '@/components/admin/PrintOrderModal';
+import { BulkPrintModal } from '@/components/admin/BulkPrintModal';
 import {
   AdminAuditRow,
   AdminBannerRow,
@@ -343,6 +344,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     setReviewPage(1);
   }, [reviewStatusFilter, reviewRatingFilter, reviewSearch, reviewVerifiedOnly, reviewSort]);
   const [printState, setPrintState] = useState<{ order: PrintableOrder; mode: 'invoice' | 'label' } | null>(null);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [bulkPrintMode, setBulkPrintMode] = useState<'label' | 'invoice' | null>(null);
 
   // New Product Modal
   const [showAddProduct, setShowAddProduct] = useState(false);
@@ -1587,21 +1590,58 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 4. ORDERS & PRINTING */}
                 {activeTab === 'orders' && (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
-                      {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => setOrderFilter(st)}
-                          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                            orderFilter === st
-                              ? 'bg-[#1C1917] text-white shadow-xs'
-                              : 'text-stone-600 hover:bg-stone-100'
-                          }`}
-                        >
-                          {st === 'ALL' ? 'همه سفارش‌ها' : ORDER_STATUS_LABELS[st].label}
-                        </button>
-                      ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
+                      <div className="flex flex-wrap gap-2">
+                        {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => setOrderFilter(st)}
+                            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                              orderFilter === st
+                                ? 'bg-[#1C1917] text-white shadow-xs'
+                                : 'text-stone-600 hover:bg-stone-100'
+                            }`}
+                          >
+                            {st === 'ALL' ? 'همه سفارش‌ها' : ORDER_STATUS_LABELS[st].label}
+                          </button>
+                        ))}
+                      </div>
+                      {filteredOrders.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2 sm:border-t-0 sm:pt-0">
+                          <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700">
+                            <input
+                              type="checkbox"
+                              checked={filteredOrders.length > 0 && filteredOrders.every((o) => selectedOrderIds.includes(o.id))}
+                              onChange={(e) =>
+                                setSelectedOrderIds(e.target.checked ? filteredOrders.map((o) => o.id) : [])
+                              }
+                              className="h-3.5 w-3.5 accent-[#e4097f]"
+                            />
+                            <span>انتخاب همه ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                          </label>
+                          {selectedOrderIds.length > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setBulkPrintMode('label')}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                              >
+                                <Printer className="h-3.5 w-3.5" />
+                                <span>چاپ گروهی برچسب ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setBulkPrintMode('invoice')}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                                <span>چاپ گروهی فاکتور</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {filteredOrders.length === 0 ? (
@@ -1616,6 +1656,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <div key={order.id} className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:shadow-md">
                             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
                               <div className="flex flex-wrap items-center gap-2.5">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`انتخاب سفارش ${order.orderNumber}`}
+                                  checked={selectedOrderIds.includes(order.id)}
+                                  onChange={(e) =>
+                                    setSelectedOrderIds((prev) =>
+                                      e.target.checked ? [...prev, order.id] : prev.filter((id) => id !== order.id),
+                                    )
+                                  }
+                                  className="h-4 w-4 cursor-pointer accent-[#e4097f]"
+                                />
                                 <span className="rounded-xl bg-stone-100 px-3 py-1 font-mono text-sm font-black text-stone-900">
                                   {order.orderNumber}
                                 </span>
@@ -2169,6 +2220,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}
+                    isAdmin={user?.role === 'ADMIN'}
                     onRefresh={fetchAll}
                   />
                 )}
@@ -2243,6 +2295,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           order={printState.order}
           mode={printState.mode}
           onClose={() => setPrintState(null)}
+        />
+      )}
+
+      {bulkPrintMode && selectedOrderIds.length > 0 && (
+        <BulkPrintModal
+          orders={filteredOrders.filter((o) => selectedOrderIds.includes(o.id))}
+          mode={bulkPrintMode}
+          onClose={() => setBulkPrintMode(null)}
         />
       )}
     </div>

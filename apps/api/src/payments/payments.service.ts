@@ -11,6 +11,7 @@ import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { cardSettings } from './card';
 import { enqueueSale } from './hesaba';
+import { AdminAlertService } from '../sms/admin-alert.service';
 import { SmsService } from '../sms/sms.service';
 
 const reviewable = [OrderStatus.PENDING_PAYMENT,OrderStatus.PAID,OrderStatus.PROCESSING,OrderStatus.SHIPPED,OrderStatus.DELIVERED];
@@ -23,6 +24,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly smsService: SmsService,
+    private readonly adminAlerts: AdminAlertService,
   ) {}
 
   private get apiPublicUrl() {
@@ -63,6 +65,10 @@ export class PaymentsService {
       data: { refId: reference },
     });
     if (!updated.count) throw new BadRequestException('رسید قبلاً ثبت شده یا سفارش معتبر نیست.');
+    void this.adminAlerts.notify(
+      'cardReceipt',
+      `💳 رسید کارت‌به‌کارت جدید ثبت شد\nکد پیگیری: ${reference}\nبرای بررسی به بخش مالی پنل مدیریت مراجعه کنید.`,
+    );
     return { ok: true };
   }
 
@@ -469,13 +475,6 @@ export class PaymentsService {
         data: { status: approval && payment.order.status !== OrderStatus.PENDING_PAYMENT ? payment.order.status : OrderStatus.PAID },
       });
       if (!updatedOrder.count) throw new BadRequestException('وضعیت یا مبلغ سفارش تغییر کرده است.');
-      if (payment.order.couponCode && payment.order.status === OrderStatus.PENDING_PAYMENT) {
-        await tx.$executeRaw`
-          UPDATE "Coupon"
-          SET "usedCount" = "usedCount" + 1
-          WHERE code = ${payment.order.couponCode}
-        `;
-      }
       if (gateway === 'sandbox') return true;
       if (gateway === 'card' || (gateway === 'zarinpal' && !isSandbox) ||
           (gateway === 'zibal' && (this.config.get<string>('ZIBAL_MERCHANT_ID') || 'zibal') !== 'zibal')) {
@@ -520,6 +519,11 @@ export class PaymentsService {
     await this.smsService.sendNotification(
       payment.order.user.phone,
       `حجاب‌سرای چارقد: سفارش ${payment.order.orderNumber} با موفقیت پرداخت شد. کد پیگیری: ${refId}`,
+    );
+
+    void this.adminAlerts.notify(
+      'newOrder',
+      `🛍️ سفارش جدید پرداخت شد\nشماره سفارش: ${payment.order.orderNumber}\nمبلغ: ${payment.amount.toLocaleString('fa-IR')} تومان\nدرگاه: ${gateway}\nکد پیگیری: ${refId}`,
     );
 
     return {

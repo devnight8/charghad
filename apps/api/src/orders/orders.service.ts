@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { CouponType, OrderStatus, ProductStatus, UserRole, WalletTxType } from '@prisma/client';
 import { enqueueSale } from '../payments/hesaba';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminAlertService } from '../sms/admin-alert.service';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
 export type CheckoutCart = {
@@ -18,7 +19,10 @@ export type CheckoutCart = {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adminAlerts: AdminAlertService,
+  ) {}
 
   private async loadShipping() {
     const rows = await this.prisma.siteSetting.findMany({ where: { key: { in: ['shipping', 'general'] } } });
@@ -273,6 +277,14 @@ export class OrdersService {
 
       if (payableAmount === 0 && walletUsed > 0) await enqueueSale(tx, order.id, order.createdAt);
       return { order, walletUsed, payableAmount };
+    }).then((result) => {
+      if (result.payableAmount === 0) {
+        void this.adminAlerts.notify(
+          'newOrder',
+          `🛍️ سفارش جدید (تسویه با کیف پول)\nشماره سفارش: ${result.order.orderNumber}\nمبلغ: ${result.walletUsed.toLocaleString('fa-IR')} تومان`,
+        );
+      }
+      return result;
     });
   }
 

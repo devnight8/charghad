@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Transfer, type Receipt } from '@/components/CardTransfer';
+import { IranLocationSelect } from '@/components/shared/IranLocationSelect';
+import { isValidIranPostalCode, normalizeDigits } from '@/data/iran-locations';
 import { useAuth, type UserAddress } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
 import { checkoutAmounts, methodIds, shippingFee, type ShippingId, type ShippingSettings } from '@charghad/shared';
@@ -258,25 +260,30 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanPhone = normalizeDigits(addrPhone.trim()).replace(/\D/g, '');
+    const cleanPostal = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
     if (
       !addrRecipient.trim() ||
-      !/^09\d{9}$/.test(addrPhone.trim()) ||
+      !/^09\d{9}$/.test(cleanPhone) ||
       !addrProvince.trim() ||
       !addrCity.trim() ||
-      !/^\d{10}$/.test(addrPostal.trim()) ||
       !addrFull.trim()
     ) {
       toast.error('تمام فیلدهای آدرس و اطلاعات گیرنده را به‌درستی وارد کنید');
+      return;
+    }
+    if (!isValidIranPostalCode(cleanPostal)) {
+      toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست (اعداد ۵ رقم اول نباید شامل ۰ یا ۲ باشد)');
       return;
     }
 
     const created = await addAddress({
       title: addrTitle.trim() || 'منزل',
       recipientName: addrRecipient.trim(),
-      recipientPhone: addrPhone.trim(),
+      recipientPhone: cleanPhone,
       province: addrProvince.trim(),
       city: addrCity.trim(),
-      postalCode: addrPostal.trim(),
+      postalCode: cleanPostal,
       fullAddress: addrFull.trim(),
       isDefault: addresses.length === 0,
     });
@@ -537,19 +544,12 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                     placeholder="شماره تماس گیرنده"
                     className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
                   />
-                  <input
-                    required
-                    value={addrProvince}
-                    onChange={(e) => setAddrProvince(e.target.value)}
-                    placeholder="استان"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
-                  />
-                  <input
-                    required
-                    value={addrCity}
-                    onChange={(e) => setAddrCity(e.target.value)}
-                    placeholder="شهر"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  <IranLocationSelect
+                    province={addrProvince}
+                    city={addrCity}
+                    onProvinceChange={setAddrProvince}
+                    onCityChange={setAddrCity}
+                    selectClassName="w-full rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
                   />
                   <input
                     required
@@ -557,8 +557,8 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                     inputMode="numeric"
                     maxLength={10}
                     value={addrPostal}
-                    onChange={(e) => setAddrPostal(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="کد پستی ۱۰ رقمی"
+                    onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
+                    placeholder="کد پستی ۱۰ رقمی (بدون خط تیره)"
                     className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
                   />
                   <textarea

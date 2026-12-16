@@ -1,5 +1,7 @@
 'use client';
 import { MyTransfers } from '@/components/CardTransfer';
+import { IranLocationSelect } from '@/components/shared/IranLocationSelect';
+import { isValidIranPostalCode, normalizeDigits } from '@/data/iran-locations';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -219,13 +221,14 @@ export default function MyAccountPage() {
       toast.error('نام گیرنده، استان، شهر و نشانی کامل را وارد کنید.');
       return;
     }
-    const phone = addrPhone.trim() || user.phone;
+    const phone = normalizeDigits(addrPhone.trim() || user.phone).replace(/\D/g, '');
     if (!/^09\d{9}$/.test(phone)) {
       toast.error('شماره موبایل گیرنده معتبر نیست');
       return;
     }
-    if (!/^\d{10}$/.test(addrPostal.trim())) {
-      toast.error('کد پستی باید ۱۰ رقم باشد');
+    const cleanPostal = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
+    if (!isValidIranPostalCode(cleanPostal)) {
+      toast.error('کد پستی ۱۰ رقمی معتبر نیست (۵ رقم اول نباید شامل ۰ یا ۲ باشد)');
       return;
     }
     await addAddress({
@@ -234,7 +237,7 @@ export default function MyAccountPage() {
       recipientPhone: phone,
       province: addrProvince,
       city: addrCity,
-      postalCode: addrPostal.trim(),
+      postalCode: cleanPostal,
       fullAddress: addrFull,
       isDefault: addresses.length === 0,
     });
@@ -648,21 +651,12 @@ export default function MyAccountPage() {
                         placeholder="نام و نام خانوادگی گیرنده"
                         className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                       />
-                      <input
-                        type="text"
-                        required
-                        value={addrProvince}
-                        onChange={(e) => setAddrProvince(e.target.value)}
-                        placeholder="استان"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-                      />
-                      <input
-                        type="text"
-                        required
-                        value={addrCity}
-                        onChange={(e) => setAddrCity(e.target.value)}
-                        placeholder="شهر"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      <IranLocationSelect
+                        province={addrProvince}
+                        city={addrCity}
+                        onProvinceChange={setAddrProvince}
+                        onCityChange={setAddrCity}
+                        selectClassName="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                       />
                       <input
                         type="text"

@@ -329,6 +329,38 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     content: false,
     settings: false,
   });
+
+  useEffect(() => {
+    const groupByTab: Record<AdminTab, string> = {
+      overview: 'sales',
+      orders: 'sales',
+      returns: 'sales',
+      customers: 'sales',
+      tickets: 'sales',
+      reviews: 'sales',
+      products: 'catalog',
+      'categories-seo': 'catalog',
+      attributes: 'catalog',
+      'bulk-stock': 'catalog',
+      coupons: 'catalog',
+      'header-settings': 'appearance',
+      'footer-settings': 'appearance',
+      banners: 'appearance',
+      'page-content': 'appearance',
+      'magazine-cms': 'content',
+      videos: 'content',
+      media: 'content',
+      'seo-studio': 'content',
+      'site-settings': 'settings',
+      shipping: 'settings',
+      'ux-settings': 'settings',
+      system: 'settings',
+    };
+    const owner = groupByTab[activeTab];
+    if (owner) {
+      setOpenNavGroups((prev) => (prev[owner] ? prev : { ...prev, [owner]: true }));
+    }
+  }, [activeTab]);
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
   const [updatingOrderIds, setUpdatingOrderIds] = useState<Record<string, boolean>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -1052,45 +1084,51 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       {/* Navigation Groups (Hidden native scrollbar for clean look) */}
       <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleNavGroups.map((group) => {
-          const hasActiveItem = group.items.some((item) => item.id === activeTab);
-          const isGroupOpen = collapsed || Boolean(menuQuery) || hasActiveItem || Boolean(openNavGroups[group.key]);
+          const isGroupOpen = collapsed || Boolean(menuQuery) || Boolean(openNavGroups[group.key]);
           const alertSum = group.items.reduce((sum, item) => sum + (item.isAlert && item.badge ? item.badge : 0), 0);
 
           return (
           <div key={group.key}>
-            <AnimatePresence initial={false}>
-              {!collapsed ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenNavGroups((prev) => ({ ...prev, [group.key]: !isGroupOpen }))
-                  }
-                  className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${
-                    darkMode
-                      ? 'text-stone-400 hover:bg-white/5 hover:text-stone-200'
-                      : 'text-stone-500 hover:bg-stone-100/80 hover:text-stone-800'
+            {!collapsed ? (
+              <button
+                type="button"
+                aria-expanded={isGroupOpen}
+                onClick={() =>
+                  setOpenNavGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
+                }
+                className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                  darkMode
+                    ? 'text-stone-400 hover:bg-white/5 hover:text-stone-200'
+                    : 'text-stone-500 hover:bg-stone-100/80 hover:text-stone-800'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <span>{group.title}</span>
+                  {!isGroupOpen && alertSum > 0 && (
+                    <span className="rounded-full bg-[#e4097f] px-1.5 py-0.5 text-[9px] font-black text-white">
+                      {alertSum.toLocaleString('fa-IR')}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    isGroupOpen ? 'rotate-180' : ''
                   }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span>{group.title}</span>
-                    {!isGroupOpen && alertSum > 0 && (
-                      <span className="rounded-full bg-[#e4097f] px-1.5 py-0.5 text-[9px] font-black text-white">
-                        {alertSum.toLocaleString('fa-IR')}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      isGroupOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-              ) : (
-                <div className={`mx-auto mb-2 h-px w-6 ${darkMode ? 'bg-white/10' : 'bg-stone-200'}`} />
-              )}
-            </AnimatePresence>
+                />
+              </button>
+            ) : (
+              <div className={`mx-auto mb-2 h-px w-6 ${darkMode ? 'bg-white/10' : 'bg-stone-200'}`} />
+            )}
 
-            {isGroupOpen && <div className="space-y-1">
+            <AnimatePresence initial={false}>
+              {isGroupOpen && (
+                <motion.div
+                  initial={collapsed ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.18, ease: 'easeInOut' }}
+                  className="space-y-1 overflow-hidden"
+                >
               {group.items.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
@@ -1164,7 +1202,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   </button>
                 );
               })}
-            </div>}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
           );
         })}

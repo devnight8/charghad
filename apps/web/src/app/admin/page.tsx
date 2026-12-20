@@ -92,6 +92,7 @@ import {
 } from '@/components/admin/AdminAttributesTab';
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
+import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -118,6 +119,7 @@ type AdminTab =
   | 'seo-studio'
   | 'shipping'
   | 'ux-settings'
+  | 'sms-settings'
   | 'site-settings'
   | 'videos'
   | 'banners'
@@ -354,6 +356,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'site-settings': 'settings',
       shipping: 'settings',
       'ux-settings': 'settings',
+      'sms-settings': 'settings',
       system: 'settings',
     };
     const owner = groupByTab[activeTab];
@@ -958,6 +961,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },
@@ -2326,6 +2330,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
                 {activeTab === 'ux-settings' && token && (
                   <AdminUxSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                  />
+                )}
+                {activeTab === 'sms-settings' && token && (
+                  <AdminSmsSettingsTab
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}

@@ -1909,7 +1909,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                       {[c.firstName, c.lastName].filter(Boolean).join(' ') || 'کاربر چارقد'}
                                     </div>
                                     <div className="whitespace-nowrap text-[11px] text-stone-500">
-                                      <bdi dir="ltr" className="font-mono">{c.phone}</bdi> · {c._count.orders} سفارش
+                                      <bdi dir="ltr" className="font-mono">{c.phone}</bdi> · {c._count?.orders ?? 0} سفارش
                                     </div>
                                   </div>
                                 </div>

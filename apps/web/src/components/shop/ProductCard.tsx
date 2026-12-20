@@ -11,6 +11,9 @@ import { useCart } from '@/context/CartContext';
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const inStockVariants = product.variants.filter((v) => v.stock > 0);
+  const sortedVariants = [...product.variants].sort(
+    (a, b) => Number(b.stock > 0) - Number(a.stock > 0),
+  );
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
   );
@@ -73,7 +76,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         {product.variants.length > 0 && (
           <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex translate-y-3 justify-center opacity-0 transition-all duration-300 ease-out group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
             <div className="inline-flex w-fit max-w-full flex-nowrap items-center justify-center gap-1.5 overflow-hidden rounded-full border border-stone-200/80 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
-              {product.variants.slice(0, 5).map((v) => {
+              {sortedVariants.slice(0, 5).map((v) => {
                 const disabled = v.stock <= 0;
                 const active = v.id === selectedVariant?.id;
                 const colorAttr = v.attributes.find((a) => a.displayType === 'COLOR_SWATCH');

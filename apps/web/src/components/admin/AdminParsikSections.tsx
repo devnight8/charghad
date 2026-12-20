@@ -51,7 +51,7 @@ export function AdminParsikDataView({
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
-  // Restore cached data when switching tabs (do NOT wipe or auto-fetch)
+  // Restore cached data when switching tabs (auto-load invoices tab only)
   useEffect(() => {
     const entry = parsikTabCache[tab];
     setItems(entry?.items ?? []);
@@ -59,12 +59,26 @@ export function AdminParsikDataView({
     setPage(entry?.page ?? 1);
     setPageSize(entry?.pageSize ?? 20);
     setError(null);
+    if (tab === 'invoices') {
+      void load(entry?.page ?? 1, entry?.pageSize ?? 20, Boolean(entry?.hasLoaded));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  const isServerPaged = tab === 'products' || tab === 'customers';
+  // Silently refresh invoices every 30s while the tab is open
+  useEffect(() => {
+    if (tab !== 'invoices') return;
+    const timer = window.setInterval(() => {
+      void load(page, pageSize, true);
+    }, 30000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, page, pageSize]);
 
-  const load = async (targetPage = page, targetCount = pageSize) => {
-    setLoading(true);
+  const isServerPaged = tab === 'products' || tab === 'customers' || tab === 'invoices';
+
+  const load = async (targetPage = page, targetCount = pageSize, silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     setHasLoaded(true);
     try {
@@ -77,19 +91,21 @@ export function AdminParsikDataView({
               ? `/admin/parsik/customers?page=${targetPage}&count=${targetCount}`
               : tab === 'groups'
                 ? '/admin/parsik/groups'
-                : '/admin/parsik/invoices';
+                : `/admin/parsik/invoices?page=${targetPage}&count=${targetCount}`;
 
       const res = await fetch(`${apiBase}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.status === false) {
-        setError(
-          typeof data.message === 'string'
-            ? data.message
-            : 'دریافت اطلاعات از پارسیک انجام نشد. ابتدا توکن را در تب تنظیمات ذخیره کنید.',
-        );
-        setItems([]);
+        if (!silent) {
+          setError(
+            typeof data.message === 'string'
+              ? data.message
+              : 'دریافت اطلاعات از پارسیک انجام نشد. ابتدا توکن را در تب تنظیمات ذخیره کنید.',
+          );
+          setItems([]);
+        }
         return;
       }
       const loadedItems = Array.isArray(data.items) ? data.items : [];
@@ -101,10 +117,12 @@ export function AdminParsikDataView({
         pageSize: targetCount,
       };
     } catch {
-      setError('ارتباط با سرور برقرار نشد.');
-      setItems([]);
+      if (!silent) {
+        setError('ارتباط با سرور برقرار نشد.');
+        setItems([]);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

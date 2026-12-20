@@ -100,18 +100,45 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
-  const [gateway, setGateway] = useState<'zarinpal' | 'zibal' | 'sandbox' | 'card'>('zarinpal');
-  const [cardEnabled,setCardEnabled]=useState(false);
-  const [transfer,setTransfer]=useState<Receipt>();
+  const [gateway, setGateway] = useState<'sepehr' | 'card' | 'sandbox' | ''>('');
+  const [sepehrEnabled, setSepehrEnabled] = useState(false);
+  const [sepehrTitle, setSepehrTitle] = useState('پرداخت آنلاین سپهر پی (بانک صادرات)');
+  const [sepehrDesc, setSepehrDesc] = useState('پرداخت امن با تمامی کارت‌های عضو شبکه شتاب');
+  const [cardEnabled, setCardEnabled] = useState(false);
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
+  const [transfer, setTransfer] = useState<Receipt>();
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [sandbox, setSandbox] = useState<{ authority: string; amount: number; orderNumber: string } | null>(null);
 
   useEffect(() => {
     fetch(`${API_BASE}/payments/options`, { cache: 'no-store' })
-      .then(res => res.ok ? res.json() : null)
-      .then(options => {setShowSandbox(options?.sandbox === true);setCardEnabled(options?.card===true)})
-      .catch(() => setShowSandbox(false));
+      .then((res) => (res.ok ? res.json() : null))
+      .then((options) => {
+        const sEnabled = options?.sepehr === true;
+        const cEnabled = options?.card === true;
+        const sbEnabled = options?.sandbox === true;
+        setSepehrEnabled(sEnabled);
+        if (typeof options?.sepehrTitle === 'string' && options.sepehrTitle.trim()) {
+          setSepehrTitle(options.sepehrTitle);
+        }
+        if (typeof options?.sepehrDescription === 'string' && options.sepehrDescription.trim()) {
+          setSepehrDesc(options.sepehrDescription);
+        }
+        setCardEnabled(cEnabled);
+        setShowSandbox(sbEnabled);
+        setGateway((prev) => {
+          if (prev === 'sepehr' && sEnabled) return prev;
+          if (prev === 'card' && cEnabled) return prev;
+          if (prev === 'sandbox' && sbEnabled) return prev;
+          if (sEnabled) return 'sepehr';
+          if (cEnabled) return 'card';
+          if (sbEnabled) return 'sandbox';
+          return '';
+        });
+      })
+      .catch(() => setShowSandbox(false))
+      .finally(() => setOptionsLoaded(true));
   }, []);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -367,6 +394,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       }
 
       const payData = await payRes.json().catch(() => ({}));
+      if (payRes.ok && gateway === 'sepehr' && payData.gateway === 'sepehr' && payData.redirectUrl) {
+        window.location.href = payData.redirectUrl;
+        return;
+      }
       if (payRes.ok && gateway === 'card' && payData.gateway === 'card') {
         setTransfer(payData);
         window.scrollTo(0,0);
@@ -646,33 +677,55 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 </label>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {[
-                  { id: 'zarinpal', label: 'درگاه زرین‌پال', sub: 'کلیه کارت‌های عضو شتاب' },
-                  { id: 'zibal', label: 'درگاه زیبال', sub: 'پرداخت امن و سریع' },
-                  ...(cardEnabled ? [{ id:'card', label:'کارت به کارت', sub:'واریز و ثبت کد پیگیری برای تأیید فروشگاه' }] : []),
+              {(() => {
+                const availableGateways = [
+                  ...(sepehrEnabled ? [{ id: 'sepehr', label: sepehrTitle, sub: sepehrDesc }] : []),
+                  ...(cardEnabled ? [{ id: 'card', label: 'کارت به کارت', sub: 'واریز و ثبت کد پیگیری برای تأیید فروشگاه' }] : []),
                   ...(showSandbox ? [{ id: 'sandbox', label: 'درگاه پرداخت تستی', sub: 'موفق یا ناموفق، بدون کسر وجه' }] : []),
-                ].map((gw) => (
-                  <button
-                    key={gw.id}
-                    type="button"
-                    disabled={submitting}
-                    aria-pressed={gateway === gw.id}
-                    onClick={() => {
-                      if (gw.id === 'sandbox') setUseWallet(false);
-                      setGateway(gw.id as typeof gateway);
-                    }}
-                    className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
-                      gateway === gw.id
-                        ? 'border-2 border-brand bg-pink-50/30'
-                        : 'border-line-light bg-surface'
-                    }`}
-                  >
-                    <p className="text-xs font-extrabold text-ink-heading">{gw.label}</p>
-                    <p className="mt-0.5 text-[11px] text-ink-muted">{gw.sub}</p>
-                  </button>
-                ))}
-              </div>
+                ];
+
+                if (!optionsLoaded) {
+                  return (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
+                      <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
+                    </div>
+                  );
+                }
+
+                if (availableGateways.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-800">
+                      در حال حاضر هیچ درگاه پرداختی فعال نیست. لطفاً از پنل مدیریت → درگاه‌های پرداخت یک روش پرداخت را فعال کنید.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {availableGateways.map((gw) => (
+                      <button
+                        key={gw.id}
+                        type="button"
+                        disabled={submitting}
+                        aria-pressed={gateway === gw.id}
+                        onClick={() => {
+                          if (gw.id === 'sandbox') setUseWallet(false);
+                          setGateway(gw.id as typeof gateway);
+                        }}
+                        className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
+                          gateway === gw.id
+                            ? 'border-2 border-brand bg-pink-50/30'
+                            : 'border-line-light bg-surface'
+                        }`}
+                      >
+                        <p className="text-xs font-extrabold text-ink-heading">{gw.label}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">{gw.sub}</p>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
 
               <div className="mt-4">
                 <label className="mb-1.5 block text-xs font-bold text-ink-heading">

@@ -68,7 +68,7 @@ export function Club({ points }: { points: number }) {
           </p>
         </div>
 
-        {member?.inviteCode && (
+        {member?.inviteCode ? (
           <div className="min-w-0 border-t border-stone-100 pt-5 @2xl:border-t-0 @2xl:border-r @2xl:pt-0 @2xl:pr-7">
             <h3 className="flex items-center gap-2 text-sm font-black"><Gift size={18} className="text-brand" />دعوت از دوستان</h3>
             <p className="mt-2 text-xs leading-6 text-stone-600">با اولین پرداخت اینترنتی دوستتان، <strong className="text-brand">۲۰٬۰۰۰ تومان</strong> اعتبار بگیرید.</p>
@@ -93,6 +93,30 @@ export function Club({ points }: { points: number }) {
                 </form>
               </details>
             )}
+          </div>
+        ) : (
+          <div className="min-w-0 border-t border-stone-100 pt-5 @2xl:border-t-0 @2xl:border-r @2xl:pt-0 @2xl:pr-7">
+            <h3 className="flex items-center gap-2 text-sm font-black"><Crown size={17} className="text-amber-500" />سطوح باشگاه مشتریان</h3>
+            <p className="mt-1.5 text-xs leading-6 text-stone-500">با هر خرید امتیاز جمع کنید و به سطوح بالاتر باشگاه چارقد ارتقا پیدا کنید.</p>
+            <div className="mt-3.5 grid grid-cols-3 gap-2">
+              {[
+                { name: 'برنزی', range: '۰ تا ۹۹', active: tier === 'برنزی' },
+                { name: 'نقره‌ای', range: '۱۰۰ تا ۴۹۹', active: tier === 'نقره‌ای' },
+                { name: 'طلایی', range: '۵۰۰ به بالا', active: tier === 'طلایی' },
+              ].map((level) => (
+                <div
+                  key={level.name}
+                  className={`rounded-2xl border px-3 py-2.5 text-center transition ${
+                    level.active
+                      ? 'border-pink-200 bg-pink-50/70 text-brand shadow-2xs'
+                      : 'border-stone-100 bg-stone-50/70 text-stone-600'
+                  }`}
+                >
+                  <p className="text-xs font-black">{level.name}</p>
+                  <p className="mt-0.5 text-[11px] opacity-80">{level.range} امتیاز</p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

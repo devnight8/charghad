@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Send, UserPlus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
@@ -39,6 +39,15 @@ export function AdminParsikDataView({
   const [error, setError] = useState<string | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
   const [importingCustomers, setImportingCustomers] = useState(false);
+  const [importProgress, setImportProgress] = useState<{
+    running: boolean;
+    page: number;
+    fetched: number;
+    created: number;
+    updated: number;
+    skipped: number;
+  } | null>(null);
+  const stopImportRef = useRef(false);
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
@@ -175,6 +184,96 @@ export function AdminParsikDataView({
     }
   };
 
+  const importAllCustomers = async () => {
+    const batchSize = 200;
+    const maxPages = 50;
+    stopImportRef.current = false;
+    setImportingCustomers(true);
+    setError(null);
+
+    let totalFetched = 0;
+    let totalCreated = 0;
+    let totalUpdated = 0;
+    let totalSkipped = 0;
+
+    try {
+      for (let currentPage = 1; currentPage <= maxPages; currentPage++) {
+        if (stopImportRef.current) break;
+
+        setImportProgress({
+          running: true,
+          page: currentPage,
+          fetched: totalFetched,
+          created: totalCreated,
+          updated: totalUpdated,
+          skipped: totalSkipped,
+        });
+
+        const res = await fetch(`${apiBase}/admin/parsik/customers/import`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ page: currentPage, count: batchSize }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.status) {
+          const msg = data?.message || `خطا در درون‌ریزی صفحه ${currentPage}`;
+          setError(msg);
+          toast.error(msg);
+          break;
+        }
+
+        const fetched = Number(data.fetched ?? 0);
+        totalFetched += fetched;
+        totalCreated += Number(data.created ?? 0);
+        totalUpdated += Number(data.updated ?? 0);
+        totalSkipped += Number(data.skipped ?? 0);
+
+        setImportProgress({
+          running: true,
+          page: currentPage,
+          fetched: totalFetched,
+          created: totalCreated,
+          updated: totalUpdated,
+          skipped: totalSkipped,
+        });
+
+        if (fetched < batchSize) break;
+      }
+
+      setImportProgress((prev) =>
+        prev
+          ? {
+              ...prev,
+              running: false,
+              fetched: totalFetched,
+              created: totalCreated,
+              updated: totalUpdated,
+              skipped: totalSkipped,
+            }
+          : null,
+      );
+
+      if (stopImportRef.current) {
+        toast.info(`درون‌ریزی متوقف شد (${totalCreated.toLocaleString('fa-IR')} جدید، ${totalUpdated.toLocaleString('fa-IR')} به‌روزرسانی).`);
+      } else if (totalFetched > 0) {
+        toast.success(
+          `درون‌ریزی همه مشتریان انجام شد: ${totalCreated.toLocaleString('fa-IR')} جدید، ${totalUpdated.toLocaleString('fa-IR')} به‌روزرسانی.`,
+        );
+      } else {
+        toast.info('مشتری جدیدی برای درون‌ریزی یافت نشد.');
+      }
+    } catch {
+      toast.error('ارتباط با سرور هنگام درون‌ریزی گروهی قطع شد.');
+      setImportProgress((prev) => (prev ? { ...prev, running: false } : null));
+    } finally {
+      setImportingCustomers(false);
+    }
+  };
+
   const handlePageSizeChange = (nextSize: number) => {
     setPageSize(nextSize);
     setPage(1);
@@ -213,15 +312,39 @@ export function AdminParsikDataView({
             />
           </div>
           {tab === 'customers' && (
-            <button
-              type="button"
-              disabled={importingCustomers || loading}
-              onClick={() => void importCustomersPage()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
-            >
-              <UserPlus className={`h-3.5 w-3.5 ${importingCustomers ? 'animate-pulse' : ''}`} />
-              {importingCustomers ? 'در حال ذخیره در سایت…' : 'درون‌ریزی این صفحه به مشتریان سایت'}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={importingCustomers || loading}
+                onClick={() => void importCustomersPage()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-60"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                درون‌ریزی این صفحه
+              </button>
+              {importProgress?.running ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopImportRef.current = true;
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  توقف درون‌ریزی
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={importingCustomers || loading}
+                  onClick={() => void importAllCustomers()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  درون‌ریزی همه مشتریان
+                </button>
+              )}
+            </>
           )}
           <button
             type="button"
@@ -238,6 +361,29 @@ export function AdminParsikDataView({
           </button>
         </div>
       </div>
+
+      {tab === 'customers' && importProgress && (
+        <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold">
+              {importProgress.running
+                ? `در حال درون‌ریزی خودکار صفحه ${importProgress.page.toLocaleString('fa-IR')} (دسته‌های ۲۰۰تایی)…`
+                : 'نتیجه درون‌ریزی همه مشتریان'}
+            </span>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+              <span>بررسی‌شده: {importProgress.fetched.toLocaleString('fa-IR')}</span>
+              <span className="text-emerald-700">جدید: {importProgress.created.toLocaleString('fa-IR')}</span>
+              <span className="text-sky-700">به‌روزرسانی: {importProgress.updated.toLocaleString('fa-IR')}</span>
+              <span className="text-stone-600">بدون تغییر / ردشده: {importProgress.skipped.toLocaleString('fa-IR')}</span>
+            </div>
+          </div>
+          {importProgress.running && (
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
+              <div className="h-full w-1/3 animate-pulse rounded-full bg-emerald-600" />
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">

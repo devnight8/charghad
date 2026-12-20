@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RefreshCw, Send } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
 export type ParsikSubTab =
   | 'settings'
@@ -23,20 +24,34 @@ export function AdminParsikDataView({
 }) {
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
-  const load = async () => {
+  // Reset state when switching tabs — do NOT auto-fetch
+  useEffect(() => {
+    setItems([]);
+    setHasLoaded(false);
+    setError(null);
+    setPage(1);
+  }, [tab]);
+
+  const isServerPaged = tab === 'products' || tab === 'customers';
+
+  const load = async (targetPage = page, targetCount = pageSize) => {
     setLoading(true);
     setError(null);
+    setHasLoaded(true);
     try {
       const endpoint =
         tab === 'products'
-          ? '/admin/parsik/products?page=1&count=100'
+          ? `/admin/parsik/products?page=${targetPage}&count=${targetCount}`
           : tab === 'variants'
             ? '/admin/parsik/variants'
             : tab === 'customers'
-              ? '/admin/parsik/customers?page=1&count=100'
+              ? `/admin/parsik/customers?page=${targetPage}&count=${targetCount}`
               : tab === 'groups'
                 ? '/admin/parsik/groups'
                 : '/admin/parsik/invoices';
@@ -63,10 +78,6 @@ export function AdminParsikDataView({
     }
   };
 
-  useEffect(() => {
-    void load();
-  }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const pushInvoice = async (orderId: string) => {
     setPushingId(orderId);
     try {
@@ -77,7 +88,7 @@ export function AdminParsikDataView({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.status) {
         toast.success(`فاکتور در پارسیک ثبت شد (شماره: ${data.invoiceNumber ?? '—'})`);
-        await load();
+        await load(page, pageSize);
       } else {
         toast.error(data.message || 'ارسال فاکتور به پارسیک ناموفق بود.');
       }
@@ -96,24 +107,77 @@ export function AdminParsikDataView({
     invoices: 'فاکتورهای فروش و ارسال به پارسیک',
   };
 
+  const visibleItems = isServerPaged
+    ? items
+    : items.slice((page - 1) * pageSize, page * pageSize);
+
+  const clientTotalPages = isServerPaged
+    ? undefined
+    : Math.max(1, Math.ceil(items.length / pageSize));
+
+  const canNext = isServerPaged
+    ? items.length >= pageSize
+    : page < (clientTotalPages ?? 1);
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage < 1) return;
+    setPage(nextPage);
+    if (isServerPaged) {
+      void load(nextPage, pageSize);
+    }
+  };
+
+  const handlePageSizeChange = (nextSize: number) => {
+    setPageSize(nextSize);
+    setPage(1);
+    if (hasLoaded && isServerPaged) {
+      void load(1, nextSize);
+    }
+  };
+
+  const colCount =
+    tab === 'products' ? 5 : tab === 'customers' ? 4 : tab === 'groups' ? 3 : tab === 'invoices' ? 6 : 1;
+
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-black text-stone-900">{titles[tab]}</h3>
           <p className="text-xs text-stone-500">
-            {loading ? 'در حال دریافت زنده…' : `${items.length.toLocaleString('fa-IR')} مورد دریافت شد`}
+            {loading
+              ? 'در حال دریافت اطلاعات…'
+              : hasLoaded
+                ? `${items.length.toLocaleString('fa-IR')} مورد در این درخواست دریافت شد`
+                : 'برای جلوگیری از کندی، با کلیک روی دکمه دریافت لیست بارگذاری انجام می‌شود.'}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void load()}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-60"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          به‌روزرسانی لیست
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-36">
+            <CustomSelect
+              value={String(pageSize)}
+              onChange={(val) => handlePageSizeChange(Number(val))}
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[10, 20, 50, 100, 200, 500].map((n) => ({
+                value: String(n),
+                label: `${n.toLocaleString('fa-IR')} مورد در صفحه`,
+              }))}
+            />
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void load(page, pageSize)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+          >
+            {hasLoaded ? (
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            {hasLoaded ? 'به‌روزرسانی دستی' : 'دریافت لیست'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -122,13 +186,52 @@ export function AdminParsikDataView({
         </div>
       )}
 
-      {!loading && !error && items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 py-10 text-center text-xs text-stone-500">
-          موردی برای نمایش یافت نشد.
+      {/* Initial Manual-Load State */}
+      {!loading && !hasLoaded && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-stone-50/70 py-14 text-center">
+          <p className="text-sm font-bold text-stone-700">درخواست خودکار هنگام باز کردن تب غیرفعال است</p>
+          <p className="mt-1 text-xs text-stone-500">
+            تعداد مورد نظر در هر صفحه را انتخاب کنید و روی دکمه <b>دریافت لیست</b> بزنید.
+          </p>
+          <button
+            type="button"
+            onClick={() => void load(1, pageSize)}
+            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+          >
+            <Download className="h-4 w-4" />
+            دریافت {pageSize.toLocaleString('fa-IR')} مورد اول
+          </button>
         </div>
       )}
 
-      {items.length > 0 && tab === 'invoices' && (
+      {/* Skeleton Loader */}
+      {loading && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-right text-xs">
+            <tbody className="divide-y divide-stone-100">
+              {Array.from({ length: Math.min(8, pageSize) }).map((_, rIdx) => (
+                <tr key={rIdx}>
+                  {Array.from({ length: colCount }).map((__, cIdx) => (
+                    <td key={cIdx} className="px-4 py-3.5">
+                      <div className="h-4 w-full max-w-[180px] animate-pulse rounded-lg bg-stone-200/80" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Empty after fetch */}
+      {!loading && hasLoaded && !error && items.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 py-10 text-center text-xs text-stone-500">
+          موردی برای نمایش در این صفحه یافت نشد.
+        </div>
+      )}
+
+      {/* Invoices Table */}
+      {!loading && visibleItems.length > 0 && tab === 'invoices' && (
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
@@ -142,7 +245,7 @@ export function AdminParsikDataView({
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {items.map((row) => {
+              {visibleItems.map((row) => {
                 const orderId = String(row.orderId ?? '');
                 const sent = row.invoiceStatus === 'SENT';
                 return (
@@ -181,7 +284,8 @@ export function AdminParsikDataView({
         </div>
       )}
 
-      {items.length > 0 && tab !== 'invoices' && (
+      {/* Other Parsik Data Tables */}
+      {!loading && visibleItems.length > 0 && tab !== 'invoices' && (
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
@@ -207,56 +311,118 @@ export function AdminParsikDataView({
                   <>
                     <th className="px-4 py-3">کد گروه</th>
                     <th className="px-4 py-3">نام گروه</th>
+                    <th className="px-4 py-3">نوع</th>
                   </>
                 )}
                 {tab === 'variants' && (
-                  <>
-                    <th className="px-4 py-3">اطلاعات گروه تنوع</th>
-                  </>
+                  <th className="px-4 py-3">اطلاعات گروه تنوع</th>
                 )}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {items.slice(0, 100).map((row, idx) => (
-                <tr key={idx} className="hover:bg-stone-50/70">
-                  {tab === 'products' && (
-                    <>
-                      <td className="px-4 py-3 font-mono font-bold text-stone-700">{String(row.fldCodeKala ?? row.Code ?? '—')}</td>
-                      <td className="px-4 py-3 font-bold text-stone-900">{String(row.fldNameKala ?? row.Name ?? '—')}</td>
-                      <td className="px-4 py-3 text-stone-500">{String(row.fldGroupName ?? row.GroupName ?? '—')}</td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                        {Number(row.fldFeeForoosh ?? row.RegularPrice ?? 0).toLocaleString('fa-IR')}
+              {visibleItems.map((row, idx) => {
+                const groupCode = String(row.codeGroup ?? row.fldCodeGroup ?? row.fldCode ?? '');
+                const groupName = String(row.nameGroup ?? row.fldGroupName ?? row.fldName ?? '—');
+                const isSubGroup = groupCode.length > 3;
+                return (
+                  <tr key={idx} className="hover:bg-stone-50/70">
+                    {tab === 'products' && (
+                      <>
+                        <td className="px-4 py-3 font-mono font-bold text-stone-700">
+                          {String(row.fldCodeKala ?? row.Code ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-stone-900">
+                          {String(row.fldNameKala ?? row.Name ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 text-stone-500">
+                          {String(row.fldGroupName ?? row.GroupName ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
+                          {Number(row.fldFeeForoosh ?? row.RegularPrice ?? 0).toLocaleString('fa-IR')}
+                        </td>
+                        <td className="px-4 py-3 font-bold tabular-nums text-emerald-700">
+                          {Number(row.sumMande ?? row.Few ?? 0).toLocaleString('fa-IR')}
+                        </td>
+                      </>
+                    )}
+                    {tab === 'customers' && (
+                      <>
+                        <td className="px-4 py-3 font-mono font-bold text-stone-700">
+                          {String(row.fldCodeTafsili ?? row.Code ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-stone-900">
+                          {String(row.fldName ?? row.Name ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-stone-600" dir="ltr">
+                          {String(row.fldMobile ?? row.Mobile ?? '—')}
+                        </td>
+                        <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
+                          {Number(row.fldMande ?? row.Balance ?? 0).toLocaleString('fa-IR')}
+                        </td>
+                      </>
+                    )}
+                    {tab === 'groups' && (
+                      <>
+                        <td className="px-4 py-3 font-mono font-bold text-stone-700" dir="ltr">
+                          {groupCode || '—'}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-stone-900">
+                          {isSubGroup && <span className="ml-1.5 text-[#e4097f]/70">↳</span>}
+                          {groupName}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                              isSubGroup ? 'bg-pink-50 text-[#e4097f]' : 'bg-stone-100 text-stone-600'
+                            }`}
+                          >
+                            {isSubGroup ? 'زیرگروه' : 'گروه اصلی'}
+                          </span>
+                        </td>
+                      </>
+                    )}
+                    {tab === 'variants' && (
+                      <td className="px-4 py-3 font-mono text-[11px] text-stone-700" dir="ltr">
+                        {JSON.stringify(row).slice(0, 260)}
                       </td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-emerald-700">
-                        {Number(row.sumMande ?? row.Few ?? 0).toLocaleString('fa-IR')}
-                      </td>
-                    </>
-                  )}
-                  {tab === 'customers' && (
-                    <>
-                      <td className="px-4 py-3 font-mono font-bold text-stone-700">{String(row.fldCodeTafsili ?? row.Code ?? '—')}</td>
-                      <td className="px-4 py-3 font-bold text-stone-900">{String(row.fldName ?? row.Name ?? '—')}</td>
-                      <td className="px-4 py-3 font-mono text-stone-600" dir="ltr">{String(row.fldMobile ?? row.Mobile ?? '—')}</td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                        {Number(row.fldMande ?? row.Balance ?? 0).toLocaleString('fa-IR')}
-                      </td>
-                    </>
-                  )}
-                  {tab === 'groups' && (
-                    <>
-                      <td className="px-4 py-3 font-mono font-bold text-stone-700">{String(row.fldCodeGroup ?? row.fldCode ?? '—')}</td>
-                      <td className="px-4 py-3 font-bold text-stone-900">{String(row.fldGroupName ?? row.fldName ?? '—')}</td>
-                    </>
-                  )}
-                  {tab === 'variants' && (
-                    <td className="px-4 py-3 font-mono text-[11px] text-stone-700" dir="ltr">
-                      {JSON.stringify(row).slice(0, 260)}
-                    </td>
-                  )}
-                </tr>
-              ))}
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Pagination Bar */}
+      {hasLoaded && !loading && (items.length > 0 || page > 1) && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-xs">
+          <span className="font-bold text-stone-500">
+            صفحه <b className="text-stone-900">{page.toLocaleString('fa-IR')}</b>
+            {clientTotalPages
+              ? ` از ${clientTotalPages.toLocaleString('fa-IR')} (${items.length.toLocaleString('fa-IR')} مورد)`
+              : ''}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => handlePageChange(page - 1)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" />
+              قبلی
+            </button>
+            <button
+              type="button"
+              disabled={!canNext}
+              onClick={() => handlePageChange(page + 1)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              بعدی
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -238,7 +238,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     return () => controller.abort();
   }, [checkoutCart, logout, quoteKey, token]);
 
-  const methods = quote ? methodIds.filter(id => quote.shipping[id].enabled) : [];
+  const methods = quote ? methodIds.filter(id => Boolean(quote.shipping?.[id]?.enabled)) : [];
   const shippingMethod = methods.includes(selectedShipping) ? selectedShipping : methods[0];
   const walletAvailable = quote?.walletBalance ?? 0;
   const applyWallet = useWallet && gateway !== 'sandbox';
@@ -621,26 +621,48 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <Truck className="h-5 w-5 text-brand" />
                 <span>۲. شیوه ارسال</span>
               </h2>
-              <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
-                {quote && methods.map(id => {
-                  const rule = quote.shipping[id];
-                  const fee = shippingFee(rule, quote.subtotal - quote.discountAmount);
-                  const active = shippingMethod === id;
-                  return (
-                    <button key={id} type="button" aria-pressed={active} disabled={submitting}
-                      onClick={() => setShippingMethod(id)}
-                      className={`rounded-xl border p-4 text-right transition ${active ? 'border-brand bg-pink-50/30 ring-1 ring-brand' : 'border-line-light bg-surface'}`}>
-                      <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
-                      <span className="mt-1 block text-xs leading-6 text-emerald-700">
-                        {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
-                      </span>
-                      {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
-                        <span className="block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
-                      {rule.description && <span className="block text-xs leading-6 text-ink-muted">{rule.description}</span>}
-                    </button>
-                  );
-                })}
-              </div>
+              {!quote && !quoteError ? (
+                <div className="grid gap-3 sm:grid-cols-2" aria-label="در حال بارگذاری شیوه‌های ارسال">
+                  <div className="h-24 animate-pulse rounded-xl border border-line-light bg-stone-100/80" />
+                  <div className="h-24 animate-pulse rounded-xl border border-line-light bg-stone-100/80" />
+                </div>
+              ) : quoteError ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+                  <span>{quoteError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuoteAttempt((prev) => prev + 1)}
+                    className="cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-amber-900 shadow-2xs ring-1 ring-amber-200 transition hover:bg-amber-100"
+                  >
+                    تلاش مجدد
+                  </button>
+                </div>
+              ) : methods.length === 0 ? (
+                <div className="rounded-xl border border-line-light bg-surface p-4 text-xs text-ink-muted">
+                  در حال حاضر هیچ شیوه ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
+                </div>
+              ) : (
+                <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
+                  {methods.map(id => {
+                    const rule = quote!.shipping[id];
+                    const fee = shippingFee(rule, quote!.subtotal - quote!.discountAmount);
+                    const active = shippingMethod === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={active} disabled={submitting}
+                        onClick={() => setShippingMethod(id)}
+                        className={`rounded-xl border p-4 text-right transition ${active ? 'border-brand bg-pink-50/30 ring-1 ring-brand' : 'border-line-light bg-surface'}`}>
+                        <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
+                        <span className="mt-1 block text-xs leading-6 text-emerald-700">
+                          {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
+                        </span>
+                        {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
+                          <span className="block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
+                        {rule.description && <span className="block text-xs leading-6 text-ink-muted">{rule.description}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* 3. Payment Gateway */}

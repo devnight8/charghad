@@ -542,7 +542,23 @@ export function AdminCategoriesSeoTab({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ parentId: newParentId }),
+        body: JSON.stringify({
+          name: cat.name,
+          slug: cat.slug,
+          parentId: newParentId,
+          badgeText: cat.badgeText ?? null,
+          imageUrl: cat.imageUrl ?? null,
+          description: cat.description ?? null,
+          seoTitle: cat.seoTitle ?? null,
+          seoDescription: cat.seoDescription ?? null,
+          seoH1: cat.seoH1 ?? null,
+          seoFocusKeyword: cat.seoFocusKeyword ?? null,
+          seoCanonical: cat.seoCanonical ?? null,
+          seoNoIndex: Boolean(cat.seoNoIndex),
+          seoFaqs: cat.seoFaqs ?? [],
+          isFeatured: cat.isFeatured ?? true,
+          sortOrder: cat.sortOrder ?? 0,
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));

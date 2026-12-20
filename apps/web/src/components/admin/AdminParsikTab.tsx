@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { AdminParsikDataView, type ParsikSubTab } from '@/components/admin/AdminParsikSections';
 
 interface ParsikSyncSummary {
   totalFetched?: number;
@@ -133,6 +134,7 @@ export function AdminParsikTab({
     lastSyncSummary: initial.lastSyncSummary,
   });
 
+  const [subTab, setSubTab] = useState<ParsikSubTab>('settings');
   const [showToken, setShowToken] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -229,6 +231,45 @@ export function AdminParsikTab({
   }
 
   return (
+    <div className="space-y-6">
+      {/* 6-section Parsik Navigation Bar matching wp-parsik plugin menu */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-stone-200 bg-white p-2 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([
+            ['settings', 'تنظیمات'],
+            ['variants', 'تنوع کالا'],
+            ['customers', 'مشتریان'],
+            ['groups', 'گروه محصول'],
+            ['products', 'محصولات'],
+            ['invoices', 'فاکتور فروش'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSubTab(id)}
+              className={`cursor-pointer rounded-2xl px-4 py-2 text-xs font-bold transition ${
+                subTab === id
+                  ? 'bg-[#e4097f] text-white shadow-sm shadow-pink-500/20'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <a
+          href="https://shop.zomorodonline.ir/swagger/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-3 py-1.5 text-[11px] font-bold text-[#e4097f] hover:underline"
+        >
+          مستندات Swagger ↗
+        </a>
+      </div>
+
+      {subTab !== 'settings' ? (
+        <AdminParsikDataView tab={subTab} apiBase={apiBase} token={token} />
+      ) : (
     <form onSubmit={handleSave} className="space-y-6">
       {/* Header & Quick Actions */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -618,5 +659,7 @@ export function AdminParsikTab({
         </div>
       </div>
     </form>
+      )}
+    </div>
   );
 }

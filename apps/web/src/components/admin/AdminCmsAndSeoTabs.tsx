@@ -632,43 +632,101 @@ export function AdminCategoriesSeoTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {categories.map((cat) => (
-                <tr key={cat.id} className="hover:bg-stone-50/70">
-                  <td className="px-5 py-3.5 font-extrabold text-stone-900">{cat.name}</td>
-                  <td className="px-5 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
-                    /{cat.slug}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                        cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                      }`}
-                    >
-                      {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
-                  <td className="px-5 py-3.5 text-left">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(cat)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+              {(() => {
+                const byId = new Map(categories.map((c) => [c.id, c]));
+                const childrenMap = new Map<string, AdminCategoryRow[]>();
+                const roots: AdminCategoryRow[] = [];
+                for (const c of categories) {
+                  if (c.parentId && byId.has(c.parentId)) {
+                    const list = childrenMap.get(c.parentId) ?? [];
+                    list.push(c);
+                    childrenMap.set(c.parentId, list);
+                  } else {
+                    roots.push(c);
+                  }
+                }
+                const ordered: { cat: AdminCategoryRow; depth: number; parentName: string | null }[] = [];
+                const visit = (node: AdminCategoryRow, depth: number, parentName: string | null) => {
+                  ordered.push({ cat: node, depth, parentName });
+                  const kids = childrenMap.get(node.id) ?? [];
+                  for (const kid of kids) {
+                    visit(kid, Math.min(depth + 1, 3), node.name);
+                  }
+                };
+                for (const root of roots) visit(root, 0, null);
+                return ordered.map(({ cat, depth, parentName }) => (
+                  <tr
+                    key={cat.id}
+                    className={depth > 0 ? 'bg-stone-50/40 hover:bg-pink-50/30' : 'hover:bg-stone-50/70'}
+                  >
+                    <td className="px-5 py-3.5">
+                      <div
+                        className="flex flex-wrap items-center gap-2"
+                        style={depth > 0 ? { paddingRight: `${depth * 18}px` } : undefined}
                       >
-                        <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
-                      </button>
-                      {canDelete && <button
-                        type="button"
-                        onClick={() => handleDelete(cat.id)}
-                        aria-label="حذف دسته‌بندی"
-                        className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                        {depth > 0 && (
+                          <span className="text-sm font-bold text-[#e4097f]/70" aria-hidden="true">
+                            ↳
+                          </span>
+                        )}
+                        <span className={depth > 0 ? 'font-bold text-stone-800' : 'font-extrabold text-stone-900'}>
+                          {cat.name}
+                        </span>
+                        {parentName ? (
+                          <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
+                            زیردسته از: {parentName}
+                          </span>
+                        ) : (
+                          <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
+                            دسته اصلی
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
+                      <a
+                        href={`/${encodeURIComponent(cat.slug)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-[#e4097f] hover:underline"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        /{cat.slug}
+                      </a>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                          cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
+                    <td className="px-5 py-3.5 text-left">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(cat)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
+                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(cat.id)}
+                            aria-label="حذف دسته‌بندی"
+                            className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ));
+              })()}
             </tbody>
           </table>
         </div>

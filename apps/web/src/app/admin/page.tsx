@@ -95,6 +95,7 @@ import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTa
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
+import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   AdminProductEditorData,
@@ -124,6 +125,7 @@ type AdminTab =
   | 'ux-settings'
   | 'sms-settings'
   | 'parsik-settings'
+  | 'sepehr-settings'
   | 'site-settings'
   | 'videos'
   | 'banners'
@@ -362,6 +364,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'ux-settings': 'settings',
       'sms-settings': 'settings',
       'parsik-settings': 'settings',
+      'sepehr-settings': 'settings',
       system: 'settings',
     };
     const owner = groupByTab[activeTab];
@@ -968,6 +971,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
         { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
+        { id: 'sepehr-settings', label: 'درگاه سپهر پی', keywords: 'پرداخت درگاه سپهر شاپرک بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },
@@ -2370,6 +2374,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
                 {activeTab === 'parsik-settings' && token && (
                   <AdminParsikTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                  />
+                )}
+                {activeTab === 'sepehr-settings' && token && (
+                  <AdminSepehrPayTab
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}

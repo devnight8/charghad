@@ -971,7 +971,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
         { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
-        { id: 'sepehr-settings', label: 'درگاه سپهر پی', keywords: 'پرداخت درگاه سپهر شاپرک بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
+        { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },

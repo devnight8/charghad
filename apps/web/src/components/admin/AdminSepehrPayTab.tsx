@@ -1,7 +1,15 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Copy, CreditCard, Eye, EyeOff, Save, ShieldCheck } from 'lucide-react';
+import {
+  Building2,
+  Copy,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Save,
+  ShieldCheck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
@@ -12,6 +20,13 @@ interface SepehrSettingsValue {
   terminalId: string;
   unit: 'toman' | 'rial';
   host: 'sepehr.shaparak.ir' | 'mabna.shaparak.ir';
+}
+
+interface CardTransferSettingsValue {
+  enabled: boolean;
+  number: string;
+  holder: string;
+  bank: string;
 }
 
 export function AdminSepehrPayTab({
@@ -27,65 +42,145 @@ export function AdminSepehrPayTab({
   isAdmin: boolean;
   onRefresh: () => Promise<void> | void;
 }) {
-  const initial = (settings.sepehrpay ?? {}) as Partial<SepehrSettingsValue>;
-  const [form, setForm] = useState<SepehrSettingsValue>({
-    enabled: Boolean(initial.enabled),
-    title: initial.title || 'پرداخت آنلاین سپهر پی (بانک صادرات)',
-    description: initial.description || 'پرداخت امن با تمامی کارت‌های عضو شبکه شتاب',
-    terminalId: initial.terminalId || '',
-    unit: initial.unit === 'rial' ? 'rial' : 'toman',
-    host: initial.host === 'mabna.shaparak.ir' ? 'mabna.shaparak.ir' : 'sepehr.shaparak.ir',
+  const initialSepehr = (settings.sepehrpay ?? {}) as Partial<SepehrSettingsValue>;
+  const initialCard = (settings.cardTransfer ?? {}) as Partial<CardTransferSettingsValue>;
+
+  const [sepehr, setSepehr] = useState<SepehrSettingsValue>({
+    enabled: Boolean(initialSepehr.enabled),
+    title: initialSepehr.title || 'پرداخت آنلاین سپهر پی (بانک صادرات)',
+    description: initialSepehr.description || 'پرداخت امن با تمامی کارت‌های عضو شبکه شتاب',
+    terminalId: initialSepehr.terminalId || '',
+    unit: initialSepehr.unit === 'rial' ? 'rial' : 'toman',
+    host: initialSepehr.host === 'mabna.shaparak.ir' ? 'mabna.shaparak.ir' : 'sepehr.shaparak.ir',
   });
+
+  const [card, setCard] = useState<CardTransferSettingsValue>({
+    enabled: Boolean(initialCard.enabled),
+    number: initialCard.number || '',
+    holder: initialCard.holder || '',
+    bank: initialCard.bank || '',
+  });
+
   const [showTerminal, setShowTerminal] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [savingSepehr, setSavingSepehr] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
 
   const callbackUrl = `${apiBase.replace(/\/$/, '')}/payments/sepehr/callback`;
+  const formattedCardNumber = card.number
+    .replace(/\D/g, '')
+    .slice(0, 16)
+    .replace(/(.{4})/g, '$1 ')
+    .trim();
 
-  const handleSave = async (e: FormEvent) => {
+  const saveSetting = async (key: string, value: Record<string, unknown>, successMsg: string) => {
+    const res = await fetch(`${apiBase}/admin/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ key, value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(typeof data.message === 'string' ? data.message : 'ذخیره تنظیمات انجام نشد.');
+      return false;
+    }
+    toast.success(successMsg);
+    await onRefresh();
+    return true;
+  };
+
+  const handleSaveSepehr = async (e: FormEvent) => {
     e.preventDefault();
     if (!isAdmin) return;
-    setSaving(true);
+    setSavingSepehr(true);
     try {
-      const res = await fetch(`${apiBase}/admin/settings`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+      await saveSetting(
+        'sepehrpay',
+        {
+          ...sepehr,
+          title: sepehr.title.trim(),
+          description: sepehr.description.trim(),
+          terminalId: sepehr.terminalId.trim(),
         },
-        body: JSON.stringify({
-          key: 'sepehrpay',
-          value: {
-            ...form,
-            title: form.title.trim(),
-            description: form.description.trim(),
-            terminalId: form.terminalId.trim(),
-          },
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(typeof data.message === 'string' ? data.message : 'ذخیره تنظیمات سپهر پی انجام نشد.');
+        'تنظیمات درگاه سپهر پی ذخیره شد.',
+      );
+    } catch {
+      toast.error('ارتباط با سرور برقرار نشد.');
+    } finally {
+      setSavingSepehr(false);
+    }
+  };
+
+  const handleSaveCard = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    const cleanNum = card.number.replace(/\D/g, '');
+    if (card.enabled && cleanNum.length !== 16) {
+      toast.error('برای فعال‌سازی کارت‌به‌کارت، شماره ۱۶ رقمی کارت را وارد کنید.');
+      return;
+    }
+    setSavingCard(true);
+    try {
+      await saveSetting(
+        'cardTransfer',
+        {
+          enabled: card.enabled,
+          number: cleanNum,
+          holder: card.holder.trim(),
+          bank: card.bank.trim(),
+        },
+        'تنظیمات کارت‌به‌کارت ذخیره شد.',
+      );
+    } catch {
+      toast.error('ارتباط با سرور برقرار نشد.');
+    } finally {
+      setSavingCard(false);
+    }
+  };
+
+  const toggleGateway = async (gateway: 'sepehr' | 'card') => {
+    if (gateway === 'sepehr') {
+      const next = { ...sepehr, enabled: !sepehr.enabled };
+      setSepehr(next);
+      await saveSetting(
+        'sepehrpay',
+        {
+          ...next,
+          title: next.title.trim(),
+          description: next.description.trim(),
+          terminalId: next.terminalId.trim(),
+        },
+        next.enabled ? 'درگاه سپهر پی فعال شد.' : 'درگاه سپهر پی غیرفعال شد.',
+      );
+    } else {
+      const cleanNum = card.number.replace(/\D/g, '');
+      if (!card.enabled && cleanNum.length !== 16) {
+        toast.error('ابتدا شماره ۱۶ رقمی کارت را در بخش پایین وارد و ذخیره کنید.');
         return;
       }
-      toast.success('تنظیمات درگاه سپهر پی ذخیره و فعال شد.');
-      await onRefresh();
-    } catch {
-      toast.error('ارتباط با سرور برای ذخیره تنظیمات برقرار نشد.');
-    } finally {
-      setSaving(false);
+      const next = { ...card, number: cleanNum, enabled: !card.enabled };
+      setCard(next);
+      await saveSetting(
+        'cardTransfer',
+        { ...next },
+        next.enabled ? 'روش کارت‌به‌کارت فعال شد.' : 'روش کارت‌به‌کارت غیرفعال شد.',
+      );
     }
   };
 
   if (!isAdmin) {
     return (
       <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-        مدیریت تنظیمات درگاه پرداخت سپهر پی فقط برای حساب مدیر اصلی (<b>ADMIN</b>) مجاز است.
+        مدیریت درگاه‌های پرداخت فقط برای حساب مدیر اصلی (<b>ADMIN</b>) مجاز است.
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {/* Unified Gateways Overview */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -93,9 +188,9 @@ export function AdminSepehrPayTab({
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-stone-900">تنظیمات درگاه پرداخت سپهر پی</h2>
+              <h2 className="text-lg font-black text-stone-900">مدیریت درگاه‌های پرداخت</h2>
               <p className="text-xs text-stone-500">
-                پرداخت الکترونیک سپهر (بانک صادرات / شاپرک) بر اساس افزونه رسمی <code>pas-woocommerce</code>.
+                همه روش‌های پرداخت آنلاین و کارت‌به‌کارت را یکجا فعال، غیرفعال و پیکربندی کنید.
               </p>
             </div>
           </div>
@@ -105,127 +200,275 @@ export function AdminSepehrPayTab({
           </span>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-5">
-          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
-            <span>فعالسازی درگاه پرداخت سپهر پی در تسویه‌حساب</span>
-            <input
-              type="checkbox"
-              checked={form.enabled}
-              onChange={(e) => setForm((p) => ({ ...p, enabled: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
-            />
-          </label>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label htmlFor="sepehr-terminal" className="mb-1.5 block text-xs font-bold text-stone-700">
-                شماره ترمینال (TerminalID)
-              </label>
-              <div className="relative">
-                <input
-                  id="sepehr-terminal"
-                  type={showTerminal ? 'text' : 'password'}
-                  dir="ltr"
-                  placeholder="کد ترمینال سپهر پی"
-                  value={form.terminalId}
-                  onChange={(e) => setForm((p) => ({ ...p, terminalId: e.target.value }))}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowTerminal((v) => !v)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
-                >
-                  {showTerminal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#e4097f] shadow-xs">
+                <CreditCard className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="text-sm font-black text-stone-900">سپهر پی (بانک صادرات)</div>
+                <div className="text-[11px] text-stone-500">درگاه شتابی / شاپرک</div>
               </div>
             </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-stone-700">سرور درگاه شاپرک</label>
-              <CustomSelect
-                value={form.host}
-                onChange={(val) =>
-                  setForm((p) => ({ ...p, host: val as SepehrSettingsValue['host'] }))
-                }
-                options={[
-                  { value: 'sepehr.shaparak.ir', label: 'sepehr.shaparak.ir (نسخه جدید)' },
-                  { value: 'mabna.shaparak.ir', label: 'mabna.shaparak.ir (نسخه قدیمی افزونه)' },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="sepehr-title" className="mb-1.5 block text-xs font-bold text-stone-700">
-                عنوان درگاه در صفحه پرداخت
-              </label>
-              <input
-                id="sepehr-title"
-                type="text"
-                value={form.title}
-                onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-stone-700">واحد مبلغ سفارش در سایت</label>
-              <CustomSelect
-                value={form.unit}
-                onChange={(val) => setForm((p) => ({ ...p, unit: val === 'rial' ? 'rial' : 'toman' }))}
-                options={[
-                  { value: 'toman', label: 'تومان (تبدیل خودکار × ۱۰ به ریال برای شاپرک)' },
-                  { value: 'rial', label: 'ریال (بدون تبدیل)' },
-                ]}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label htmlFor="sepehr-desc" className="mb-1.5 block text-xs font-bold text-stone-700">
-                توضیحات کوتاه زیر عنوان درگاه
-              </label>
-              <textarea
-                id="sepehr-desc"
-                rows={2}
-                value={form.description}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => void toggleGateway('sepehr')}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                sepehr.enabled
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {sepehr.enabled ? 'فعال ✓' : 'غیرفعال'}
+            </button>
           </div>
 
-          <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs">
-            <div className="mb-1.5 font-bold text-stone-800">آدرس بازگشت (Callback URL):</div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <code className="font-mono text-[11px] text-stone-700" dir="ltr">
-                {callbackUrl}
-              </code>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-stone-800 shadow-xs">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="text-sm font-black text-stone-900">کارت‌به‌کارت بانکی</div>
+                <div className="text-[11px] text-stone-500">انتقال مستقیم با آپلود رسید</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void toggleGateway('card')}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                card.enabled
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {card.enabled ? 'فعال ✓' : 'غیرفعال'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 1: SepehrPay Settings */}
+      <form
+        onSubmit={handleSaveSepehr}
+        className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-base font-black text-stone-900">۱. تنظیمات درگاه سپهر پی (شاپرک)</h3>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+              sepehr.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
+            }`}
+          >
+            {sepehr.enabled ? 'فعال در تسویه‌حساب' : 'غیرفعال'}
+          </span>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label htmlFor="sepehr-terminal" className="mb-1.5 block text-xs font-bold text-stone-700">
+              شماره ترمینال (TerminalID)
+            </label>
+            <div className="relative">
+              <input
+                id="sepehr-terminal"
+                type={showTerminal ? 'text' : 'password'}
+                dir="ltr"
+                placeholder="کد ترمینال سپهر پی"
+                value={sepehr.terminalId}
+                onChange={(e) => setSepehr((p) => ({ ...p, terminalId: e.target.value }))}
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(callbackUrl);
-                  toast.success('آدرس بازگشت کپی شد.');
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+                onClick={() => setShowTerminal((v) => !v)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
               >
-                <Copy className="h-3.5 w-3.5" />
-                کپی
+                {showTerminal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">سرور درگاه شاپرک</label>
+            <CustomSelect
+              value={sepehr.host}
+              onChange={(val) =>
+                setSepehr((p) => ({ ...p, host: val as SepehrSettingsValue['host'] }))
+              }
+              options={[
+                { value: 'sepehr.shaparak.ir', label: 'sepehr.shaparak.ir (نسخه جدید)' },
+                { value: 'mabna.shaparak.ir', label: 'mabna.shaparak.ir (نسخه قدیمی افزونه)' },
+              ]}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sepehr-title" className="mb-1.5 block text-xs font-bold text-stone-700">
+              عنوان درگاه در صفحه پرداخت
+            </label>
+            <input
+              id="sepehr-title"
+              type="text"
+              value={sepehr.title}
+              onChange={(e) => setSepehr((p) => ({ ...p, title: e.target.value }))}
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">واحد مبلغ سفارش در سایت</label>
+            <CustomSelect
+              value={sepehr.unit}
+              onChange={(val) => setSepehr((p) => ({ ...p, unit: val === 'rial' ? 'rial' : 'toman' }))}
+              options={[
+                { value: 'toman', label: 'تومان (تبدیل خودکار × ۱۰ به ریال برای شاپرک)' },
+                { value: 'rial', label: 'ریال (بدون تبدیل)' },
+              ]}
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label htmlFor="sepehr-desc" className="mb-1.5 block text-xs font-bold text-stone-700">
+              توضیحات کوتاه زیر عنوان درگاه
+            </label>
+            <textarea
+              id="sepehr-desc"
+              rows={2}
+              value={sepehr.description}
+              onChange={(e) => setSepehr((p) => ({ ...p, description: e.target.value }))}
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs">
+          <div className="mb-1.5 font-bold text-stone-800">آدرس بازگشت (Callback URL):</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <code className="font-mono text-[11px] text-stone-700" dir="ltr">
+              {callbackUrl}
+            </code>
             <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(callbackUrl);
+                toast.success('آدرس بازگشت کپی شد.');
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
             >
-              <Save className="h-4 w-4" />
-              {saving ? 'در حال ذخیره…' : 'ذخیره تنظیمات سپهر پی'}
+              <Copy className="h-3.5 w-3.5" />
+              کپی
             </button>
           </div>
-        </form>
-      </div>
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="submit"
+            disabled={savingSepehr}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {savingSepehr ? 'در حال ذخیره…' : 'ذخیره تنظیمات سپهر پی'}
+          </button>
+        </div>
+      </form>
+
+      {/* Section 2: Card-to-Card Settings */}
+      <form
+        onSubmit={handleSaveCard}
+        className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-base font-black text-stone-900">۲. تنظیمات کارت‌به‌کارت بانکی</h3>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+              card.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
+            }`}
+          >
+            {card.enabled ? 'فعال در تسویه‌حساب' : 'غیرفعال'}
+          </span>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="card-num" className="mb-1.5 block text-xs font-bold text-stone-700">
+                شماره ۱۶ رقمی کارت
+              </label>
+              <input
+                id="card-num"
+                type="text"
+                dir="ltr"
+                placeholder="6037997391406775"
+                value={card.number}
+                onChange={(e) =>
+                  setCard((p) => ({ ...p, number: e.target.value.replace(/\D/g, '').slice(0, 16) }))
+                }
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center font-mono text-sm font-bold tracking-widest outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="card-holder" className="mb-1.5 block text-xs font-bold text-stone-700">
+                  نام صاحب کارت
+                </label>
+                <input
+                  id="card-holder"
+                  type="text"
+                  value={card.holder}
+                  onChange={(e) => setCard((p) => ({ ...p, holder: e.target.value }))}
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="card-bank" className="mb-1.5 block text-xs font-bold text-stone-700">
+                  نام بانک
+                </label>
+                <input
+                  id="card-bank"
+                  type="text"
+                  value={card.bank}
+                  onChange={(e) => setCard((p) => ({ ...p, bank: e.target.value }))}
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#1C1917] to-[#2c2522] p-5 text-white shadow-inner">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-stone-300">{card.bank || 'نام بانک'}</span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                  card.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-stone-300'
+                }`}
+              >
+                {card.enabled ? 'فعال در تسویه' : 'غیرفعال'}
+              </span>
+            </div>
+            <div className="my-6 text-center font-mono text-lg font-black tracking-[0.2em]" dir="ltr">
+              {formattedCardNumber || '•••• •••• •••• ••••'}
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-stone-400">کارت‌به‌کارت چارقد</span>
+              <span className="font-bold">{card.holder || 'نام صاحب کارت'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="submit"
+            disabled={savingCard}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {savingCard ? 'در حال ذخیره…' : 'ذخیره تنظیمات کارت‌به‌کارت'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

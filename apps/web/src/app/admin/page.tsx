@@ -131,6 +131,35 @@ type AdminTab =
   | 'banners'
   | 'system';
 
+const ALL_ADMIN_TABS: readonly AdminTab[] = [
+  'overview',
+  'products',
+  'categories-seo',
+  'attributes',
+  'bulk-stock',
+  'orders',
+  'returns',
+  'tickets',
+  'customers',
+  'reviews',
+  'coupons',
+  'magazine-cms',
+  'media',
+  'page-content',
+  'header-settings',
+  'footer-settings',
+  'seo-studio',
+  'shipping',
+  'ux-settings',
+  'sms-settings',
+  'parsik-settings',
+  'sepehr-settings',
+  'site-settings',
+  'videos',
+  'banners',
+  'system',
+];
+
 interface StatsData {
   totalRevenue: number;
   avgOrderValue: number;
@@ -240,8 +269,12 @@ function AdminDashboardFromUrl() {
   const initialEdit = (Object.keys(EDIT_QUERY) as EditKind[])
     .map((kind) => ({ kind, slug: searchParams.get(EDIT_QUERY[kind]) || '' }))
     .find(({ kind, slug }) => slug && (kind !== 'page' || isPageContentSlug(slug)));
-  const requestedTab = initialEdit ? EDIT_TAB[initialEdit.kind]
-    : STOREFRONT_ADMIN_TABS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
+  const tabParam = searchParams.get('tab');
+  const requestedTab = initialEdit
+    ? EDIT_TAB[initialEdit.kind]
+    : ALL_ADMIN_TABS.find((tab) => tab === tabParam) ??
+      STOREFRONT_ADMIN_TABS.find((tab) => tab === tabParam) ??
+      'overview';
   const initialTab = user?.previewPageEditor && !PREVIEW_CONTENT_TABS.includes(requestedTab) ? 'products' : requestedTab;
 
   return (
@@ -374,6 +407,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     const owner = groupByTab[activeTab];
     if (owner) {
       setOpenNavGroups((prev) => (prev[owner] ? prev : { ...prev, [owner]: true }));
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('tab') !== activeTab) {
+        if (activeTab === 'overview') {
+          url.searchParams.delete('tab');
+        } else {
+          url.searchParams.set('tab', activeTab);
+        }
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignore history API errors in restricted environments.
     }
   }, [activeTab]);
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});

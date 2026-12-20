@@ -19,12 +19,21 @@ import {
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
 import { fetchLiveProducts } from '@/lib/api';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
-const LENGTH_OPTIONS = ['150', '155', '160', '165', '170', '175'];
-const DIMENSION_OPTIONS = [
-  { slug: '120', label: '۱۲۰' },
-  { slug: '140', label: '۱۴۰' },
-];
+interface DynamicFilterOption {
+  slug: string;
+  label: string;
+  hexColor?: string | null;
+  count: number;
+}
+
+interface DynamicFilterGroup {
+  slug: string;
+  name: string;
+  displayType: string;
+  options: DynamicFilterOption[];
+}
 
 export function ShopCatalogView({
   category,
@@ -51,18 +60,120 @@ export function ShopCatalogView({
   const [productsPerPage, setProductsPerPage] = useState(9);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [color,setColor] = useState('');
-  const [fabric,setFabric] = useState('');
-  const [available,setAvailable] = useState(false);
-  const colors = (product: StoreProduct) => product.variants.flatMap(variant => variant.attributes
-    .filter(attr => attr.displayType === 'COLOR_SWATCH' || /color|رنگ/i.test(attr.attributeName + attr.attributeSlug)).map(attr => attr.label));
-  const fabrics = (product: StoreProduct) => [
-    ...(product.specs || []).filter(spec => /جنس|پارچه/.test(spec.label)).map(spec => spec.value),
-    ...product.variants.flatMap(variant => variant.attributes.filter(attr => /جنس|پارچه|fabric|material/i.test(attr.attributeName + attr.attributeSlug)).map(attr => attr.label)),
-  ];
-  const activeFilterCount = Number(!!color) + Number(!!fabric) + Number(available) +
-    Number(Boolean(selectedLength)) +
-    Number(Boolean(selectedDimension)) +
+  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    if (initialLength) init['length-type'] = initialLength;
+    return init;
+  });
+  const [available, setAvailable] = useState(false);
+
+  // Scoped products for computing available filters on the current page (/shop or /[category])
+  const scopedProducts = useMemo(() => {
+    let list = catalogProducts;
+    if (category?.slug) {
+      list = list.filter((p) => (p.categorySlugs ?? [p.categorySlug]).includes(category.slug));
+    }
+    if (initialSearch) {
+      const q = initialSearch.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q) ||
+          (p.shortDescription?.toLowerCase().includes(q) ?? false),
+      );
+    }
+    return list;
+  }, [catalogProducts, category?.slug, initialSearch]);
+
+  // Build dynamic filter groups strictly from attributes/specs that have >= 1 product in scope
+  const dynamicFilters = useMemo<DynamicFilterGroup[]>(() => {
+    const map = new Map<
+      string,
+      {
+        name: string;
+        displayType: string;
+        values: Map<string, { label: string; hexColor?: string | null; productIds: Set<string> }>;
+      }
+    >();
+
+    const addValue = (
+      attrSlug: string,
+      attrName: string,
+      displayType: string,
+      valSlug: string,
+      valLabel: string,
+      productId: string,
+      hexColor?: string | null,
+    ) => {
+      if (!attrSlug || !valSlug || !valLabel) return;
+      let group = map.get(attrSlug);
+      if (!group) {
+        group = { name: attrName, displayType, values: new Map() };
+        map.set(attrSlug, group);
+      }
+      let val = group.values.get(valSlug);
+      if (!val) {
+        val = { label: valLabel, hexColor: hexColor ?? null, productIds: new Set() };
+        group.values.set(valSlug, val);
+      }
+      val.productIds.add(productId);
+    };
+
+    for (const p of scopedProducts) {
+      for (const v of p.variants) {
+        for (const a of v.attributes) {
+          addValue(
+            a.attributeSlug,
+            a.attributeName,
+            a.displayType,
+            a.slug,
+            a.label,
+            p.id,
+            a.hexColor,
+          );
+        }
+      }
+      for (const spec of p.specs || []) {
+        if (spec.label && spec.value && /جنس|پارچه/.test(spec.label)) {
+          addValue('material', 'جنس / پارچه', 'TEXT', spec.value.trim(), spec.value.trim(), p.id);
+        }
+      }
+    }
+
+    return [...map.entries()]
+      .map(([slug, group]) => ({
+        slug,
+        name: group.name,
+        displayType: group.displayType,
+        options: [...group.values.entries()]
+          .map(([valSlug, info]) => ({
+            slug: valSlug,
+            label: info.label,
+            hexColor: info.hexColor,
+            count: info.productIds.size,
+          }))
+          .filter((opt) => opt.count > 0)
+          .sort((a, b) => a.label.localeCompare(b.label, 'fa', { numeric: true })),
+      }))
+      .filter((g) => g.options.length > 0);
+  }, [scopedProducts]);
+
+  const setAttrFilter = (attrSlug: string, valueSlug: string) => {
+    setSelectedAttrs((prev) => {
+      const next = { ...prev };
+      if (!valueSlug || next[attrSlug] === valueSlug) {
+        delete next[attrSlug];
+      } else {
+        next[attrSlug] = valueSlug;
+      }
+      return next;
+    });
+    setCurrentPage(1);
+  };
+
+  const activeFilterCount =
+    Object.keys(selectedAttrs).length +
+    Number(available) +
     Number(Boolean(onlySpecial)) +
     Number(maxPrice < 20000000);
 
@@ -124,18 +235,21 @@ export function ShopCatalogView({
           (p.shortDescription?.toLowerCase().includes(q) ?? false),
       );
     }
-    if (selectedLength) {
+    const activeEntries = Object.entries(selectedAttrs).filter(([, v]) => Boolean(v));
+    if (activeEntries.length > 0) {
       list = list.filter((p) =>
-        p.variants.some((v) =>
-          v.attributes.some((a) => a.attributeSlug === 'length-type' && a.slug === selectedLength),
-        ),
-      );
-    }
-    if (selectedDimension) {
-      list = list.filter((p) =>
-        p.variants.some((v) =>
-          v.attributes.some((a) => a.attributeSlug === 'dimension' && a.slug === selectedDimension),
-        ),
+        activeEntries.every(([attrSlug, valSlug]) => {
+          const inVariants = p.variants.some((v) =>
+            v.attributes.some((a) => a.attributeSlug === attrSlug && a.slug === valSlug),
+          );
+          if (inVariants) return true;
+          if (attrSlug === 'material') {
+            return (p.specs || []).some(
+              (s) => /جنس|پارچه/.test(s.label) && s.value.trim() === valSlug,
+            );
+          }
+          return false;
+        }),
       );
     }
     list = list.filter((p) => p.basePrice <= maxPrice);
@@ -145,10 +259,8 @@ export function ShopCatalogView({
     if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
-    return list.filter(product => (!available || product.totalStock > 0)
-      && (!color || colors(product).includes(color))
-      && (!fabric || fabrics(product).includes(fabric)));
-  }, [available, color, fabric, catalogProducts, category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+    return list.filter((product) => !available || product.totalStock > 0);
+  }, [available, selectedAttrs, catalogProducts, category?.slug, initialSearch, maxPrice, onlySpecial, sort]);
   const totalPages = Math.ceil(products.length / productsPerPage);
   const visibleProducts = products.slice(
     (currentPage - 1) * productsPerPage,
@@ -156,8 +268,7 @@ export function ShopCatalogView({
   );
 
   const resetFilters = () => {
-    setColor('');
-    setFabric('');
+    setSelectedAttrs({});
     setAvailable(false);
     setCurrentPage(1);
     setSelectedLength('');
@@ -265,16 +376,21 @@ export function ShopCatalogView({
               </button>
             </div>
 
-            <div className="space-y-3 text-sm">
-              <label className="flex items-center gap-2"><input className="accent-brand" type="checkbox" checked={available} onChange={event=>{setAvailable(event.target.checked);setCurrentPage(1);}}/>فقط کالاهای موجود</label>
-              {([['رنگ',color,setColor,colors],['جنس',fabric,setFabric,fabrics]] as const).map(([label,value,change,values]) =>
-                <label key={label} className="block">{label}
-                  <select className="mt-1 w-full rounded-xl border border-line-light bg-white p-2" value={value} onChange={event=>{change(event.target.value);setCurrentPage(1);}}>
-                    <option value="">همه</option>
-                    {[...new Set(catalogProducts.flatMap(values))].map(option=><option key={option}>{option}</option>)}
-                  </select>
-                </label>)}
+            <div className="mb-4 space-y-3 text-sm">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-light bg-surface/70 p-3 text-xs font-semibold text-ink-heading transition hover:border-brand/25">
+                <span>فقط کالاهای موجود</span>
+                <input
+                  className="h-4 w-4 shrink-0 cursor-pointer accent-brand"
+                  type="checkbox"
+                  checked={available}
+                  onChange={(event) => {
+                    setAvailable(event.target.checked);
+                    setCurrentPage(1);
+                  }}
+                />
+              </label>
             </div>
+
             <section className="border-t border-line-light pt-4">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-xs font-bold text-ink-heading">بازه قیمت</h3>
@@ -296,59 +412,78 @@ export function ShopCatalogView({
               </div>
             </section>
 
-            <section className="mt-5 border-t border-line-light pt-4">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-ink-heading">قد چادر</h3>
-                <span className="text-[10px] text-ink-muted">سانتی‌متر</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {LENGTH_OPTIONS.map((len) => {
-                  const active = selectedLength === len;
-                  return (
-                    <button
-                      key={len}
-                      type="button"
-                      onClick={() => setSelectedLength(active ? '' : len)}
-                      aria-pressed={active}
-                      className={`flex h-10 items-center justify-center rounded-xl border text-xs font-bold tabular-nums transition ${
-                        active
-                          ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
-                          : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
-                      }`}
-                    >
-                      {Number(len).toLocaleString('fa-IR')}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            {/* Dynamic Active Attribute Filters (scoped to current /shop or /[category] products) */}
+            {dynamicFilters.map((group) => {
+              const activeValue = selectedAttrs[group.slug] ?? '';
+              const isColor =
+                group.displayType === 'COLOR_SWATCH' || /color|رنگ/i.test(group.name + group.slug);
+              return (
+                <section key={group.slug} className="mt-5 border-t border-line-light pt-4">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-ink-heading">{group.name}</h3>
+                    {activeValue && (
+                      <button
+                        type="button"
+                        onClick={() => setAttrFilter(group.slug, '')}
+                        className="text-[10px] font-bold text-brand hover:underline"
+                      >
+                        حذف
+                      </button>
+                    )}
+                  </div>
 
-            <section className="mt-5 border-t border-line-light pt-4">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-ink-heading">قواره</h3>
-                <span className="text-[10px] text-ink-muted">سانتی‌متر</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {DIMENSION_OPTIONS.map((dim) => {
-                  const active = selectedDimension === dim.slug;
-                  return (
-                    <button
-                      key={dim.slug}
-                      type="button"
-                      onClick={() => setSelectedDimension(active ? '' : dim.slug)}
-                      aria-pressed={active}
-                      className={`flex h-10 items-center justify-center rounded-xl border text-xs font-bold transition ${
-                        active
-                          ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
-                          : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
-                      }`}
-                    >
-                      {dim.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                  {group.options.length > 8 ? (
+                    <CustomSelect
+                      value={activeValue}
+                      onChange={(val) => setAttrFilter(group.slug, val)}
+                      placeholder="همه"
+                      buttonClassName="rounded-xl bg-white py-2 text-xs"
+                      options={[
+                        { value: '', label: 'همه' },
+                        ...group.options.map((opt) => ({
+                          value: opt.slug,
+                          label: `${opt.label} (${opt.count.toLocaleString('fa-IR')})`,
+                        })),
+                      ]}
+                    />
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {group.options.map((opt) => {
+                        const active = activeValue === opt.slug;
+                        return (
+                          <button
+                            key={opt.slug}
+                            type="button"
+                            onClick={() => setAttrFilter(group.slug, opt.slug)}
+                            aria-pressed={active}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                              active
+                                ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
+                                : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
+                            }`}
+                          >
+                            {isColor && opt.hexColor && (
+                              <span
+                                className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: opt.hexColor }}
+                              />
+                            )}
+                            <span>{opt.label}</span>
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                                active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                              }`}
+                            >
+                              {opt.count.toLocaleString('fa-IR')}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
 
             <label className="mt-5 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-light bg-surface/70 p-3 text-xs font-semibold text-ink-heading transition hover:border-brand/25">
               <span>فقط پیشنهادهای ویژه</span>

@@ -23,6 +23,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  Link2,
   LogOut,
   Menu,
   MessageSquare,
@@ -93,6 +94,7 @@ import {
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
+import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   AdminProductEditorData,
@@ -121,6 +123,7 @@ type AdminTab =
   | 'shipping'
   | 'ux-settings'
   | 'sms-settings'
+  | 'parsik-settings'
   | 'site-settings'
   | 'videos'
   | 'banners'
@@ -358,6 +361,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       shipping: 'settings',
       'ux-settings': 'settings',
       'sms-settings': 'settings',
+      'parsik-settings': 'settings',
       system: 'settings',
     };
     const owner = groupByTab[activeTab];
@@ -963,6 +967,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
+        { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },
@@ -2356,6 +2361,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
                 {activeTab === 'sms-settings' && token && (
                   <AdminSmsSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                  />
+                )}
+                {activeTab === 'parsik-settings' && token && (
+                  <AdminParsikTab
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}

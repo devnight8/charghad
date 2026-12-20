@@ -296,8 +296,44 @@ export function ArticleDetailClient({
             <div className="space-y-8 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-9">
               {article.contentHtml && (
                 <div
-                  className="whitespace-pre-line text-[15px] leading-9 text-stone-700 [&_a]:text-brand [&_h2]:text-xl [&_h2]:font-black [&_h3]:font-bold [&_li]:ms-6 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:list-disc"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.contentHtml || '') }}
+                  className={[
+                    'article-prose text-[15.5px] leading-[2.05] text-stone-700',
+                    '[&_p]:mb-5 [&_p:last-child]:mb-0',
+                    '[&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2.5 [&_h2]:border-r-4 [&_h2]:border-[#e4097f] [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:font-black [&_h2]:leading-snug [&_h2]:text-[#1C1917] sm:[&_h2]:text-2xl',
+                    '[&_h3]:mt-7 [&_h3]:mb-3 [&_h3]:text-lg [&_h3]:font-black [&_h3]:text-stone-900',
+                    '[&_h4]:mt-5 [&_h4]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-stone-800',
+                    '[&_strong]:font-black [&_strong]:text-stone-900',
+                    '[&_a]:font-bold [&_a]:text-[#e4097f] [&_a]:underline [&_a]:decoration-pink-200 [&_a]:underline-offset-4 hover:[&_a]:decoration-[#e4097f]',
+                    '[&_ul]:my-5 [&_ul]:space-y-2.5 [&_ul]:pr-6 [&_ul]:list-disc [&_ul]:marker:text-[#e4097f]',
+                    '[&_ol]:my-5 [&_ol]:space-y-2.5 [&_ol]:pr-6 [&_ol]:list-decimal [&_ol]:marker:font-bold [&_ol]:marker:text-[#e4097f]',
+                    '[&_li]:leading-8',
+                    '[&_blockquote]:my-7 [&_blockquote]:rounded-2xl [&_blockquote]:border-r-4 [&_blockquote]:border-amber-400 [&_blockquote]:bg-amber-50/70 [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:text-[15px] [&_blockquote]:font-medium [&_blockquote]:leading-8 [&_blockquote]:text-stone-800',
+                    '[&_img]:my-7 [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border [&_img]:border-stone-200/80 [&_img]:shadow-md',
+                    '[&_figure]:my-7 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-stone-500',
+                    '[&_table]:my-7 [&_table]:w-full [&_table]:overflow-hidden [&_table]:rounded-2xl [&_table]:border [&_table]:border-stone-200 [&_table]:text-sm',
+                    '[&_th]:bg-stone-100 [&_th]:px-4 [&_th]:py-3 [&_th]:text-right [&_th]:font-black [&_th]:text-stone-900',
+                    '[&_td]:border-t [&_td]:border-stone-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-stone-700',
+                    '[&_hr]:my-8 [&_hr]:border-stone-200',
+                  ].join(' ')}
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeHtml(article.contentHtml || '', {
+                      allowedTags: [
+                        'p', 'br', 'hr', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u',
+                        'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'figure', 'figcaption',
+                        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
+                      ],
+                      allowedAttributes: {
+                        a: ['href', 'title', 'target', 'rel'],
+                        img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+                        th: ['colspan', 'rowspan'],
+                        td: ['colspan', 'rowspan'],
+                      },
+                      allowedSchemes: ['http', 'https', 'mailto'],
+                      transformTags: {
+                        a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }, true),
+                      },
+                    }),
+                  }}
                 />
               )}
 

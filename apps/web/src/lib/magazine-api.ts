@@ -16,18 +16,37 @@ interface PublicMagazineArticle {
   seoDescription?: string | null;
 }
 
+const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: [
+    'p', 'br', 'hr', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u',
+    'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'figure', 'figcaption',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
+  ],
+  allowedAttributes: {
+    a: ['href', 'title', 'target', 'rel'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+    th: ['colspan', 'rowspan'],
+    td: ['colspan', 'rowspan'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  transformTags: {
+    a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }, true),
+  },
+};
+
 function mapArticle(post: PublicMagazineArticle): MagazineArticle {
   const legacy = getArticleBySlug(post.slug);
   const content = post.content;
   const originalContent = legacy && content === articleSectionsToHtml(legacy.sections);
-  const contentHtml = content && !originalContent ? sanitizeHtml(content) : undefined;
+  const contentHtml = content && !originalContent ? sanitizeHtml(content, ARTICLE_SANITIZE_OPTIONS) : undefined;
+  const cleanExcerpt = sanitizeHtml(post.excerpt || '', { allowedTags: [] }).replace(/\s+/g, ' ').trim();
   const minutes = contentHtml ? Math.max(1, Math.ceil(sanitizeHtml(contentHtml, { allowedTags: [] }).split(/\s+/).length / 200)) : 1;
   const date = post.publishedAt ? new Date(post.publishedAt) : null;
 
   return {
     slug: post.slug,
     title: post.title,
-    excerpt: post.excerpt || '',
+    excerpt: cleanExcerpt,
     category: post.categoryName || 'راهنمای خرید',
     readTime: legacy?.readTime || `${minutes.toLocaleString('fa-IR')} دقیقه مطالعه`,
     publishedAt: legacy?.publishedAt || (date ? date.toLocaleDateString('fa-IR', { dateStyle: 'long' }) : ''),

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Copy, Crown, Gift } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown, Copy, Crown, Gift } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { toast } from 'sonner';
@@ -10,18 +11,27 @@ const api=(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1')+'/
 export function Club({ points }: { points: number }) {
   const { token } = useAuth();
   const [member, setMember] = useState<{ inviteCode: string; invitedBy?: string }>();
+  const [loading, setLoading] = useState(Boolean(token));
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const tier = points >= 500 ? 'طلایی' : points >= 100 ? 'نقره‌ای' : 'برنزی';
   const target = points < 100 ? 100 : 500;
   const remaining = (target - points).toLocaleString('fa-IR');
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
+    setLoading(true);
     fetch(api, { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal })
       .then(response => response.ok ? response.json() : undefined)
       .then(setMember)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [token]);
 
@@ -68,57 +78,124 @@ export function Club({ points }: { points: number }) {
           </p>
         </div>
 
-        {member?.inviteCode ? (
-          <div className="min-w-0 border-t border-stone-100 pt-5 @2xl:border-t-0 @2xl:border-r @2xl:pt-0 @2xl:pr-7">
-            <h3 className="flex items-center gap-2 text-sm font-black"><Gift size={18} className="text-brand" />دعوت از دوستان</h3>
-            <p className="mt-2 text-xs leading-6 text-stone-600">با اولین پرداخت اینترنتی دوستتان، <strong className="text-brand">۲۰٬۰۰۰ تومان</strong> اعتبار بگیرید.</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-pink-200 bg-pink-50/50 px-3 py-2">
-              <code dir="ltr" className="min-w-0 flex-1 select-all text-center font-mono text-sm font-semibold break-all">{member.inviteCode}</code>
-              <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1.5 text-xs font-bold text-brand shadow-xs" onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(member.inviteCode);
-                  toast.success('کد دعوت کپی شد');
-                } catch {
-                  toast.error('کد دعوت را انتخاب و کپی کنید.');
-                }
-              }}><Copy size={14} />کپی</button>
-            </div>
-            {!member.invitedBy && (
-              <details className="mt-3 text-xs">
-                <summary className="cursor-pointer font-bold text-stone-600 hover:text-brand">کد معرف دارید؟</summary>
-                <form className="mt-3 flex flex-wrap gap-2" onSubmit={register}>
-                  <input required name="code" dir="auto" aria-label="کد معرف" placeholder="کد معرف را وارد کنید" className="h-11 min-w-0 flex-[1_1_10rem] rounded-xl border border-stone-200 px-3 outline-none focus:border-brand focus:ring-2 focus:ring-pink-100" />
-                  <button disabled={saving} className="h-11 grow rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-hover disabled:opacity-60">{saving ? 'در حال ثبت…' : 'ثبت معرف'}</button>
-                  <p className="w-full text-stone-500">کد معرف را پیش از اولین سفارش ثبت کنید.</p>
-                </form>
-              </details>
-            )}
-          </div>
-        ) : (
-          <div className="min-w-0 border-t border-stone-100 pt-5 @2xl:border-t-0 @2xl:border-r @2xl:pt-0 @2xl:pr-7">
-            <h3 className="flex items-center gap-2 text-sm font-black"><Crown size={17} className="text-amber-500" />سطوح باشگاه مشتریان</h3>
-            <p className="mt-1.5 text-xs leading-6 text-stone-500">با هر خرید امتیاز جمع کنید و به سطوح بالاتر باشگاه چارقد ارتقا پیدا کنید.</p>
-            <div className="mt-3.5 grid grid-cols-3 gap-2">
-              {[
-                { name: 'برنزی', range: '۰ تا ۹۹', active: tier === 'برنزی' },
-                { name: 'نقره‌ای', range: '۱۰۰ تا ۴۹۹', active: tier === 'نقره‌ای' },
-                { name: 'طلایی', range: '۵۰۰ به بالا', active: tier === 'طلایی' },
-              ].map((level) => (
-                <div
-                  key={level.name}
-                  className={`rounded-2xl border px-3 py-2.5 text-center transition ${
-                    level.active
-                      ? 'border-pink-200 bg-pink-50/70 text-brand shadow-2xs'
-                      : 'border-stone-100 bg-stone-50/70 text-stone-600'
-                  }`}
-                >
-                  <p className="text-xs font-black">{level.name}</p>
-                  <p className="mt-0.5 text-[11px] opacity-80">{level.range} امتیاز</p>
+        <div className="min-w-0 border-t border-stone-100 pt-5 @2xl:border-t-0 @2xl:border-r @2xl:pt-0 @2xl:pr-7">
+          <AnimatePresence mode="wait" initial={false}>
+            {loading ? (
+              <motion.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-3"
+                aria-hidden="true"
+              >
+                <div className="h-5 w-32 animate-pulse rounded-lg bg-stone-100" />
+                <div className="h-4 w-56 animate-pulse rounded-lg bg-stone-100" />
+                <div className="h-11 w-full animate-pulse rounded-xl bg-stone-100" />
+              </motion.div>
+            ) : member?.inviteCode ? (
+              <motion.div
+                key="invite"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <h3 className="flex items-center gap-2 text-sm font-black"><Gift size={18} className="text-brand" />دعوت از دوستان</h3>
+                <p className="mt-2 text-xs leading-6 text-stone-600">با اولین پرداخت اینترنتی دوستتان، <strong className="text-brand">۲۰٬۰۰۰ تومان</strong> اعتبار بگیرید.</p>
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-pink-200 bg-pink-50/50 px-3 py-2">
+                  <code dir="ltr" className="min-w-0 flex-1 select-all text-center font-mono text-sm font-semibold break-all">{member.inviteCode}</code>
+                  <button type="button" className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-brand shadow-xs transition hover:bg-pink-50" onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(member.inviteCode);
+                      toast.success('کد دعوت کپی شد');
+                    } catch {
+                      toast.error('کد دعوت را انتخاب و کپی کنید.');
+                    }
+                  }}><Copy size={14} />کپی</button>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+                {!member.invitedBy && (
+                  <div className="mt-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setInviteOpen((prev) => !prev)}
+                      aria-expanded={inviteOpen}
+                      className="inline-flex cursor-pointer items-center gap-1 font-bold text-stone-600 transition-colors hover:text-brand"
+                    >
+                      <span>کد معرف دارید؟</span>
+                      <ChevronDown
+                        size={15}
+                        className={`transition-transform duration-300 ease-out ${inviteOpen ? 'rotate-180 text-brand' : ''}`}
+                      />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {inviteOpen && (
+                        <motion.form
+                          key="invite-form"
+                          initial={{ opacity: 0, height: 0, y: -4 }}
+                          animate={{ opacity: 1, height: 'auto', y: 0 }}
+                          exit={{ opacity: 0, height: 0, y: -4 }}
+                          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                          onSubmit={register}
+                        >
+                          <div className="mt-3 flex flex-wrap gap-2 pb-1">
+                            <input
+                              required
+                              name="code"
+                              dir="auto"
+                              aria-label="کد معرف"
+                              placeholder="کد معرف را وارد کنید"
+                              className="h-11 min-w-0 flex-[1_1_10rem] rounded-xl border border-stone-200 px-3 outline-none transition focus:border-brand focus:ring-2 focus:ring-pink-100"
+                            />
+                            <button
+                              disabled={saving}
+                              className="h-11 grow cursor-pointer rounded-xl bg-brand px-4 font-bold text-white transition hover:bg-brand-hover disabled:opacity-60"
+                            >
+                              {saving ? 'در حال ثبت…' : 'ثبت معرف'}
+                            </button>
+                            <p className="w-full text-stone-500">کد معرف را پیش از اولین سفارش ثبت کنید.</p>
+                          </div>
+                        </motion.form>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="tiers"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <h3 className="flex items-center gap-2 text-sm font-black"><Crown size={17} className="text-amber-500" />سطوح باشگاه مشتریان</h3>
+                <p className="mt-1.5 text-xs leading-6 text-stone-500">با هر خرید امتیاز جمع کنید و به سطوح بالاتر باشگاه چارقد ارتقا پیدا کنید.</p>
+                <div className="mt-3.5 grid grid-cols-3 gap-2">
+                  {[
+                    { name: 'برنزی', range: '۰ تا ۹۹', active: tier === 'برنزی' },
+                    { name: 'نقره‌ای', range: '۱۰۰ تا ۴۹۹', active: tier === 'نقره‌ای' },
+                    { name: 'طلایی', range: '۵۰۰ به بالا', active: tier === 'طلایی' },
+                  ].map((level) => (
+                    <div
+                      key={level.name}
+                      className={`rounded-2xl border px-3 py-2.5 text-center transition ${
+                        level.active
+                          ? 'border-pink-200 bg-pink-50/70 text-brand shadow-2xs'
+                          : 'border-stone-100 bg-stone-50/70 text-stone-600'
+                      }`}
+                    >
+                      <p className="text-xs font-black">{level.name}</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">{level.range} امتیاز</p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </section>
   );

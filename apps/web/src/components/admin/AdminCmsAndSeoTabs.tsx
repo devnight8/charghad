@@ -4,12 +4,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
   Copy,
   Edit3,
   Eye,
   ExternalLink,
   FolderTree,
   Globe,
+  GripVertical,
   Link2,
   Plus,
   Save,
@@ -492,6 +495,77 @@ export function AdminCategoriesSeoTab({
   const [editing, setEditing] = useState<AdminCategoryRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
+  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+
+  const toggleCollapse = (id: string) => {
+    setCollapsedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const expandAll = () => setCollapsedIds({});
+  const collapseAll = () => {
+    const next: Record<string, boolean> = {};
+    for (const c of categories) next[c.id] = true;
+    setCollapsedIds(next);
+  };
+
+  const isDescendant = (candidateId: string, ancestorId: string): boolean => {
+    const byId = new Map(categories.map((c) => [c.id, c]));
+    let cur = byId.get(candidateId);
+    let guard = 0;
+    while (cur && cur.parentId && guard < 20) {
+      if (cur.parentId === ancestorId) return true;
+      cur = byId.get(cur.parentId);
+      guard += 1;
+    }
+    return false;
+  };
+
+  const moveCategory = async (catId: string, newParentId: string | null) => {
+    if (movingId) return;
+    if (newParentId === catId) return;
+    const cat = categories.find((c) => c.id === catId);
+    if (!cat) return;
+    if ((cat.parentId ?? null) === newParentId) return;
+    if (newParentId && isDescendant(newParentId, catId)) {
+      toast.error('نمی‌توانید یک دسته‌بندی را داخل زیردسته خودش منتقل کنید.');
+      return;
+    }
+
+    setMovingId(catId);
+    try {
+      const res = await fetch(`${apiBase}/admin/categories/${encodeURIComponent(catId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ parentId: newParentId }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast.error(typeof err.message === 'string' ? err.message : 'جابه‌جایی دسته‌بندی انجام نشد.');
+        return;
+      }
+      if (newParentId) {
+        setCollapsedIds((prev) => ({ ...prev, [newParentId]: false }));
+      }
+      toast.success(
+        newParentId
+          ? `«${cat.name}» با موفقیت به‌عنوان زیردسته منتقل شد.`
+          : `«${cat.name}» به دسته اصلی تبدیل شد.`,
+      );
+      onRefresh();
+    } catch {
+      toast.error('ارتباط با سرور برای جابه‌جایی دسته‌بندی برقرار نشد.');
+    } finally {
+      setMovingId(null);
+      setDraggingId(null);
+      setDropTargetId(null);
+    }
+  };
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -610,21 +684,61 @@ export function AdminCategoriesSeoTab({
           </h2>
           <p className="text-[11px] text-stone-500">{categories.length} دسته‌بندی ثبت‌شده در MySQL</p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
-        >
-          <Plus className="h-4 w-4" /> افزودن دسته‌بندی جدید
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={expandAll}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] font-bold text-stone-600 transition hover:border-stone-300 hover:text-stone-900"
+          >
+            <ChevronDown className="h-3.5 w-3.5" /> باز کردن همه
+          </button>
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] font-bold text-stone-600 transition hover:border-stone-300 hover:text-stone-900"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" /> بستن همه
+          </button>
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+          >
+            <Plus className="h-4 w-4" /> افزودن دسته‌بندی جدید
+          </button>
+        </div>
       </div>
+
+      {draggingId && (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDropTargetId('__ROOT__');
+          }}
+          onDragLeave={() => {
+            if (dropTargetId === '__ROOT__') setDropTargetId(null);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const sourceId = e.dataTransfer.getData('text/plain') || draggingId;
+            if (sourceId) void moveCategory(sourceId, null);
+          }}
+          className={`flex items-center justify-center rounded-2xl border-2 border-dashed px-4 py-3 text-xs font-bold transition ${
+            dropTargetId === '__ROOT__'
+              ? 'border-[#e4097f] bg-pink-50 text-[#e4097f]'
+              : 'border-stone-300 bg-stone-50 text-stone-500'
+          }`}
+        >
+          برای تبدیل به <span className="mx-1 font-black">دسته اصلی (بدون والد)</span> اینجا رها کنید
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
               <tr>
-                <th className="px-5 py-3.5">دسته‌بندی</th>
+                <th className="px-5 py-3.5">دسته‌بندی (با درگ‌ودراپ جابه‌جا کنید)</th>
                 <th className="px-5 py-3.5">نامک (URL)</th>
                 <th className="px-5 py-3.5">وضعیت سئو</th>
                 <th className="px-5 py-3.5">محصولات</th>
@@ -645,87 +759,160 @@ export function AdminCategoriesSeoTab({
                     roots.push(c);
                   }
                 }
-                const ordered: { cat: AdminCategoryRow; depth: number; parentName: string | null }[] = [];
+                const ordered: {
+                  cat: AdminCategoryRow;
+                  depth: number;
+                  parentName: string | null;
+                  childCount: number;
+                }[] = [];
                 const visit = (node: AdminCategoryRow, depth: number, parentName: string | null) => {
-                  ordered.push({ cat: node, depth, parentName });
                   const kids = childrenMap.get(node.id) ?? [];
+                  ordered.push({ cat: node, depth, parentName, childCount: kids.length });
+                  if (collapsedIds[node.id]) return;
                   for (const kid of kids) {
                     visit(kid, Math.min(depth + 1, 3), node.name);
                   }
                 };
                 for (const root of roots) visit(root, 0, null);
-                return ordered.map(({ cat, depth, parentName }) => (
-                  <tr
-                    key={cat.id}
-                    className={depth > 0 ? 'bg-stone-50/40 hover:bg-pink-50/30' : 'hover:bg-stone-50/70'}
-                  >
-                    <td className="px-5 py-3.5">
-                      <div
-                        className="flex flex-wrap items-center gap-2"
-                        style={depth > 0 ? { paddingRight: `${depth * 18}px` } : undefined}
-                      >
-                        {depth > 0 && (
-                          <span className="text-sm font-bold text-[#e4097f]/70" aria-hidden="true">
-                            ↳
-                          </span>
-                        )}
-                        <span className={depth > 0 ? 'font-bold text-stone-800' : 'font-extrabold text-stone-900'}>
-                          {cat.name}
-                        </span>
-                        {parentName ? (
-                          <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
-                            زیردسته از: {parentName}
-                          </span>
-                        ) : (
-                          <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
-                            دسته اصلی
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
-                      <a
-                        href={`/${encodeURIComponent(cat.slug)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-[#e4097f] hover:underline"
-                      >
-                        /{cat.slug}
-                      </a>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                          cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
-                    <td className="px-5 py-3.5 text-left">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(cat)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+                return ordered.map(({ cat, depth, parentName, childCount }) => {
+                  const isCollapsed = Boolean(collapsedIds[cat.id]);
+                  const isDragging = draggingId === cat.id;
+                  const isDropTarget = dropTargetId === cat.id && draggingId !== cat.id;
+                  return (
+                    <tr
+                      key={cat.id}
+                      draggable={!movingId}
+                      onDragStart={(e) => {
+                        setDraggingId(cat.id);
+                        e.dataTransfer.setData('text/plain', cat.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setDropTargetId(null);
+                      }}
+                      onDragOver={(e) => {
+                        if (!draggingId || draggingId === cat.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dropTargetId !== cat.id) setDropTargetId(cat.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dropTargetId === cat.id) setDropTargetId(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const sourceId = e.dataTransfer.getData('text/plain') || draggingId;
+                        if (sourceId && sourceId !== cat.id) {
+                          void moveCategory(sourceId, cat.id);
+                        }
+                      }}
+                      className={`transition ${
+                        isDropTarget
+                          ? 'bg-pink-50 ring-2 ring-inset ring-[#e4097f]'
+                          : isDragging
+                            ? 'opacity-45'
+                            : depth > 0
+                              ? 'bg-stone-50/40 hover:bg-pink-50/30'
+                              : 'hover:bg-stone-50/70'
+                      }`}
+                    >
+                      <td className="px-5 py-3.5">
+                        <div
+                          className="flex flex-wrap items-center gap-2"
+                          style={depth > 0 ? { paddingRight: `${depth * 20}px` } : undefined}
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
-                        </button>
-                        {canDelete && (
+                          <span
+                            title="بکشید و روی دسته دیگر رها کنید"
+                            className="inline-flex cursor-grab items-center text-stone-300 hover:text-stone-600 active:cursor-grabbing"
+                          >
+                            <GripVertical className="h-4 w-4" />
+                          </span>
+
+                          {childCount > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleCollapse(cat.id)}
+                              aria-label={isCollapsed ? `باز کردن زیردسته‌های ${cat.name}` : `بستن زیردسته‌های ${cat.name}`}
+                              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                            >
+                              {isCollapsed ? (
+                                <ChevronLeft className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          ) : (
+                            <span className="inline-block w-6 text-center text-sm font-bold text-[#e4097f]/65" aria-hidden="true">
+                              {depth > 0 ? '↳' : ''}
+                            </span>
+                          )}
+
+                          <span className={depth > 0 ? 'font-bold text-stone-800' : 'font-extrabold text-stone-900'}>
+                            {cat.name}
+                          </span>
+
+                          {childCount > 0 && (
+                            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                              {childCount.toLocaleString('fa-IR')} زیردسته
+                            </span>
+                          )}
+
+                          {parentName ? (
+                            <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
+                              زیردسته از: {parentName}
+                            </span>
+                          ) : (
+                            <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
+                              دسته اصلی
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
+                        <a
+                          href={`/${encodeURIComponent(cat.slug)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-[#e4097f] hover:underline"
+                        >
+                          /{cat.slug}
+                        </a>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                            cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
+                      <td className="px-5 py-3.5 text-left">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => handleDelete(cat.id)}
-                            aria-label="حذف دسته‌بندی"
-                            className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                            onClick={() => openEdit(cat)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ));
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(cat.id)}
+                              aria-label="حذف دسته‌بندی"
+                              className="cursor-pointer rounded-xl bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                });
               })()}
             </tbody>
           </table>

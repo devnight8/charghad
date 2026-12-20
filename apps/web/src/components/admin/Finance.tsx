@@ -14,7 +14,13 @@ import type { PrintableOrder } from './PrintOrderModal';
 import { clientApiUrl as api } from '@/lib/client-api-url';
 
 type Payment = { status: string; gateway: string; amount: number; refId?: string; createdAt: string };
-type Order = PrintableOrder & { status: string; payments?: Payment[] };
+type Order = PrintableOrder & {
+  status: string;
+  subtotal?: number;
+  discountAmount?: number;
+  shippingCost?: number;
+  payments?: Payment[];
+};
 type Customer = { phone: string; firstName?: string | null; lastName?: string | null; role: string };
 type Cost = { orderId: string; amount: number };
 
@@ -28,10 +34,20 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
 };
 
 const GATEWAY_LABELS: Record<string, string> = {
+  sepehr: 'سپهرپی (بانک صادرات)',
   zarinpal: 'زرین‌پال',
   zibal: 'زیبال',
   card: 'کارت‌به‌کارت',
   sandbox: 'درگاه تستی',
+};
+
+const orderRevenue = (order: Order) => {
+  const paid = Number(order.totalAmount) || 0;
+  if (paid > 0) return paid;
+  return Math.max(
+    0,
+    (Number(order.subtotal) || 0) - (Number(order.discountAmount) || 0) + (Number(order.shippingCost) || 0),
+  );
 };
 
 async function download(name: string, rows: (string | number)[][]) {
@@ -91,12 +107,12 @@ export function Finance({
       ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) &&
       !order.payments?.some((payment) => payment.gateway === 'sandbox' && payment.status === 'VERIFIED'),
   );
-  const totalSalesAmount = sales.reduce((sum, order) => sum + order.totalAmount, 0);
+  const totalSalesAmount = sales.reduce((sum, order) => sum + orderRevenue(order), 0);
   const complete = sales.filter((order) => costs[order.id] !== undefined);
-  const completeRevenue = complete.reduce((sum, order) => sum + order.totalAmount, 0);
-  const profit = complete.reduce((sum, order) => sum + order.totalAmount - costs[order.id], 0);
+  const completeRevenue = complete.reduce((sum, order) => sum + orderRevenue(order), 0);
+  const profit = complete.reduce((sum, order) => sum + orderRevenue(order) - costs[order.id], 0);
   const marginPct = completeRevenue > 0 ? Math.round((profit / completeRevenue) * 100) : 0;
-  const maximum = Math.max(1, ...complete.map((order) => Math.abs(order.totalAmount - costs[order.id])));
+  const maximum = Math.max(1, ...complete.map((order) => Math.abs(orderRevenue(order) - costs[order.id])));
   const verifiedCount = allTransactions.filter((t) => t.status === 'VERIFIED').length;
 
   return (

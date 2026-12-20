@@ -415,7 +415,27 @@ export function V2Header() {
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
-                            {activeMegaCategory.subLinks.map((sub, index) => (
+                            {(activeMegaCategory.subLinks.length > 0
+                              ? activeMegaCategory.subLinks
+                              : [
+                                  {
+                                    label: `همه محصولات ${activeMegaCategory.name}`,
+                                    href: activeMegaCategory.href,
+                                  },
+                                  {
+                                    label: 'جدیدترین مدل‌ها',
+                                    href: `${activeMegaCategory.href}?sort=newest`,
+                                  },
+                                  {
+                                    label: 'محبوب‌ترین‌ها',
+                                    href: `${activeMegaCategory.href}?sort=popular`,
+                                  },
+                                  {
+                                    label: 'پیشنهادهای ویژه',
+                                    href: '/shop?special=true',
+                                  },
+                                ]
+                            ).map((sub, index) => (
                               <Link
                                 key={`${sub.label}-${index}`}
                                 href={sub.href}

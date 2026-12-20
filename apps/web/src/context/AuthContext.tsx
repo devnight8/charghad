@@ -75,6 +75,8 @@ interface AuthContextValue {
   wishlistProducts: SavedProduct[];
   sendOtp: (phone: string, allowLocal?: boolean) => Promise<{ ok: boolean; devCode?: string }>;
   verifyOtp: (phone: string, code: string, allowLocal?: boolean, onVerified?: () => Promise<void>) => Promise<boolean>;
+  loginWithPassword: (phone: string, password: string) => Promise<boolean>;
+  registerWithPassword: (data: { phone: string; password: string; firstName?: string; lastName?: string }) => Promise<boolean>;
   sendPreviewOtp: (phone: string) => Promise<boolean>;
   verifyPreviewOtp: (phone: string, code: string, onVerified?: () => Promise<void>) => Promise<boolean>;
   finishPreviewGitHubLogin: () => Promise<boolean>;
@@ -307,6 +309,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     toast.error('کد تایید اشتباه است (کد تست: 123456)');
     return false;
+  };
+
+  const loginWithPassword = async (phone: string, password: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_URL}/auth/password/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ phone, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.accessToken && data.user) {
+        persistUser(data.user, data.accessToken);
+        toast.success('با موفقیت وارد شدید');
+        return true;
+      }
+      const message = Array.isArray(data.message) ? data.message[0] : data.message;
+      toast.error(typeof message === 'string' ? message : 'شماره موبایل یا رمز عبور اشتباه است.');
+      return false;
+    } catch {
+      toast.error('اتصال به سامانهٔ ورود برقرار نشد');
+      return false;
+    }
+  };
+
+  const registerWithPassword = async (payload: {
+    phone: string;
+    password: string;
+    firstName?: string;
+    lastName?: string;
+  }): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_URL}/auth/password/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.accessToken && data.user) {
+        persistUser(data.user, data.accessToken);
+        toast.success('حساب کاربری شما با موفقیت ساخته شد');
+        return true;
+      }
+      const message = Array.isArray(data.message) ? data.message[0] : data.message;
+      toast.error(typeof message === 'string' ? message : 'ثبت‌نام انجام نشد.');
+      return false;
+    } catch {
+      toast.error('اتصال به سامانهٔ ثبت‌نام برقرار نشد');
+      return false;
+    }
   };
 
   const requestPreviewOtp = async (action: 'send' | 'verify', body: { phone: string; code?: string }) => {
@@ -620,6 +671,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         wishlistProducts,
         sendOtp,
         verifyOtp,
+        loginWithPassword,
+        registerWithPassword,
         sendPreviewOtp,
         verifyPreviewOtp,
         finishPreviewGitHubLogin,

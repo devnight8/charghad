@@ -2,17 +2,23 @@
 
 import styles from './CustomerLogin.module.css';
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowRightLeft, Crown, Sparkles } from 'lucide-react';
+import { ArrowRightLeft, Crown, Eye, EyeOff, KeyRound, MessageSquare, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
-const managerPhone = '09162913501';
+const managerPhone = '09169925621';
 
 export function CustomerLogin({ checkout = false, managerOnly = false }: { checkout?: boolean; managerOnly?: boolean }) {
-  const { sendOtp, verifyOtp, sendPreviewOtp, verifyPreviewOtp } = useAuth();
+  const { sendOtp, verifyOtp, loginWithPassword, registerWithPassword, sendPreviewOtp, verifyPreviewOtp } = useAuth();
+  const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('otp');
+  const [passwordMode, setPasswordMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -68,6 +74,43 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     }
   };
 
+  const handlePasswordSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const number = phone.trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16));
+    if (!/^09\d{9}$/.test(number)) {
+      toast.error('شماره موبایل معتبر نیست (مثال: 09169925621).');
+      return;
+    }
+    if (managerOnly && number !== managerPhone) {
+      toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
+      return;
+    }
+    if (passwordMode === 'register' && password.length < 8) {
+      toast.error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+      return;
+    }
+    if (password.length < 6) {
+      toast.error('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+      return;
+    }
+
+    setPending(true);
+    try {
+      if (passwordMode === 'login') {
+        await loginWithPassword(number, password);
+      } else {
+        await registerWithPassword({
+          phone: number,
+          password,
+          firstName: firstName.trim() || undefined,
+          lastName: lastName.trim() || undefined,
+        });
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
   return (
     <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-14">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-200/70 md:grid-cols-2">
@@ -112,7 +155,139 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
           </div>
 
           {preview && managerOnly && <div className="mb-4"><PreviewGitHubLink /></div>}
-          {!otpSent ? (
+
+          {/* Method Switcher: OTP vs Password */}
+          {!otpSent && (
+            <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-100 p-1">
+              <button
+                type="button"
+                onClick={() => setAuthMethod('otp')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                  authMethod === 'otp'
+                    ? 'bg-white text-stone-900 shadow-sm'
+                    : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                کد پیامکی
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMethod('password')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                  authMethod === 'password'
+                    ? 'bg-white text-stone-900 shadow-sm'
+                    : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                رمز عبور
+              </button>
+            </div>
+          )}
+
+          {authMethod === 'password' ? (
+            <form noValidate onSubmit={handlePasswordSubmit} className="space-y-3.5">
+              {!managerOnly && (
+                <div className="flex items-center justify-center gap-4 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setPasswordMode('login')}
+                    className={`border-b-2 pb-1 transition ${
+                      passwordMode === 'login' ? 'border-[#e4097f] text-[#e4097f]' : 'border-transparent text-stone-400 hover:text-stone-700'
+                    }`}
+                  >
+                    ورود به حساب
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPasswordMode('register')}
+                    className={`border-b-2 pb-1 transition ${
+                      passwordMode === 'register' ? 'border-[#e4097f] text-[#e4097f]' : 'border-transparent text-stone-400 hover:text-stone-700'
+                    }`}
+                  >
+                    ثبت‌نام جدید
+                  </button>
+                </div>
+              )}
+
+              {passwordMode === 'register' && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="reg-first" className="mb-1 block text-[11px] font-bold text-stone-700">نام (اختیاری)</label>
+                    <input
+                      id="reg-first"
+                      type="text"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="reg-last" className="mb-1 block text-[11px] font-bold text-stone-700">نام خانوادگی (اختیاری)</label>
+                    <input
+                      id="reg-last"
+                      type="text"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="pwd-phone" className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>
+                <input
+                  id="pwd-phone"
+                  type="tel"
+                  dir="ltr"
+                  placeholder={managerPhone}
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="mb-1.5 block text-xs font-bold text-stone-700">
+                  {passwordMode === 'register' ? 'انتخاب رمز عبور (حداقل ۸ کاراکتر)' : 'رمز عبور'}
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete={passwordMode === 'register' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
+                    onClick={() => setShowPassword(v => !v)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pending}
+                className="w-full rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+              >
+                {pending
+                  ? 'در حال بررسی…'
+                  : passwordMode === 'register'
+                    ? 'ساخت حساب با رمز عبور'
+                    : 'ورود با رمز عبور'}
+              </button>
+            </form>
+          ) : !otpSent ? (
             <form noValidate onSubmit={handleSendOtp} className="space-y-4">
               <div>
                 <label htmlFor="login-phone" className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>

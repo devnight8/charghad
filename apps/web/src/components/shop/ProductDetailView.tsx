@@ -393,7 +393,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               </div>
 
               <div className="flex flex-wrap gap-2.5">
-                {product.variants.map((variant) => {
+                {[...product.variants]
+                  .sort((a, b) => {
+                    const labelA = a.attributes.map((x) => x.label).join(' ');
+                    const labelB = b.attributes.map((x) => x.label).join(' ');
+                    return labelA.localeCompare(labelB, 'fa', { numeric: true });
+                  })
+                  .map((variant) => {
                   const isSelected = variant.id === selectedVariant?.id;
                   const outOfStock = variant.stock <= 0;
                   const colorAttr = variant.attributes.find((a) => a.displayType === 'COLOR_SWATCH');

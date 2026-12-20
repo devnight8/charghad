@@ -13,6 +13,16 @@ export type ParsikSubTab =
   | 'products'
   | 'invoices';
 
+interface TabCacheEntry {
+  items: Record<string, unknown>[];
+  hasLoaded: boolean;
+  page: number;
+  pageSize: number;
+}
+
+// Persists loaded Parsik tab data in memory when switching between sub-tabs
+const parsikTabCache: Partial<Record<Exclude<ParsikSubTab, 'settings'>, TabCacheEntry>> = {};
+
 export function AdminParsikDataView({
   tab,
   apiBase,
@@ -22,20 +32,23 @@ export function AdminParsikDataView({
   apiBase: string;
   token: string;
 }) {
-  const [items, setItems] = useState<Record<string, unknown>[]>([]);
+  const cached = parsikTabCache[tab];
+  const [items, setItems] = useState<Record<string, unknown>[]>(cached?.items ?? []);
   const [loading, setLoading] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(cached?.hasLoaded ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [page, setPage] = useState(cached?.page ?? 1);
+  const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
-  // Reset state when switching tabs — do NOT auto-fetch
+  // Restore cached data when switching tabs (do NOT wipe or auto-fetch)
   useEffect(() => {
-    setItems([]);
-    setHasLoaded(false);
+    const entry = parsikTabCache[tab];
+    setItems(entry?.items ?? []);
+    setHasLoaded(entry?.hasLoaded ?? false);
+    setPage(entry?.page ?? 1);
+    setPageSize(entry?.pageSize ?? 20);
     setError(null);
-    setPage(1);
   }, [tab]);
 
   const isServerPaged = tab === 'products' || tab === 'customers';
@@ -69,7 +82,14 @@ export function AdminParsikDataView({
         setItems([]);
         return;
       }
-      setItems(Array.isArray(data.items) ? data.items : []);
+      const loadedItems = Array.isArray(data.items) ? data.items : [];
+      setItems(loadedItems);
+      parsikTabCache[tab] = {
+        items: loadedItems,
+        hasLoaded: true,
+        page: targetPage,
+        pageSize: targetCount,
+      };
     } catch {
       setError('ارتباط با سرور برقرار نشد.');
       setItems([]);
@@ -347,17 +367,17 @@ export function AdminParsikDataView({
                     )}
                     {tab === 'customers' && (
                       <>
-                        <td className="px-4 py-3 font-mono font-bold text-stone-700">
-                          {String(row.fldCodeTafsili ?? row.Code ?? '—')}
+                        <td className="px-4 py-3 font-mono font-bold text-stone-700" dir="ltr">
+                          {String(row.codeTafzili ?? row.fldCodeTafsili ?? row.Code ?? '—')}
                         </td>
                         <td className="px-4 py-3 font-bold text-stone-900">
-                          {String(row.fldName ?? row.Name ?? '—')}
+                          {String(row.first_name ?? row.firstName ?? row.fldName ?? row.Name ?? '—')}
                         </td>
                         <td className="px-4 py-3 font-mono text-stone-600" dir="ltr">
-                          {String(row.fldMobile ?? row.Mobile ?? '—')}
+                          {String(row.mobile ?? row.fldMobile ?? row.Mobile ?? '—')}
                         </td>
                         <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                          {Number(row.fldMande ?? row.Balance ?? 0).toLocaleString('fa-IR')}
+                          {Number(row.mande ?? row.fldMande ?? row.Balance ?? 0).toLocaleString('fa-IR')}
                         </td>
                       </>
                     )}

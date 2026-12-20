@@ -48,17 +48,20 @@ export function AdminParsikDataView({
     skipped: number;
   } | null>(null);
   const stopImportRef = useRef(false);
+  const loadSequence = useRef(0);
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
   // Restore cached data when switching tabs (auto-load invoices tab only)
   useEffect(() => {
+    loadSequence.current++;
     const entry = parsikTabCache[tab];
     setItems(entry?.items ?? []);
     setHasLoaded(entry?.hasLoaded ?? false);
     setPage(entry?.page ?? 1);
     setPageSize(entry?.pageSize ?? 20);
     setError(null);
+    setLoading(false);
     if (tab === 'invoices') {
       void load(entry?.page ?? 1, entry?.pageSize ?? 20, Boolean(entry?.hasLoaded));
     }
@@ -78,6 +81,7 @@ export function AdminParsikDataView({
   const isServerPaged = tab === 'products' || tab === 'customers' || tab === 'invoices';
 
   const load = async (targetPage = page, targetCount = pageSize, silent = false) => {
+    const sequence = ++loadSequence.current;
     if (!silent) setLoading(true);
     setError(null);
     setHasLoaded(true);
@@ -97,6 +101,7 @@ export function AdminParsikDataView({
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
+      if (sequence !== loadSequence.current) return;
       if (!res.ok || data.status === false) {
         if (!silent) {
           setError(
@@ -117,12 +122,12 @@ export function AdminParsikDataView({
         pageSize: targetCount,
       };
     } catch {
-      if (!silent) {
+      if (!silent && sequence === loadSequence.current) {
         setError('ارتباط با سرور برقرار نشد.');
         setItems([]);
       }
     } finally {
-      if (!silent) setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   };
 
@@ -140,7 +145,7 @@ export function AdminParsikDataView({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.status) {
-        toast.success(`فاکتور در پارسیک ثبت شد (شماره: ${data.invoiceNumber ?? '—'})`, { id: toastId });
+        toast.success(`${data.alreadySent ? 'فاکتور قبلاً ثبت شده است' : 'فاکتور در پارسیک ثبت شد'} (شماره: ${data.invoiceNumber ?? '—'})`, { id: toastId });
         // Optimistic row update so status changes immediately
         setItems((prev) => {
           const next = prev.map((row) =>
@@ -155,6 +160,7 @@ export function AdminParsikDataView({
         void load(page, pageSize, true);
       } else {
         toast.error(data.message || 'ارسال فاکتور به پارسیک ناموفق بود.', { id: toastId });
+        void load(page, pageSize, true);
       }
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === 'AbortError';
@@ -495,6 +501,7 @@ export function AdminParsikDataView({
               {visibleItems.map((row) => {
                 const orderId = String(row.orderId ?? '');
                 const sent = row.invoiceStatus === 'SENT';
+                const reviewRequired = row.invoiceStatus === 'REVIEW_REQUIRED';
                 return (
                   <tr key={orderId} className="hover:bg-stone-50/70">
                     <td className="px-4 py-3 font-mono font-bold text-stone-900">{String(row.orderNumber ?? '—')}</td>
@@ -508,19 +515,19 @@ export function AdminParsikDataView({
                           sent ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                         }`}
                       >
-                        {sent ? 'ثبت‌شده در پارسیک ✓' : 'در انتظار ارسال'}
+                        {sent ? 'ثبت‌شده در پارسیک ✓' : reviewRequired ? 'نیاز به بررسی در پارسیک' : 'در انتظار ارسال'}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-stone-600">{String(row.externalId ?? '—')}</td>
                     <td className="px-4 py-3 text-left">
                       <button
                         type="button"
-                        disabled={pushingId === orderId}
+                        disabled={pushingId === orderId || sent || reviewRequired}
                         onClick={() => void pushInvoice(orderId)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#e4097f] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#c5076d] disabled:opacity-50"
                       >
                         <Send className={`h-3 w-3 ${pushingId === orderId ? 'animate-pulse' : ''}`} />
-                        {pushingId === orderId ? 'در حال ارسال…' : sent ? 'ارسال مجدد' : 'ارسال به پارسیک'}
+                        {pushingId === orderId ? 'در حال ارسال…' : sent ? 'ثبت شده' : reviewRequired ? 'بررسی لازم است' : 'ارسال به پارسیک'}
                       </button>
                     </td>
                   </tr>

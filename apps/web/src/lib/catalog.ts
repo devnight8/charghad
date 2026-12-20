@@ -175,6 +175,7 @@ export interface StoreProduct {
   sku?: string | null;
   imageUrl: string;
   gallery?: string[];
+  imageAlts?: Record<string, string>;
   shortDescription?: string | null;
   description?: string | null;
   specs?: { label: string; value: string }[];

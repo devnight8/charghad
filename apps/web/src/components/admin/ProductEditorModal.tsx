@@ -31,7 +31,7 @@ export interface AdminProductEditorData {
   isSpecialOffer: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
-  images?: Array<{ url: string; isPrimary?: boolean }>;
+  images?: Array<{ url: string; isPrimary?: boolean; alt?: string | null }>;
   categories?: Array<{ category: { id: string } }>;
   variants?: Array<{
     id: string;
@@ -72,6 +72,7 @@ interface ProductDraft {
   seoTitle: string;
   seoDescription: string;
   imageUrls: string;
+  imageAlts: Record<string, string>;
   categoryIds: string[];
   attributeValueIds: string[];
   specs: Array<{ label: string; value: string }>;
@@ -104,6 +105,7 @@ const EMPTY_DRAFT: ProductDraft = {
   seoTitle: '',
   seoDescription: '',
   imageUrls: '',
+  imageAlts: {},
   categoryIds: [],
   attributeValueIds: [],
   specs: [],
@@ -131,6 +133,7 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
     seoTitle: product.seoTitle || '',
     seoDescription: product.seoDescription || '',
     imageUrls: productImageUrls(product.images).join('\n'),
+    imageAlts: Object.fromEntries((product.images ?? []).map((image) => [image.url, image.alt ?? ''])),
     categoryIds: product.categories?.map((item) => item.category.id) || [],
     attributeValueIds: [],
     specs: product.specs?.map((spec) => ({ label: spec.label, value: spec.value })) || [],
@@ -239,7 +242,11 @@ export function ProductEditorModal({
       seoTitle: draft.seoTitle.trim() || null,
       seoDescription: draft.seoDescription.trim() || null,
       categoryIds: draft.categoryIds,
-      ...(!product || imageUrls.join('\n') !== productImageUrls(product.images).join('\n') ? { imageUrls } : {}),
+      images: imageUrls.map((url, index) => ({
+        url,
+        alt: (draft.imageAlts[url] ?? '').trim() || null,
+        isPrimary: index === 0,
+      })),
     };
 
     if (!product && variantCombinations.length) {
@@ -277,8 +284,8 @@ export function ProductEditorModal({
         },
       );
       if (!response.ok) {
-        const message = await response.text();
-        toast.error(message || `ذخیره محصول انجام نشد (کد ${response.status}).`);
+        const data = await response.json().catch(() => ({}));
+        toast.error(data.message || `ذخیره محصول انجام نشد (کد ${response.status}).`);
         return;
       }
       toast.success(product ? 'اطلاعات کامل محصول ذخیره شد.' : 'محصول جدید با موفقیت ثبت شد.');
@@ -352,8 +359,8 @@ export function ProductEditorModal({
           {imageUrls.length > 0 && (
             <div className="flex flex-wrap gap-2" aria-label="تصاویر انتخاب‌شدهٔ محصول">
               {imageUrls.map((url, index) => (
-                <div key={`${index}:${url}`} className="relative w-28 space-y-1 rounded-xl border border-stone-200 p-1.5 text-center">
-                  <img src={url} alt={index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`} className="h-28 w-full rounded-lg object-cover" />
+                <div key={`${index}:${url}`} className="relative w-44 space-y-1 rounded-xl border border-stone-200 p-2 text-center">
+                  <img src={url} alt={draft.imageAlts[url] || (index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`)} className="h-28 w-full rounded-lg object-cover" />
                   <button type="button" aria-label={`حذف تصویر ${index + 1} محصول`}
                     onClick={() => updateDraft('imageUrls', imageUrls.filter((_, position) => position !== index).join('\n'))}
                     className="absolute start-2 top-1 rounded-full bg-white p-1 text-rose-700"><X aria-hidden="true" className="h-4 w-4" /></button>
@@ -362,6 +369,16 @@ export function ProductEditorModal({
                       onClick={() => updateDraft('imageUrls', [url, ...imageUrls.filter((_, position) => position !== index)].join('\n'))}
                       className="text-xs font-bold text-stone-700 hover:text-pink-700">انتخاب به‌عنوان اصلی</button>
                   )}
+                  <label className="block text-right text-[11px] font-bold text-stone-600">
+                    متن جایگزین تصویر (ALT)
+                    <input
+                      value={draft.imageAlts[url] ?? ''}
+                      onChange={(event) => updateDraft('imageAlts', { ...draft.imageAlts, [url]: event.target.value })}
+                      maxLength={255}
+                      placeholder="توصیف دقیق تصویر"
+                      className={`${fieldClass} mt-1`}
+                    />
+                  </label>
                 </div>
               ))}
             </div>

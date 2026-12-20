@@ -245,7 +245,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             ) : (
               <img
                 src={currentImage}
-                alt={product.title}
+                alt={product.imageAlts?.[currentImage] || product.title}
                 style={
                   lensPos
                     ? { transformOrigin: `${lensPos.x}% ${lensPos.y}%`, transform: 'scale(1.85)' }
@@ -282,7 +282,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               >
                 <img
                   src={imgUrl}
-                  alt={`${product.title} - نمای ${idx + 1}`}
+                  alt={product.imageAlts?.[imgUrl] || `${product.title} - نمای ${idx + 1}`}
                   className="h-full w-full object-cover object-top"
                 />
               </button>
@@ -742,7 +742,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           <div className="flex items-center gap-3">
             <img
               src={product.imageUrl}
-              alt={product.title}
+              alt={product.imageAlts?.[product.imageUrl] || product.title}
               className="h-10 w-10 rounded-lg object-cover object-top"
             />
             <div>
@@ -831,7 +831,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </button>
           <img
             src={currentImage}
-            alt={product.title}
+            alt={product.imageAlts?.[currentImage] || product.title}
             {...swipe}
             className="max-h-[88vh] max-w-[90vw] cursor-zoom-in rounded-xl object-contain shadow-2xl transition-transform"
             style={{transform:zoom?'scale(2)':'none'}}

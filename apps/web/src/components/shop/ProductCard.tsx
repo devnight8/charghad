@@ -55,7 +55,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         <Link href={`/product/${product.slug}`} className="block h-full w-full">
           <img
             src={product.imageUrl}
-            alt={product.title}
+            alt={product.imageAlts?.[product.imageUrl] || product.title}
             className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
             loading="lazy"
           />

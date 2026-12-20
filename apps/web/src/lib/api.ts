@@ -28,7 +28,7 @@ interface ApiProductRaw {
   ratingAvg: number;
   ratingCount: number;
   soldCount?: number;
-  images?: { url: string; isPrimary?: boolean }[];
+  images?: { url: string; isPrimary?: boolean; alt?: string | null }[];
   categories?: { isPrimary?: boolean; category: { slug: string; name: string } }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
   variants?: {
@@ -65,6 +65,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     sku: raw.sku,
     imageUrl: mainImage,
     gallery: images.length > 0 ? images : fallbackMatch?.gallery || [mainImage],
+    imageAlts: Object.fromEntries((raw.images ?? []).filter((image) => image.alt?.trim()).map((image) => [image.url, image.alt!])),
     shortDescription: raw.shortDescription || fallbackMatch?.shortDescription,
     description: raw.description || fallbackMatch?.description,
     specs: Array.isArray(raw.specs) ? raw.specs : fallbackMatch?.specs,

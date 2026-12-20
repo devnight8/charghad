@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, MessageSquare, Save, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
 type SmsProvider = 'ippanel' | 'melipayamak' | 'kavenegar' | 'smsir' | 'console';
 
@@ -142,18 +143,16 @@ export function AdminSmsSettingsTab({
             <label htmlFor="sms-provider" className="mb-1.5 block text-xs font-bold text-stone-700">
               ارائه‌دهنده پیامک
             </label>
-            <select
+            <CustomSelect
               id="sms-provider"
               value={form.provider}
-              onChange={(e) => setForm((prev) => ({ ...prev, provider: e.target.value as SmsProvider }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-900 outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
-            >
-              {PROVIDERS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setForm((prev) => ({ ...prev, provider: val as SmsProvider }))}
+              options={PROVIDERS.map((p) => ({
+                value: p.id,
+                label: p.label,
+                description: p.hint,
+              }))}
+            />
             <p className="mt-1.5 text-[11px] text-stone-500">{selectedProvider.hint}</p>
           </div>
 

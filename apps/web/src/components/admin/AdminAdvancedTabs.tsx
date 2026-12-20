@@ -22,6 +22,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import { formatToman as formatPrice } from '@/lib/catalog';
 import { AdminImageField } from './AdminImageField';
 
@@ -705,15 +706,15 @@ export function AdminSystemTab({
         </h3>
         <form noValidate onSubmit={addBanner} className="mb-5 space-y-3 rounded-xl bg-gray-50 p-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select
+            <CustomSelect
               value={bannerPlacement}
-              onChange={(e) => setBannerPlacement(e.target.value as AdminBannerRow['placement'])}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
-            >
-              {Object.entries(BANNER_PLACEMENT_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              onChange={(val) => setBannerPlacement(val as AdminBannerRow['placement'])}
+              buttonClassName="rounded-xl bg-white py-2 text-xs"
+              options={Object.entries(BANNER_PLACEMENT_LABELS).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
             <input
               type="text"
               value={bannerTitle}

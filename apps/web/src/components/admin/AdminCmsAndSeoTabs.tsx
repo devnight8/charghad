@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import { DEFAULT_FOOTER_SETTINGS } from '@/context/SiteConfigContext';
 import type {
   LiveFooterLink,
@@ -718,20 +719,17 @@ export function AdminCategoriesSeoTab({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-stone-700">دسته والد (اختیاری برای زیردسته)</label>
-                <select
+                <CustomSelect
                   value={form.parentId}
-                  onChange={(e) => setForm({ ...form, parentId: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
-                >
-                  <option value="">دسته اصلی (بدون والد)</option>
-                  {categories
-                    .filter((c) => c.id !== editing?.id)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
+                  onChange={(val) => setForm({ ...form, parentId: val })}
+                  buttonClassName="rounded-xl bg-white py-2 text-xs"
+                  options={[
+                    { value: '', label: 'دسته اصلی (بدون والد)' },
+                    ...categories
+                      .filter((c) => c.id !== editing?.id)
+                      .map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-stone-700">برچسب زیرعنوان (Badge)</label>
@@ -1175,17 +1173,18 @@ export function AdminMagazineCmsTab({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-stone-700">دسته‌بندی مقاله</label>
-                <select
+                <CustomSelect
                   value={form.categoryName}
-                  onChange={(e) => setForm({ ...form, categoryName: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold"
-                >
-                  <option value="راهنمای خرید">راهنمای خرید</option>
-                  <option value="شناخت پارچه">شناخت پارچه</option>
-                  <option value="استایل حجاب">استایل حجاب</option>
-                  <option value="نگهداری و مراقبت">نگهداری و مراقبت</option>
-                  <option value="عقد و عروسی">عقد و عروسی</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, categoryName: val })}
+                  buttonClassName="rounded-xl bg-white py-2 text-xs"
+                  options={[
+                    { value: 'راهنمای خرید', label: 'راهنمای خرید' },
+                    { value: 'شناخت پارچه', label: 'شناخت پارچه' },
+                    { value: 'استایل حجاب', label: 'استایل حجاب' },
+                    { value: 'نگهداری و مراقبت', label: 'نگهداری و مراقبت' },
+                    { value: 'عقد و عروسی', label: 'عقد و عروسی' },
+                  ]}
+                />
               </div>
               <div className="sm:col-span-2">
                 <AdminImageField label="تصویر کاور مقاله" value={form.coverImageUrl} apiBase={apiBase} token={token}
@@ -2026,16 +2025,17 @@ export function AdminSiteSettingsTab({
                     <span className="text-[11px] font-bold text-stone-600">آیکن</span>
                     <span className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2">
                       <FooterSocialIcon icon={social.icon} className="h-4 w-4 shrink-0 text-stone-500" />
-                      <select
+                      <CustomSelect
                         value={social.icon}
-                        onChange={(event) => updateFooterSocialLink(index, { icon: event.target.value })}
+                        onChange={(val) => updateFooterSocialLink(index, { icon: val })}
                         aria-label={`آیکن شبکه اجتماعی ${index + 1}`}
-                        className="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none"
-                      >
-                        {FOOTER_SOCIAL_ICON_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
+                        className="min-w-0 flex-1"
+                        buttonClassName="rounded-xl border-transparent bg-transparent py-1.5 text-xs hover:bg-stone-50"
+                        options={FOOTER_SOCIAL_ICON_OPTIONS.map((option) => ({
+                          value: option.value,
+                          label: option.label,
+                        }))}
+                      />
                     </span>
                   </label>
                   <label className="block space-y-1.5">
@@ -2170,15 +2170,15 @@ export function AdminSiteSettingsTab({
             placeholder="نظر یا نقل‌قول خریدار"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
           />
-          <select
-            value={vidRating}
-            onChange={(e) => setVidRating(Number(e.target.value))}
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-          >
-            {[5, 4, 3, 2, 1].map((rating) => (
-              <option key={rating} value={rating}>{rating} ستاره</option>
-            ))}
-          </select>
+          <CustomSelect
+            value={String(vidRating)}
+            onChange={(val) => setVidRating(Number(val))}
+            buttonClassName="rounded-xl py-2 text-xs"
+            options={[5, 4, 3, 2, 1].map((rating) => ({
+              value: String(rating),
+              label: `${rating} ستاره`,
+            }))}
+          />
           <button
             type="submit"
             className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
@@ -2326,16 +2326,16 @@ export function AdminSiteSettingsTab({
                       aria-label="نظر یا نقل‌قول خریدار"
                       className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
                     />
-                    <select
-                      value={editingVideo.rating ?? 5}
-                      onChange={(e) => updateVideoDraft('rating', Number(e.target.value))}
+                    <CustomSelect
+                      value={String(editingVideo.rating ?? 5)}
+                      onChange={(val) => updateVideoDraft('rating', Number(val))}
                       aria-label="امتیاز"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-                    >
-                      {[5, 4, 3, 2, 1].map((rating) => (
-                        <option key={rating} value={rating}>{rating} ستاره</option>
-                      ))}
-                    </select>
+                      buttonClassName="rounded-xl py-2 text-xs"
+                      options={[5, 4, 3, 2, 1].map((rating) => ({
+                        value: String(rating),
+                        label: `${rating} ستاره`,
+                      }))}
+                    />
                     <label className="flex items-center gap-2 rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-700">
                       <input
                         type="checkbox"

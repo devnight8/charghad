@@ -93,6 +93,7 @@ import {
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -1834,18 +1835,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 disabled={Boolean(updatingOrderIds[order.id])}
                                 className="w-60 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white disabled:opacity-60"
                               />
-                              <select
+                              <CustomSelect
                                 value={order.status}
-                                onChange={(e) => updateOrderStatus(order.id, e.target.value, order.trackingCode)}
+                                onChange={(val) => updateOrderStatus(order.id, val, order.trackingCode)}
                                 disabled={Boolean(updatingOrderIds[order.id])}
-                                className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
-                              >
-                                {Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => (
-                                  <option key={k} value={k}>
-                                    {v.label}
-                                  </option>
-                                ))}
-                              </select>
+                                className="min-w-[165px]"
+                                buttonClassName="rounded-xl bg-white py-2 text-xs"
+                                options={Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => ({
+                                  value: k,
+                                  label: v.label,
+                                }))}
+                              />
                               <button
                                 type="button"
                                 disabled={Boolean(updatingOrderIds[order.id])}
@@ -1919,15 +1919,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 <div className="text-[10px] text-amber-600">{c.loyaltyPoints} امتیاز باشگاه</div>
                               </td>
                               <td className="px-5 py-3.5">
-                                <select
+                                <CustomSelect
                                   value={c.role}
-                                  onChange={(e) => handleRoleChange(c.id, e.target.value as AdminCustomer['role'])}
-                                  className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#e4097f]"
-                                >
-                                  <option value="CUSTOMER">مشتری (CUSTOMER)</option>
-                                  <option value="STAFF">اپراتور/انبار (STAFF)</option>
-                                  <option value="ADMIN">مدیر کل (ADMIN)</option>
-                                </select>
+                                  onChange={(val) => handleRoleChange(c.id, val as AdminCustomer['role'])}
+                                  className="min-w-[170px]"
+                                  buttonClassName="rounded-xl py-1.5 text-xs"
+                                  options={[
+                                    { value: 'CUSTOMER', label: 'مشتری (CUSTOMER)' },
+                                    { value: 'STAFF', label: 'اپراتور/انبار (STAFF)' },
+                                    { value: 'ADMIN', label: 'مدیر کل (ADMIN)' },
+                                  ]}
+                                />
                               </td>
                               <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-1.5">
@@ -1983,36 +1985,43 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                           />
                         </label>
-                        <select
+                        <CustomSelect
                           value={reviewStatusFilter}
-                          onChange={(e) => setReviewStatusFilter(e.target.value as typeof reviewStatusFilter)}
-                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
-                        >
-                          <option value="ALL">همه وضعیت‌ها</option>
-                          <option value="PENDING">در انتظار</option>
-                          <option value="APPROVED">تاییدشده</option>
-                          <option value="REJECTED">ردشده</option>
-                        </select>
-                        <select
-                          value={reviewRatingFilter}
-                          onChange={(e) => setReviewRatingFilter(e.target.value as typeof reviewRatingFilter)}
-                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
-                        >
-                          <option value="ALL">همه امتیازها</option>
-                          {[5, 4, 3, 2, 1].map((rating) => (
-                            <option key={rating} value={rating}>{rating} ستاره</option>
-                          ))}
-                        </select>
-                        <select
+                          onChange={(val) => setReviewStatusFilter(val as typeof reviewStatusFilter)}
+                          className="min-w-[140px]"
+                          buttonClassName="h-10 rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'ALL', label: 'همه وضعیت‌ها' },
+                            { value: 'PENDING', label: 'در انتظار' },
+                            { value: 'APPROVED', label: 'تاییدشده' },
+                            { value: 'REJECTED', label: 'ردشده' },
+                          ]}
+                        />
+                        <CustomSelect
+                          value={String(reviewRatingFilter)}
+                          onChange={(val) => setReviewRatingFilter(val as typeof reviewRatingFilter)}
+                          className="min-w-[140px]"
+                          buttonClassName="h-10 rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'ALL', label: 'همه امتیازها' },
+                            ...[5, 4, 3, 2, 1].map((rating) => ({
+                              value: String(rating),
+                              label: `${rating} ستاره`,
+                            })),
+                          ]}
+                        />
+                        <CustomSelect
                           value={reviewSort}
-                          onChange={(e) => setReviewSort(e.target.value as typeof reviewSort)}
-                          className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold"
-                        >
-                          <option value="newest">جدیدترین</option>
-                          <option value="oldest">قدیمی‌ترین</option>
-                          <option value="highest">بیشترین امتیاز</option>
-                          <option value="lowest">کمترین امتیاز</option>
-                        </select>
+                          onChange={(val) => setReviewSort(val as typeof reviewSort)}
+                          className="min-w-[140px]"
+                          buttonClassName="h-10 rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'newest', label: 'جدیدترین' },
+                            { value: 'oldest', label: 'قدیمی‌ترین' },
+                            { value: 'highest', label: 'بیشترین امتیاز' },
+                            { value: 'lowest', label: 'کمترین امتیاز' },
+                          ]}
+                        />
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-stone-600">
@@ -2158,9 +2167,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </div>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <input value={editingReview.title} onChange={(e) => setEditingReview((prev) => ({ ...prev, title: e.target.value }))} placeholder="عنوان نظر" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs" />
-                              <select value={editingReview.rating} onChange={(e) => setEditingReview((prev) => ({ ...prev, rating: e.target.value }))} className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs">
-                                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} ستاره</option>)}
-                              </select>
+                              <CustomSelect
+                                value={String(editingReview.rating)}
+                                onChange={(val) => setEditingReview((prev) => ({ ...prev, rating: val }))}
+                                buttonClassName="rounded-xl py-2.5 text-xs"
+                                options={[5, 4, 3, 2, 1].map((rating) => ({
+                                  value: String(rating),
+                                  label: `${rating} ستاره`,
+                                }))}
+                              />
                               <textarea value={editingReview.body} onChange={(e) => setEditingReview((prev) => ({ ...prev, body: e.target.value }))} rows={4} placeholder="متن نظر" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
                               <textarea value={editingReview.storeReply} onChange={(e) => setEditingReview((prev) => ({ ...prev, storeReply: e.target.value }))} rows={3} placeholder="پاسخ رسمی فروشگاه" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
                               <input value={editingReview.rejectionReason} onChange={(e) => setEditingReview((prev) => ({ ...prev, rejectionReason: e.target.value }))} placeholder="دلیل رد" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs sm:col-span-2" />
@@ -2193,14 +2208,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
                         className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase outline-none focus:border-[#e4097f] focus:bg-white"
                       />
-                      <select
+                      <CustomSelect
                         value={couponType}
-                        onChange={(e) => setCouponType(e.target.value as 'PERCENT' | 'FIXED')}
-                        className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold"
-                      >
-                        <option value="PERCENT">درصدی (%)</option>
-                        <option value="FIXED">مبلغ ثابت (تومان)</option>
-                      </select>
+                        onChange={(val) => setCouponType(val as 'PERCENT' | 'FIXED')}
+                        className="min-w-[160px]"
+                        buttonClassName="rounded-xl bg-white py-2.5 text-xs"
+                        options={[
+                          { value: 'PERCENT', label: 'درصدی (%)' },
+                          { value: 'FIXED', label: 'مبلغ ثابت (تومان)' },
+                        ]}
+                      />
                       <label className="text-xs">انقضا (اختیاری) <input className="rounded-xl border p-2" type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
                       <input
                         type="number"

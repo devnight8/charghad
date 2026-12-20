@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Palette, Plus, Ruler, SlidersHorizontal, Trash2, Type, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
 export interface AdminAttributeValueRow {
   id: string;
@@ -183,15 +184,16 @@ export function AdminAttributesTab({
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold text-stone-700">نوع نمایش در سایت</label>
-            <select
+            <CustomSelect
               value={displayType}
-              onChange={(e) => setDisplayType(e.target.value as AdminAttributeRow['displayType'])}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs font-bold outline-none focus:border-[#e4097f]"
-            >
-              <option value="PILL">دکمه / سایز (PILL)</option>
-              <option value="COLOR_SWATCH">پالت رنگ (COLOR_SWATCH)</option>
-              <option value="TEXT">متن / مشخصه (TEXT)</option>
-            </select>
+              onChange={(val) => setDisplayType(val as AdminAttributeRow['displayType'])}
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[
+                { value: 'PILL', label: 'دکمه / سایز (PILL)' },
+                { value: 'COLOR_SWATCH', label: 'پالت رنگ (COLOR_SWATCH)' },
+                { value: 'TEXT', label: 'متن / مشخصه (TEXT)' },
+              ]}
+            />
           </div>
           <div className="flex items-end">
             <button

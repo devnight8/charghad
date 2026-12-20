@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { methodIds, shippingSettings, validShipping, type ShippingId, type ShippingRule, type ShippingSettings } from '@charghad/shared';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
 const field = 'mt-2 block w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-3 text-sm outline-none focus:border-brand focus:bg-white';
 
@@ -70,10 +71,15 @@ export function ShippingTab({ settings, apiBase, token, onSaved }: {
                 <input className={field} maxLength={160} placeholder="مثلاً تحویل طی ۲ تا ۴ روز کاری" value={rule.description} onChange={event => change(id, { description: event.target.value })} />
               </label>
               <label className="block">نحوه دریافت کرایه
-                <select className={field} value={rule.collect ? 'collect' : 'fixed'} onChange={event => change(id, { collect: event.target.value === 'collect' })}>
-                  <option value="fixed">هزینه ثابت یا رایگان</option>
-                  <option value="collect">پس‌کرایه در محل</option>
-                </select>
+                <CustomSelect
+                  value={rule.collect ? 'collect' : 'fixed'}
+                  onChange={(val) => change(id, { collect: val === 'collect' })}
+                  className="mt-1"
+                  options={[
+                    { value: 'fixed', label: 'هزینه ثابت یا رایگان' },
+                    { value: 'collect', label: 'پس‌کرایه در محل' },
+                  ]}
+                />
               </label>
               {rule.collect ? <p className="rounded-xl bg-stone-50 p-3 text-xs leading-6">مشتری کرایه را هنگام تحویل می‌پردازد. مبلغی به سفارش اضافه نمی‌شود.</p> : <>
                 <label className="block">هزینه ارسال (صفر برای ارسال رایگان)

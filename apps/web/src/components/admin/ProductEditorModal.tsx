@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
 import { ProductRichTextEditor } from './ProductRichTextEditor';
 import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
@@ -417,18 +418,28 @@ export function ProductEditorModal({
             </label>
             <label className="space-y-1 text-[11px] font-bold text-stone-600">
               نوع محصول
-              <select value={draft.productType} onChange={(e) => updateDraft('productType', e.target.value as ProductDraft['productType'])} className={fieldClass}>
-                <option value="SIMPLE">ساده</option>
-                <option value="VARIABLE">دارای تنوع</option>
-              </select>
+              <CustomSelect
+                value={draft.productType}
+                onChange={(val) => updateDraft('productType', val as ProductDraft['productType'])}
+                buttonClassName="rounded-xl py-2 text-xs"
+                options={[
+                  { value: 'SIMPLE', label: 'ساده' },
+                  { value: 'VARIABLE', label: 'دارای تنوع' },
+                ]}
+              />
             </label>
             <label className="space-y-1 text-[11px] font-bold text-stone-600">
               وضعیت انتشار
-              <select value={draft.status} onChange={(e) => updateDraft('status', e.target.value as ProductDraft['status'])} className={fieldClass}>
-                <option value="DRAFT">پیش‌نویس</option>
-                <option value="PUBLISHED">منتشرشده</option>
-                <option value="ARCHIVED">بایگانی</option>
-              </select>
+              <CustomSelect
+                value={draft.status}
+                onChange={(val) => updateDraft('status', val as ProductDraft['status'])}
+                buttonClassName="rounded-xl py-2 text-xs"
+                options={[
+                  { value: 'DRAFT', label: 'پیش‌نویس' },
+                  { value: 'PUBLISHED', label: 'منتشرشده' },
+                  { value: 'ARCHIVED', label: 'بایگانی' },
+                ]}
+              />
             </label>
             <label className="space-y-1 text-[11px] font-bold text-stone-600">
               SKU محصول

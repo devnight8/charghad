@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   ChadorModelRow,
   DEFAULT_UX_SETTINGS,
@@ -484,16 +485,16 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-stone-700">استان پیش‌فرض فرم آدرس</label>
-              <select
+              <CustomSelect
                 value={form.defaultProvince}
-                onChange={(e) => setForm((prev) => ({ ...prev, defaultProvince: e.target.value }))}
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
-              >
-                <option value="">بدون پیش‌فرض</option>
-                {PROVINCE_NAMES.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
+                onChange={(val) => setForm((prev) => ({ ...prev, defaultProvince: val }))}
+                searchable
+                buttonClassName="rounded-xl py-2 text-xs"
+                options={[
+                  { value: '', label: 'بدون پیش‌فرض' },
+                  ...PROVINCE_NAMES.map((p) => ({ value: p, label: p })),
+                ]}
+              />
             </div>
           </div>
           <div>
@@ -548,15 +549,15 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-stone-700">تعداد محصولات</label>
-              <select
-                value={form.articleProductsCount}
-                onChange={(e) => setForm((prev) => ({ ...prev, articleProductsCount: Number(e.target.value) }))}
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
-              >
-                {[2, 3, 4, 6].map((n) => (
-                  <option key={n} value={n}>{n.toLocaleString('fa-IR')} محصول</option>
-                ))}
-              </select>
+              <CustomSelect
+                value={String(form.articleProductsCount)}
+                onChange={(val) => setForm((prev) => ({ ...prev, articleProductsCount: Number(val) }))}
+                buttonClassName="rounded-xl py-2 text-xs"
+                options={[2, 3, 4, 6].map((n) => ({
+                  value: String(n),
+                  label: `${n.toLocaleString('fa-IR')} محصول`,
+                }))}
+              />
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 border-t border-stone-100 pt-3 sm:grid-cols-2">

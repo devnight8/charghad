@@ -124,6 +124,31 @@ export async function fetchLiveCategoryBySlug(slug: string): Promise<StoreCatego
   }
 }
 
+export interface LiveCategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  parentId?: string | null;
+  imageUrl?: string | null;
+  badgeText?: string | null;
+  sortOrder?: number;
+  isFeatured?: boolean;
+  isActive?: boolean;
+  children?: LiveCategoryNode[];
+  _count?: { products: number };
+}
+
+export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
+  try {
+    const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchHomeCategories(): Promise<StoreCategory[]> {
   try {
     const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });

@@ -1,6 +1,6 @@
 'use client';
 
-import { fetchLiveProducts } from '@/lib/api';
+import { fetchLiveCategoryTree, fetchLiveProducts, type LiveCategoryNode } from '@/lib/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -50,6 +50,60 @@ export function V2Header() {
   const [promoIdx, setPromoIdx] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [megaOpen, setMegaOpen] = useState(false);
+  const [liveCategories, setLiveCategories] = useState<LiveCategoryNode[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchLiveCategoryTree().then((tree) => {
+      if (active && tree && tree.length > 0) {
+        setLiveCategories(tree);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const megaCategories = useMemo(() => {
+    if (!liveCategories || liveCategories.length === 0) {
+      return header.megaCategories;
+    }
+
+    const bySlug = new Map(header.megaCategories.map((c) => [c.slug, c]));
+    const byName = new Map(header.megaCategories.map((c) => [c.name.trim(), c]));
+    const defaultImg = header.megaCategories[0]?.imageUrl || '';
+
+    return liveCategories
+      .filter((cat) => cat.isActive !== false)
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      .map((cat) => {
+        const matched = bySlug.get(cat.slug) || byName.get(cat.name.trim());
+        const liveChildren = (cat.children || [])
+          .filter((child) => child.isActive !== false)
+          .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+
+        const imageUrl = cat.imageUrl || matched?.imageUrl || defaultImg;
+        const catHref = `/${cat.slug}`;
+
+        return {
+          slug: cat.slug,
+          name: cat.name,
+          href: catHref,
+          imageUrl,
+          badgeText: cat.badgeText || matched?.badgeText || (liveChildren.length > 0 ? `${liveChildren.length.toLocaleString('fa-IR')} زیردسته` : ''),
+          subLinks: liveChildren.map((child) => ({
+            label: child.name,
+            href: `/${child.slug}`,
+          })),
+          featuredImage: matched?.featuredImage || imageUrl,
+          featuredTitle: matched?.featuredTitle || cat.name,
+          featuredSub: matched?.featuredSub || (cat._count?.products ? `${cat._count.products.toLocaleString('fa-IR')} محصول فعال` : 'مشاهده محصولات این دسته‌بندی'),
+          featuredPrice: matched?.featuredPrice || '',
+          featuredHref: matched?.featuredHref || catHref,
+        };
+      });
+  }, [liveCategories, header.megaCategories]);
+
   const [activeMegaCatSlug, setActiveMegaCatSlug] = useState<string>(
     header.megaCategories[0]?.slug || '',
   );
@@ -74,10 +128,10 @@ export function V2Header() {
   };
 
   useEffect(() => {
-    if (!header.megaCategories.some((category) => category.slug === activeMegaCatSlug)) {
-      setActiveMegaCatSlug(header.megaCategories[0]?.slug || '');
+    if (!megaCategories.some((category) => category.slug === activeMegaCatSlug)) {
+      setActiveMegaCatSlug(megaCategories[0]?.slug || '');
     }
-  }, [activeMegaCatSlug, header.megaCategories]);
+  }, [activeMegaCatSlug, megaCategories]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -115,7 +169,7 @@ export function V2Header() {
     return () => { active = false; clearTimeout(timer); };
   }, [searchOpen, searchQuery]);
 
-  const activeMegaCategory = header.megaCategories.find(
+  const activeMegaCategory = megaCategories.find(
     (category) => category.slug === activeMegaCatSlug,
   );
 
@@ -214,7 +268,7 @@ export function V2Header() {
                     href={item.href}
                     onMouseEnter={() => {
                       setHoveredNav(item.id);
-                      setMegaOpen(Boolean(item.hasMegaMenu && header.megaCategories.length));
+                      setMegaOpen(Boolean(item.hasMegaMenu && megaCategories.length));
                     }}
                     className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[12.5px] font-bold transition-colors xl:px-3.5 xl:text-[13px]"
                     style={{ color: isHovered ? '#ffffff' : header.textColor }}
@@ -353,7 +407,7 @@ export function V2Header() {
                   </p>
 
                   <div className="grid grid-cols-2 gap-1.5">
-                    {header.megaCategories.map((cat) => {
+                    {megaCategories.map((cat) => {
                       const active = cat.slug === activeMegaCategory.slug;
                       return (
                         <button
@@ -703,7 +757,7 @@ export function V2Header() {
                   </nav>
                 ) : (
                   <nav className="flex flex-col gap-1">
-                    {header.megaCategories.map((cat) => (
+                    {megaCategories.map((cat) => (
                       <Link
                         key={cat.slug}
                         href={cat.href}

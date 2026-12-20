@@ -311,7 +311,15 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             </div>
 
             {product.shortDescription && (
-              <p className="mt-3 text-sm leading-7 text-ink-body">{product.shortDescription}</p>
+              <div
+                className="mt-3 text-sm leading-7 text-ink-body [&_li]:mb-1 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-ink-heading [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeHtml(product.shortDescription, {
+                    allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
+                    allowedAttributes: {},
+                  }),
+                }}
+              />
             )}
           </div>
 
@@ -600,7 +608,17 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               __html: sanitizeHtml(product.description),
             }}
           />
-        ) : <p className="product-seo-content max-w-4xl">{product.shortDescription}</p>)}
+        ) : product.shortDescription ? (
+          <div
+            className="product-seo-content max-w-4xl [&_li]:mb-1.5 [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHtml(product.shortDescription, {
+                allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
+                allowedAttributes: {},
+              }),
+            }}
+          />
+        ) : null)}
 
         {activeTab === 'reviews' && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

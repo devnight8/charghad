@@ -42,6 +42,7 @@ export function CustomSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightIndex, setHighlightIndex] = useState(-1);
+  const [dropUp, setDropUp] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +75,13 @@ export function CustomSelect({
   }, [open]);
 
   useEffect(() => {
+    if (open && rootRef.current) {
+      const rect = rootRef.current.getBoundingClientRect();
+      const estimated = Math.min(320, options.length * 40 + (showSearch ? 56 : 16));
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setDropUp(spaceBelow < estimated + 12 && spaceAbove > spaceBelow);
+    }
     if (open) {
       const idx = filtered.findIndex((opt) => opt.value === value);
       setHighlightIndex(idx >= 0 ? idx : 0);
@@ -161,7 +169,7 @@ export function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 z-50 mt-2 w-full min-w-[210px] overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-[0_18px_45px_rgba(28,25,23,0.14)] ring-1 ring-black/5"
+          className={`absolute right-0 z-50 w-full min-w-[210px] overflow-hidden ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'} rounded-2xl border border-stone-200/90 bg-white shadow-[0_18px_45px_rgba(28,25,23,0.14)] ring-1 ring-black/5`}
         >
           {showSearch && (
             <div className="border-b border-stone-100 p-2">

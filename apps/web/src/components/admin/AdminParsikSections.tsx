@@ -128,21 +128,45 @@ export function AdminParsikDataView({
 
   const pushInvoice = async (orderId: string) => {
     setPushingId(orderId);
+    const toastId = `parsik-push-${orderId}`;
+    toast.loading('در حال ارسال فاکتور به پارسیک… (بررسی مشتری و ثبت فاکتور)', { id: toastId });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 75000);
     try {
       const res = await fetch(`${apiBase}/admin/parsik/invoices/${encodeURIComponent(orderId)}/push`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.status) {
-        toast.success(`فاکتور در پارسیک ثبت شد (شماره: ${data.invoiceNumber ?? '—'})`);
-        await load(page, pageSize);
+        toast.success(`فاکتور در پارسیک ثبت شد (شماره: ${data.invoiceNumber ?? '—'})`, { id: toastId });
+        // Optimistic row update so status changes immediately
+        setItems((prev) => {
+          const next = prev.map((row) =>
+            String(row.orderId) === orderId
+              ? { ...row, invoiceStatus: 'SENT', externalId: data.invoiceNumber ?? row.externalId }
+              : row,
+          );
+          const entry = parsikTabCache[tab];
+          if (entry) parsikTabCache[tab] = { ...entry, items: next };
+          return next;
+        });
+        void load(page, pageSize, true);
       } else {
-        toast.error(data.message || 'ارسال فاکتور به پارسیک ناموفق بود.');
+        toast.error(data.message || 'ارسال فاکتور به پارسیک ناموفق بود.', { id: toastId });
       }
-    } catch {
-      toast.error('خطا در ارسال فاکتور به پارسیک.');
+    } catch (err) {
+      const aborted = err instanceof DOMException && err.name === 'AbortError';
+      toast.error(
+        aborted
+          ? 'پاسخ پارسیک بیش از حد طول کشید. وضعیت را با «به‌روزرسانی دستی» بررسی کنید.'
+          : 'خطا در ارسال فاکتور به پارسیک.',
+        { id: toastId },
+      );
+      void load(page, pageSize, true);
     } finally {
+      window.clearTimeout(timeout);
       setPushingId(null);
     }
   };
@@ -495,7 +519,7 @@ export function AdminParsikDataView({
                         onClick={() => void pushInvoice(orderId)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#e4097f] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#c5076d] disabled:opacity-50"
                       >
-                        <Send className="h-3 w-3" />
+                        <Send className={`h-3 w-3 ${pushingId === orderId ? 'animate-pulse' : ''}`} />
                         {pushingId === orderId ? 'در حال ارسال…' : sent ? 'ارسال مجدد' : 'ارسال به پارسیک'}
                       </button>
                     </td>

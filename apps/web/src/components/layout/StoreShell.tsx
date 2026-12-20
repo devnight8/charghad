@@ -27,6 +27,8 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
           fontFamily: 'IRANSansX, Tahoma, sans-serif',
           borderRadius: '14px',
           fontSize: '13px',
+          width: 'fit-content',
+          maxWidth: 'min(92vw, 680px)',
         },
       }}
     />

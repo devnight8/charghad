@@ -5,6 +5,24 @@
   html {
     scrollbar-gutter: stable;
   }
+  [data-sonner-toaster][data-x-position='center'] {
+    --width: max-content;
+    width: auto !important;
+    max-width: min(92vw, 680px) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  [data-sonner-toast] {
+    width: max-content !important;
+    max-width: min(92vw, 680px) !important;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    [data-sonner-toast] {
+      width: min(92vw, 680px) !important;
+      white-space: normal;
+    }
+  }
   *, ::before, ::after, ::backdrop, ::file-selector-button {
     border-color: var(--color-gray-200, currentColor);
   }

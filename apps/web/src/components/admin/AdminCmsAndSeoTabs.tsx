@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -523,6 +525,62 @@ export function AdminCategoriesSeoTab({
     return false;
   };
 
+  const patchCategoryOrder = async (cat: AdminCategoryRow, sortOrder: number) => {
+    const res = await fetch(`${apiBase}/admin/categories/${encodeURIComponent(cat.id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        name: cat.name,
+        slug: cat.slug,
+        parentId: cat.parentId ?? null,
+        badgeText: cat.badgeText ?? null,
+        imageUrl: cat.imageUrl ?? null,
+        description: cat.description ?? null,
+        seoTitle: cat.seoTitle ?? null,
+        seoDescription: cat.seoDescription ?? null,
+        seoH1: cat.seoH1 ?? null,
+        seoFocusKeyword: cat.seoFocusKeyword ?? null,
+        seoCanonical: cat.seoCanonical ?? null,
+        seoNoIndex: Boolean(cat.seoNoIndex),
+        seoFaqs: cat.seoFaqs ?? [],
+        isFeatured: cat.isFeatured ?? true,
+        sortOrder,
+      }),
+    });
+    return res.ok;
+  };
+
+  const reorderSibling = async (cat: AdminCategoryRow, direction: 'up' | 'down', siblings: AdminCategoryRow[]) => {
+    if (movingId) return;
+    const idx = siblings.findIndex((s) => s.id === cat.id);
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= siblings.length) return;
+
+    const other = siblings[swapIdx];
+    // Assign deterministic sequential sortOrders before swapping so identical defaults still move cleanly
+    const targetOrderA = swapIdx + 1;
+    const targetOrderB = idx + 1;
+
+    setMovingId(cat.id);
+    try {
+      const okA = await patchCategoryOrder(cat, targetOrderA);
+      const okB = await patchCategoryOrder(other, targetOrderB);
+      if (!okA || !okB) {
+        toast.error('تغییر ترتیب دسته‌بندی انجام نشد.');
+        return;
+      }
+      toast.success(`ترتیب «${cat.name}» به‌روزرسانی شد.`);
+      onRefresh();
+    } catch {
+      toast.error('ارتباط با سرور برای تغییر ترتیب برقرار نشد.');
+    } finally {
+      setMovingId(null);
+    }
+  };
+
   const moveCategory = async (catId: string, newParentId: string | null) => {
     if (movingId) return;
     if (newParentId === catId) return;
@@ -764,6 +822,8 @@ export function AdminCategoriesSeoTab({
             <tbody className="divide-y divide-stone-100">
               {(() => {
                 const byId = new Map(categories.map((c) => [c.id, c]));
+                const bySort = (a: AdminCategoryRow, b: AdminCategoryRow) =>
+                  (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'fa');
                 const childrenMap = new Map<string, AdminCategoryRow[]>();
                 const roots: AdminCategoryRow[] = [];
                 for (const c of categories) {
@@ -775,25 +835,37 @@ export function AdminCategoriesSeoTab({
                     roots.push(c);
                   }
                 }
+                roots.sort(bySort);
+                for (const list of childrenMap.values()) list.sort(bySort);
                 const ordered: {
                   cat: AdminCategoryRow;
                   depth: number;
                   parentName: string | null;
                   childCount: number;
+                  siblings: AdminCategoryRow[];
+                  siblingIdx: number;
                 }[] = [];
-                const visit = (node: AdminCategoryRow, depth: number, parentName: string | null) => {
+                const visit = (
+                  node: AdminCategoryRow,
+                  depth: number,
+                  parentName: string | null,
+                  siblings: AdminCategoryRow[],
+                  siblingIdx: number,
+                ) => {
                   const kids = childrenMap.get(node.id) ?? [];
-                  ordered.push({ cat: node, depth, parentName, childCount: kids.length });
+                  ordered.push({ cat: node, depth, parentName, childCount: kids.length, siblings, siblingIdx });
                   if (collapsedIds[node.id]) return;
-                  for (const kid of kids) {
-                    visit(kid, Math.min(depth + 1, 3), node.name);
-                  }
+                  kids.forEach((kid, idx) => {
+                    visit(kid, Math.min(depth + 1, 3), node.name, kids, idx);
+                  });
                 };
-                for (const root of roots) visit(root, 0, null);
-                return ordered.map(({ cat, depth, parentName, childCount }) => {
+                roots.forEach((root, idx) => visit(root, 0, null, roots, idx));
+                return ordered.map(({ cat, depth, parentName, childCount, siblings, siblingIdx }) => {
                   const isCollapsed = Boolean(collapsedIds[cat.id]);
                   const isDragging = draggingId === cat.id;
                   const isDropTarget = dropTargetId === cat.id && draggingId !== cat.id;
+                  const canMoveUp = siblingIdx > 0 && !movingId;
+                  const canMoveDown = siblingIdx < siblings.length - 1 && !movingId;
                   return (
                     <tr
                       key={cat.id}
@@ -907,6 +979,26 @@ export function AdminCategoriesSeoTab({
                       <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
                       <td className="px-5 py-3.5 text-left">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={!canMoveUp}
+                            onClick={() => void reorderSibling(cat, 'up', siblings)}
+                            aria-label={`بالا بردن ${cat.name}`}
+                            title="انتقال به بالا"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canMoveDown}
+                            onClick={() => void reorderSibling(cat, 'down', siblings)}
+                            aria-label={`پایین آوردن ${cat.name}`}
+                            title="انتقال به پایین"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEdit(cat)}

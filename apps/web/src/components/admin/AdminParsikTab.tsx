@@ -6,9 +6,13 @@ import {
   Eye,
   EyeOff,
   Link2,
+  Package,
+  Receipt,
   RefreshCw,
   Save,
+  Settings2,
   ShieldCheck,
+  Users,
   Wifi,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,19 +29,58 @@ interface ParsikSyncSummary {
 }
 
 interface ParsikSettingsValue {
+  // 1. Connection
   enabled: boolean;
   baseUrl: string;
   token: string;
+  variantRequestTimeout: number;
+  // 2. Products
+  priceSymbolSite: 'toman' | 'rial';
   priceUnit: 'rial' | 'toman';
-  syncPrice: boolean;
   syncStock: boolean;
+  updateBoxQuantity: boolean;
+  backorders: 'no' | 'manual';
+  syncPrice: boolean;
+  salePriceMode: 'manual' | 'after_discount' | 'by_percent';
+  updateSinglePage: boolean;
+  globalVariantAttributes: boolean;
+  skipVariantCategory: boolean;
+  defaultPostStatus: 'DRAFT' | 'PUBLISHED';
+  // 3. Invoice
+  invoiceEnabled: boolean;
   autoPushOrder: boolean;
-  defaultCustomerCode: string;
   bankAccount: string;
   settlementType: number;
+  shippingProductId: string;
+  orderCustomerType: 'default' | 'per_customer';
+  defaultCustomerCode: string;
+  // 4. Customer Billing
+  showCustomerBilling: boolean;
+  billingMenuTitle: string;
+  // 5. Auto Sync / Batch
+  productRefreshInterval: string;
+  productBatchSize: number;
+  customerRefreshInterval: string;
+  customerBatchSize: number;
+  // 6. Developer
+  developerMode: boolean;
+  // Meta
   lastSyncAt?: string;
   lastSyncSummary?: ParsikSyncSummary;
 }
+
+const REFRESH_OPTIONS = [
+  { value: 'no', label: 'به‌روزرسانی خودکار غیرفعال' },
+  { value: '30', label: 'بدون وقفه (۳۰ ثانیه)' },
+  { value: '3600', label: 'هر ۱ ساعت' },
+  { value: '7200', label: 'هر ۲ ساعت' },
+  { value: '10800', label: 'هر ۳ ساعت' },
+  { value: '21600', label: 'هر ۶ ساعت' },
+  { value: '43200', label: 'هر ۱۲ ساعت' },
+  { value: '86400', label: 'هر ۱ روز' },
+  { value: '259200', label: 'هر ۳ روز' },
+  { value: '604800', label: 'هر ۷ روز' },
+];
 
 export function AdminParsikTab({
   settings,
@@ -57,13 +100,35 @@ export function AdminParsikTab({
     enabled: Boolean(initial.enabled),
     baseUrl: initial.baseUrl || 'http://shop.zomorodonline.ir/api/',
     token: initial.token || '',
+    variantRequestTimeout: Number(initial.variantRequestTimeout) || 15,
+    priceSymbolSite: initial.priceSymbolSite === 'rial' ? 'rial' : 'toman',
     priceUnit: initial.priceUnit === 'toman' ? 'toman' : 'rial',
-    syncPrice: initial.syncPrice !== false,
     syncStock: initial.syncStock !== false,
+    updateBoxQuantity: initial.updateBoxQuantity !== false,
+    backorders: initial.backorders === 'manual' ? 'manual' : 'no',
+    syncPrice: initial.syncPrice !== false,
+    salePriceMode:
+      initial.salePriceMode === 'after_discount' || initial.salePriceMode === 'by_percent'
+        ? initial.salePriceMode
+        : 'manual',
+    updateSinglePage: Boolean(initial.updateSinglePage),
+    globalVariantAttributes: Boolean(initial.globalVariantAttributes),
+    skipVariantCategory: Boolean(initial.skipVariantCategory),
+    defaultPostStatus: initial.defaultPostStatus === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+    invoiceEnabled: Boolean(initial.invoiceEnabled),
     autoPushOrder: initial.autoPushOrder !== false,
-    defaultCustomerCode: initial.defaultCustomerCode || '',
     bankAccount: initial.bankAccount || '',
     settlementType: typeof initial.settlementType === 'number' ? initial.settlementType : 0,
+    shippingProductId: initial.shippingProductId || '',
+    orderCustomerType: initial.orderCustomerType === 'per_customer' ? 'per_customer' : 'default',
+    defaultCustomerCode: initial.defaultCustomerCode || '',
+    showCustomerBilling: initial.showCustomerBilling !== false,
+    billingMenuTitle: initial.billingMenuTitle || 'صورتحساب نرم‌افزار',
+    productRefreshInterval: initial.productRefreshInterval || '86400',
+    productBatchSize: Number(initial.productBatchSize) || 100,
+    customerRefreshInterval: initial.customerRefreshInterval || '259200',
+    customerBatchSize: Number(initial.customerBatchSize) || 100,
+    developerMode: Boolean(initial.developerMode),
     lastSyncAt: initial.lastSyncAt,
     lastSyncSummary: initial.lastSyncSummary,
   });
@@ -92,6 +157,9 @@ export function AdminParsikTab({
             token: form.token.trim(),
             defaultCustomerCode: form.defaultCustomerCode.trim(),
             bankAccount: form.bankAccount.trim(),
+            shippingProductId: form.shippingProductId.trim(),
+            billingMenuTitle: form.billingMenuTitle.trim() || 'صورتحساب نرم‌افزار',
+            variantRequestTimeout: Math.min(120, Math.max(10, Number(form.variantRequestTimeout) || 15)),
           },
         }),
       });
@@ -100,7 +168,7 @@ export function AdminParsikTab({
         toast.error(typeof data.message === 'string' ? data.message : 'ذخیره تنظیمات پارسیک انجام نشد.');
         return;
       }
-      toast.success('تنظیمات اتصال پارسیک با موفقیت ذخیره شد.');
+      toast.success('همه تنظیمات افزونه پارسیک با موفقیت ذخیره شد.');
       await onRefresh();
     } catch {
       toast.error('ارتباط با سرور برای ذخیره تنظیمات برقرار نشد.');
@@ -155,216 +223,400 @@ export function AdminParsikTab({
   if (!isAdmin) {
     return (
       <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-        مدیریت اتصال نرم‌افزار حسابداری پارسیک (توکن API) فقط برای حساب مدیر اصلی (<b>ADMIN</b>) مجاز است.
+        مدیریت اتصال نرم‌افزار حسابداری پارسیک فقط برای حساب مدیر اصلی (<b>ADMIN</b>) مجاز است.
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <form onSubmit={handleSave} className="space-y-6">
+      {/* Header & Quick Actions */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
               <Link2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-stone-900">اتصال نرم‌افزار حسابداری پارسیک</h2>
+              <h2 className="text-lg font-black text-stone-900">تنظیمات کامل حسابداری پارسیک</h2>
               <p className="text-xs text-stone-500">
-                همگام‌سازی قیمت و موجودی از پارسیک (مطابقت با کد کالا / SKU) و ارسال خودکار فاکتور سفارش‌های پرداخت‌شده.
+                تمام تنظیمات افزونه رسمی <code>wp-parsik-1.0.7</code> منتقل‌شده به لاراول ۱۳ و پنل ادمین.
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            محفوظ برای ADMIN
-          </span>
-        </div>
-
-        <form onSubmit={handleSave} className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ['enabled', 'فعال بودن اتصال پارسیک'],
-              ['syncPrice', 'دریافت خودکار قیمت'],
-              ['syncStock', 'دریافت خودکار موجودی'],
-              ['autoPushOrder', 'ارسال سفارش پرداخت‌شده'],
-            ].map(([key, label]) => (
-              <label
-                key={key}
-                className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-3.5 py-3 text-xs font-bold text-stone-800 transition hover:border-pink-200"
-              >
-                <span>{label}</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(form[key as keyof ParsikSettingsValue])}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, [key]: e.target.checked }))
-                  }
-                  className="h-4 w-4 accent-[#e4097f]"
-                />
-              </label>
-            ))}
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label htmlFor="parsik-url" className="mb-1.5 block text-xs font-bold text-stone-700">
-                آدرس Base URL وب‌سرویس پارسیک
-              </label>
-              <input
-                id="parsik-url"
-                type="url"
-                dir="ltr"
-                value={form.baseUrl}
-                onChange={(e) => setForm((prev) => ({ ...prev, baseUrl: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="parsik-token" className="mb-1.5 block text-xs font-bold text-stone-700">
-                توکن وب‌سرویس پارسیک (Token)
-              </label>
-              <div className="relative">
-                <input
-                  id="parsik-token"
-                  type={showToken ? 'text' : 'password'}
-                  dir="ltr"
-                  placeholder="توکن را اینجا وارد کنید"
-                  value={form.token}
-                  onChange={(e) => setForm((prev) => ({ ...prev, token: e.target.value }))}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowToken((v) => !v)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
-                >
-                  {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                واحد قیمت در پارسیک
-              </label>
-              <CustomSelect
-                value={form.priceUnit}
-                onChange={(val) =>
-                  setForm((prev) => ({ ...prev, priceUnit: val === 'toman' ? 'toman' : 'rial' }))
-                }
-                options={[
-                  { value: 'rial', label: 'ریال (تبدیل خودکار ÷ ۱۰ به تومان)' },
-                  { value: 'toman', label: 'تومان (بدون تبدیل)' },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                نحوه تسویه فاکتور (fldNahveTasvie)
-              </label>
-              <CustomSelect
-                value={String(form.settlementType)}
-                onChange={(val) => setForm((prev) => ({ ...prev, settlementType: Number(val) }))}
-                options={[
-                  { value: '0', label: 'پیش‌فرض سیستم (0)' },
-                  { value: '1', label: 'نقدی / پرداخت آنلاین (1)' },
-                  { value: '2', label: 'نسیه / اعتباری (2)' },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="parsik-customer" className="mb-1.5 block text-xs font-bold text-stone-700">
-                کد طرف‌حساب مشتری پیش‌فرض (fldCodeTafsili)
-              </label>
-              <input
-                id="parsik-customer"
-                type="text"
-                dir="ltr"
-                placeholder="مثال: 1001"
-                value={form.defaultCustomerCode}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, defaultCustomerCode: e.target.value }))
-                }
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="parsik-bank" className="mb-1.5 block text-xs font-bold text-stone-700">
-                شماره حساب بانکی متصل (fldShomareHesab)
-              </label>
-              <input
-                id="parsik-bank"
-                type="text"
-                dir="ltr"
-                placeholder="اختیاری"
-                value={form.bankAccount}
-                onChange={(e) => setForm((prev) => ({ ...prev, bankAccount: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={testing}
-                onClick={handleTest}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-bold text-stone-800 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-60"
-              >
-                <Wifi className="h-4 w-4" />
-                {testing ? 'در حال تست…' : 'تست اتصال'}
-              </button>
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={handleSync}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
-              >
-                <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-                {syncing ? 'در حال همگام‌سازی…' : 'همگام‌سازی فوری قیمت و موجودی'}
-              </button>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              ADMIN
+            </span>
             <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+              type="button"
+              disabled={testing}
+              onClick={handleTest}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-60"
             >
-              <Save className="h-4 w-4" />
-              {saving ? 'در حال ذخیره…' : 'ذخیره تنظیمات پارسیک'}
+              <Wifi className="h-3.5 w-3.5" />
+              {testing ? 'در حال تست…' : 'تست اتصال'}
+            </button>
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSync}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'در حال سینک…' : 'همگام‌سازی فوری'}
             </button>
           </div>
-        </form>
+        </div>
 
         {form.lastSyncSummary && (
-          <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs text-emerald-900">
-            <div className="mb-1 flex items-center gap-1.5 font-black">
+          <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs text-emerald-900">
+            <span className="inline-flex items-center gap-1.5 font-black">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              آخرین همگام‌سازی موفق
-            </div>
-            <p className="leading-6 text-emerald-800">
-              دریافت‌شده: <b>{form.lastSyncSummary.totalFetched ?? 0}</b> کالا ·
-              تنوع تطبیق‌داده‌شده: <b>{form.lastSyncSummary.matchedVariants ?? 0}</b> ·
-              محصول ساده: <b>{form.lastSyncSummary.matchedProducts ?? 0}</b> ·
-              قیمت به‌روزشده: <b>{form.lastSyncSummary.updatedPrices ?? 0}</b> ·
-              موجودی به‌روزشده: <b>{form.lastSyncSummary.updatedStocks ?? 0}</b>
-            </p>
+              آخرین همگام‌سازی:
+            </span>{' '}
+            دریافت‌شده <b>{form.lastSyncSummary.totalFetched ?? 0}</b> · تنوع <b>{form.lastSyncSummary.matchedVariants ?? 0}</b> · محصول <b>{form.lastSyncSummary.matchedProducts ?? 0}</b> · قیمت آپدیت‌شده <b>{form.lastSyncSummary.updatedPrices ?? 0}</b> · موجودی آپدیت‌شده <b>{form.lastSyncSummary.updatedStocks ?? 0}</b>
           </div>
         )}
       </div>
 
-      <div className="rounded-3xl border border-stone-200 bg-stone-50/80 p-5 text-xs leading-7 text-stone-600">
-        <div className="mb-1 font-black text-stone-900">دستور Cron Job برای همگام‌سازی خودکار در cPanel:</div>
-        <code className="block overflow-x-auto rounded-xl bg-stone-900 p-3 font-mono text-[11px] text-emerald-300" dir="ltr">
-          /opt/alt/php83/usr/bin/php /home/charghad/api-v2.charghadhejab.com/artisan charghad:parsik-sync &gt;&gt; /home/charghad/api-v2.charghadhejab.com/storage/logs/parsik.log 2&gt;&amp;1
-        </code>
+      {/* Section 1: Web Service Connection */}
+      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
+          <Settings2 className="h-4 w-4 text-[#e4097f]" />
+          ۱. تنظیمات اتصال به وب‌سرویس
+        </h3>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800 md:col-span-2">
+            <span>فعالسازی سرویس اتصال پارسیک</span>
+            <input
+              type="checkbox"
+              checked={form.enabled}
+              onChange={(e) => setForm((p) => ({ ...p, enabled: e.target.checked }))}
+              className="h-4 w-4 accent-[#e4097f]"
+            />
+          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">آدرس Base URL وب‌سرویس</label>
+            <input
+              type="url"
+              dir="ltr"
+              value={form.baseUrl}
+              onChange={(e) => setForm((p) => ({ ...p, baseUrl: e.target.value }))}
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">توکن اتصال به نرم‌افزار (Token)</label>
+            <div className="relative">
+              <input
+                type={showToken ? 'text' : 'password'}
+                dir="ltr"
+                value={form.token}
+                onChange={(e) => setForm((p) => ({ ...p, token: e.target.value }))}
+                placeholder="توکن وب‌سرویس پارسیک"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken((v) => !v)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+              >
+                {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">
+              مهلت پاسخ تنوع کالا (ثانیه — ۱۰ تا ۱۲۰)
+            </label>
+            <input
+              type="number"
+              dir="ltr"
+              min={10}
+              max={120}
+              value={form.variantRequestTimeout}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, variantRequestTimeout: Number(e.target.value) || 15 }))
+              }
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
+            <span>حالت توسعه‌دهنده / ثبت لاگ کامل درخواست‌ها</span>
+            <input
+              type="checkbox"
+              checked={form.developerMode}
+              onChange={(e) => setForm((p) => ({ ...p, developerMode: e.target.checked }))}
+              className="h-4 w-4 accent-[#e4097f]"
+            />
+          </label>
+        </div>
       </div>
-    </div>
+
+      {/* Section 2: Products & Variants */}
+      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
+          <Package className="h-4 w-4 text-[#e4097f]" />
+          ۲. تنظیمات بخش کالاها و تنوع‌ها در پارسیک
+        </h3>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">واحد قیمت در سایت</label>
+            <CustomSelect
+              value={form.priceSymbolSite}
+              onChange={(val) => setForm((p) => ({ ...p, priceSymbolSite: val as 'toman' | 'rial' }))}
+              options={[
+                { value: 'toman', label: 'تومان' },
+                { value: 'rial', label: 'ریال' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">واحد قیمت در پارسیک</label>
+            <CustomSelect
+              value={form.priceUnit}
+              onChange={(val) => setForm((p) => ({ ...p, priceUnit: val as 'rial' | 'toman' }))}
+              options={[
+                { value: 'rial', label: 'ریال (تبدیل ÷ ۱۰ به تومان)' },
+                { value: 'toman', label: 'تومان' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">به‌روزرسانی قیمت فروش ویژه</label>
+            <CustomSelect
+              value={form.salePriceMode}
+              onChange={(val) =>
+                setForm((p) => ({ ...p, salePriceMode: val as ParsikSettingsValue['salePriceMode'] }))
+              }
+              options={[
+                { value: 'manual', label: 'خودم در سایت تنظیم می‌کنم' },
+                { value: 'after_discount', label: 'قیمت بعد از تخفیف در نرم‌افزار' },
+                { value: 'by_percent', label: 'محاسبه بر اساس درصد تخفیف کالا' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">پیش‌فروش محصولات ناموجود</label>
+            <CustomSelect
+              value={form.backorders}
+              onChange={(val) => setForm((p) => ({ ...p, backorders: val as 'no' | 'manual' }))}
+              options={[
+                { value: 'no', label: 'خیر (غیرفعال)' },
+                { value: 'manual', label: 'خودم در سایت تنظیم می‌کنم' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">حالت انتشار پیش‌فرض محصول جدید</label>
+            <CustomSelect
+              value={form.defaultPostStatus}
+              onChange={(val) => setForm((p) => ({ ...p, defaultPostStatus: val as 'DRAFT' | 'PUBLISHED' }))}
+              options={[
+                { value: 'DRAFT', label: 'پیش‌نویس (DRAFT)' },
+                { value: 'PUBLISHED', label: 'منتشرشده (PUBLISHED)' },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ['syncStock', 'به‌روزرسانی موجودی کالاها'],
+            ['syncPrice', 'به‌روزرسانی قیمت کالاها'],
+            ['updateBoxQuantity', 'همگام‌سازی تعداد در جعبه'],
+            ['updateSinglePage', 'به‌روزرسانی آنی در صفحه محصول'],
+            ['globalVariantAttributes', 'استفاده از ویژگی‌های سراسری'],
+            ['skipVariantCategory', 'حفظ دسته‌بندی فعلی در همگام‌سازی تنوع'],
+          ].map(([key, label]) => (
+            <label
+              key={key}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-3.5 py-3 text-xs font-bold text-stone-800"
+            >
+              <span>{label}</span>
+              <input
+                type="checkbox"
+                checked={Boolean(form[key as keyof ParsikSettingsValue])}
+                onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.checked }))}
+                className="h-4 w-4 accent-[#e4097f]"
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Section 3: Invoices */}
+      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
+          <Receipt className="h-4 w-4 text-[#e4097f]" />
+          ۳. تنظیمات فاکتور پارسیک
+        </h3>
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
+            <span>فعالسازی بخش فاکتورها</span>
+            <input
+              type="checkbox"
+              checked={form.invoiceEnabled}
+              onChange={(e) => setForm((p) => ({ ...p, invoiceEnabled: e.target.checked }))}
+              className="h-4 w-4 accent-[#e4097f]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
+            <span>ارسال اتوماتیک فاکتور سفارش پرداخت‌شده</span>
+            <input
+              type="checkbox"
+              checked={form.autoPushOrder}
+              onChange={(e) => setForm((p) => ({ ...p, autoPushOrder: e.target.checked }))}
+              className="h-4 w-4 accent-[#e4097f]"
+            />
+          </label>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">شماره حساب بانک در نرم‌افزار (fldShomareHesab)</label>
+            <input
+              type="text"
+              dir="ltr"
+              value={form.bankAccount}
+              onChange={(e) => setForm((p) => ({ ...p, bankAccount: e.target.value }))}
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">شناسه محصول هزینه پست</label>
+            <input
+              type="text"
+              dir="ltr"
+              value={form.shippingProductId}
+              onChange={(e) => setForm((p) => ({ ...p, shippingProductId: e.target.value }))}
+              placeholder="مثال: 9999"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">تخصیص فاکتورها به مشتریان</label>
+            <CustomSelect
+              value={form.orderCustomerType}
+              onChange={(val) =>
+                setForm((p) => ({ ...p, orderCustomerType: val as 'default' | 'per_customer' }))
+              }
+              options={[
+                { value: 'default', label: 'مشتری پیش‌فرض' },
+                { value: 'per_customer', label: 'اختصاص به هر مشتری جداگانه' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">کد مشتری پیش‌فرض (fldCodeTafsili)</label>
+            <input
+              type="text"
+              dir="ltr"
+              value={form.defaultCustomerCode}
+              onChange={(e) => setForm((p) => ({ ...p, defaultCustomerCode: e.target.value }))}
+              placeholder="مثال: 1001"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">نحوه تسویه فاکتور (fldNahveTasvie)</label>
+            <CustomSelect
+              value={String(form.settlementType)}
+              onChange={(val) => setForm((p) => ({ ...p, settlementType: Number(val) }))}
+              options={[
+                { value: '0', label: 'پیش‌فرض سیستم (0)' },
+                { value: '1', label: 'نقدی / پرداخت آنلاین (1)' },
+                { value: '2', label: 'نسیه / اعتباری (2)' },
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Section 4: Customer Billing & Auto Sync */}
+      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
+          <Users className="h-4 w-4 text-[#e4097f]" />
+          ۴. صورتحساب مشتریان و زمان‌بندی به‌روزرسانی خودکار
+        </h3>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
+            <span>نمایش صورتحساب مشتریان در پروفایل</span>
+            <input
+              type="checkbox"
+              checked={form.showCustomerBilling}
+              onChange={(e) => setForm((p) => ({ ...p, showCustomerBilling: e.target.checked }))}
+              className="h-4 w-4 accent-[#e4097f]"
+            />
+          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">عنوان منو در پروفایل</label>
+            <input
+              type="text"
+              value={form.billingMenuTitle}
+              onChange={(e) => setForm((p) => ({ ...p, billingMenuTitle: e.target.value }))}
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">به‌روزرسانی دوره‌ای محصولات</label>
+            <CustomSelect
+              value={form.productRefreshInterval}
+              onChange={(val) => setForm((p) => ({ ...p, productRefreshInterval: val }))}
+              options={REFRESH_OPTIONS}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">تعداد دریافت همزمان محصولات از API</label>
+            <CustomSelect
+              value={String(form.productBatchSize)}
+              onChange={(val) => setForm((p) => ({ ...p, productBatchSize: Number(val) }))}
+              options={[50, 100, 200, 300, 500, 1000].map((n) => ({
+                value: String(n),
+                label: `${n.toLocaleString('fa-IR')} کالا`,
+              }))}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">به‌روزرسانی دوره‌ای مشتریان</label>
+            <CustomSelect
+              value={form.customerRefreshInterval}
+              onChange={(val) => setForm((p) => ({ ...p, customerRefreshInterval: val }))}
+              options={REFRESH_OPTIONS}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">تعداد دریافت همزمان مشتریان از API</label>
+            <CustomSelect
+              value={String(form.customerBatchSize)}
+              onChange={(val) => setForm((p) => ({ ...p, customerBatchSize: Number(val) }))}
+              options={[100, 150, 200, 250, 300, 500].map((n) => ({
+                value: String(n),
+                label: `${n.toLocaleString('fa-IR')} مشتری`,
+              }))}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs leading-7 text-stone-600">
+          <div className="mb-1 font-black text-stone-900">دستور Cron Job همگام‌سازی خودکار در cPanel:</div>
+          <code className="block overflow-x-auto rounded-xl bg-stone-900 p-3 font-mono text-[11px] text-emerald-300" dir="ltr">
+            /opt/alt/php83/usr/bin/php /home/charghad/api-v2.charghadhejab.com/artisan charghad:parsik-sync &gt;&gt; /home/charghad/api-v2.charghadhejab.com/storage/logs/parsik.log 2&gt;&amp;1
+          </code>
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? 'در حال ذخیره…' : 'ذخیره همه تنظیمات پارسیک'}
+          </button>
+        </div>
+      </div>
+    </form>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Send } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Send, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
@@ -38,6 +38,7 @@ export function AdminParsikDataView({
   const [hasLoaded, setHasLoaded] = useState(cached?.hasLoaded ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
+  const [importingCustomers, setImportingCustomers] = useState(false);
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
@@ -147,6 +148,33 @@ export function AdminParsikDataView({
     }
   };
 
+  const importCustomersPage = async () => {
+    setImportingCustomers(true);
+    setError(null);
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik/customers/import`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ page, count: pageSize }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.status) {
+        const msg = data?.message || 'درون‌ریزی مشتریان ناموفق بود.';
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+      toast.success(data.message || 'مشتریان با موفقیت در سایت ذخیره شدند.');
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام درون‌ریزی مشتریان.');
+    } finally {
+      setImportingCustomers(false);
+    }
+  };
+
   const handlePageSizeChange = (nextSize: number) => {
     setPageSize(nextSize);
     setPage(1);
@@ -184,6 +212,17 @@ export function AdminParsikDataView({
               }))}
             />
           </div>
+          {tab === 'customers' && (
+            <button
+              type="button"
+              disabled={importingCustomers || loading}
+              onClick={() => void importCustomersPage()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+            >
+              <UserPlus className={`h-3.5 w-3.5 ${importingCustomers ? 'animate-pulse' : ''}`} />
+              {importingCustomers ? 'در حال ذخیره در سایت…' : 'درون‌ریزی این صفحه به مشتریان سایت'}
+            </button>
+          )}
           <button
             type="button"
             disabled={loading}

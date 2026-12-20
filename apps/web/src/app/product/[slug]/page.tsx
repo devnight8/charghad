@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
+import { ProductDetailLoader } from '@/components/shop/ProductDetailLoader';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
@@ -40,7 +41,7 @@ export default async function ProductPage({
   const product = await fetchLiveProductBySlug(decodedSlug);
 
   if (!product) {
-    notFound();
+    return <ProductDetailLoader slug={decodedSlug} />;
   }
 
   // Product + Offer + AggregateRating JSON-LD Schema for Google Rich Snippets

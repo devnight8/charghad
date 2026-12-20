@@ -42,14 +42,14 @@ export default function NotFound() {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4 border-t border-stone-100 pt-5 text-xs font-bold text-stone-500">
-          <Link href="/products" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
+          <Link href="/mag" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
             <ArrowRight className="h-3.5 w-3.5" />
-            محصولات
+            مجله چارقد
           </Link>
-          <Link href="/contact" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
+          <Link href="/contact-us" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
             تماس با پشتیبانی
           </Link>
-          <Link href="/account" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
+          <Link href="/my-account" className="inline-flex items-center gap-1 hover:text-[#e4097f]">
             حساب کاربری
           </Link>
         </div>

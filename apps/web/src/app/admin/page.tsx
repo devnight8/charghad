@@ -366,6 +366,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [customerRoleFilter, setCustomerRoleFilter] = useState<'ALL' | 'CUSTOMER' | 'STAFF' | 'ADMIN'>('ALL');
   const [customerOrderFilter, setCustomerOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
   const [customerSort, setCustomerSort] = useState<'NEWEST' | 'MOST_ORDERS' | 'WALLET_DESC' | 'POINTS_DESC'>('NEWEST');
+  const [customerPage, setCustomerPage] = useState(1);
+  const [customerPageSize, setCustomerPageSize] = useState(20);
   const [menuSearch, setMenuSearch] = useState('');
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
     sales: true,
@@ -1959,6 +1961,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     customerRoleFilter !== 'ALL' ||
                     customerOrderFilter !== 'ALL' ||
                     customerSort !== 'NEWEST';
+                  const totalCustomerPages = Math.max(1, Math.ceil(filteredCustomers.length / customerPageSize));
+                  const safeCustomerPage = Math.min(customerPage, totalCustomerPages);
+                  const startIdx = (safeCustomerPage - 1) * customerPageSize;
+                  const paginatedCustomers = filteredCustomers.slice(startIdx, startIdx + customerPageSize);
 
                   return (
                   <div className="space-y-4">
@@ -1969,7 +1975,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <input
                           type="search"
                           value={customerSearch}
-                          onChange={(e) => setCustomerSearch(e.target.value)}
+                          onChange={(e) => {
+                            setCustomerSearch(e.target.value);
+                            setCustomerPage(1);
+                          }}
                           placeholder="جستجو بر اساس نام یا شماره موبایل…"
                           className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/70 pr-9 pl-3 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-2 focus:ring-pink-100"
                         />
@@ -1977,7 +1986,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                       <div className="w-40">
                         <CustomSelect
                           value={customerRoleFilter}
-                          onChange={(val) => setCustomerRoleFilter(val as typeof customerRoleFilter)}
+                          onChange={(val) => {
+                            setCustomerRoleFilter(val as typeof customerRoleFilter);
+                            setCustomerPage(1);
+                          }}
                           buttonClassName="rounded-xl py-2 text-xs"
                           options={[
                             { value: 'ALL', label: 'همه نقش‌ها' },
@@ -1990,7 +2002,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                       <div className="w-36">
                         <CustomSelect
                           value={customerOrderFilter}
-                          onChange={(val) => setCustomerOrderFilter(val as typeof customerOrderFilter)}
+                          onChange={(val) => {
+                            setCustomerOrderFilter(val as typeof customerOrderFilter);
+                            setCustomerPage(1);
+                          }}
                           buttonClassName="rounded-xl py-2 text-xs"
                           options={[
                             { value: 'ALL', label: 'همه وضعیت‌ها' },
@@ -2002,7 +2017,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                       <div className="w-44">
                         <CustomSelect
                           value={customerSort}
-                          onChange={(val) => setCustomerSort(val as typeof customerSort)}
+                          onChange={(val) => {
+                            setCustomerSort(val as typeof customerSort);
+                            setCustomerPage(1);
+                          }}
                           buttonClassName="rounded-xl py-2 text-xs"
                           options={[
                             { value: 'NEWEST', label: 'مرتب‌سازی: جدیدترین' },
@@ -2020,6 +2038,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             setCustomerRoleFilter('ALL');
                             setCustomerOrderFilter('ALL');
                             setCustomerSort('NEWEST');
+                            setCustomerPage(1);
                           }}
                           className="h-10 cursor-pointer rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-600 transition hover:bg-stone-100"
                         >
@@ -2044,14 +2063,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-stone-100">
-                            {filteredCustomers.length === 0 ? (
+                            {paginatedCustomers.length === 0 ? (
                               <tr>
                                 <td colSpan={5} className="px-5 py-12 text-center text-xs font-bold text-stone-400">
                                   کاربری با این فیلتر یافت نشد.
                                 </td>
                               </tr>
                             ) : (
-                              filteredCustomers.map((c) => (
+                              paginatedCustomers.map((c) => (
                             <tr key={c.id} className="transition hover:bg-stone-50/70">
                               <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3">
@@ -2118,6 +2137,52 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </tbody>
                         </table>
                       </div>
+                      {filteredCustomers.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 bg-stone-50/50 px-5 py-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="font-semibold text-stone-600">
+                              نمایش {(startIdx + 1).toLocaleString('fa-IR')} تا{' '}
+                              {Math.min(startIdx + customerPageSize, filteredCustomers.length).toLocaleString('fa-IR')} از{' '}
+                              {filteredCustomers.length.toLocaleString('fa-IR')} نفر
+                            </span>
+                            <div className="w-36">
+                              <CustomSelect
+                                value={String(customerPageSize)}
+                                onChange={(val) => {
+                                  setCustomerPageSize(Number(val));
+                                  setCustomerPage(1);
+                                }}
+                                buttonClassName="rounded-xl py-1.5 text-xs"
+                                options={[10, 20, 50, 100].map((n) => ({
+                                  value: String(n),
+                                  label: `${n.toLocaleString('fa-IR')} نفر در صفحه`,
+                                }))}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={safeCustomerPage <= 1}
+                              onClick={() => setCustomerPage((p) => Math.max(1, p - 1))}
+                              className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-1.5 font-bold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              قبلی
+                            </button>
+                            <span className="px-2 font-bold text-stone-700">
+                              صفحه {safeCustomerPage.toLocaleString('fa-IR')} از {totalCustomerPages.toLocaleString('fa-IR')}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={safeCustomerPage >= totalCustomerPages}
+                              onClick={() => setCustomerPage((p) => Math.min(totalCustomerPages, p + 1))}
+                              className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-1.5 font-bold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              بعدی
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                   );

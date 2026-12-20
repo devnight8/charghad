@@ -329,6 +329,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerRoleFilter, setCustomerRoleFilter] = useState<'ALL' | 'CUSTOMER' | 'STAFF' | 'ADMIN'>('ALL');
+  const [customerOrderFilter, setCustomerOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
+  const [customerSort, setCustomerSort] = useState<'NEWEST' | 'MOST_ORDERS' | 'WALLET_DESC' | 'POINTS_DESC'>('NEWEST');
   const [menuSearch, setMenuSearch] = useState('');
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
     sales: true,
@@ -1886,21 +1890,122 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
 
                 {/* 7. CUSTOMERS, WALLET & RBAC */}
-                {activeTab === 'customers' && (
-                  <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
-                    <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="overflow-x-auto">
-                      <table className="w-full min-w-[700px] text-right text-xs">
-                        <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
-                          <tr>
-                            <th className="px-5 py-3.5">کاربر</th>
-                            <th className="px-5 py-3.5">قد پیشنهادی</th>
-                            <th className="px-5 py-3.5">کیف پول / امتیاز</th>
-                            <th className="px-5 py-3.5">نقش (RBAC)</th>
-                            <th className="px-5 py-3.5">شارژ کیف پول (تومان)</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100">
-                          {customers.map((c) => (
+                {activeTab === 'customers' && (() => {
+                  const q = customerSearch.trim().toLowerCase();
+                  const filteredCustomers = customers
+                    .filter((c) => {
+                      if (customerRoleFilter !== 'ALL' && c.role !== customerRoleFilter) return false;
+                      const orderCount = c._count?.orders ?? 0;
+                      if (customerOrderFilter === 'WITH_ORDERS' && orderCount === 0) return false;
+                      if (customerOrderFilter === 'NO_ORDERS' && orderCount > 0) return false;
+                      if (!q) return true;
+                      const fullName = [c.firstName, c.lastName].filter(Boolean).join(' ').toLowerCase();
+                      return fullName.includes(q) || (c.phone || '').toLowerCase().includes(q);
+                    })
+                    .sort((a, b) => {
+                      if (customerSort === 'MOST_ORDERS') return (b._count?.orders ?? 0) - (a._count?.orders ?? 0);
+                      if (customerSort === 'WALLET_DESC') return (b.walletBalance ?? 0) - (a.walletBalance ?? 0);
+                      if (customerSort === 'POINTS_DESC') return (b.loyaltyPoints ?? 0) - (a.loyaltyPoints ?? 0);
+                      return 0;
+                    });
+                  const hasActiveFilter =
+                    Boolean(q) ||
+                    customerRoleFilter !== 'ALL' ||
+                    customerOrderFilter !== 'ALL' ||
+                    customerSort !== 'NEWEST';
+
+                  return (
+                  <div className="space-y-4">
+                    {/* Customer Search & Filter Bar */}
+                    <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
+                      <div className="relative min-w-[200px] flex-1">
+                        <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                        <input
+                          type="search"
+                          value={customerSearch}
+                          onChange={(e) => setCustomerSearch(e.target.value)}
+                          placeholder="جستجو بر اساس نام یا شماره موبایل…"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/70 pr-9 pl-3 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-2 focus:ring-pink-100"
+                        />
+                      </div>
+                      <div className="w-40">
+                        <CustomSelect
+                          value={customerRoleFilter}
+                          onChange={(val) => setCustomerRoleFilter(val as typeof customerRoleFilter)}
+                          buttonClassName="rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'ALL', label: 'همه نقش‌ها' },
+                            { value: 'CUSTOMER', label: 'مشتری (CUSTOMER)' },
+                            { value: 'STAFF', label: 'اپراتور (STAFF)' },
+                            { value: 'ADMIN', label: 'مدیر کل (ADMIN)' },
+                          ]}
+                        />
+                      </div>
+                      <div className="w-36">
+                        <CustomSelect
+                          value={customerOrderFilter}
+                          onChange={(val) => setCustomerOrderFilter(val as typeof customerOrderFilter)}
+                          buttonClassName="rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'ALL', label: 'همه وضعیت‌ها' },
+                            { value: 'WITH_ORDERS', label: 'دارای سفارش' },
+                            { value: 'NO_ORDERS', label: 'بدون سفارش' },
+                          ]}
+                        />
+                      </div>
+                      <div className="w-44">
+                        <CustomSelect
+                          value={customerSort}
+                          onChange={(val) => setCustomerSort(val as typeof customerSort)}
+                          buttonClassName="rounded-xl py-2 text-xs"
+                          options={[
+                            { value: 'NEWEST', label: 'مرتب‌سازی: جدیدترین' },
+                            { value: 'MOST_ORDERS', label: 'بیشترین سفارش' },
+                            { value: 'WALLET_DESC', label: 'بیشترین کیف پول' },
+                            { value: 'POINTS_DESC', label: 'بیشترین امتیاز' },
+                          ]}
+                        />
+                      </div>
+                      {hasActiveFilter && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomerSearch('');
+                            setCustomerRoleFilter('ALL');
+                            setCustomerOrderFilter('ALL');
+                            setCustomerSort('NEWEST');
+                          }}
+                          className="h-10 cursor-pointer rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-600 transition hover:bg-stone-100"
+                        >
+                          پاک کردن فیلترها
+                        </button>
+                      )}
+                      <span className="mr-auto whitespace-nowrap px-1 text-[11px] font-bold text-stone-500">
+                        {filteredCustomers.length.toLocaleString('fa-IR')} از {customers.length.toLocaleString('fa-IR')} نفر
+                      </span>
+                    </div>
+
+                    <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
+                      <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="overflow-x-auto">
+                        <table className="w-full min-w-[700px] text-right text-xs">
+                          <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
+                            <tr>
+                              <th className="px-5 py-3.5">کاربر</th>
+                              <th className="px-5 py-3.5">قد پیشنهادی</th>
+                              <th className="px-5 py-3.5">کیف پول / امتیاز</th>
+                              <th className="px-5 py-3.5">نقش (RBAC)</th>
+                              <th className="px-5 py-3.5">شارژ کیف پول (تومان)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {filteredCustomers.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="px-5 py-12 text-center text-xs font-bold text-stone-400">
+                                  کاربری با این فیلتر یافت نشد.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredCustomers.map((c) => (
                             <tr key={c.id} className="transition hover:bg-stone-50/70">
                               <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3">
@@ -1962,12 +2067,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 </div>
                               </td>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* 8. REVIEWS */}
                 {activeTab === 'reviews' && (

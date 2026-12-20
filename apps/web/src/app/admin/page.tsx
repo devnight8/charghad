@@ -368,6 +368,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [customerSort, setCustomerSort] = useState<'NEWEST' | 'MOST_ORDERS' | 'WALLET_DESC' | 'POINTS_DESC'>('NEWEST');
   const [customerPage, setCustomerPage] = useState(1);
   const [customerPageSize, setCustomerPageSize] = useState(20);
+  const [pagedCustomers, setPagedCustomers] = useState<AdminCustomer[] | null>(null);
+  const [pagedCustomersTotal, setPagedCustomersTotal] = useState<number>(0);
+  const [pagedCustomersLoading, setPagedCustomersLoading] = useState(false);
   const [menuSearch, setMenuSearch] = useState('');
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
     sales: true,
@@ -376,6 +379,45 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     content: false,
     settings: false,
   });
+
+  useEffect(() => {
+    if (activeTab !== 'customers' || !token) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPagedCustomersLoading(true);
+      try {
+        const qs = new URLSearchParams({
+          page: String(customerPage),
+          count: String(customerPageSize),
+          sort: customerSort,
+        });
+        const trimmed = customerSearch.trim();
+        if (trimmed) qs.set('search', trimmed);
+        if (customerRoleFilter !== 'ALL') qs.set('role', customerRoleFilter);
+        if (customerOrderFilter !== 'ALL') qs.set('orderFilter', customerOrderFilter);
+
+        const res = await fetch(`${API_BASE}/admin/customers?${qs.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data?.items) && typeof data?.total === 'number') {
+          setPagedCustomers(data.items as AdminCustomer[]);
+          setPagedCustomersTotal(data.total);
+        }
+      } catch {
+        // Abort or older backend; fallback to local list seamlessly.
+      } finally {
+        if (!controller.signal.aborted) setPagedCustomersLoading(false);
+      }
+    }, customerSearch.trim() ? 250 : 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeTab, token, customerPage, customerPageSize, customerSearch, customerRoleFilter, customerOrderFilter, customerSort]);
 
   useEffect(() => {
     const groupByTab: Record<AdminTab, string> = {
@@ -1961,10 +2003,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     customerRoleFilter !== 'ALL' ||
                     customerOrderFilter !== 'ALL' ||
                     customerSort !== 'NEWEST';
-                  const totalCustomerPages = Math.max(1, Math.ceil(filteredCustomers.length / customerPageSize));
+                  const usingServerPaging = pagedCustomers !== null;
+                  const displayTotal = usingServerPaging ? pagedCustomersTotal : filteredCustomers.length;
+                  const totalCustomerPages = Math.max(1, Math.ceil(displayTotal / customerPageSize));
                   const safeCustomerPage = Math.min(customerPage, totalCustomerPages);
                   const startIdx = (safeCustomerPage - 1) * customerPageSize;
-                  const paginatedCustomers = filteredCustomers.slice(startIdx, startIdx + customerPageSize);
+                  const paginatedCustomers = usingServerPaging
+                    ? pagedCustomers
+                    : filteredCustomers.slice(startIdx, startIdx + customerPageSize);
 
                   return (
                   <div className="space-y-4">
@@ -2046,7 +2092,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         </button>
                       )}
                       <span className="mr-auto whitespace-nowrap px-1 text-[11px] font-bold text-stone-500">
-                        {filteredCustomers.length.toLocaleString('fa-IR')} از {customers.length.toLocaleString('fa-IR')} نفر
+                        {pagedCustomersLoading
+                          ? 'در حال دریافت…'
+                          : `${displayTotal.toLocaleString('fa-IR')} نفر`}
                       </span>
                     </div>
 
@@ -2137,13 +2185,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </tbody>
                         </table>
                       </div>
-                      {filteredCustomers.length > 0 && (
+                      {displayTotal > 0 && (
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 bg-stone-50/50 px-5 py-3 text-xs">
                           <div className="flex flex-wrap items-center gap-3">
                             <span className="font-semibold text-stone-600">
                               نمایش {(startIdx + 1).toLocaleString('fa-IR')} تا{' '}
-                              {Math.min(startIdx + customerPageSize, filteredCustomers.length).toLocaleString('fa-IR')} از{' '}
-                              {filteredCustomers.length.toLocaleString('fa-IR')} نفر
+                              {Math.min(startIdx + customerPageSize, displayTotal).toLocaleString('fa-IR')} از{' '}
+                              {displayTotal.toLocaleString('fa-IR')} نفر
                             </span>
                             <div className="w-36">
                               <CustomSelect

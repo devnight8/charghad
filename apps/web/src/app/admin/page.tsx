@@ -1341,7 +1341,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     {activeTabMeta?.label}
                   </h1>
                   <p className="text-[11px] text-stone-500">
-                    متصل به دیتابیس زنده PostgreSQL • {new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                    متصل به دیتابیس زنده MySQL • {new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' })}
                   </p>
                 </div>
               </div>

@@ -608,7 +608,7 @@ export function AdminCategoriesSeoTab({
             <FolderTree className="h-4 w-4 text-[#e4097f]" />
             مدیریت دسته‌بندی‌های فروشگاه و سئو هر دسته
           </h2>
-          <p className="text-[11px] text-stone-500">{categories.length} دسته‌بندی ثبت‌شده در PostgreSQL</p>
+          <p className="text-[11px] text-stone-500">{categories.length} دسته‌بندی ثبت‌شده در MySQL</p>
         </div>
         <button
           type="button"

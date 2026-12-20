@@ -1276,7 +1276,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   );
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'admin-dark' : 'bg-[#F6F5F3]'}`}>
+    <div className={`min-h-screen [scrollbar-gutter:stable] transition-colors duration-300 ${darkMode ? 'admin-dark' : 'bg-[#F6F5F3]'}`}>
       <div className="flex min-h-screen">
         {/* Desktop Collapsible Animated Dark Sidebar */}
         <motion.aside
@@ -1712,7 +1712,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                 {/* 4. ORDERS & PRINTING */}
                 {activeTab === 'orders' && (
-                  <div className="space-y-4">
+                  <div className="min-h-[70vh] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
                       <div className="flex flex-wrap gap-2">
                         {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
@@ -1720,7 +1720,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             key={st}
                             type="button"
                             onClick={() => setOrderFilter(st)}
-                            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                            className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                               orderFilter === st
                                 ? 'bg-[#1C1917] text-white shadow-xs'
                                 : 'text-stone-600 hover:bg-stone-100'
@@ -1730,45 +1730,48 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </button>
                         ))}
                       </div>
-                      {filteredOrders.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2 sm:border-t-0 sm:pt-0">
-                          <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700">
-                            <input
-                              type="checkbox"
-                              checked={filteredOrders.length > 0 && filteredOrders.every((o) => selectedOrderIds.includes(o.id))}
-                              onChange={(e) =>
-                                setSelectedOrderIds(e.target.checked ? filteredOrders.map((o) => o.id) : [])
-                              }
-                              className="h-3.5 w-3.5 accent-[#e4097f]"
-                            />
-                            <span>انتخاب همه ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
-                          </label>
-                          {selectedOrderIds.length > 0 && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setBulkPrintMode('label')}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
-                              >
-                                <Printer className="h-3.5 w-3.5" />
-                                <span>چاپ گروهی برچسب ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setBulkPrintMode('invoice')}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-                              >
-                                <FileText className="h-3.5 w-3.5" />
-                                <span>چاپ گروهی فاکتور</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2 sm:border-t-0 sm:pt-0">
+                        <label
+                          className={`flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-opacity ${
+                            filteredOrders.length === 0 ? 'pointer-events-none opacity-45' : 'cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={filteredOrders.length === 0}
+                            checked={filteredOrders.length > 0 && filteredOrders.every((o) => selectedOrderIds.includes(o.id))}
+                            onChange={(e) =>
+                              setSelectedOrderIds(e.target.checked ? filteredOrders.map((o) => o.id) : [])
+                            }
+                            className="h-3.5 w-3.5 accent-[#e4097f]"
+                          />
+                          <span>انتخاب همه ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                        </label>
+                        {selectedOrderIds.length > 0 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setBulkPrintMode('label')}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              <span>چاپ گروهی برچسب ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBulkPrintMode('invoice')}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              <span>چاپ گروهی فاکتور</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     {filteredOrders.length === 0 ? (
-                      <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center">
+                      <div className="flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed border-stone-300 bg-white p-14 text-center">
                         <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-stone-300" />
                         <p className="text-sm font-bold text-stone-500">سفارشی با این فیلتر یافت نشد.</p>
                       </div>

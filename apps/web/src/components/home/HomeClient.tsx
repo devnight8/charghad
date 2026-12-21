@@ -18,6 +18,8 @@ import {
   SITE_ASSETS,
   formatToman,
 } from '@/lib/catalog';
+import type { StoreProduct } from '@/lib/catalog';
+import { fetchLiveProducts } from '@/lib/api';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { SmartSizeFinder } from '@/components/v2/SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
@@ -86,8 +88,15 @@ const V1_HERO_SLIDES = [
 ];
 
 export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
-  const { banners } = useSiteConfig();
-  const [newTab, setNewTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
+  const { banners, ux } = useSiteConfig();
+  const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
+  const [newTab, setNewTab] = useState('all');
+  const [tabProducts, setTabProducts] = useState<Record<string, StoreProduct[]>>(() => ({
+    all: catalog.latest.all,
+    chador: catalog.latest.chador,
+    manto: catalog.latest.manto,
+    scarf: catalog.latest.scarf,
+  }));
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
 
   useEffect(() => {
@@ -97,11 +106,35 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
     return () => clearInterval(countdown);
   }, []);
 
+  useEffect(() => {
+    if (!productTabs.some((tab) => tab.id === newTab)) {
+      setNewTab(productTabs[0]?.id || 'all');
+    }
+  }, [newTab, productTabs]);
+
+  useEffect(() => {
+    const tab = productTabs.find((item) => item.id === newTab);
+    if (!tab || Object.prototype.hasOwnProperty.call(tabProducts, tab.id)) return;
+    let active = true;
+    fetchLiveProducts(
+      tab.categorySlug
+        ? { category: tab.categorySlug, includeDescendants: true, sort: 'newest', limit: 4 }
+        : { sort: 'newest', limit: 4 },
+      [],
+    ).then((products) => {
+      if (active) setTabProducts((current) => ({ ...current, [tab.id]: products }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [newTab, productTabs, tabProducts]);
+
   const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
   const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
   const seconds = String(secondsLeft % 60).padStart(2, '0');
 
-  const newProducts = catalog.latest[newTab];
+  const activeProductTab = productTabs.find((tab) => tab.id === newTab) || productTabs[0];
+  const newProducts = tabProducts[newTab] || [];
   const specialProducts = catalog.offers;
   const promoRow1 = banners.some((banner) => banner.placement === 'PROMO_2COL')
     ? banners
@@ -219,16 +252,12 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           <h2 className="text-xl font-extrabold text-ink-heading">{content.productsTitle}</h2>
 
           <div className="flex flex-wrap items-center gap-2">
-            {[
-              { id: 'all', label: 'همه جدیدها' },
-              { id: 'chador', label: 'چادر' },
-              { id: 'manto', label: 'مانتو و عبا' },
-              { id: 'scarf', label: 'روسری و شال' },
-            ].map((tab) => (
+            {productTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setNewTab(tab.id as typeof newTab)}
+                onClick={() => setNewTab(tab.id)}
+                aria-pressed={newTab === tab.id}
                 className={`rounded-pill px-4 py-1.5 text-xs font-bold transition ${
                   newTab === tab.id
                     ? 'bg-brand text-white shadow-sm'
@@ -248,9 +277,18 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           transition={{ duration: 0.3, ease: LUXURY_EASE }}
           className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {newProducts.map((product) => (
+          {newProducts.length > 0 ? newProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
-          ))}
+          )) : (
+            <div className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center">
+              <p className="text-sm font-bold text-stone-700">{ux.homeProductsEmptyText}</p>
+              {activeProductTab?.categorySlug && (
+                <Link href={`/${activeProductTab.categorySlug}`} className="mt-3 inline-flex rounded-full bg-brand px-4 py-2 text-xs font-bold text-white">
+                  مشاهده دسته‌بندی
+                </Link>
+              )}
+            </div>
+          )}
         </motion.div>
       </section>
 

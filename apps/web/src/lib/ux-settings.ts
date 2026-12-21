@@ -7,7 +7,16 @@ export interface ChadorModelRow {
   drape: string;
 }
 
+export interface HomeProductTab {
+  id: string;
+  label: string;
+  categorySlug: string;
+  enabled: boolean;
+}
+
 export interface StorefrontUxSettings {
+  homeProductTabs: HomeProductTab[];
+  homeProductsEmptyText: string;
   popularSearchTerms: string[];
   showFreeShippingBar: boolean;
   showCartCrossSell: boolean;
@@ -86,6 +95,13 @@ export const DEFAULT_CHADOR_MODELS: ChadorModelRow[] = [
 ];
 
 export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
+  homeProductTabs: [
+    { id: 'all', label: 'همه جدیدها', categorySlug: '', enabled: true },
+    { id: 'chador', label: 'چادر', categorySlug: 'chador', enabled: true },
+    { id: 'manto', label: 'مانتو و عبا', categorySlug: 'abaya-manto', enabled: true },
+    { id: 'scarf', label: 'روسری و شال', categorySlug: 'scarves-and-shawls', enabled: true },
+  ],
+  homeProductsEmptyText: 'در این دسته‌بندی هنوز محصولی ثبت نشده است.',
   popularSearchTerms: ['چادر عربی', 'چادر کن‌کن', 'عبا', 'روسری نخی', 'شال مجلسی'],
   showFreeShippingBar: true,
   showCartCrossSell: true,
@@ -131,10 +147,27 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
   const terms = Array.isArray(src.popularSearchTerms)
     ? src.popularSearchTerms.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
     : DEFAULT_UX_SETTINGS.popularSearchTerms;
+  const homeProductTabs = Array.isArray(src.homeProductTabs)
+    ? src.homeProductTabs.filter(
+        (tab): tab is HomeProductTab =>
+          Boolean(
+            tab &&
+              typeof tab === 'object' &&
+              typeof tab.id === 'string' &&
+              typeof tab.label === 'string' &&
+              typeof tab.categorySlug === 'string',
+          ),
+      )
+    : DEFAULT_UX_SETTINGS.homeProductTabs;
 
   return {
     ...DEFAULT_UX_SETTINGS,
     ...src,
+    homeProductTabs: homeProductTabs.length > 0 ? homeProductTabs : DEFAULT_UX_SETTINGS.homeProductTabs,
+    homeProductsEmptyText:
+      typeof src.homeProductsEmptyText === 'string' && src.homeProductsEmptyText.trim()
+        ? src.homeProductsEmptyText.trim()
+        : DEFAULT_UX_SETTINGS.homeProductsEmptyText,
     popularSearchTerms: terms,
     chadorModels: models.length > 0 ? models : DEFAULT_CHADOR_MODELS,
     completeTheLookTitle:

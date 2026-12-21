@@ -13,12 +13,15 @@ import {
 import {
   formatToman,
 } from '@/lib/catalog';
+import type { StoreProduct } from '@/lib/catalog';
+import { fetchLiveProducts } from '@/lib/api';
 import { V2Header } from './V2Header';
 import { V2Footer } from './V2Footer';
 import { QuickAddProductCard } from './QuickAddProductCard';
 import { SmartSizeFinder } from './SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import type { MagazineArticle } from '@/data/magazine';
 import type { PageContent } from '@/lib/page-content';
 import type { HomeCatalog } from '@/lib/home-catalog';
@@ -57,10 +60,40 @@ const BENTO_MAIN = [
 ] as const;
 
 export function V2HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
-  const [activeTab, setActiveTab] = useState<'all' | 'chador' | 'manto' | 'scarf'>('all');
+  const { ux } = useSiteConfig();
+  const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
+  const [activeTab, setActiveTab] = useState('all');
+  const [tabProducts, setTabProducts] = useState<Record<string, StoreProduct[]>>(() => ({
+    all: catalog.latest.all,
+    chador: catalog.latest.chador,
+    manto: catalog.latest.manto,
+    scarf: catalog.latest.scarf,
+  }));
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
-  const filteredProducts = catalog.latest[activeTab];
+  useEffect(() => {
+    if (!productTabs.some((tab) => tab.id === activeTab)) setActiveTab(productTabs[0]?.id || 'all');
+  }, [activeTab, productTabs]);
+
+  useEffect(() => {
+    const tab = productTabs.find((item) => item.id === activeTab);
+    if (!tab || Object.prototype.hasOwnProperty.call(tabProducts, tab.id)) return;
+    let active = true;
+    fetchLiveProducts(
+      tab.categorySlug
+        ? { category: tab.categorySlug, includeDescendants: true, sort: 'newest', limit: 4 }
+        : { sort: 'newest', limit: 4 },
+      [],
+    ).then((products) => {
+      if (active) setTabProducts((current) => ({ ...current, [tab.id]: products }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, productTabs, tabProducts]);
+
+  const activeProductTab = productTabs.find((tab) => tab.id === activeTab) || productTabs[0];
+  const filteredProducts = tabProducts[activeTab] || [];
   const specialProducts = catalog.offers;
   const [featuredPost, ...sidePosts] = articles;
 
@@ -151,16 +184,12 @@ export function V2HomeClient({ articles, content, catalog }: { articles: Magazin
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'all', label: 'همه مدل‌ها' },
-                { id: 'chador', label: 'چادر' },
-                { id: 'manto', label: 'عبا و مانتو' },
-                { id: 'scarf', label: 'شال و روسری' },
-              ].map((tab) => (
+              {productTabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-pressed={activeTab === tab.id}
                   className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition ${
                     activeTab === tab.id
                       ? 'bg-[#1C1917] text-white'
@@ -180,9 +209,18 @@ export function V2HomeClient({ articles, content, catalog }: { articles: Magazin
             transition={{ duration: 0.3, ease: LUXURY_EASE }}
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {filteredProducts.map((product) => (
+            {filteredProducts.length > 0 ? filteredProducts.map((product) => (
               <QuickAddProductCard key={product.id} product={product} />
-            ))}
+            )) : (
+              <div className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-10 text-center">
+                <p className="text-sm font-bold text-stone-700">{ux.homeProductsEmptyText}</p>
+                {activeProductTab?.categorySlug && (
+                  <Link href={`/${activeProductTab.categorySlug}`} className="mt-3 inline-flex rounded-full bg-brand px-4 py-2 text-xs font-bold text-white">
+                    مشاهده دسته‌بندی
+                  </Link>
+                )}
+              </div>
+            )}
           </motion.div>
         </section>
 

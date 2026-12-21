@@ -7,6 +7,7 @@ import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   ChadorModelRow,
   DEFAULT_UX_SETTINGS,
+  HomeProductTab,
   resolveUxSettings,
   StorefrontUxSettings,
 } from '@/lib/ux-settings';
@@ -195,6 +196,30 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
     }));
   };
 
+  const updateHomeTab = (index: number, field: keyof HomeProductTab, value: string | boolean) => {
+    setForm((prev) => ({
+      ...prev,
+      homeProductTabs: prev.homeProductTabs.map((tab, idx) => (idx === index ? { ...tab, [field]: value } : tab)),
+    }));
+  };
+
+  const addHomeTab = () => {
+    setForm((prev) => ({
+      ...prev,
+      homeProductTabs: [
+        ...prev.homeProductTabs,
+        { id: `tab-${Date.now()}`, label: 'تب جدید', categorySlug: '', enabled: true },
+      ],
+    }));
+  };
+
+  const removeHomeTab = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      homeProductTabs: prev.homeProductTabs.filter((_, idx) => idx !== index),
+    }));
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-5">
@@ -329,7 +354,74 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
         </div>
       </section>
 
-      {/* 3. Chador Models Comparison Table Editor */}
+      {/* 3. Home Product Tabs */}
+      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black text-stone-900">تب‌های محصولات جدید صفحه اصلی</h3>
+            <p className="text-[11px] text-stone-500">برچسب تب و slug دسته‌بندی را تنظیم کنید؛ slug خالی یعنی همه محصولات جدید.</p>
+          </div>
+          <button
+            type="button"
+            onClick={addHomeTab}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>افزودن تب</span>
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {form.homeProductTabs.map((tab, index) => (
+            <div key={tab.id} className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-[1fr_1.2fr_auto_auto] sm:items-center">
+              <input
+                type="text"
+                value={tab.label}
+                onChange={(e) => updateHomeTab(index, 'label', e.target.value)}
+                placeholder="عنوان تب"
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs font-bold"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={tab.categorySlug}
+                onChange={(e) => updateHomeTab(index, 'categorySlug', e.target.value.trim().toLowerCase())}
+                placeholder="category-slug مثل chador"
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs font-mono"
+              />
+              <label className="flex items-center gap-2 px-1 text-xs font-bold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={tab.enabled}
+                  onChange={(e) => updateHomeTab(index, 'enabled', e.target.checked)}
+                  className="h-4 w-4 accent-brand"
+                />
+                فعال
+              </label>
+              <button
+                type="button"
+                onClick={() => removeHomeTab(index)}
+                aria-label="حذف تب"
+                className="justify-self-start rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600 sm:justify-self-end"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-stone-700">پیام وقتی دسته‌بندی محصولی ندارد</label>
+          <input
+            type="text"
+            value={form.homeProductsEmptyText}
+            onChange={(e) => setForm((prev) => ({ ...prev, homeProductsEmptyText: e.target.value }))}
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+          />
+        </div>
+      </section>
+
+      {/* 4. Chador Models Comparison Table Editor */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>

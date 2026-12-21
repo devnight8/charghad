@@ -873,7 +873,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           }))
         : undefined;
 
-    const res = await fetch(`${API_BASE}/products`, {
+    const res = await fetch(`${API_BASE}/admin/products`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({

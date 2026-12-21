@@ -276,7 +276,7 @@ export function ProductEditorModal({
     setSaving(true);
     try {
       const response = await fetch(
-        product ? `${apiBase}/products/${product.id}` : `${apiBase}/products`,
+        product ? `${apiBase}/admin/products/${product.id}` : `${apiBase}/admin/products`,
         {
           method: product ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

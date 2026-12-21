@@ -114,18 +114,58 @@ html {
   scroll-behavior: smooth;
 }
 
-@keyframes charghad-loading-spin {
+@keyframes charghad-loading-slide {
+  from {
+    transform: translateX(100%);
+  }
   to {
-    transform: rotate(360deg);
+    transform: translateX(-100%);
   }
 }
 
-.charghad-loading-spinner {
-  animation: charghad-loading-spin 0.9s linear infinite;
+@keyframes charghad-loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.charghad-loading-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+}
+
+.charghad-loading-bar::after {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  content: '';
+  animation: charghad-loading-slide 1.15s ease-in-out infinite;
+}
+
+.charghad-loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  animation: charghad-loading-pulse 1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .charghad-loading-spinner {
+  .charghad-loading-bar::after,
+  .charghad-loading-dot {
     animation: none;
   }
 }

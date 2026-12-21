@@ -205,6 +205,7 @@ export function AdminSeoStudioTab({
   const [gscCode, setGscCode] = useState(String(initialSeo.gscCode || ''));
   const [gaId, setGaId] = useState(String(initialSeo.gaId || ''));
   const [ogImage, setOgImage] = useState(String(initialSeo.ogImage || '/images/mag/chador-size-guide.webp'));
+  const [siteWideNoIndex, setSiteWideNoIndex] = useState(initialSeo.siteWideNoIndex === true);
   const [robotsTxt, setRobotsTxt] = useState(
     String(
       initialSeo.robotsTxt ||
@@ -218,14 +219,15 @@ export function AdminSeoStudioTab({
   const [toPath, setToPath] = useState('');
 
   useEffect(() => {
-    const s = (settings.seo || {}) as Record<string, string>;
-    if (s.siteTitle) setSiteTitle(s.siteTitle);
-    if (s.titleTemplate) setTitleTemplate(s.titleTemplate);
-    if (s.metaDescription) setMetaDescription(s.metaDescription);
-    if (s.gscCode !== undefined) setGscCode(s.gscCode);
-    if (s.gaId !== undefined) setGaId(s.gaId);
-    if (s.ogImage) setOgImage(s.ogImage);
-    if (s.robotsTxt) setRobotsTxt(s.robotsTxt);
+    const s = (settings.seo || {}) as Record<string, string | boolean>;
+    if (typeof s.siteTitle === 'string') setSiteTitle(s.siteTitle);
+    if (typeof s.titleTemplate === 'string') setTitleTemplate(s.titleTemplate);
+    if (typeof s.metaDescription === 'string') setMetaDescription(s.metaDescription);
+    if (typeof s.gscCode === 'string') setGscCode(s.gscCode);
+    if (typeof s.gaId === 'string') setGaId(s.gaId);
+    if (typeof s.ogImage === 'string') setOgImage(s.ogImage);
+    if (typeof s.robotsTxt === 'string') setRobotsTxt(s.robotsTxt);
+    setSiteWideNoIndex(s.siteWideNoIndex === true);
   }, [settings.seo]);
 
   const handleSaveSeo = async (e: React.FormEvent) => {
@@ -237,7 +239,7 @@ export function AdminSeoStudioTab({
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           key: 'seo',
-          value: { siteTitle, titleTemplate, metaDescription, gscCode, gaId, ogImage, robotsTxt },
+          value: { ...settings.seo, siteTitle, titleTemplate, metaDescription, gscCode, gaId, ogImage, robotsTxt, siteWideNoIndex },
         }),
       });
       if (!res.ok) throw new Error();
@@ -335,6 +337,27 @@ export function AdminSeoStudioTab({
         </div>
 
         <SerpPreviewCard title={siteTitle} description={metaDescription} slugPath="/" />
+
+        <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4">
+          <legend className="px-2 text-sm font-black text-stone-900">وضعیت ایندکس کل سایت</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${!siteWideNoIndex ? 'border-emerald-500 bg-emerald-50' : 'border-stone-200'}`}>
+              <input type="radio" name="site-indexing" checked={!siteWideNoIndex} onChange={() => setSiteWideNoIndex(false)} className="mt-1 accent-emerald-600" />
+              <span className="space-y-1">
+                <span className="block text-xs font-bold text-stone-900">ایندکس (Index)</span>
+                <span className="block text-[11px] text-stone-600">اجازه نمایش صفحات عمومی در نتایج جستجو</span>
+              </span>
+            </label>
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${siteWideNoIndex ? 'border-amber-500 bg-amber-50' : 'border-stone-200'}`}>
+              <input type="radio" name="site-indexing" checked={siteWideNoIndex} onChange={() => setSiteWideNoIndex(true)} className="mt-1 accent-amber-600" />
+              <span className="space-y-1">
+                <span className="block text-xs font-bold text-stone-900">نوایندکس (Noindex)</span>
+                <span className="block text-[11px] text-stone-600">درخواست حذف همه صفحات عمومی از نتایج جستجو پس از خزش مجدد</span>
+              </span>
+            </label>
+          </div>
+          <p className="text-[11px] text-stone-500">تغییر وضعیت پس از ذخیره و به‌روزرسانی کش سایت اعمال می‌شود.</p>
+        </fieldset>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>

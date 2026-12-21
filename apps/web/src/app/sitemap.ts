@@ -1,10 +1,13 @@
 import type { MetadataRoute } from 'next';
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '@/lib/catalog';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
+import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (isSiteNoIndex(await fetchSiteSeo())) return [];
+
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

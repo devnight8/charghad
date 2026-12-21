@@ -133,7 +133,7 @@ export function V2HomeClient({ articles, content, catalog }: { articles: Magazin
                 href={`/${item.slug}`}
                 className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
-                <div className="aspect-square w-full overflow-hidden bg-[#FAF8F6]">
+                <div className="aspect-[4/5] w-full overflow-hidden bg-[#FAF8F6]">
                   {item.imageUrl && <img
                     src={item.imageUrl}
                     alt={content[item.title]}

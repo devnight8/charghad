@@ -221,7 +221,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             <StaggerItem key={cat.slug}>
               <Link
                 href={`/${cat.slug}`}
-                className="group relative block aspect-square overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
+                className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
               >
                 {cat.imageUrl && <img
                   src={cat.imageUrl}

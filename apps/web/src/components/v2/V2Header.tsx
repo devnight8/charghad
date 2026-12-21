@@ -110,7 +110,7 @@ export function V2Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'menu' | 'categories'>('menu');
+  const [mobileTab, setMobileTab] = useState<'menu' | 'categories'>('categories');
   const hoverIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleCategoryHover = (slug: string) => {
@@ -444,7 +444,7 @@ export function V2Header() {
                       className="grid grid-cols-12 gap-6"
                     >
                       {/* Sub-links & Category Info */}
-                      <div className="col-span-7 flex flex-col justify-between">
+                      <div className="col-span-12 flex flex-col justify-between">
                         <div>
                           <div className="mb-4 flex items-center justify-between border-b pb-3" style={{ borderColor: header.borderColor }}>
                             <div>
@@ -527,37 +527,6 @@ export function V2Header() {
                         </div>
                       </div>
 
-                      {/* Editorial Featured Product / Category Card */}
-                      <div className="col-span-5">
-                        <Link
-                          href={activeMegaCategory.featuredHref}
-                          onClick={() => setMegaOpen(false)}
-                          className="group relative block h-72 overflow-hidden rounded-2xl bg-stone-100 shadow-md"
-                        >
-                          <img
-                            src={activeMegaCategory.featuredImage || activeMegaCategory.imageUrl}
-                            alt={activeMegaCategory.featuredTitle}
-                            className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-                          <div className="absolute right-4 bottom-4 left-4 text-white">
-                            <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ backgroundColor: header.accentColor }}>
-                              {header.featuredBadgeLabel}
-                            </span>
-                            <p className="mt-1.5 text-sm font-black">
-                              {activeMegaCategory.featuredTitle}
-                            </p>
-                            <p className="text-[11px] text-stone-200">
-                              {activeMegaCategory.featuredSub}
-                            </p>
-                            {activeMegaCategory.featuredPrice && (
-                              <p className="mt-1.5 text-xs font-extrabold text-amber-300">
-                                {activeMegaCategory.featuredPrice}
-                              </p>
-                            )}
-                          </div>
-                        </Link>
-                      </div>
                     </motion.div>
                   </AnimatePresence>
                 </div>
@@ -718,17 +687,6 @@ export function V2Header() {
               <div className="mb-3 grid grid-cols-2 rounded-xl p-1 text-center text-xs font-bold" style={{ backgroundColor: header.navBackgroundColor }}>
                 <button
                   type="button"
-                  onClick={() => setMobileTab('menu')}
-                  className="rounded-lg py-2 transition"
-                  style={{
-                    backgroundColor: mobileTab === 'menu' ? header.backgroundColor : 'transparent',
-                    color: mobileTab === 'menu' ? header.accentColor : header.textColor,
-                  }}
-                >
-                  {header.mobileMenuTabLabel}
-                </button>
-                <button
-                  type="button"
                   onClick={() => setMobileTab('categories')}
                   className="rounded-lg py-2 transition"
                   style={{
@@ -737,6 +695,17 @@ export function V2Header() {
                   }}
                 >
                   {header.mobileCategoriesTabLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('menu')}
+                  className="rounded-lg py-2 transition"
+                  style={{
+                    backgroundColor: mobileTab === 'menu' ? header.backgroundColor : 'transparent',
+                    color: mobileTab === 'menu' ? header.accentColor : header.textColor,
+                  }}
+                >
+                  {header.mobileMenuTabLabel}
                 </button>
               </div>
 

@@ -114,6 +114,22 @@ html {
   scroll-behavior: smooth;
 }
 
+@keyframes charghad-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.charghad-loading-spinner {
+  animation: charghad-loading-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charghad-loading-spinner {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

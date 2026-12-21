@@ -393,7 +393,7 @@ export function V2Header() {
                 setMegaOpen(false);
                 setHoveredNav(null);
               }}
-              className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-3xl border shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
+              className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-[26px] border shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
               style={{ backgroundColor: header.megaMenuBackgroundColor, borderColor: header.borderColor }}
             >
               <div className="grid grid-cols-12">
@@ -406,7 +406,7 @@ export function V2Header() {
                     {header.megaMenuTitle}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1">
                     {megaCategories.map((cat) => {
                       const active = cat.slug === activeMegaCategory.slug;
                       return (
@@ -414,7 +414,7 @@ export function V2Header() {
                           key={cat.slug}
                           type="button"
                           onClick={() => setActiveMegaCatSlug(cat.slug)}
-                          className="flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-right text-xs font-bold transition hover:bg-white/70"
+                          className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-right text-[11px] font-bold transition hover:bg-white/70"
                           style={{
                             backgroundColor: active ? header.accentColor : 'transparent',
                             color: active ? '#ffffff' : header.megaMenuTextColor,
@@ -423,7 +423,7 @@ export function V2Header() {
                           <img
                             src={cat.imageUrl}
                             alt={cat.name}
-                            className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/10"
+                            className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10"
                           />
                           <span className="truncate">{cat.name}</span>
                         </button>
@@ -433,7 +433,7 @@ export function V2Header() {
                 </div>
 
                 {/* Left Column: Dynamic Live Preview Panel */}
-                <div className="col-span-8 flex flex-col justify-between p-6" style={{ color: header.megaMenuTextColor }}>
+                <div className="col-span-8 p-5" style={{ color: header.megaMenuTextColor }}>
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeMegaCategory.slug}
@@ -441,12 +441,12 @@ export function V2Header() {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 8 }}
                       transition={{ duration: 0.18, ease: LUXURY_EASE }}
-                      className="grid grid-cols-12 gap-6"
+                      className="grid grid-cols-12 gap-5"
                     >
                       {/* Sub-links & Category Info */}
-                      <div className="col-span-12 flex flex-col justify-between">
+                      <div className="col-span-12">
                         <div>
-                          <div className="mb-4 flex items-center justify-between border-b pb-3" style={{ borderColor: header.borderColor }}>
+                          <div className="mb-3.5 flex items-center justify-between border-b pb-3" style={{ borderColor: header.borderColor }}>
                             <div>
                               <h3 className="text-base font-black">
                                 {activeMegaCategory.name}
@@ -494,7 +494,7 @@ export function V2Header() {
                                 key={`${sub.label}-${index}`}
                                 href={sub.href}
                                 onClick={() => setMegaOpen(false)}
-                                className="flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold transition hover:opacity-75"
+                                className="flex min-h-11 items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition hover:border-brand/30 hover:shadow-sm"
                                 style={{ borderColor: header.borderColor, backgroundColor: header.navBackgroundColor, color: header.megaMenuTextColor }}
                               >
                                 <span className="truncate">{sub.label}</span>
@@ -505,7 +505,9 @@ export function V2Header() {
                         </div>
 
                         {/* Quick Utility Strip inside Mega-Menu */}
-                        <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: header.borderColor }}>
+                        <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: header.borderColor }}>
+                          <span className="text-[10px] font-bold opacity-55">دسترسی سریع</span>
+                          <div className="flex flex-wrap justify-end gap-2">
                           <Link
                             href={header.sizeHelperHref.replace(/^\/#/, `${homeHref}#`)}
                             onClick={() => setMegaOpen(false)}
@@ -524,6 +526,7 @@ export function V2Header() {
                             <Sparkles className="h-3.5 w-3.5" />
                             <span>{header.specialOfferLabel}</span>
                           </Link>
+                          </div>
                         </div>
                       </div>
 

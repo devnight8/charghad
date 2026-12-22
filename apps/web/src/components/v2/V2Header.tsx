@@ -349,8 +349,8 @@ export function V2Header() {
         </div>
 
         {megaOpen && megaCategories.length > 0 && (
-          <div ref={menuRef} onMouseEnter={() => { keepOpen(); setHoveredNav(null); }} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1180px] pt-2 lg:block">
-            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-[26px] border shadow-2xl"
+          <div ref={menuRef} onMouseEnter={() => { keepOpen(); setHoveredNav(null); }} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1080px] px-4 pt-1 lg:block">
+            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-[0_10px_30px_rgba(28,25,23,0.09)]"
               style={{ borderColor: header.borderColor }}>
               <MegaMenu device="desktop" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
             </div>

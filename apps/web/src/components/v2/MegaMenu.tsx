@@ -2,10 +2,7 @@
 
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  ArrowLeft, ArrowRight, Baby, BookOpen, ChevronDown, ChevronLeft, Crown, Flower2,
-  Gem, Handbag, Heart, Layers, Ribbon, Ruler, Search, Shirt, Sparkles, X,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, Search, X } from 'lucide-react';
 import type { HeaderMegaCategory as Category, LiveHeaderSettings, MenuDevice } from '@/lib/header-config';
 import styles from './MegaMenu.module.css';
 
@@ -17,34 +14,21 @@ type Props = {
   onNavigate?: () => void;
 };
 
-function categoryIcon(name: string) {
-  if (/کیف|کفش/.test(name)) return Handbag;
-  if (/کودک/.test(name)) return Baby;
-  if (/عقد/.test(name)) return Crown;
-  if (/اکسسوری/.test(name)) return Gem;
-  if (/فرهنگی/.test(name)) return BookOpen;
-  if (/شلوار/.test(name)) return Layers;
-  if (/مانتو|استایل/.test(name)) return Shirt;
-  if (/روسری|شال/.test(name)) return Ribbon;
-  if (/مقنعه/.test(name)) return Heart;
-  if (/حجاب/.test(name)) return Sparkles;
-  return Flower2;
-}
-
 function Photo({ cat }: { cat: Category }) {
   const [failed, setFailed] = useState('');
-  const Icon = categoryIcon(cat.name);
+  if (!cat.imageUrl || cat.imageUrl === failed) return null;
   return (
-    <span className={styles.photo} aria-hidden>
-      {cat.imageUrl && cat.imageUrl !== failed
-        ? <img src={cat.imageUrl} alt="" loading="lazy" onError={() => setFailed(cat.imageUrl)} />
-        : <Icon strokeWidth={1.25} />}
-    </span>
+    <img className={styles.photo} src={cat.imageUrl} alt="" loading="lazy"
+      onError={() => setFailed(cat.imageUrl)} />
   );
 }
 
 const normalize = (text: string) => text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c]/g, '').toLowerCase();
-const ordinal = (i: number) => (i + 1).toLocaleString('fa-IR', { minimumIntegerDigits: 2 });
+
+function matchesTerm(cat: Category, term: string) {
+  return !term || normalize(cat.name).includes(term)
+    || cat.subLinks?.some((item) => normalize(item.label).includes(term));
+}
 
 export function MegaMenu(props: Props) {
   const layout = props.device === 'mobile' ? props.header.mobileMegaMenuLayout : props.header.megaMenuLayout;
@@ -61,10 +45,9 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
   const panelRef = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLElement>(null);
   const needle = normalize(query);
-  const matches = categories.filter((cat) => !needle || normalize(cat.name).includes(needle)
-    || cat.subLinks?.some((item) => normalize(item.label).includes(needle)));
+  const matches = categories.filter((cat) => matchesTerm(cat, needle));
   const active = matches.find((cat) => cat.slug === slug) ?? matches[0];
-  const accordion = mobile && layout === 'atlas';
+  const accordion = mobile && (layout === 'atlas' || layout === 'bow');
   const drillDown = mobile && layout === 'journal';
 
   function cancelHover() {
@@ -85,7 +68,6 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
 
   function option(cat: Category, i: number) {
     const selected = accordion || drillDown ? slug === cat.slug : active === cat;
-    const Icon = categoryIcon(cat.name);
     return (
       <button key={cat.slug} type="button" className={styles.option}
         aria-pressed={accordion ? undefined : selected}
@@ -117,20 +99,18 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
             requestAnimationFrame(() => panelRef.current?.scrollIntoView?.({ block: 'nearest' }));
           }
         }}>
-        {(layout === 'atlas' || layout === 'pleats') && <Photo cat={cat} />}
-        {layout === 'journal' && <small aria-hidden>{ordinal(i)}</small>}
-        {layout === 'bow' && <Icon size={22} strokeWidth={1.65} />}
         <span>{cat.name}</span>
-        {accordion ? <ChevronDown size={15} /> : (layout === 'atlas' || layout === 'journal') && <ChevronLeft size={15} />}
+        {accordion ? <ChevronDown size={16} /> : drillDown && <ChevronLeft size={16} />}
       </button>
     );
   }
 
   function panel(cat: Category) {
-    const links = cat.subLinks ?? [];
+    const links = (cat.subLinks ?? []).filter((item) =>
+      !needle || normalize(cat.name).includes(needle) || normalize(item.label).includes(needle));
     return (
       <div id={panelId} ref={panelRef} className={styles.panel} tabIndex={-1} onPointerEnter={cancelHover}>
-        {(layout === 'atlas' && !mobile || layout === 'journal') && <Photo cat={cat} />}
+        {layout === 'journal' && <Photo cat={cat} />}
         <div className={styles.info} key={cat.slug}>
           {drillDown && (
             <button type="button" className={styles.back} onClick={() => {
@@ -139,10 +119,9 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
               requestAnimationFrame(() => root.current?.querySelectorAll<HTMLButtonElement>('button[data-category]')[previous]?.focus());
             }}><ArrowRight size={16} /> همه دسته‌ها</button>
           )}
-          {layout === 'termeh' && <Flower2 size={30} strokeWidth={1.2} />}
           {!accordion && <strong>{cat.name}</strong>}
           <div className={styles.links}>
-            {links.map((item, i) => link(item.href, <>{item.label}<ChevronLeft size={14} /></>, styles.sub, String(i)))}
+            {links.map((item, i) => link(item.href, item.label, styles.sub, String(i)))}
           </div>
           {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={16} /></>, styles.all)}
         </div>
@@ -165,9 +144,16 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
         <div className={styles.search}>
           <Search size={18} />
           <input aria-label="جستجوی دسته‌ها" placeholder="جستجو در دسته‌ها و زیردسته‌ها" value={query}
-            onChange={(event) => { cancelHover(); setQuery(event.target.value); setSlug(''); }}
+            onChange={(event) => {
+              cancelHover();
+              const value = event.target.value;
+              setQuery(value);
+              const term = normalize(value);
+              const first = term && categories.find((cat) => matchesTerm(cat, term));
+              setSlug(first ? first.slug : '');
+            }}
             onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} />
-          {query && <button type="button" aria-label="پاک کردن جستجو" onClick={() => setQuery('')}><X size={18} /></button>}
+          {query && <button type="button" aria-label="پاک کردن جستجو" onClick={() => { setQuery(''); setSlug(''); root.current?.querySelector('input')?.focus(); }}><X size={18} /></button>}
         </div>
       )}
       {!active ? <p role="status" className="p-6 text-center">دسته‌ای پیدا نشد.</p> : (
@@ -191,8 +177,8 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
         </div>
       )}
       <div className={styles.tools}>
-        {link(header.sizeHelperHref.replace(/^\/#/, homeHref + '#'), <><Ruler size={16} />{header.sizeHelperLabel}</>, styles.tool, 'size')}
-        {link(header.specialOfferHref, <><Sparkles size={16} />{header.specialOfferLabel}</>, styles.tool, 'offer')}
+        {link(header.sizeHelperHref.replace(/^\/#/, homeHref + '#'), header.sizeHelperLabel, styles.tool, 'size')}
+        {link(header.specialOfferHref, header.specialOfferLabel, styles.tool, 'offer')}
       </div>
     </nav>
   );

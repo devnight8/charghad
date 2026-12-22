@@ -25,12 +25,13 @@ export interface HeaderMegaCategory {
   featuredImage: string;
 }
 
+// Keep the stored IDs stable when changing the presentation.
 export const MEGA_MENU_LAYOUTS = [
-  { id: 'atlas', label: 'اطلس', description: 'فهرست زرشکی و قاب عکس قوسی' },
-  { id: 'pleats', label: 'پلیسه', description: 'ردیف عکس‌های عمودی و نوار زیردسته‌ها' },
-  { id: 'termeh', label: 'ترمه', description: 'قاب ترنج با نقوش طلایی روی زمینهٔ سبز' },
-  { id: 'journal', label: 'ژورنال', description: 'فهرست شماره‌دار و عکس تمام‌صفحه' },
-  { id: 'bow', label: 'پاپیون', description: 'نمادهای رنگی و جستجوی دسته‌ها' },
+  { id: 'atlas', label: 'فهرست ساده', description: 'دسته‌ها در سمت راست و زیردسته‌ها در سمت چپ', mobile: 'با لمس هر دسته، زیردسته‌هایش همان‌جا باز می‌شوند' },
+  { id: 'pleats', label: 'فشرده', description: 'دو ردیف برای دسته‌ها، با زیردسته‌ها در پایین', mobile: 'دسته‌ها و زیردسته‌ها کنار هم دیده می‌شوند' },
+  { id: 'termeh', label: 'ستونی', description: 'زیردسته‌ها بین دو فهرست اصلی قرار می‌گیرند', mobile: 'دسته‌ها در دو ستون و زیردسته‌ها در پایین' },
+  { id: 'journal', label: 'تک‌تصویر', description: 'فقط عکس دستهٔ انتخاب‌شده نمایش داده می‌شود', mobile: 'با لمس هر دسته، عکس و زیردسته‌های آن را ببینید' },
+  { id: 'bow', label: 'جستجو', description: 'جستجو در نام دسته‌ها و زیردسته‌ها', mobile: 'نام دسته یا زیردسته را بنویسید تا فهرست کوتاه‌تر شود' },
 ] as const;
 
 export type MegaMenuLayout = typeof MEGA_MENU_LAYOUTS[number]['id'];

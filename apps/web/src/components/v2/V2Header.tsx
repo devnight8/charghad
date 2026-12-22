@@ -54,6 +54,12 @@ export function V2Header() {
   const megaCategories = useMegaCategories(header);
   const menuRef = useRef<HTMLDivElement>(null);
   const touchTrigger = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keepOpen = () => clearTimeout(closeTimer.current);
+  const scheduleClose = () => {
+    keepOpen();
+    closeTimer.current = setTimeout(() => setMegaOpen(false), 165);
+  };
   const triggerRef = useRef<HTMLAnchorElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,6 +86,7 @@ export function V2Header() {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      clearTimeout(closeTimer.current);
       window.removeEventListener('pointerdown', dismissOutside);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', onKeyDown);
@@ -153,13 +160,14 @@ export function V2Header() {
       <header
         className="sticky top-0 z-40"
         style={{ color: header.textColor }}
+        onMouseEnter={keepOpen}
         onBlur={(event) => {
           if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMegaOpen(false);
         }}
         onMouseLeave={() => {
           if (menuRef.current?.contains(document.activeElement) && document.activeElement?.matches(':focus-visible')) return;
           setHoveredNav(null);
-          setMegaOpen(false);
+          scheduleClose();
         }}
       >
         <div
@@ -197,7 +205,7 @@ export function V2Header() {
               style={{ borderColor: header.borderColor, backgroundColor: header.navBackgroundColor }}
             >
               {header.navItems.filter((item) => item.isActive).map((item) => {
-                const isHovered = hoveredNav === item.id || (item.hasMegaMenu && megaOpen);
+                const isHovered = hoveredNav === item.id || (!hoveredNav && item.hasMegaMenu && megaOpen);
                 return (
                   <Link
                     key={item.id}
@@ -215,6 +223,7 @@ export function V2Header() {
                     onKeyDown={(event) => {
                       if (!item.hasMegaMenu || !megaCategories.length || event.key !== 'ArrowDown') return;
                       event.preventDefault();
+                      keepOpen();
                       triggerRef.current = event.currentTarget;
                       setMegaOpen(true);
                       requestAnimationFrame(() => menuRef.current?.querySelector<HTMLElement>('button, a, input, summary')?.focus());
@@ -222,7 +231,12 @@ export function V2Header() {
                     onMouseEnter={(event) => {
                       if (item.hasMegaMenu) triggerRef.current = event.currentTarget;
                       setHoveredNav(item.id);
-                      setMegaOpen(Boolean(item.hasMegaMenu && megaCategories.length));
+                      if (item.hasMegaMenu && megaCategories.length) {
+                        keepOpen();
+                        setMegaOpen(true);
+                      } else if (megaOpen) {
+                        scheduleClose();
+                      }
                     }}
                     className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[12.5px] font-bold transition-colors xl:px-3.5 xl:text-[13px]"
                     style={{ color: isHovered ? '#ffffff' : header.textColor }}
@@ -335,10 +349,10 @@ export function V2Header() {
         </div>
 
         {megaOpen && megaCategories.length > 0 && (
-          <div ref={menuRef} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1180px] pt-2 lg:block">
+          <div ref={menuRef} onMouseEnter={() => { keepOpen(); setHoveredNav(null); }} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1180px] pt-2 lg:block">
             <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-[26px] border shadow-2xl"
               style={{ borderColor: header.borderColor }}>
-              <MegaMenu header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
+              <MegaMenu device="desktop" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
             </div>
           </div>
         )}
@@ -476,7 +490,7 @@ export function V2Header() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="flex w-80 max-w-[85vw] flex-col p-5 shadow-2xl"
+              className="flex w-[370px] max-w-[93vw] flex-col p-3.5 shadow-2xl"
               style={{ backgroundColor: header.backgroundColor, color: header.textColor }}
             >
               <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
@@ -517,7 +531,7 @@ export function V2Header() {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {mobileTab === 'menu' ? (
                   <nav className="flex flex-col gap-1">
                     {header.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (
@@ -533,7 +547,7 @@ export function V2Header() {
                     ))}
                   </nav>
                 ) : (
-                  <MegaMenu header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMobileOpen(false)} />
+                  <MegaMenu device="mobile" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMobileOpen(false)} />
                 )}
               </div>
             </motion.div>

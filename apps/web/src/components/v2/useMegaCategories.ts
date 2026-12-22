@@ -29,7 +29,8 @@ export function useMegaCategories(header: LiveHeaderSettings) {
       .filter((cat) => cat.isActive !== false)
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
       .map((cat) => {
-        const matched = bySlug.get(cat.slug) || byName.get(cat.name.trim());
+        const matched = byName.get(cat.name.trim()) || bySlug.get(cat.slug)
+          || (cat.slug === 'women-style' ? bySlug.get('hijab-style') : undefined);
         const liveChildren = (cat.children || [])
           .filter((child) => child.isActive !== false)
           .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));

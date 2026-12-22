@@ -64,6 +64,7 @@ function getInitialHeaderSettings(
     ...DEFAULT_HEADER_SETTINGS,
     ...saved,
     megaMenuLayout: resolveMegaMenuLayout(saved.megaMenuLayout),
+    mobileMegaMenuLayout: resolveMegaMenuLayout(saved.mobileMegaMenuLayout, 'mobile'),
     promoMessages: Array.isArray(saved.promoMessages)
       ? saved.promoMessages.filter((message): message is string => typeof message === 'string')
       : fallbackMessages,
@@ -337,7 +338,7 @@ function HeaderLivePreview({ settings, phone, categories }: { settings: LiveHead
                   {item.label}
                 </div>
               ))}
-              <MegaMenu key={settings.megaMenuLayout} header={settings} categories={categories} />
+              <MegaMenu device={mode} header={settings} categories={categories} />
             </div>
           )}
         </div>
@@ -546,8 +547,11 @@ export function AdminHeaderSettingsTab({
         <MegaMenuPicker
           header={draft}
           categories={categories}
-          saved={resolveMegaMenuLayout(settings.header?.megaMenuLayout)}
-          onChange={(layout) => update('megaMenuLayout', layout)}
+          saved={{
+            desktop: resolveMegaMenuLayout(settings.header?.megaMenuLayout),
+            mobile: resolveMegaMenuLayout(settings.header?.mobileMegaMenuLayout, 'mobile'),
+          }}
+          onChange={(device, layout) => update(device === 'mobile' ? 'mobileMegaMenuLayout' : 'megaMenuLayout', layout)}
         />
       ) : (
         <HeaderLivePreview settings={draft} categories={categories} phone={String(settings.general?.phonePrimary || '')} />

@@ -236,6 +236,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
               ...DEFAULT_HEADER_SETTINGS,
               ...h,
               megaMenuLayout: resolveMegaMenuLayout(h.megaMenuLayout),
+              mobileMegaMenuLayout: resolveMegaMenuLayout(h.mobileMegaMenuLayout, 'mobile'),
               promoIntervalMs:
                 Number.isFinite(h.promoIntervalMs) && Number(h.promoIntervalMs) >= 1500
                   ? Number(h.promoIntervalMs)

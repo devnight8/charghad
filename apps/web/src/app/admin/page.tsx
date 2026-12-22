@@ -97,6 +97,7 @@ import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -504,6 +505,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   }, [reviewStatusFilter, reviewRatingFilter, reviewSearch, reviewVerifiedOnly, reviewSort]);
   const [printState, setPrintState] = useState<{ order: PrintableOrder; mode: 'invoice' | 'label' } | null>(null);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel?: string;
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [bulkPrintMode, setBulkPrintMode] = useState<'label' | 'invoice' | null>(null);
 
   // New Product Modal
@@ -1010,23 +1019,65 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     fetchAll();
   };
 
-  const handleDeleteProduct = async (productId: string, title: string) => {
-    if (!token || !window.confirm(`محصول «${title}» برای همیشه حذف شود؟`)) return;
-    try {
-      const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        toast.error(data?.message || 'حذف محصول انجام نشد.');
-        return;
-      }
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
-      toast.success('محصول حذف شد.');
-    } catch {
-      toast.error('خطا در حذف محصول.');
-    }
+  const handleDeleteProduct = (productId: string, title: string) => {
+    if (!token) return;
+    setConfirmState({
+      title: 'حذف محصول',
+      description: `آیا مطمئن هستید که محصول «${title}» به‌صورت کامل حذف شود؟ این عملیات قابل بازگشت نیست.`,
+      confirmLabel: 'حذف محصول',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            toast.error(data?.message || 'حذف محصول انجام نشد.');
+            return;
+          }
+          setProducts((prev) => prev.filter((p) => p.id !== productId));
+          setSelectedProductIds((prev) => prev.filter((id) => id !== productId));
+          toast.success('محصول حذف شد.');
+        } catch {
+          toast.error('خطا در حذف محصول.');
+        }
+      },
+    });
+  };
+
+  const handleBulkDeleteProducts = () => {
+    if (!token || selectedProductIds.length === 0) return;
+    const toDelete = [...selectedProductIds];
+    setConfirmState({
+      title: `حذف گروهی ${toDelete.length.toLocaleString('fa-IR')} محصول`,
+      description: `همه‌ی ${toDelete.length.toLocaleString('fa-IR')} محصول انتخاب‌شده همراه با تصاویر و تنوع‌هایشان به‌صورت دائمی حذف خواهند شد. ادامه می‌دهید؟`,
+      confirmLabel: `حذف ${toDelete.length.toLocaleString('fa-IR')} محصول`,
+      onConfirm: async () => {
+        let deleted = 0;
+        const toastId = 'bulk-delete-products';
+        toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} محصول…`, { id: toastId });
+        for (const productId of toDelete) {
+          try {
+            const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) deleted++;
+          } catch {
+            // Continue deleting remaining products
+          }
+        }
+        setProducts((prev) => prev.filter((p) => !toDelete.includes(p.id)));
+        setSelectedProductIds([]);
+        if (deleted > 0) {
+          toast.success(`${deleted.toLocaleString('fa-IR')} محصول حذف شد.`, { id: toastId });
+        } else {
+          toast.error('حذف محصولات انتخاب‌شده انجام نشد.', { id: toastId });
+        }
+        void fetchAll();
+      },
+    });
   };
 
   const openOrderEditor = (order: AdminOrder) => {
@@ -1074,52 +1125,65 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
   };
 
-  const handleDeleteOrder = async (orderId: string, orderNumber: string) => {
-    if (!token || !window.confirm(`سفارش ${orderNumber} به صورت کامل حذف شود؟`)) return;
-    try {
-      const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        toast.error(data?.message || 'حذف سفارش انجام نشد.');
-        return;
-      }
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
-      toast.success('سفارش حذف شد.');
-    } catch {
-      toast.error('خطا در حذف سفارش.');
-    }
+  const handleDeleteOrder = (orderId: string, orderNumber: string) => {
+    if (!token) return;
+    setConfirmState({
+      title: 'حذف کامل سفارش',
+      description: `سفارش ${orderNumber} همراه با اقلام و تراکنش‌های ثبت‌شده به‌صورت کامل حذف خواهد شد. آیا مطمئن هستید؟`,
+      confirmLabel: 'حذف سفارش',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            toast.error(data?.message || 'حذف سفارش انجام نشد.');
+            return;
+          }
+          setOrders((prev) => prev.filter((o) => o.id !== orderId));
+          setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
+          toast.success('سفارش حذف شد.');
+        } catch {
+          toast.error('خطا در حذف سفارش.');
+        }
+      },
+    });
   };
 
-  const handleBulkDeleteOrders = async () => {
+  const handleBulkDeleteOrders = () => {
     if (!token || selectedOrderIds.length === 0) return;
-    if (!window.confirm(`${selectedOrderIds.length.toLocaleString('fa-IR')} سفارش انتخاب‌شده به‌صورت کامل حذف شوند؟`)) return;
     const toDelete = [...selectedOrderIds];
-    let deleted = 0;
-    const toastId = 'bulk-delete-orders';
-    toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
-    for (const orderId of toDelete) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) deleted++;
-      } catch {
-        // Continue deleting remaining orders
-      }
-    }
-    setOrders((prev) => prev.filter((o) => !toDelete.includes(o.id)));
-    setSelectedOrderIds([]);
-    if (deleted > 0) {
-      toast.success(`${deleted.toLocaleString('fa-IR')} سفارش حذف شد.`, { id: toastId });
-    } else {
-      toast.error('حذف سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
-    }
-    void fetchAll();
+    setConfirmState({
+      title: `حذف گروهی ${toDelete.length.toLocaleString('fa-IR')} سفارش`,
+      description: `همه‌ی ${toDelete.length.toLocaleString('fa-IR')} سفارش انتخاب‌شده به‌صورت کامل از دیتابیس حذف خواهند شد. این عملیات قابل بازگشت نیست.`,
+      confirmLabel: `حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش`,
+      onConfirm: async () => {
+        let deleted = 0;
+        const toastId = 'bulk-delete-orders';
+        toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
+        for (const orderId of toDelete) {
+          try {
+            const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) deleted++;
+          } catch {
+            // Continue deleting remaining orders
+          }
+        }
+        setOrders((prev) => prev.filter((o) => !toDelete.includes(o.id)));
+        setSelectedOrderIds([]);
+        if (deleted > 0) {
+          toast.success(`${deleted.toLocaleString('fa-IR')} سفارش حذف شد.`, { id: toastId });
+        } else {
+          toast.error('حذف سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
+        }
+        void fetchAll();
+      },
+    });
   };
 
   const handleRoleChange = async (userId: string, role: AdminCustomer['role']) => {
@@ -1891,9 +1955,37 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         placeholder="جستجو در محصولات بر اساس عنوان یا نامک..."
                         className="w-full max-w-sm rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
                       />
-                      <span className="text-xs font-bold text-stone-500">
-                        نمایش {filteredProducts.length} محصول
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label
+                          className={`flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 ${
+                            filteredProducts.length === 0 ? 'pointer-events-none opacity-45' : 'cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={filteredProducts.length === 0}
+                            checked={filteredProducts.length > 0 && filteredProducts.every((p) => selectedProductIds.includes(p.id))}
+                            onChange={(e) =>
+                              setSelectedProductIds(e.target.checked ? filteredProducts.map((p) => p.id) : [])
+                            }
+                            className="h-3.5 w-3.5 accent-[#e4097f]"
+                          />
+                          <span>انتخاب همه ({selectedProductIds.length.toLocaleString('fa-IR')})</span>
+                        </label>
+                        {selectedProductIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleBulkDeleteProducts}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>حذف گروهی ({selectedProductIds.length.toLocaleString('fa-IR')})</span>
+                          </button>
+                        )}
+                        <span className="text-xs font-bold text-stone-500">
+                          نمایش {filteredProducts.length.toLocaleString('fa-IR')} محصول
+                        </span>
+                      </div>
                     </div>
 
                     <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
@@ -1901,6 +1993,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <table className="w-full text-right text-xs">
                           <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                             <tr>
+                              <th className="w-10 px-4 py-3.5">
+                                <input
+                                  type="checkbox"
+                                  aria-label="انتخاب همه محصولات"
+                                  disabled={filteredProducts.length === 0}
+                                  checked={filteredProducts.length > 0 && filteredProducts.every((p) => selectedProductIds.includes(p.id))}
+                                  onChange={(e) =>
+                                    setSelectedProductIds(e.target.checked ? filteredProducts.map((p) => p.id) : [])
+                                  }
+                                  className="h-3.5 w-3.5 cursor-pointer accent-[#e4097f]"
+                                />
+                              </th>
                               <th className="px-5 py-3.5">محصول</th>
                               <th className="px-5 py-3.5">قیمت پایه</th>
                               <th className="px-5 py-3.5">موجودی کل</th>
@@ -1912,6 +2016,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <tbody className="divide-y divide-stone-100">
                             {filteredProducts.map((p) => (
                               <tr key={p.id} className="transition hover:bg-pink-50/25">
+                                <td className="px-4 py-3.5">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`انتخاب ${p.title}`}
+                                    checked={selectedProductIds.includes(p.id)}
+                                    onChange={(e) =>
+                                      setSelectedProductIds((prev) =>
+                                        e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
+                                      )
+                                    }
+                                    className="h-4 w-4 cursor-pointer accent-[#e4097f]"
+                                  />
+                                </td>
                                 <td className="px-5 py-3.5">
                                   <div className="flex items-center gap-3">
                                     <img
@@ -3066,6 +3183,24 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmBusy}
+        onCancel={() => !confirmBusy && setConfirmState(null)}
+        onConfirm={async () => {
+          if (!confirmState || confirmBusy) return;
+          setConfirmBusy(true);
+          try {
+            await confirmState.onConfirm();
+          } finally {
+            setConfirmBusy(false);
+            setConfirmState(null);
+          }
+        }}
+      />
     </div>
   );
 }

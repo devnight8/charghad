@@ -139,15 +139,54 @@ export interface LiveCategoryNode {
   _count?: { products: number };
 }
 
-export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
+async function requestCategories(suffix: string): Promise<LiveCategoryNode[] | null> {
   try {
-    const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
+    const response = await fetch(`${API_BASE}/categories${suffix}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout?.(suffix ? 5000 : 10000),
+    });
     if (!response.ok) return null;
     const data = await response.json();
-    return Array.isArray(data) ? data : null;
+    const rows = Array.isArray(data) ? data : data?.children;
+    return Array.isArray(rows) ? rows : null;
   } catch {
     return null;
   }
+}
+
+export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
+  // Laravel lists only immediate children. The featured index also contains
+  // branches below the roots. Use it for enrichment, never to decide visibility.
+  const [roots, index] = await Promise.all([
+    requestCategories(''), requestCategories('?featured=true'),
+  ]);
+  if (!roots?.length || !index?.length) return roots;
+  const byId = new Map(index.filter((row) => row.id && row.isActive !== false).map((row) => [row.id, row]));
+  function expand(node: LiveCategoryNode, parents: string[]): LiveCategoryNode {
+    const children = node.children ?? byId.get(node.id)?.children;
+    if (!Array.isArray(children)) return { ...node, children: undefined };
+    const path = [...parents, node.slug];
+    return {
+      ...node,
+      children: children.filter((child) => child.isActive !== false && !path.includes(child.slug))
+        .map((child) => expand(child, path)),
+    };
+  }
+  return roots.map((node) => expand(node, []));
+}
+
+const branchRequests = new Map<string, Promise<LiveCategoryNode[] | null>>();
+
+export function fetchMenuChildren(slug: string) {
+  const pending = branchRequests.get(slug);
+  if (pending) return pending;
+  const request = requestCategories('/' + encodeURIComponent(slug));
+  branchRequests.set(slug, request);
+  void request.then((rows) => {
+    if (!rows) branchRequests.delete(slug);
+    else setTimeout(() => branchRequests.delete(slug), 120_000);
+  });
+  return request;
 }
 
 export async function fetchHomeCategories(): Promise<StoreCategory[]> {

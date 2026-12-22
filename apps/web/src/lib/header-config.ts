@@ -11,13 +11,19 @@ export interface HeaderNavItem extends HeaderMenuLink {
   hasMegaMenu: boolean;
 }
 
+export interface MegaMenuLink extends HeaderMenuLink {
+  children?: MegaMenuLink[];
+  // Only present for a live category whose descendants were not in the index.
+  pendingSlug?: string;
+}
+
 export interface HeaderMegaCategory {
   slug: string;
   name: string;
   href: string;
   imageUrl: string;
   badgeText: string;
-  subLinks: HeaderMenuLink[];
+  subLinks: MegaMenuLink[];
   featuredTitle: string;
   featuredSub: string;
   featuredPrice: string;

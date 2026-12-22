@@ -4,7 +4,7 @@ import { fetchLiveProducts } from '@/lib/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronLeft,
@@ -50,6 +50,7 @@ export function V2Header() {
   const [scrolled, setScrolled] = useState(false);
   const [promoIdx, setPromoIdx] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
   const [megaOpen, setMegaOpen] = useState(false);
   const megaCategories = useMegaCategories(header);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -348,14 +349,22 @@ export function V2Header() {
           </div>
         </div>
 
-        {megaOpen && megaCategories.length > 0 && (
-          <div ref={menuRef} onMouseEnter={() => { keepOpen(); setHoveredNav(null); }} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1080px] px-4 pt-1 lg:block">
-            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-[0_10px_30px_rgba(28,25,23,0.09)]"
-              style={{ borderColor: header.borderColor }}>
-              <MegaMenu device="desktop" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {megaOpen && megaCategories.length > 0 && (
+            <motion.div ref={menuRef}
+              initial={{ opacity: 0, y: reducedMotion ? 0 : -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: reducedMotion ? 0 : -4, pointerEvents: 'none' }}
+              transition={{ duration: reducedMotion ? 0 : 0.16, ease: LUXURY_EASE }}
+              onMouseEnter={() => { keepOpen(); setHoveredNav(null); }}
+              className="absolute inset-x-0 top-full mx-auto hidden max-w-[1080px] px-4 pt-1 lg:block">
+              <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-[0_10px_30px_rgba(28,25,23,0.09)]"
+                style={{ borderColor: header.borderColor }}>
+                <MegaMenu device="desktop" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* 4. Command-Style Live Search Modal */}

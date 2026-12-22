@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchLiveCategoryTree, type LiveCategoryNode } from '@/lib/api';
-import type { HeaderMegaCategory, LiveHeaderSettings } from '@/lib/header-config';
+import type { HeaderMegaCategory, LiveHeaderSettings, MegaMenuLink } from '@/lib/header-config';
+
+export function menuLinks(nodes: LiveCategoryNode[]): MegaMenuLink[] {
+  return nodes
+    .filter((node) => node.isActive !== false)
+    .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+    .map((node) => ({
+      label: node.name,
+      href: '/' + node.slug,
+      ...(node.children ? { children: menuLinks(node.children) } : { pendingSlug: node.slug }),
+    }));
+}
 
 export function useMegaCategories(header: LiveHeaderSettings) {
   const [liveCategories, setLiveCategories] = useState<LiveCategoryNode[] | null>(null);
@@ -31,10 +42,7 @@ export function useMegaCategories(header: LiveHeaderSettings) {
       .map((cat) => {
         const matched = byName.get(cat.name.trim()) || bySlug.get(cat.slug)
           || (cat.slug === 'women-style' ? bySlug.get('hijab-style') : undefined);
-        const liveChildren = (cat.children || [])
-          .filter((child) => child.isActive !== false)
-          .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
-
+        const liveChildren = menuLinks(cat.children ?? []);
         const imageUrl = cat.imageUrl || matched?.imageUrl || '';
         const catHref = `/${cat.slug}`;
 
@@ -44,10 +52,7 @@ export function useMegaCategories(header: LiveHeaderSettings) {
           href: catHref,
           imageUrl,
           badgeText: cat.badgeText || matched?.badgeText || (liveChildren.length > 0 ? `${liveChildren.length.toLocaleString('fa-IR')} زیردسته` : ''),
-          subLinks: liveChildren.map((child) => ({
-            label: child.name,
-            href: `/${child.slug}`,
-          })),
+          subLinks: liveChildren,
           featuredImage: matched?.featuredImage || imageUrl,
           featuredTitle: matched?.featuredTitle || cat.name,
           featuredSub: matched?.featuredSub || (cat._count?.products ? `${cat._count.products.toLocaleString('fa-IR')} محصول فعال` : 'مشاهده محصولات این دسته‌بندی'),

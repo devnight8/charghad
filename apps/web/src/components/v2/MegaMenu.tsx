@@ -3,7 +3,9 @@
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, Search, X } from 'lucide-react';
-import type { HeaderMegaCategory as Category, LiveHeaderSettings, MenuDevice } from '@/lib/header-config';
+import type { HeaderMegaCategory as Category, LiveHeaderSettings, MenuDevice, MegaMenuLink } from '@/lib/header-config';
+import { fetchMenuChildren } from '@/lib/api';
+import { menuLinks } from './useMegaCategories';
 import styles from './MegaMenu.module.css';
 
 type Props = {
@@ -25,9 +27,86 @@ function Photo({ cat }: { cat: Category }) {
 
 const normalize = (text: string) => text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c]/g, '').toLowerCase();
 
+function matchesLink(item: MegaMenuLink, term: string): boolean {
+  return normalize(item.label).includes(term) || !!item.children?.some((child) => matchesLink(child, term));
+}
+
 function matchesTerm(cat: Category, term: string) {
   return !term || normalize(cat.name).includes(term)
-    || cat.subLinks?.some((item) => normalize(item.label).includes(term));
+    || cat.subLinks?.some((item) => matchesLink(item, term));
+}
+
+type BranchProps = {
+  item: MegaMenuLink;
+  mobile: boolean;
+  term: string;
+  ancestors: string[];
+  onNavigate?: () => void;
+};
+
+function Branch({ item, mobile, term, ancestors, onNavigate }: BranchProps) {
+  const id = useId();
+  const [loaded, setLoaded] = useState<MegaMenuLink[]>([]);
+  // Mount descendants on first expansion, then keep them for the closing transition.
+  const [state, setState] = useState<'initial' | 'open' | 'closed'>(
+    (!mobile && ancestors.length === 1) || term ? 'open' : 'initial',
+  );
+  const open = state === 'open';
+  const hover = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    if (!item.pendingSlug) return;
+    const slug = item.pendingSlug;
+    let active = true;
+    const timer = setTimeout(() => {
+      void fetchMenuChildren(slug).then((rows) => {
+        if (active && rows) setLoaded(menuLinks(rows));
+      });
+    }, 180);
+    return () => { active = false; clearTimeout(timer); };
+  }, [item.pendingSlug]);
+  useEffect(() => () => clearTimeout(hover.current), []);
+  const path = [...ancestors, item.href];
+  const childTerm = normalize(item.label).includes(term) ? '' : term;
+  const children = (item.children ?? loaded).filter((child) =>
+    !path.includes(child.href) && (!childTerm || matchesLink(child, childTerm)));
+  const destination = (label: string) => onNavigate && item.href
+    ? <Link href={item.href} prefetch={false} onClick={onNavigate} className={styles.sub}>{label}</Link>
+    : <span className={styles.sub}>{label}</span>;
+  if (!children.length) return destination(item.label);
+
+  return (
+    <div className={styles.branch}>
+      <div className={styles.branchRow}>
+        {!mobile && (
+          <div onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse' && !open) {
+              clearTimeout(hover.current);
+              hover.current = setTimeout(() => setState('open'), 120);
+            }
+          }} onPointerLeave={() => clearTimeout(hover.current)}>
+            {destination(item.label)}
+          </div>
+        )}
+        <button type="button" aria-expanded={open} aria-controls={id}
+          aria-label={mobile ? undefined : 'زیردسته‌های ' + item.label}
+          onClick={() => { clearTimeout(hover.current); setState(open ? 'closed' : 'open'); }}>
+          {mobile && item.label}
+          <ChevronDown size={15} aria-hidden />
+        </button>
+      </div>
+      <div id={id} className={styles.reveal} inert={!open} aria-hidden={!open}>
+        <div>
+          {state !== 'initial' && (
+            <div className={styles.descendants}>
+              {children.map((child) => <Branch key={child.href} item={child} mobile={mobile}
+                term={childTerm} ancestors={path} onNavigate={onNavigate} />)}
+              {mobile && destination('همهٔ ' + item.label)}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function MegaMenu(props: Props) {
@@ -107,7 +186,7 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
 
   function panel(cat: Category) {
     const links = (cat.subLinks ?? []).filter((item) =>
-      !needle || normalize(cat.name).includes(needle) || normalize(item.label).includes(needle));
+      !needle || normalize(cat.name).includes(needle) || matchesLink(item, needle));
     return (
       <div id={panelId} ref={panelRef} className={styles.panel} tabIndex={-1} onPointerEnter={cancelHover}>
         {layout === 'journal' && <Photo cat={cat} />}
@@ -121,7 +200,10 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
           )}
           {!accordion && <strong>{cat.name}</strong>}
           <div className={styles.links}>
-            {links.map((item, i) => link(item.href, item.label, styles.sub, String(i)))}
+            {links.map((item, i) => (
+              <Branch key={item.href + ':' + i + ':' + needle} item={item} mobile={mobile}
+                ancestors={[cat.href]} term={normalize(cat.name).includes(needle) ? '' : needle} onNavigate={onNavigate} />
+            ))}
           </div>
           {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={16} /></>, styles.all)}
         </div>

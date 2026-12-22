@@ -2516,14 +2516,16 @@ export function AdminSiteSettingsTab({
             placeholder="/videos/testimonial-1.mp4"
             className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
           />
-          <input
-            type="text"
-            dir="ltr"
-            value={vidPoster}
-            onChange={(e) => setVidPoster(e.target.value)}
-            placeholder="/images/products/laya-2.webp"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-          />
+          <div className="sm:col-span-2 lg:col-span-4">
+            <AdminImageField
+              label="تصویر کاور ویدئو (Poster)"
+              value={vidPoster}
+              apiBase={apiBase}
+              token={token}
+              onChange={(url) => setVidPoster(url)}
+              removable
+            />
+          </div>
           <input
             type="text"
             value={vidProductTitle}
@@ -2670,15 +2672,16 @@ export function AdminSiteSettingsTab({
                       aria-label="آدرس فایل ویدیو"
                       className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
                     />
-                    <input
-                      required
-                      dir="ltr"
-                      value={editingVideo.posterUrl}
-                      onChange={(e) => updateVideoDraft('posterUrl', e.target.value)}
-                      placeholder="آدرس تصویر کاور"
-                      aria-label="آدرس تصویر کاور"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
-                    />
+                    <div className="sm:col-span-2">
+                      <AdminImageField
+                        label="تصویر کاور ویدئو (Poster)"
+                        value={editingVideo.posterUrl}
+                        apiBase={apiBase}
+                        token={token}
+                        onChange={(url) => updateVideoDraft('posterUrl', url)}
+                        removable
+                      />
+                    </div>
                     <input
                       value={editingVideo.productTitle || ''}
                       onChange={(e) => updateVideoDraft('productTitle', e.target.value)}

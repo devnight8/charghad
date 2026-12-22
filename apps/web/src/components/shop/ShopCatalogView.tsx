@@ -18,7 +18,7 @@ import {
   formatToman,
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
-import { fetchLiveProducts } from '@/lib/api';
+import { fetchCatalogProducts, fetchLiveProducts } from '@/lib/api';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
 interface DynamicFilterOption {
@@ -43,12 +43,14 @@ export function ShopCatalogView({
   initialLength = '',
 }: {
   category?: StoreCategory;
-  initialProducts: StoreProduct[];
+  initialProducts: StoreProduct[] | null;
   initialSearch?: string;
   initialSpecialOffer?: boolean;
   initialLength?: string;
 }) {
-  const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>(initialProducts);
+  const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>(initialProducts ?? []);
+  const [productStatus, setProductStatus] = useState<'loading' | 'error' | 'ready'>(initialProducts === null ? 'loading' : 'ready');
+  const [retry, setRetry] = useState(0);
   const [selectedLength, setSelectedLength] = useState<string>(initialLength);
   const [selectedDimension, setSelectedDimension] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<number>(20000000);
@@ -199,7 +201,7 @@ export function ShopCatalogView({
   useEffect(() => {
     let cancelled = false;
     const timeout = window.setTimeout(async () => {
-      const filtered = await fetchLiveProducts({
+      const query = {
         category: category?.slug,
         search: initialSearch,
         specialOffer: onlySpecial,
@@ -208,15 +210,24 @@ export function ShopCatalogView({
         maxPrice,
         sort,
         limit: 48,
-      });
-      if (!cancelled) setCatalogProducts(filtered);
+      };
+      const filtered = category
+        ? await fetchCatalogProducts(query, AbortSignal.timeout?.(12000))
+        : await fetchLiveProducts(query);
+      if (cancelled) return;
+      if (filtered === null) {
+        setProductStatus('error');
+        return;
+      }
+      setProductStatus('ready');
+      setCatalogProducts(filtered);
     }, 120);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort, retry]);
 
   const products = useMemo(() => {
     let list = [...catalogProducts];
@@ -261,6 +272,8 @@ export function ShopCatalogView({
 
     return list.filter((product) => !available || product.totalStock > 0);
   }, [available, selectedAttrs, catalogProducts, category?.slug, initialSearch, maxPrice, onlySpecial, sort]);
+  const emptyCategory = category && catalogProducts.length === 0 && !initialSearch && !onlySpecial
+    && !selectedLength && !selectedDimension && maxPrice === 20000000;
   const totalPages = Math.ceil(products.length / productsPerPage);
   const visibleProducts = products.slice(
     (currentPage - 1) * productsPerPage,
@@ -303,7 +316,7 @@ export function ShopCatalogView({
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {(category?.children?.length ? category.children : FALLBACK_CATEGORIES.slice(0, 7)).map(
+          {(category ? category.children ?? [] : FALLBACK_CATEGORIES.slice(0, 7)).map(
             (sub) => (
               <Link
                 key={sub.slug}
@@ -568,7 +581,24 @@ export function ShopCatalogView({
             </div>
           </div>
 
-          {products.length === 0 ? (
+          {products.length === 0 && productStatus !== 'ready' ? (
+            <div role="status" className="rounded-2xl bg-surface p-10 text-center text-sm">
+              {productStatus === 'loading' ? 'در حال دریافت محصولات…' : (
+                <>
+                  <p>دریافت محصولات انجام نشد.</p>
+                  <button type="button" className="mt-4 rounded-full border border-line px-5 py-2 font-bold"
+                    onClick={() => { setProductStatus('loading'); setRetry((value) => value + 1); }}>
+                    تلاش دوباره
+                  </button>
+                </>
+              )}
+            </div>
+          ) : emptyCategory ? (
+            <div className="rounded-2xl border border-line bg-surface p-10 text-center text-sm">
+              <p>در حال حاضر محصولی در این دسته برای نمایش وجود ندارد.</p>
+              <Link href="/shop" className="mt-4 inline-block font-bold text-brand">مشاهده همه محصولات فروشگاه</Link>
+            </div>
+          ) : products.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-surface p-12 text-center">
               <p className="text-sm font-bold text-ink-heading">محصولی با این فیلترها یافت نشد.</p>
               <button

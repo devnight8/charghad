@@ -109,20 +109,53 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
   };
 }
 
-export async function fetchLiveCategoryBySlug(slug: string): Promise<StoreCategory | undefined> {
-  const fallback = getCategoryBySlug(slug);
+export type CategoryResult =
+  | { status: 'found'; category: StoreCategory }
+  | { status: 'missing' }
+  | { status: 'unavailable' };
+
+function categoryResult(data: StoreCategory & { isActive?: boolean }, slug: string): CategoryResult {
+  if (!data?.id || data.slug !== slug || !data.name || data.isActive === false) {
+    return { status: 'unavailable' };
+  }
+  const imageUrl = data.imageUrl ?? getCategoryBySlug(slug)?.imageUrl ?? '';
+  return { status: 'found', category: { ...data, imageUrl } };
+}
+
+export async function fetchLiveCategoryBySlug(slug: string): Promise<CategoryResult> {
+  const server = typeof window === 'undefined';
   try {
     const res = await fetch(`${API_BASE}/categories/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
+      signal: AbortSignal.timeout?.(server ? 3500 : 10000),
     });
-    if (res.status === 404) return undefined;
-    if (!res.ok) return fallback;
-
-    const category: StoreCategory = await res.json();
-    return { ...category, imageUrl: category.imageUrl ?? fallback?.imageUrl ?? '' };
+    // A gateway error or HTML error page is not evidence of a deleted category.
+    if (res.status === 404 && res.headers.get('content-type')?.includes('application/json')) {
+      const error = await res.json();
+      if (error?.message) return { status: 'missing' };
+    }
+    if (res.ok) {
+      const result = categoryResult(await res.json(), slug);
+      if (result.status === 'found') return result;
+    }
   } catch {
-    return fallback;
+    // Try the public index below if the detail endpoint is unreachable.
   }
+
+  try {
+    // Only a positive match is useful: not every category is featured.
+    const index = await fetch(`${API_BASE}/categories?featured=true`, {
+      ...(server ? { next: { revalidate: 60 } } : { cache: 'no-store' as const }),
+      signal: AbortSignal.timeout?.(server ? 2500 : 6000),
+    });
+    if (index.ok) {
+      const rows = await index.json();
+      if (Array.isArray(rows)) return categoryResult(rows.find((row) => row.slug === slug), slug);
+    }
+  } catch {
+    // The page can retry in the browser rather than returning a false 404.
+  }
+  return { status: 'unavailable' };
 }
 
 export interface LiveCategoryNode {
@@ -206,7 +239,7 @@ export async function fetchHomeCategories(): Promise<StoreCategory[]> {
   }
 }
 
-export async function fetchLiveProducts(params?: {
+type ProductQuery = {
   category?: string;
   includeDescendants?: boolean;
   search?: string;
@@ -216,7 +249,14 @@ export async function fetchLiveProducts(params?: {
   maxPrice?: number;
   sort?: string;
   limit?: number;
-}, fallback: StoreProduct[] = FALLBACK_PRODUCTS): Promise<StoreProduct[]> {
+};
+
+export async function fetchLiveProducts(params?: ProductQuery, fallback: StoreProduct[] = FALLBACK_PRODUCTS) {
+  return (await fetchCatalogProducts(params)) ?? fallback;
+}
+
+// An empty catalog is a valid result. Keep it distinct from a failed request.
+export async function fetchCatalogProducts(params?: ProductQuery, signal?: AbortSignal): Promise<StoreProduct[] | null> {
   try {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
@@ -230,16 +270,16 @@ export async function fetchLiveProducts(params?: {
     qs.set('limit', String(params?.limit || 48));
 
     const res = await fetch(`${API_BASE}/products?${qs.toString()}`, {
-      cache: 'no-store',
+      cache: 'no-store', signal,
     });
-    if (!res.ok) return fallback;
+    if (!res.ok) return null;
     const data = await res.json();
     if (!Array.isArray(data?.items)) {
-      return fallback;
+      return null;
     }
     return data.items.map(mapApiProduct);
   } catch {
-    return fallback;
+    return null;
   }
 }
 

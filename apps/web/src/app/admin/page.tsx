@@ -614,7 +614,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       if (redirectsData) setRedirects(redirectsData);
       const auditData = await readJson<AdminAuditRow[]>(auditRes);
       if (auditData) setAuditLogs(auditData);
-      const settingsData = await readJson<Record<string, unknown>>(settingsRes);
+      const settingsData = await readJson<Record<string, Record<string, unknown>>>(settingsRes);
       if (settingsData) {
         setSiteSettings(settingsData);
         setSettingsStatus('ready');
@@ -1087,8 +1087,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       body: JSON.stringify({ role }),
     });
     if (res.ok) {
+      setPagedCustomers((prev) =>
+        prev ? prev.map((c) => (c.id === userId ? { ...c, role } : c)) : prev,
+      );
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === userId ? { ...c, role } : c)),
+      );
       toast.success('نقش دسترسی کاربر بروزرسانی شد.');
-      fetchAll();
+      void fetchAll();
     }
   };
 
@@ -1105,9 +1111,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       body: JSON.stringify({ amount, description: 'شارژ هدیه / تعدیل توسط مدیریت' }),
     });
     if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const nextBalance = typeof data?.walletBalance === 'number' ? data.walletBalance : undefined;
+      if (nextBalance !== undefined) {
+        setPagedCustomers((prev) =>
+          prev ? prev.map((c) => (c.id === userId ? { ...c, walletBalance: nextBalance } : c)) : prev,
+        );
+        setCustomers((prev) =>
+          prev.map((c) => (c.id === userId ? { ...c, walletBalance: nextBalance } : c)),
+        );
+      }
       toast.success('موجودی کیف پول مشتری بروزرسانی شد.');
       setWalletAmounts((p) => ({ ...p, [userId]: '' }));
-      fetchAll();
+      void fetchAll();
     }
   };
 

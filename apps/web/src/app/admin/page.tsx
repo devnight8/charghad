@@ -1094,6 +1094,34 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
   };
 
+  const handleBulkDeleteOrders = async () => {
+    if (!token || selectedOrderIds.length === 0) return;
+    if (!window.confirm(`${selectedOrderIds.length.toLocaleString('fa-IR')} سفارش انتخاب‌شده به‌صورت کامل حذف شوند؟`)) return;
+    const toDelete = [...selectedOrderIds];
+    let deleted = 0;
+    const toastId = 'bulk-delete-orders';
+    toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
+    for (const orderId of toDelete) {
+      try {
+        const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) deleted++;
+      } catch {
+        // Continue deleting remaining orders
+      }
+    }
+    setOrders((prev) => prev.filter((o) => !toDelete.includes(o.id)));
+    setSelectedOrderIds([]);
+    if (deleted > 0) {
+      toast.success(`${deleted.toLocaleString('fa-IR')} سفارش حذف شد.`, { id: toastId });
+    } else {
+      toast.error('حذف سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
+    }
+    void fetchAll();
+  };
+
   const handleRoleChange = async (userId: string, role: AdminCustomer['role']) => {
     if (!token) return;
     const res = await fetch(`${API_BASE}/admin/users/${userId}/role`, {
@@ -2021,6 +2049,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                               <FileText className="h-3.5 w-3.5" />
                               <span>چاپ گروهی فاکتور</span>
                             </button>
+                            {user?.role === 'ADMIN' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleBulkDeleteOrders()}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>حذف گروهی ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                              </button>
+                            )}
                           </>
                         )}
                       </div>

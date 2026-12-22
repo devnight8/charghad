@@ -24,8 +24,10 @@ export async function readStorefront<T>(
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
-    const attemptMs = attempt === 1 ? Math.min(2700, Math.ceil(budgetMs * 0.65)) : budgetMs;
-    const timer = server ? setTimeout(abort, Math.min(deadline - start, attemptMs)) : undefined;
+    const attemptMs = server
+      ? (attempt === 1 ? Math.min(2700, Math.ceil(budgetMs * 0.65)) : budgetMs)
+      : Math.max(budgetMs, 9000);
+    const timer = setTimeout(abort, server ? Math.min(deadline - start, attemptMs) : attemptMs);
     let status = 0;
     let reason = '';
     let retry = false;

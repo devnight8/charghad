@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { type StoreProduct } from '@/lib/catalog';
 import { ProductDetailView } from './ProductDetailView';
@@ -14,9 +13,11 @@ import { PageLoader } from '@/components/layout/PageLoader';
 export function ProductDetailLoader({ slug }: { slug: string }) {
   const [product, setProduct] = useState<StoreProduct | null>(null);
   const [missing, setMissing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setMissing(false);
     fetchLiveProductBySlug(slug).then((data) => {
       if (!active) return;
       if (data) {
@@ -28,10 +29,21 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, attempt]);
 
   if (missing) {
-    notFound();
+    return (
+      <div className="store-container py-20 text-center text-sm" dir="rtl" role="status">
+        <p className="font-bold text-ink-heading">ارتباط با اطلاعات محصول برقرار نشد یا محصول یافت نشد.</p>
+        <button
+          type="button"
+          className="mt-4 rounded-full border border-line px-6 py-2 text-xs font-bold hover:border-brand hover:text-brand"
+          onClick={() => setAttempt((value) => value + 1)}
+        >
+          تلاش دوباره
+        </button>
+      </div>
+    );
   }
 
   if (!product) {

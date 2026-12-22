@@ -124,24 +124,54 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 4: Trust Seal (eNamad) */}
+          {/* Column 4: Trust Seal (eNamad HTML / Image / Default) */}
           <div>
             <h3 className="mb-3 text-base font-bold" style={{ color: footer.footerHeadingColor }}>
               {footer.trustTitle}
             </h3>
-            <div
-              style={{
-                backgroundColor: footer.trustBadgeBackgroundColor,
-                borderColor: footer.trustBadgeBorderColor,
-              }}
-              className="flex min-h-28 w-full max-w-56 flex-col items-center justify-center rounded-xl border p-4 text-center text-xs"
-            >
-              <ShieldCheck className="mb-1.5 h-8 w-8" style={{ color: footer.accentColor }} />
-              <span style={{ color: footer.footerHeadingColor }}>{footer.trustLabel}</span>
-              {footer.trustDescription && (
-                <span className="mt-1 text-[10px] leading-5">{footer.trustDescription}</span>
-              )}
-            </div>
+            {((footer as unknown as { trustHtml?: string }).trustHtml || '').trim() ? (
+              <div
+                style={{
+                  backgroundColor: footer.trustBadgeBackgroundColor,
+                  borderColor: footer.trustBadgeBorderColor,
+                }}
+                className="flex min-h-28 w-full max-w-56 flex-wrap items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs"
+                dangerouslySetInnerHTML={{
+                  __html: (footer as unknown as { trustHtml?: string }).trustHtml || '',
+                }}
+              />
+            ) : ((footer as unknown as { trustImageUrl?: string }).trustImageUrl || '').trim() ? (
+              <a
+                href={((footer as unknown as { trustLinkUrl?: string }).trustLinkUrl || '#').trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  backgroundColor: footer.trustBadgeBackgroundColor,
+                  borderColor: footer.trustBadgeBorderColor,
+                }}
+                className="flex min-h-28 w-full max-w-56 items-center justify-center rounded-xl border p-3 transition hover:opacity-90"
+              >
+                <img
+                  src={(footer as unknown as { trustImageUrl?: string }).trustImageUrl}
+                  alt={footer.trustLabel || footer.trustTitle}
+                  className="max-h-24 w-auto object-contain"
+                />
+              </a>
+            ) : (
+              <div
+                style={{
+                  backgroundColor: footer.trustBadgeBackgroundColor,
+                  borderColor: footer.trustBadgeBorderColor,
+                }}
+                className="flex min-h-28 w-full max-w-56 flex-col items-center justify-center rounded-xl border p-4 text-center text-xs"
+              >
+                <ShieldCheck className="mb-1.5 h-8 w-8" style={{ color: footer.accentColor }} />
+                <span style={{ color: footer.footerHeadingColor }}>{footer.trustLabel}</span>
+                {footer.trustDescription && (
+                  <span className="mt-1 text-[10px] leading-5">{footer.trustDescription}</span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

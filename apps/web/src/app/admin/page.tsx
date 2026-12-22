@@ -377,6 +377,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     catalog: false,
     appearance: false,
     content: false,
+    integrations: false,
     settings: false,
   });
 
@@ -443,9 +444,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'site-settings': 'settings',
       shipping: 'settings',
       'ux-settings': 'settings',
-      'sms-settings': 'settings',
-      'parsik-settings': 'settings',
-      'sepehr-settings': 'settings',
+      'sms-settings': 'integrations',
+      'parsik-settings': 'integrations',
+      'sepehr-settings': 'integrations',
       system: 'settings',
     };
     const owner = groupByTab[activeTab];
@@ -467,6 +468,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
   }, [activeTab]);
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
+  const [editingOrder, setEditingOrder] = useState<AdminOrder | null>(null);
+  const [orderEditForm, setOrderEditForm] = useState({
+    status: 'PENDING_PAYMENT',
+    trackingCode: '',
+    shippingCost: '0',
+    discountAmount: '0',
+    totalAmount: '0',
+    customerNote: '',
+    accountingSyncStatus: '',
+  });
+  const [savingOrderEdit, setSavingOrderEdit] = useState(false);
   const [updatingOrderIds, setUpdatingOrderIds] = useState<Record<string, boolean>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
@@ -964,6 +976,90 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     fetchAll();
   };
 
+  const handleDeleteProduct = async (productId: string, title: string) => {
+    if (!token || !window.confirm(`محصول «${title}» برای همیشه حذف شود؟`)) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data?.message || 'حذف محصول انجام نشد.');
+        return;
+      }
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      toast.success('محصول حذف شد.');
+    } catch {
+      toast.error('خطا در حذف محصول.');
+    }
+  };
+
+  const openOrderEditor = (order: AdminOrder) => {
+    setEditingOrder(order);
+    setOrderEditForm({
+      status: order.status,
+      trackingCode: order.trackingCode || '',
+      shippingCost: String(order.shippingCost ?? 0),
+      discountAmount: String(order.discountAmount ?? 0),
+      totalAmount: String(order.totalAmount ?? 0),
+      customerNote: order.customerNote || '',
+      accountingSyncStatus: order.accountingSyncStatus || '',
+    });
+  };
+
+  const handleSaveOrderEdit = async () => {
+    if (!token || !editingOrder || savingOrderEdit) return;
+    setSavingOrderEdit(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(editingOrder.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          status: orderEditForm.status,
+          trackingCode: orderEditForm.trackingCode.trim() || null,
+          shippingCost: Math.max(0, Number(orderEditForm.shippingCost) || 0),
+          discountAmount: Math.max(0, Number(orderEditForm.discountAmount) || 0),
+          totalAmount: Math.max(0, Number(orderEditForm.totalAmount) || 0),
+          customerNote: orderEditForm.customerNote.trim() || null,
+          accountingSyncStatus: orderEditForm.accountingSyncStatus.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data?.message || 'ویرایش سفارش انجام نشد.');
+        return;
+      }
+      toast.success('سفارش با موفقیت ویرایش شد.');
+      setEditingOrder(null);
+      void fetchAll();
+    } catch {
+      toast.error('خطا در ذخیره ویرایش سفارش.');
+    } finally {
+      setSavingOrderEdit(false);
+    }
+  };
+
+  const handleDeleteOrder = async (orderId: string, orderNumber: string) => {
+    if (!token || !window.confirm(`سفارش ${orderNumber} به صورت کامل حذف شود؟`)) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data?.message || 'حذف سفارش انجام نشد.');
+        return;
+      }
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
+      toast.success('سفارش حذف شد.');
+    } catch {
+      toast.error('خطا در حذف سفارش.');
+    }
+  };
+
   const handleRoleChange = async (userId: string, role: AdminCustomer['role']) => {
     if (!token) return;
     const res = await fetch(`${API_BASE}/admin/users/${userId}/role`, {
@@ -1057,16 +1153,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       ],
     },
     {
+      key: 'integrations',
+      title: 'اتصال‌ها و درگاه‌ها',
+      items: [
+        { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
+        { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
+        { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
+      ],
+    },
+    {
       key: 'settings',
       title: 'تنظیمات و سیستم',
       items: [
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
-        { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
-        { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
-        { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
-        { id: 'system', label: 'ریدایرکت‌ها، پارسیک و لاگ', keywords: '301 حسابداری گزارش', icon: <Settings className="h-4 w-4" /> },
+        { id: 'system', label: 'ریدایرکت‌ها و لاگ سیستم', keywords: '301 گزارش', icon: <Settings className="h-4 w-4" /> },
       ],
     },
   ];
@@ -1782,13 +1884,23 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5 text-left">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingProd(p)}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[#e4097f] hover:text-[#e4097f]"
-                                  >
-                                    <Edit3 className="h-3.5 w-3.5" /> ویرایش محصول
-                                  </button>
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingProd(p)}
+                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                                    >
+                                      <Edit3 className="h-3.5 w-3.5" /> ویرایش
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleDeleteProduct(p.id, p.title)}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                                      title="حذف محصول"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" /> حذف
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -1911,11 +2023,29 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'invoice' })}
-                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
                                 >
                                   <FileText className="h-3.5 w-3.5" />
                                   فاکتور رسمی
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openOrderEditor(order)}
+                                  className="flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                  ویرایش
+                                </button>
+                                {user?.role === 'ADMIN' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteOrder(order.id, order.orderNumber)}
+                                    className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    حذف
+                                  </button>
+                                )}
                                 <span className="mr-2 text-base font-black text-[#e4097f]">
                                   {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
                                 </span>
@@ -2740,6 +2870,113 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           mode={bulkPrintMode}
           onClose={() => setBulkPrintMode(null)}
         />
+      )}
+
+      {/* Full Order Editor Modal */}
+      {editingOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-stone-900">ویرایش سفارش</h3>
+                <p className="font-mono text-xs text-stone-500">{editingOrder.orderNumber}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingOrder(null)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">وضعیت سفارش</label>
+                <CustomSelect
+                  value={orderEditForm.status}
+                  onChange={(val) => setOrderEditForm((f) => ({ ...f, status: val }))}
+                  options={Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v.label }))}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">کد رهگیری پستی</label>
+                  <input
+                    value={orderEditForm.trackingCode}
+                    onChange={(e) => setOrderEditForm((f) => ({ ...f, trackingCode: e.target.value }))}
+                    dir="ltr"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">وضعیت/شماره فاکتور پارسیک</label>
+                  <input
+                    value={orderEditForm.accountingSyncStatus}
+                    onChange={(e) => setOrderEditForm((f) => ({ ...f, accountingSyncStatus: e.target.value }))}
+                    dir="ltr"
+                    placeholder="SENT:278"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">هزینه ارسال</label>
+                  <input
+                    type="number"
+                    value={orderEditForm.shippingCost}
+                    onChange={(e) => setOrderEditForm((f) => ({ ...f, shippingCost: e.target.value }))}
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">تخفیف</label>
+                  <input
+                    type="number"
+                    value={orderEditForm.discountAmount}
+                    onChange={(e) => setOrderEditForm((f) => ({ ...f, discountAmount: e.target.value }))}
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">مبلغ پرداختی</label>
+                  <input
+                    type="number"
+                    value={orderEditForm.totalAmount}
+                    onChange={(e) => setOrderEditForm((f) => ({ ...f, totalAmount: e.target.value }))}
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">یادداشت مشتری / سفارش</label>
+                <textarea
+                  rows={2}
+                  value={orderEditForm.customerNote}
+                  onChange={(e) => setOrderEditForm((f) => ({ ...f, customerNote: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 p-3 outline-none focus:border-[#e4097f]"
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setEditingOrder(null)}
+                className="cursor-pointer rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                disabled={savingOrderEdit}
+                onClick={() => void handleSaveOrderEdit()}
+                className="cursor-pointer rounded-xl bg-[#e4097f] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#c5076d] disabled:opacity-60"
+              >
+                {savingOrderEdit ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

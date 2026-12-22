@@ -394,13 +394,31 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
   };
 
   const closeTicket = async (id: string) => {
-    await fetch(`${apiBase}/admin/tickets/${id}/status`, {
+    const res = await fetch(`${apiBase}/admin/tickets/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ status: 'CLOSED' }),
     });
-    toast.success('تیکت بسته شد.');
-    onRefresh();
+    if (res.ok) {
+      toast.success('تیکت بسته شد.');
+      onRefresh();
+    } else {
+      toast.error('تغییر وضعیت تیکت انجام نشد.');
+    }
+  };
+
+  const deleteTicket = async (id: string, subject: string) => {
+    if (!window.confirm(`تیکت «${subject}» حذف شود؟`)) return;
+    const res = await fetch(`${apiBase}/admin/tickets/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      toast.success('تیکت حذف شد.');
+      onRefresh();
+    } else {
+      toast.error('حذف تیکت انجام نشد.');
+    }
   };
 
   return (
@@ -434,12 +452,19 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
                 {t.status !== 'CLOSED' && (
                   <button
                     type="button"
-                    onClick={() => closeTicket(t.id)}
-                    className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-bold text-gray-600 hover:bg-gray-50"
+                    onClick={() => void closeTicket(t.id)}
+                    className="cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-bold text-gray-600 hover:bg-gray-50"
                   >
                     بستن تیکت
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => void deleteTicket(t.id, t.subject)}
+                  className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                >
+                  حذف
+                </button>
               </div>
             </div>
 

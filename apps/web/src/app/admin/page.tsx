@@ -2252,7 +2252,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   </button>
                                 )}
                                 <span className="mr-2 text-base font-black text-[#e4097f]">
-                                  {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
+                                  {formatPrice(
+                                    order.totalAmount > 0
+                                      ? order.totalAmount
+                                      : Math.max(0, (order.subtotal ?? 0) - (order.discountAmount ?? 0) + (order.shippingCost ?? 0)),
+                                  )}{' '}
+                                  <span className="text-[11px] font-normal">تومان</span>
                                 </span>
                               </div>
                             </div>
@@ -2274,24 +2279,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 value={trackingInputs[order.id] ?? order.trackingCode ?? ''}
                                 onChange={(e) => setTrackingInputs((p) => ({ ...p, [order.id]: e.target.value }))}
                                 disabled={Boolean(updatingOrderIds[order.id])}
-                                className="w-60 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white disabled:opacity-60"
+                                className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white disabled:opacity-60 sm:w-64"
                               />
-                              <CustomSelect
-                                value={order.status}
-                                onChange={(val) => updateOrderStatus(order.id, val, order.trackingCode)}
-                                disabled={Boolean(updatingOrderIds[order.id])}
-                                className="min-w-[165px]"
-                                buttonClassName="rounded-xl bg-white py-2 text-xs"
-                                options={Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => ({
-                                  value: k,
-                                  label: v.label,
-                                }))}
-                              />
+                              <div className="w-full shrink-0 sm:w-48">
+                                <CustomSelect
+                                  value={order.status}
+                                  onChange={(val) => updateOrderStatus(order.id, val, order.trackingCode)}
+                                  disabled={Boolean(updatingOrderIds[order.id])}
+                                  buttonClassName="h-10 rounded-xl bg-white py-2 text-xs"
+                                  options={Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => ({
+                                    value: k,
+                                    label: v.label,
+                                  }))}
+                                />
+                              </div>
                               <button
                                 type="button"
                                 disabled={Boolean(updatingOrderIds[order.id])}
                                 onClick={() => updateOrderStatus(order.id, 'SHIPPED', order.trackingCode)}
-                                className="flex items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:cursor-wait disabled:opacity-60"
+                                className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-4 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:cursor-wait disabled:opacity-60"
                               >
                                 <Truck className="h-3.5 w-3.5" />
                                 {updatingOrderIds[order.id] ? 'در حال ثبت...' : 'ثبت ارسال پستی'}

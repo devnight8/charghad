@@ -111,11 +111,12 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
   const [saving, setSaving] = useState(false);
 
   const filtered = variants.filter((v) => {
+    const q = search.trim().toLowerCase();
     const matchText =
-      !search.trim() ||
-      v.productTitle.includes(search.trim()) ||
-      v.sku.toLowerCase().includes(search.trim().toLowerCase()) ||
-      v.variantLabel.includes(search.trim());
+      !q ||
+      (v.productTitle || '').toLowerCase().includes(q) ||
+      (v.sku || '').toLowerCase().includes(q) ||
+      (v.variantLabel || '').toLowerCase().includes(q);
     const currentStock = edits[v.id]?.stock ?? v.stock;
     return matchText && (!onlyLowStock || currentStock <= 3);
   });

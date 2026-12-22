@@ -353,7 +353,8 @@ export function Finance({
               ) : (
                 sales.map((order) => {
                   const hasCost = costs[order.id] !== undefined;
-                  const net = hasCost ? order.totalAmount - costs[order.id] : 0;
+                  const rev = orderRevenue(order);
+                  const net = hasCost ? rev - costs[order.id] : 0;
                   return (
                     <form
                       key={order.id}
@@ -378,7 +379,7 @@ export function Finance({
                         <div dir="ltr" className="font-mono text-xs font-black text-[#1C1917]">
                           {order.orderNumber}
                         </div>
-                        <div className="text-[11px] text-stone-500">فروش: {money(order.totalAmount)} تومان</div>
+                        <div className="text-[11px] text-stone-500">فروش: {money(rev)} تومان</div>
                       </div>
                       <input
                         key={costs[order.id]}

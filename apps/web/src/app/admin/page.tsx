@@ -1865,25 +1865,31 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </span>
                         </div>
                         <div className="relative flex h-56 items-end gap-3 border-b border-stone-100 pb-2 pt-8">
-                          {(analytics?.dailySales || []).map((d, idx) => {
-                            const pct = Math.max(10, Math.round((d.revenue / maxDailyRev) * 100));
-                            return (
-                              <div key={idx} className="group relative flex flex-1 flex-col items-center gap-2">
-                                <div className="pointer-events-none absolute -top-8 z-10 whitespace-nowrap rounded-lg bg-[#1C1917] px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-md transition group-hover:opacity-100">
-                                  {formatPrice(d.revenue)} تومان ({d.orders} سفارش)
+                          {(analytics?.dailySales || []).length === 0 ? (
+                            <div className="flex h-full w-full items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-stone-50/70 text-xs font-semibold text-stone-400">
+                              داده‌ی فروش ۷ روز اخیر پس از آپدیت بکند و ثبت سفارش نمایش داده می‌شود.
+                            </div>
+                          ) : (
+                            (analytics?.dailySales || []).map((d, idx) => {
+                              const pct = Math.max(10, Math.round((d.revenue / maxDailyRev) * 100));
+                              return (
+                                <div key={idx} className="group relative flex flex-1 flex-col items-center gap-2">
+                                  <div className="pointer-events-none absolute -top-8 z-10 whitespace-nowrap rounded-lg bg-[#1C1917] px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-md transition group-hover:opacity-100">
+                                    {formatPrice(d.revenue)} تومان ({d.orders} سفارش)
+                                  </div>
+                                  <div className="flex h-44 w-full items-end justify-center rounded-2xl bg-stone-50 p-1.5">
+                                    <motion.div
+                                      initial={{ height: 0 }}
+                                      animate={{ height: `${pct}%` }}
+                                      transition={{ duration: 0.45, delay: idx * 0.05 }}
+                                      className="w-full rounded-xl bg-gradient-to-t from-[#e4097f] via-pink-500 to-rose-400 shadow-sm group-hover:brightness-110"
+                                    />
+                                  </div>
+                                  <span className="text-[11px] font-bold text-stone-600">{d.date}</span>
                                 </div>
-                                <div className="flex h-44 w-full items-end justify-center rounded-2xl bg-stone-50 p-1.5">
-                                  <motion.div
-                                    initial={{ height: 0 }}
-                                    animate={{ height: `${pct}%` }}
-                                    transition={{ duration: 0.45, delay: idx * 0.05 }}
-                                    className="w-full rounded-xl bg-gradient-to-t from-[#e4097f] via-pink-500 to-rose-400 shadow-sm group-hover:brightness-110"
-                                  />
-                                </div>
-                                <span className="text-[11px] font-bold text-stone-600">{d.date}</span>
-                              </div>
-                            );
-                          })}
+                              );
+                            })
+                          )}
                         </div>
                       </div>
 

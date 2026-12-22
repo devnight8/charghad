@@ -35,7 +35,8 @@ export interface CustomerReturn {
   status: string;
   adminNote?: string | null;
   createdAt: string;
-  order: { id: string; orderNumber: string; totalAmount: number };
+  orderNumber?: string | null;
+  order?: { id: string; orderNumber: string; totalAmount: number } | null;
 }
 
 export interface CustomerStockAlert {
@@ -43,13 +44,15 @@ export interface CustomerStockAlert {
   variantLabel?: string | null;
   phone: string;
   createdAt: string;
-  product: {
+  productTitle?: string | null;
+  productSlug?: string | null;
+  product?: {
     id: string;
     title: string;
     slug: string;
     basePrice: number;
     images?: Array<{ url: string }>;
-  };
+  } | null;
 }
 
 export interface CustomerTicket {
@@ -450,11 +453,11 @@ export function ReturnsAndAlertsTab({
         </form>
 
         <div className="space-y-2 border-t border-stone-100 pt-3">
-          {returns.map((r) => (
+          {(Array.isArray(returns) ? returns : []).map((r) => (
             <div key={r.id} className="rounded-2xl bg-stone-50 p-3.5 text-xs">
               <div className="flex items-center justify-between font-bold">
                 <span>
-                  {r.order.orderNumber} — {r.type === 'EXCHANGE_SIZE' ? `تعویض به قد ${r.requestedSize}` : 'مرجوعی'}
+                  {r.order?.orderNumber || r.orderNumber || 'سفارش'} — {r.type === 'EXCHANGE_SIZE' ? `تعویض به قد ${r.requestedSize || '—'}` : 'مرجوعی'}
                 </span>
                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] text-amber-800">{r.status}</span>
               </div>
@@ -470,22 +473,26 @@ export function ReturnsAndAlertsTab({
           <Bell className="h-4 w-4 text-amber-500" />
           لیست خبرم‌کن موجودی سایزها
         </h3>
-        {alerts.length === 0 ? (
+        {!Array.isArray(alerts) || alerts.length === 0 ? (
           <div className="rounded-2xl bg-stone-50 p-8 text-center text-xs leading-6 text-stone-400">
             هر زمان در صفحه محصول روی «موجود شد خبرم کن» کلیک کنید، در اینجا لیست می‌شود و به محض شارژ موجودی به شما اطلاع می‌دهیم.
           </div>
         ) : (
           <div className="space-y-2.5">
-            {alerts.map((a) => (
+            {alerts.map((a) => {
+              const slug = a.product?.slug || a.productSlug || '';
+              const title = a.product?.title || a.productTitle || 'محصول';
+              const imgUrl = a.product?.images?.[0]?.url || '/images/products/laya-2.webp';
+              return (
               <div key={a.id} className="flex items-center justify-between rounded-2xl border border-stone-100 p-3 text-xs transition hover:border-pink-200">
-                <Link href={`/product/${a.product.slug}`} className="flex items-center gap-3">
+                <Link href={slug ? `/product/${slug}` : '/shop'} className="flex items-center gap-3">
                   <img
-                    src={a.product.images?.[0]?.url || '/images/products/laya-2.webp'}
-                    alt={a.product.title}
+                    src={imgUrl}
+                    alt={title}
                     className="h-14 w-10 rounded-xl object-cover"
                   />
                   <div>
-                    <div className="font-extrabold text-stone-900">{a.product.title}</div>
+                    <div className="font-extrabold text-stone-900">{title}</div>
                     <div className="mt-0.5 text-[11px] font-bold text-[#e4097f]">
                       سایز درخواستی: {a.variantLabel || 'همه سایزها'}
                     </div>
@@ -495,7 +502,8 @@ export function ReturnsAndAlertsTab({
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

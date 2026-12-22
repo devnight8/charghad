@@ -1,4 +1,5 @@
-const API_BASE = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { cache } from 'react';
+import { readStorefront } from './storefront-read';
 
 interface SiteSeoSettings {
   siteTitle?: string;
@@ -9,17 +10,14 @@ interface SiteSeoSettings {
   siteWideNoIndex?: boolean;
 }
 
+export const fetchSiteSettings = cache(async () => {
+  const result = await readStorefront<{ settings?: Record<string, Record<string, unknown>> }>('settings', '/site-config', { revalidate: 30 });
+  return result.ok ? result.data?.settings : undefined;
+});
+
 export async function fetchSiteSeo(): Promise<SiteSeoSettings> {
-  try {
-    const response = await fetch(`${API_BASE}/site-config`, { next: { revalidate: 30 } });
-    if (response.ok) {
-      const data = await response.json();
-      return data?.settings?.seo ?? {};
-    }
-  } catch {
-    // Keep using the normal SEO defaults when site configuration is unavailable.
-  }
-  return {};
+  const settings = await fetchSiteSettings();
+  return (settings?.seo as SiteSeoSettings) ?? {};
 }
 
 export function isSiteNoIndex(seo: SiteSeoSettings): boolean {

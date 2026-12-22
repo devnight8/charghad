@@ -6,9 +6,7 @@ import {
   StoreProduct,
 } from './catalog';
 import { productImageUrls } from './product-images';
-
-const API_BASE = (typeof window === 'undefined' && process.env.SERVER_API_URL)
-  || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { readStorefront } from './storefront-read';
 
 interface ApiProductRaw {
   id: string;
@@ -123,37 +121,24 @@ function categoryResult(data: StoreCategory & { isActive?: boolean }, slug: stri
 }
 
 export async function fetchLiveCategoryBySlug(slug: string): Promise<CategoryResult> {
-  const server = typeof window === 'undefined';
-  try {
-    const res = await fetch(`${API_BASE}/categories/${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout?.(server ? 3500 : 10000),
-    });
-    // A gateway error or HTML error page is not evidence of a deleted category.
-    if (res.status === 404 && res.headers.get('content-type')?.includes('application/json')) {
-      const error = await res.json();
-      if (error?.message) return { status: 'missing' };
-    }
-    if (res.ok) {
-      const result = categoryResult(await res.json(), slug);
-      if (result.status === 'found') return result;
-    }
-  } catch {
-    // Try the public index below if the detail endpoint is unreachable.
+  const result = await readStorefront<StoreCategory>('category', '/categories/' + encodeURIComponent(slug), {
+    budgetMs: 3500,
+    signal: typeof window !== 'undefined' ? AbortSignal.timeout?.(10000) : undefined,
+  });
+  if (!result.ok && result.missing) return { status: 'missing' };
+  if (result.ok) {
+    const resolved = categoryResult(result.data, slug);
+    if (resolved.status === 'found') return resolved;
   }
 
-  try {
-    // Only a positive match is useful: not every category is featured.
-    const index = await fetch(`${API_BASE}/categories?featured=true`, {
-      ...(server ? { next: { revalidate: 60 } } : { cache: 'no-store' as const }),
-      signal: AbortSignal.timeout?.(server ? 2500 : 6000),
-    });
-    if (index.ok) {
-      const rows = await index.json();
-      if (Array.isArray(rows)) return categoryResult(rows.find((row) => row.slug === slug), slug);
-    }
-  } catch {
-    // The page can retry in the browser rather than returning a false 404.
+  // Only a positive match is useful: not every category is featured.
+  const index = await readStorefront<StoreCategory[]>('category-index', '/categories?featured=true', {
+    revalidate: 60, budgetMs: 2500,
+    signal: typeof window !== 'undefined' ? AbortSignal.timeout?.(6000) : undefined,
+  });
+  if (index.ok && Array.isArray(index.data)) {
+    const match = index.data.find((row) => row?.slug === slug);
+    if (match) return categoryResult(match, slug);
   }
   return { status: 'unavailable' };
 }
@@ -173,18 +158,12 @@ export interface LiveCategoryNode {
 }
 
 async function requestCategories(suffix: string): Promise<LiveCategoryNode[] | null> {
-  try {
-    const response = await fetch(`${API_BASE}/categories${suffix}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout?.(suffix ? 5000 : 10000),
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
-    const rows = Array.isArray(data) ? data : data?.children;
-    return Array.isArray(rows) ? rows : null;
-  } catch {
-    return null;
-  }
+  const result = await readStorefront<LiveCategoryNode[] | LiveCategoryNode>('category-index', '/categories' + suffix, {
+    signal: AbortSignal.timeout?.(suffix ? 5000 : 10000),
+  });
+  if (!result.ok) return null;
+  const rows = Array.isArray(result.data) ? result.data : result.data?.children;
+  return Array.isArray(rows) ? rows : null;
 }
 
 export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
@@ -224,10 +203,12 @@ export function fetchMenuChildren(slug: string) {
 
 export async function fetchHomeCategories(): Promise<StoreCategory[]> {
   try {
-    const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
-    if (!response.ok) return FALLBACK_CATEGORIES;
     type CategoryImage = { slug: string; imageUrl?: string | null };
-    const categories: Array<CategoryImage & { children?: CategoryImage[] }> = await response.json();
+    const result = await readStorefront<Array<CategoryImage & { children?: CategoryImage[] }>>(
+      'category-index', '/categories', { revalidate: 60 },
+    );
+    if (!result.ok) return FALLBACK_CATEGORIES;
+    const categories = result.data;
     const bySlug = new Map(categories.flatMap((category) => [category, ...(category.children ?? [])])
       .map((category) => [category.slug, category]));
     return FALLBACK_CATEGORIES.map((category) => {
@@ -269,15 +250,9 @@ export async function fetchCatalogProducts(params?: ProductQuery, signal?: Abort
     if (params?.sort) qs.set('sort', params.sort);
     qs.set('limit', String(params?.limit || 48));
 
-    const res = await fetch(`${API_BASE}/products?${qs.toString()}`, {
-      cache: 'no-store', signal,
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!Array.isArray(data?.items)) {
-      return null;
-    }
-    return data.items.map(mapApiProduct);
+    const result = await readStorefront<{ items: ApiProductRaw[] }>('products', '/products?' + qs, { signal, budgetMs: 4000 });
+    if (!result.ok || !Array.isArray(result.data?.items)) return null;
+    return result.data.items.map(mapApiProduct);
   } catch {
     return null;
   }
@@ -285,13 +260,8 @@ export async function fetchCatalogProducts(params?: ProductQuery, signal?: Abort
 
 export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
   try {
-    const res = await fetch(`${API_BASE}/products/${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const raw = await res.json();
-      if (raw?.id) return mapApiProduct(raw);
-    }
+    const result = await readStorefront<ApiProductRaw>('product', '/products/' + encodeURIComponent(slug));
+    if (result.ok && result.data?.id) return mapApiProduct(result.data);
   } catch {
     // fallback below
   }

@@ -43,6 +43,6 @@ export default async function CategoryPage({
   if (result.status === 'missing') notFound();
   if (result.status === 'unavailable') return <CategoryLoader key={slug} slug={slug} />;
 
-  const products = await fetchCatalogProducts({ category: slug, limit: 48 }, AbortSignal.timeout(3500));
+  const products = await fetchCatalogProducts({ category: slug, limit: 48 });
   return <CategoryContent category={result.category} products={products} />;
 }

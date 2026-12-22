@@ -1,46 +1,44 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import type { NextFetchEvent, NextRequest } from 'next/server';
+import { readStorefront } from './lib/storefront-read';
 
-const API_BASE = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
-// In-memory 60s redirect cache so navigation has ZERO per-request network latency
 let redirectMap = new Map<string, { toPath: string; statusCode: number }>();
-let lastFetchedAt = 0;
-const CACHE_TTL_MS = 60_000;
+let refreshedAt = 0;
+let retryAfter = 0;
+let refreshing: Promise<void> | undefined;
+const CACHE_TTL = 60_000;
+const MAX_STALE = 300_000;
 
-async function getRedirectMap() {
-  const now = Date.now();
-  if (now - lastFetchedAt < CACHE_TTL_MS && lastFetchedAt > 0) {
-    return redirectMap;
+async function refreshRedirects() {
+  const result = await readStorefront<Array<{ fromPath: string; toPath: string; statusCode: number }>>(
+    'redirects', '/site-config/redirects', { budgetMs: 1800 },
+  );
+  if (!result.ok || !Array.isArray(result.data)) {
+    retryAfter = Date.now() + 5000;
+    return;
   }
-  lastFetchedAt = now;
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 400);
-    const res = await fetch(`${API_BASE}/site-config/redirects`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    clearTimeout(timer);
-    if (res.ok) {
-      const rows = (await res.json()) as Array<{
-        fromPath: string;
-        toPath: string;
-        statusCode: number;
-      }>;
-      const nextMap = new Map<string, { toPath: string; statusCode: number }>();
-      for (const r of rows) {
-        nextMap.set(r.fromPath, { toPath: r.toPath, statusCode: r.statusCode });
-      }
-      redirectMap = nextMap;
-    }
-  } catch {
-    // Keep existing cached map if API is temporarily unreachable
+  const next = new Map<string, { toPath: string; statusCode: number }>();
+  for (const row of result.data) {
+    if (row?.fromPath && row.toPath) next.set(row.fromPath, { toPath: row.toPath, statusCode: row.statusCode });
   }
-  return redirectMap;
+  redirectMap = next;
+  refreshedAt = Date.now();
 }
 
-export async function proxy(request: NextRequest) {
+async function getRedirectMap(event: NextFetchEvent) {
+  const now = Date.now();
+  const age = now - refreshedAt;
+  if (age < CACHE_TTL) return redirectMap;
+  if (now >= retryAfter) {
+    // Concurrent cold requests share a single read, even for an empty list.
+    refreshing ??= refreshRedirects().finally(() => { refreshing = undefined; });
+    if (age < MAX_STALE) event.waitUntil(refreshing);
+    else await refreshing;
+  }
+  return Date.now() - refreshedAt < MAX_STALE ? redirectMap : undefined;
+}
+
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
   // Skip RSC prefetches, static assets, API, and admin panel
@@ -60,8 +58,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const map = await getRedirectMap();
-  const match = map.get(pathname);
+  const map = await getRedirectMap(event);
+  const match = map?.get(pathname);
   if (match && match.toPath && match.toPath !== pathname) {
     if (!match.toPath.startsWith('/') || match.toPath.startsWith('//')) return NextResponse.next();
     const target = new URL(match.toPath, request.url);

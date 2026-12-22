@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
@@ -5,6 +6,7 @@ import { ProductDetailView } from '@/components/shop/ProductDetailView';
 import { ProductDetailLoader } from '@/components/shop/ProductDetailLoader';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 
+const loadProduct = cache(fetchLiveProductBySlug);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
 export async function generateMetadata({
@@ -13,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await fetchLiveProductBySlug(decodeURIComponent(slug));
+  const product = await loadProduct(decodeURIComponent(slug));
   if (!product) {
     return { title: 'محصول یافت نشد' };
   }
@@ -38,7 +40,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const product = await fetchLiveProductBySlug(decodedSlug);
+  const product = await loadProduct(decodedSlug);
 
   if (!product) {
     return <ProductDetailLoader slug={decodedSlug} />;

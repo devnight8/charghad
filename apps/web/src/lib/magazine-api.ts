@@ -1,7 +1,8 @@
 import sanitizeHtml from 'sanitize-html';
 import { articleSectionsToHtml, getArticleBySlug, MAGAZINE_ARTICLES, type MagazineArticle } from '@/data/magazine';
 
-const API_BASE = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { cache } from 'react';
+import { readStorefront } from './storefront-read';
 
 interface PublicMagazineArticle {
   slug: string;
@@ -69,23 +70,20 @@ function mapArticle(post: PublicMagazineArticle): MagazineArticle {
 
 export async function fetchMagazineArticles(): Promise<MagazineArticle[]> {
   try {
-    const response = await fetch(`${API_BASE}/site-config/articles`, { cache: 'no-store' });
-    if (!response.ok) return MAGAZINE_ARTICLES;
-    const posts: PublicMagazineArticle[] = await response.json();
-    return posts.map(mapArticle);
+    const result = await readStorefront<PublicMagazineArticle[]>('articles', '/site-config/articles', { revalidate: 30 });
+    return result.ok ? result.data.map(mapArticle) : MAGAZINE_ARTICLES;
   } catch {
     return MAGAZINE_ARTICLES;
   }
 }
 
-export async function fetchMagazineArticle(slug: string): Promise<MagazineArticle | undefined> {
+export const fetchMagazineArticle = cache(async function fetchMagazineArticle(slug: string): Promise<MagazineArticle | undefined> {
   const fallback = getArticleBySlug(slug);
   try {
-    const response = await fetch(`${API_BASE}/site-config/articles/${encodeURIComponent(slug)}`, { cache: 'no-store' });
-    if (response.status === 404) return undefined;
-    if (!response.ok) return fallback;
-    return mapArticle(await response.json());
+    const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug));
+    if (!result.ok) return result.status === 404 ? undefined : fallback;
+    return mapArticle(result.data);
   } catch {
     return fallback;
   }
-}
+});

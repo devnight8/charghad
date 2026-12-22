@@ -589,8 +589,23 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
       const statsData = await readJson<StatsData>(statsRes);
       if (statsData) setStats(statsData);
-      const analyticsData = await readJson<AnalyticsData>(analyticsRes);
-      if (analyticsData) setAnalytics(analyticsData);
+      const rawAnalytics = await readJson<Record<string, unknown>>(analyticsRes);
+      if (rawAnalytics) {
+        const dailySales = Array.isArray(rawAnalytics.dailySales)
+          ? rawAnalytics.dailySales
+          : Array.isArray(rawAnalytics.dailyRevenue)
+            ? rawAnalytics.dailyRevenue
+            : [];
+        const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
+          ? rawAnalytics.lowStockVariants
+          : [];
+        setAnalytics({
+          dailySales: dailySales as AnalyticsData['dailySales'],
+          lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
+          topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
+          topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
+        });
+      }
       const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(prodsRes);
       const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
       if (productData) setProducts(loadedProducts);
@@ -1137,7 +1152,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       p.slug.toLowerCase().includes(productSearch.trim().toLowerCase()),
   );
 
-  const maxDailyRev = Math.max(...(analytics?.dailySales.map((d) => d.revenue) || [1]), 1);
+  const maxDailyRev = Math.max(...(analytics?.dailySales?.map((d) => d.revenue) || [1]), 1);
 
   const navGroups: Array<{
     key: string;

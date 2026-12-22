@@ -539,82 +539,100 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const fetchAll = useCallback(async () => {
     if (!token) return;
     setRefreshing(true);
-    const headers = { Authorization: `Bearer ${token}` };
-    const getAdmin = (endpoint: string, previewAllowed = false) =>
-      previewContentOnly && !previewAllowed ? null : fetch(`${API_BASE}/admin/${endpoint}`, { headers });
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+    const getAdmin = (endpoint: string, previewAllowed = false): Promise<Response | null> =>
+      previewContentOnly && !previewAllowed
+        ? Promise.resolve(null)
+        : fetch(`${API_BASE}/admin/${endpoint}`, { headers }).catch(() => null);
+    const readJson = async <T,>(res: Response | null): Promise<T | null> => {
+      if (!res?.ok) return null;
+      try {
+        return (await res.json()) as T;
+      } catch {
+        return null;
+      }
+    };
     try {
-      const [
-        statsRes,
-        analyticsRes,
-        prodsRes,
-        varsRes,
-        ordersRes,
-        returnsRes,
-        ticketsRes,
-        custsRes,
-        revsRes,
-        coupsRes,
-        bannersRes,
-        redirectsRes,
-        auditRes,
-        settingsRes,
-        catsRes,
-        attrsRes,
-        postsRes,
-        vidsRes,
-      ] = await Promise.all([
+      // Batch in 3 gentle waves of 6 so shared cPanel Entry Processes never saturate
+      const [statsRes, analyticsRes, prodsRes, ordersRes, custsRes, settingsRes] = await Promise.all([
         getAdmin('stats'),
         getAdmin('analytics'),
         getAdmin('products', true),
-        getAdmin('variants'),
         getAdmin('orders'),
-        getAdmin('returns'),
-        getAdmin('tickets'),
         getAdmin('customers'),
-        getAdmin('reviews'),
-        getAdmin('coupons'),
-        getAdmin('banners', true),
-        getAdmin('redirects'),
-        getAdmin('audit-logs'),
         getAdmin('settings', true),
-        getAdmin('categories', true),
-        getAdmin('attributes', true),
-        getAdmin('posts', true),
-        getAdmin('videos'),
       ]);
+
       if (statsRes?.status === 401 || settingsRes?.status === 401 || prodsRes?.status === 401) {
         logout();
         toast.error('نشست مدیریت منقضی شده یا نامعتبر است؛ لطفاً دوباره وارد شوید.');
         return;
       }
 
-      if (statsRes?.ok) setStats(await statsRes.json());
-      if (analyticsRes?.ok) setAnalytics(await analyticsRes.json());
-      const productData = prodsRes?.ok ? await prodsRes.json() : null;
+      const [varsRes, returnsRes, ticketsRes, revsRes, coupsRes, catsRes] = await Promise.all([
+        getAdmin('variants'),
+        getAdmin('returns'),
+        getAdmin('tickets'),
+        getAdmin('reviews'),
+        getAdmin('coupons'),
+        getAdmin('categories', true),
+      ]);
+
+      const [bannersRes, redirectsRes, auditRes, attrsRes, postsRes, vidsRes] = await Promise.all([
+        getAdmin('banners', true),
+        getAdmin('redirects'),
+        getAdmin('audit-logs'),
+        getAdmin('attributes', true),
+        getAdmin('posts', true),
+        getAdmin('videos'),
+      ]);
+
+      const statsData = await readJson<StatsData>(statsRes);
+      if (statsData) setStats(statsData);
+      const analyticsData = await readJson<AnalyticsData>(analyticsRes);
+      if (analyticsData) setAnalytics(analyticsData);
+      const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(prodsRes);
       const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
-      if (prodsRes?.ok) setProducts(loadedProducts);
-      if (varsRes?.ok) setVariants(await varsRes.json());
-      if (ordersRes?.ok) setOrders(await ordersRes.json());
-      if (returnsRes?.ok) setReturns(await returnsRes.json());
-      if (ticketsRes?.ok) setTickets(await ticketsRes.json());
-      if (custsRes?.ok) setCustomers(await custsRes.json());
-      if (revsRes?.ok) setReviews(await revsRes.json());
-      if (coupsRes?.ok) setCoupons(await coupsRes.json());
-      if (bannersRes?.ok) setBanners(await bannersRes.json());
-      if (redirectsRes?.ok) setRedirects(await redirectsRes.json());
-      if (auditRes?.ok) setAuditLogs(await auditRes.json());
-      if (settingsRes?.ok) {
-        setSiteSettings(await settingsRes.json());
+      if (productData) setProducts(loadedProducts);
+      const varsData = await readJson<AdminVariantRow[]>(varsRes);
+      if (varsData) setVariants(varsData);
+      const ordersData = await readJson<AdminOrder[]>(ordersRes);
+      if (ordersData) setOrders(ordersData);
+      const returnsData = await readJson<AdminReturnRow[]>(returnsRes);
+      if (returnsData) setReturns(returnsData);
+      const ticketsData = await readJson<AdminTicketRow[]>(ticketsRes);
+      if (ticketsData) setTickets(ticketsData);
+      const custsData = await readJson<AdminCustomer[]>(custsRes);
+      if (custsData) setCustomers(custsData);
+      const revsData = await readJson<AdminReview[]>(revsRes);
+      if (revsData) setReviews(revsData);
+      const coupsData = await readJson<AdminCoupon[]>(coupsRes);
+      if (coupsData) setCoupons(coupsData);
+      const bannersData = await readJson<AdminBannerRow[]>(bannersRes);
+      if (bannersData) setBanners(bannersData);
+      const redirectsData = await readJson<AdminRedirectRow[]>(redirectsRes);
+      if (redirectsData) setRedirects(redirectsData);
+      const auditData = await readJson<AdminAuditRow[]>(auditRes);
+      if (auditData) setAuditLogs(auditData);
+      const settingsData = await readJson<Record<string, unknown>>(settingsRes);
+      if (settingsData) {
+        setSiteSettings(settingsData);
         setSettingsStatus('ready');
       } else {
         setSettingsStatus((status) => status === 'ready' ? status : 'error');
       }
-      const loadedCategories: AdminCategoryRow[] = catsRes?.ok ? await catsRes.json() : [];
+      const loadedCategories = (await readJson<AdminCategoryRow[]>(catsRes)) ?? [];
       if (catsRes?.ok) setCategoriesList(loadedCategories);
-      if (attrsRes?.ok) setAttributesList(await attrsRes.json());
-      const loadedPosts: AdminBlogPostRow[] = postsRes?.ok ? await postsRes.json() : [];
+      const attrsData = await readJson<AdminAttributeRow[]>(attrsRes);
+      if (attrsData) setAttributesList(attrsData);
+      const loadedPosts = (await readJson<AdminBlogPostRow[]>(postsRes)) ?? [];
       if (postsRes?.ok) setBlogPosts(loadedPosts);
-      if (vidsRes?.ok) setVideosList(await vidsRes.json());
+      const vidsData = await readJson<AdminVideoRow[]>(vidsRes);
+      if (vidsData) setVideosList(vidsData);
+
+      if (!statsData && !ordersData && !productData) {
+        toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
+      }
 
       const requestedEdit = pendingEdit.current;
       if (requestedEdit) {

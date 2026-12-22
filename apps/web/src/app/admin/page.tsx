@@ -279,7 +279,11 @@ function AdminDashboardFromUrl() {
     : ALL_ADMIN_TABS.find((tab) => tab === tabParam) ??
       STOREFRONT_ADMIN_TABS.find((tab) => tab === tabParam) ??
       'overview';
-  const initialTab = user?.previewPageEditor && !PREVIEW_CONTENT_TABS.includes(requestedTab) ? 'products' : requestedTab;
+  const initialTab = user?.previewPageEditor && !PREVIEW_CONTENT_TABS.includes(requestedTab)
+    ? 'products'
+    : user?.role === 'STAFF' && !user?.previewPageEditor && requestedTab !== 'orders' && requestedTab !== 'returns'
+      ? 'orders'
+      : requestedTab;
 
   return (
     <AdminDashboard
@@ -293,6 +297,8 @@ function AdminDashboardFromUrl() {
 function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; initialEdit?: StorefrontEdit }) {
   const { user, token, isAuthenticated, isLoading, logout } = useAuth();
   const previewContentOnly = user?.previewPageEditor === true;
+  const isOperator = user?.role === 'STAFF' && !previewContentOnly;
+  const OPERATOR_TABS: AdminTab[] = ['orders', 'returns'];
   const canAccessAdmin = isAuthenticated && (previewContentOnly || user?.role === 'ADMIN' || user?.role === 'STAFF');
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
@@ -424,6 +430,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       controller.abort();
     };
   }, [activeTab, token, customerPage, customerPageSize, customerSearch, customerRoleFilter, customerOrderFilter, customerSort, customerReloadKey]);
+
+  useEffect(() => {
+    if (isOperator && activeTab !== 'orders' && activeTab !== 'returns') {
+      setActiveTab('orders');
+    }
+  }, [isOperator, activeTab]);
 
   useEffect(() => {
     const groupByTab: Record<AdminTab, string> = {
@@ -579,6 +591,24 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       }
     };
     try {
+      // Dedicated fast & restricted fetch for Operators (STAFF): only orders & returns
+      if (isOperator) {
+        const [ordersRes, returnsRes] = await Promise.all([
+          getAdmin('orders'),
+          getAdmin('returns'),
+        ]);
+        if (ordersRes?.status === 401 || returnsRes?.status === 401) {
+          logout();
+          toast.error('نشست کاربری منقضی شده است؛ لطفاً دوباره وارد شوید.');
+          return;
+        }
+        const ordersData = await readJson<AdminOrder[]>(ordersRes);
+        if (ordersData) setOrders(ordersData);
+        const returnsData = await readJson<AdminReturnRow[]>(returnsRes);
+        if (returnsData) setReturns(returnsData);
+        return;
+      }
+
       // Batch in 3 gentle waves of 6 so shared cPanel Entry Processes never saturate
       const [statsRes, analyticsRes, prodsRes, ordersRes, custsRes, settingsRes] = await Promise.all([
         getAdmin('stats'),
@@ -1478,6 +1508,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       ...group,
       items: group.items.filter((item) => {
         if (previewContentOnly && !PREVIEW_CONTENT_TABS.includes(item.id)) return false;
+        if (isOperator && !OPERATOR_TABS.includes(item.id)) return false;
         if (!menuQuery) return true;
         return (
           item.label.toLowerCase().includes(menuQuery) ||
@@ -1750,7 +1781,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   darkMode ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {previewContentOnly ? 'مدیر محتوا' : user?.role}
+                {previewContentOnly ? 'مدیر محتوا' : isOperator ? 'اپراتور' : user?.role}
               </span>
             </div>
             <Link
@@ -1898,14 +1929,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#e4097f]' : ''}`} />
                   <span className="hidden sm:inline">بروزرسانی</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddProduct(true)}
-                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-4 py-2 text-xs font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110"
-                >
-                  <Plus className="h-4 w-4" />
-                  محصول جدید
-                </button>
+                {!isOperator && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddProduct(true)}
+                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-4 py-2 text-xs font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110"
+                  >
+                    <Plus className="h-4 w-4" />
+                    محصول جدید
+                  </button>
+                )}
               </div>
             </div>
           </header>

@@ -2523,6 +2523,7 @@ export function AdminSiteSettingsTab({
               apiBase={apiBase}
               token={token}
               onChange={(url) => setVidPoster(url)}
+              onBusyChange={() => {}}
               removable
             />
           </div>
@@ -2679,6 +2680,7 @@ export function AdminSiteSettingsTab({
                         apiBase={apiBase}
                         token={token}
                         onChange={(url) => updateVideoDraft('posterUrl', url)}
+                        onBusyChange={() => {}}
                         removable
                       />
                     </div>

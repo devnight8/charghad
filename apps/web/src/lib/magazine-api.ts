@@ -81,7 +81,7 @@ export const fetchMagazineArticle = cache(async function fetchMagazineArticle(sl
   const fallback = getArticleBySlug(slug);
   try {
     const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug));
-    if (!result.ok) return result.status === 404 ? undefined : fallback;
+    if (!result.ok) return fallback ?? (result.status === 404 ? undefined : undefined);
     return mapArticle(result.data);
   } catch {
     return fallback;

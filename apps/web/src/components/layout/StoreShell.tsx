@@ -6,7 +6,6 @@ import { Toaster } from 'sonner';
 import { V2Header } from '@/components/v2/V2Header';
 import { Footer } from './Footer';
 import { MobileBottomNav } from './MobileBottomNav';
-import { UiVersionSwitcher } from './UiVersionSwitcher';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { MotionRoot } from '@/components/motion/MotionPrimitives';
 import { StorefrontAdminToolbar } from '@/components/admin/StorefrontEditLink';
@@ -52,7 +51,6 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
         <StorefrontAdminToolbar />
         <main className="flex-1 bg-[#FAFAF9] text-[#0C0A09]">{children}</main>
         <CartDrawer />
-        <UiVersionSwitcher />
         {toaster}
       </MotionRoot>
     );

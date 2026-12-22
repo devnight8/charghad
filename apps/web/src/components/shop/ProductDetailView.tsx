@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import {
   Bell,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   Minus,
   Plus,
@@ -60,6 +62,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
   const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
   const [activeThumb, setActiveThumb] = useState<number>(0);
+  const thumbRailRef = useRef<HTMLDivElement>(null);
 
   // Interactive local reviews & helpfulness votes
   const [reviews, setReviews] = useState<ProductReviewItem[]>(product.reviews || []);
@@ -266,28 +269,55 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             </button>
           </div>
 
-          {/* Thumbnails */}
-          {galleryImages.length > 1 && <div role="group" aria-label="گالری تصاویر محصول" className="mt-3 grid grid-cols-4 gap-3">
-            {galleryImages.map((imgUrl, idx) => (
-              <button
-                key={imgUrl + idx}
-                type="button"
-                aria-pressed={activeThumb === idx}
-                onClick={() => setActiveThumb(idx)}
-                className={`aspect-square overflow-hidden rounded-xl border bg-surface transition ${
-                  activeThumb === idx
-                    ? 'border-2 border-brand'
-                    : 'border-line-light hover:border-brand/50'
-                }`}
+          {/* Thumbnails Slider */}
+          {galleryImages.length > 1 && (
+            <div className="relative mt-3" role="group" aria-label="گالری تصاویر محصول">
+              {galleryImages.length > 4 && (
+                <button
+                  type="button"
+                  aria-label="تصاویر قبلی"
+                  onClick={() => thumbRailRef.current?.scrollBy({ left: 180, behavior: 'smooth' })}
+                  className="absolute top-1/2 right-1.5 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+              <div
+                ref={thumbRailRef}
+                className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <img
-                  src={imgUrl}
-                  alt={product.imageAlts?.[imgUrl] || `${product.title} - نمای ${idx + 1}`}
-                  className="h-full w-full object-cover object-top"
-                />
-              </button>
-            ))}
-          </div>}
+                {galleryImages.map((imgUrl, idx) => (
+                  <button
+                    key={imgUrl + idx}
+                    type="button"
+                    aria-pressed={activeThumb === idx}
+                    onClick={() => setActiveThumb(idx)}
+                    className={`aspect-square w-[calc(25%-8px)] min-w-[72px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border bg-surface transition ${
+                      activeThumb === idx
+                        ? 'border-2 border-brand shadow-xs'
+                        : 'border-line-light hover:border-brand/50'
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={product.imageAlts?.[imgUrl] || `${product.title} - نمای ${idx + 1}`}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </button>
+                ))}
+              </div>
+              {galleryImages.length > 4 && (
+                <button
+                  type="button"
+                  aria-label="تصاویر بعدی"
+                  onClick={() => thumbRailRef.current?.scrollBy({ left: -180, behavior: 'smooth' })}
+                  className="absolute top-1/2 left-1.5 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}

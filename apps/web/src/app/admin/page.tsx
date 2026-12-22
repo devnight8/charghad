@@ -1040,7 +1040,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       key: 'appearance',
       title: 'ظاهر و ویترین سایت',
       items: [
-        { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا', icon: <Menu className="h-4 w-4" /> },
+        { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا مگامنو مگا منو', icon: <Menu className="h-4 w-4" /> },
         { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },

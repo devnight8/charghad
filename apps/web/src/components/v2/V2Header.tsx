@@ -1,6 +1,6 @@
 'use client';
 
-import { fetchLiveCategoryTree, fetchLiveProducts, type LiveCategoryNode } from '@/lib/api';
+import { fetchLiveProducts } from '@/lib/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -13,7 +13,6 @@ import {
   LogIn,
   Menu,
   Phone,
-  Ruler,
   Search,
   ShoppingBag,
   Sparkles,
@@ -25,6 +24,8 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
+import { MegaMenu } from './MegaMenu';
+import { useMegaCategories } from './useMegaCategories';
 
 export function V2Header() {
   const pathname = usePathname();
@@ -50,101 +51,36 @@ export function V2Header() {
   const [promoIdx, setPromoIdx] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [megaOpen, setMegaOpen] = useState(false);
-  const [liveCategories, setLiveCategories] = useState<LiveCategoryNode[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetchLiveCategoryTree().then((tree) => {
-      if (active && tree && tree.length > 0) {
-        setLiveCategories(tree);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const megaCategories = useMemo(() => {
-    if (!liveCategories || liveCategories.length === 0) {
-      return header.megaCategories;
-    }
-
-    const bySlug = new Map(header.megaCategories.map((c) => [c.slug, c]));
-    const byName = new Map(header.megaCategories.map((c) => [c.name.trim(), c]));
-    const defaultImg = header.megaCategories[0]?.imageUrl || '';
-
-    return liveCategories
-      .filter((cat) => cat.isActive !== false)
-      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
-      .map((cat) => {
-        const matched = bySlug.get(cat.slug) || byName.get(cat.name.trim());
-        const liveChildren = (cat.children || [])
-          .filter((child) => child.isActive !== false)
-          .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
-
-        const imageUrl = cat.imageUrl || matched?.imageUrl || defaultImg;
-        const catHref = `/${cat.slug}`;
-
-        return {
-          slug: cat.slug,
-          name: cat.name,
-          href: catHref,
-          imageUrl,
-          badgeText: cat.badgeText || matched?.badgeText || (liveChildren.length > 0 ? `${liveChildren.length.toLocaleString('fa-IR')} زیردسته` : ''),
-          subLinks: liveChildren.map((child) => ({
-            label: child.name,
-            href: `/${child.slug}`,
-          })),
-          featuredImage: matched?.featuredImage || imageUrl,
-          featuredTitle: matched?.featuredTitle || cat.name,
-          featuredSub: matched?.featuredSub || (cat._count?.products ? `${cat._count.products.toLocaleString('fa-IR')} محصول فعال` : 'مشاهده محصولات این دسته‌بندی'),
-          featuredPrice: matched?.featuredPrice || '',
-          featuredHref: matched?.featuredHref || catHref,
-        };
-      });
-  }, [liveCategories, header.megaCategories]);
-
-  const [activeMegaCatSlug, setActiveMegaCatSlug] = useState<string>(
-    header.megaCategories[0]?.slug || '',
-  );
+  const megaCategories = useMegaCategories(header);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const touchTrigger = useRef(false);
+  const triggerRef = useRef<HTMLAnchorElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'menu' | 'categories'>('categories');
-  const hoverIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleCategoryHover = (slug: string) => {
-    if (hoverIntentTimer.current) clearTimeout(hoverIntentTimer.current);
-    hoverIntentTimer.current = setTimeout(() => {
-      setActiveMegaCatSlug(slug);
-    }, 110);
-  };
-
-  const cancelCategoryHover = () => {
-    if (hoverIntentTimer.current) {
-      clearTimeout(hoverIntentTimer.current);
-      hoverIntentTimer.current = null;
-    }
-  };
-
-  useEffect(() => {
-    if (!megaCategories.some((category) => category.slug === activeMegaCatSlug)) {
-      setActiveMegaCatSlug(megaCategories[0]?.slug || '');
-    }
-  }, [activeMegaCatSlug, megaCategories]);
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (menuRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
         setSearchOpen(false);
         setMegaOpen(false);
+        setHoveredNav(null);
         setMobileOpen(false);
       }
     };
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && menuRef.current && !menuRef.current.closest('header')?.contains(event.target)) {
+        setMegaOpen(false);
+        setHoveredNav(null);
+      }
+    };
+    window.addEventListener('pointerdown', dismissOutside);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.removeEventListener('pointerdown', dismissOutside);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', onKeyDown);
     };
@@ -168,10 +104,6 @@ export function V2Header() {
     }, 220);
     return () => { active = false; clearTimeout(timer); };
   }, [searchOpen, searchQuery]);
-
-  const activeMegaCategory = megaCategories.find(
-    (category) => category.slug === activeMegaCatSlug,
-  );
 
   return (
     <>
@@ -221,7 +153,11 @@ export function V2Header() {
       <header
         className="sticky top-0 z-40"
         style={{ color: header.textColor }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMegaOpen(false);
+        }}
         onMouseLeave={() => {
+          if (menuRef.current?.contains(document.activeElement) && document.activeElement?.matches(':focus-visible')) return;
           setHoveredNav(null);
           setMegaOpen(false);
         }}
@@ -266,7 +202,25 @@ export function V2Header() {
                   <Link
                     key={item.id}
                     href={item.href}
-                    onMouseEnter={() => {
+                    onPointerDown={(event) => { touchTrigger.current = event.pointerType === 'touch'; }}
+                    onClick={(event) => {
+                      if (touchTrigger.current && item.hasMegaMenu && megaCategories.length > 0) {
+                        event.preventDefault();
+                        triggerRef.current = event.currentTarget;
+                        setMegaOpen(true);
+                      }
+                      touchTrigger.current = false;
+                    }}
+                    aria-expanded={item.hasMegaMenu ? megaOpen : undefined}
+                    onKeyDown={(event) => {
+                      if (!item.hasMegaMenu || !megaCategories.length || event.key !== 'ArrowDown') return;
+                      event.preventDefault();
+                      triggerRef.current = event.currentTarget;
+                      setMegaOpen(true);
+                      requestAnimationFrame(() => menuRef.current?.querySelector<HTMLElement>('button, a, input, summary')?.focus());
+                    }}
+                    onMouseEnter={(event) => {
+                      if (item.hasMegaMenu) triggerRef.current = event.currentTarget;
                       setHoveredNav(item.id);
                       setMegaOpen(Boolean(item.hasMegaMenu && megaCategories.length));
                     }}
@@ -380,163 +334,14 @@ export function V2Header() {
           </div>
         </div>
 
-        {/* 3. Interactive 2-Panel Luxury Mega-Menu */}
-        <AnimatePresence>
-          {megaOpen && activeMegaCategory && (
-            <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.985 }}
-              transition={{ duration: 0.24, ease: LUXURY_EASE }}
-              onMouseEnter={() => setMegaOpen(true)}
-              onMouseLeave={() => {
-                setMegaOpen(false);
-                setHoveredNav(null);
-              }}
-              className="mx-auto mt-2 hidden max-w-[1180px] overflow-hidden rounded-[26px] border shadow-[0_30px_80px_-20px_rgba(28,25,23,0.28)] backdrop-blur-xl lg:block"
-              style={{ backgroundColor: header.megaMenuBackgroundColor, borderColor: header.borderColor }}
-            >
-              <div className="grid grid-cols-12">
-                {/* Right Column: 2-Column Clickable Categories (Unified V2 Mega-Menu) */}
-                <div
-                  className="col-span-4 border-l p-4"
-                  style={{ backgroundColor: header.megaMenuSideBackgroundColor, borderColor: header.borderColor }}
-                >
-                  <p className="mb-2.5 px-2 text-[11px] font-black" style={{ color: header.megaMenuTextColor }}>
-                    {header.megaMenuTitle}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-1">
-                    {megaCategories.map((cat) => {
-                      const active = cat.slug === activeMegaCategory.slug;
-                      return (
-                        <button
-                          key={cat.slug}
-                          type="button"
-                          onClick={() => setActiveMegaCatSlug(cat.slug)}
-                          className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-right text-[11px] font-bold transition hover:bg-white/70"
-                          style={{
-                            backgroundColor: active ? header.accentColor : 'transparent',
-                            color: active ? '#ffffff' : header.megaMenuTextColor,
-                          }}
-                        >
-                          <img
-                            src={cat.imageUrl}
-                            alt={cat.name}
-                            className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10"
-                          />
-                          <span className="truncate">{cat.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Left Column: Dynamic Live Preview Panel */}
-                <div className="col-span-8 p-5" style={{ color: header.megaMenuTextColor }}>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeMegaCategory.slug}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 8 }}
-                      transition={{ duration: 0.18, ease: LUXURY_EASE }}
-                      className="grid grid-cols-12 gap-5"
-                    >
-                      {/* Sub-links & Category Info */}
-                      <div className="col-span-12">
-                        <div>
-                          <div className="mb-3.5 flex items-center justify-between border-b pb-3" style={{ borderColor: header.borderColor }}>
-                            <div>
-                              <h3 className="text-base font-black">
-                                {activeMegaCategory.name}
-                              </h3>
-                              {activeMegaCategory.badgeText && (
-                                <p className="text-[11px] font-semibold" style={{ color: header.accentColor }}>
-                                  {activeMegaCategory.badgeText}
-                                </p>
-                              )}
-                            </div>
-                            <Link
-                              href={activeMegaCategory.href}
-                              onClick={() => setMegaOpen(false)}
-                              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white transition"
-                              style={{ backgroundColor: header.accentColor }}
-                            >
-                              <span>{header.viewAllLabel}</span>
-                              <ChevronLeft className="h-3.5 w-3.5" />
-                            </Link>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            {(activeMegaCategory.subLinks.length > 0
-                              ? activeMegaCategory.subLinks
-                              : [
-                                  {
-                                    label: `همه محصولات ${activeMegaCategory.name}`,
-                                    href: activeMegaCategory.href,
-                                  },
-                                  {
-                                    label: 'جدیدترین مدل‌ها',
-                                    href: `${activeMegaCategory.href}?sort=newest`,
-                                  },
-                                  {
-                                    label: 'محبوب‌ترین‌ها',
-                                    href: `${activeMegaCategory.href}?sort=popular`,
-                                  },
-                                  {
-                                    label: 'پیشنهادهای ویژه',
-                                    href: '/shop?special=true',
-                                  },
-                                ]
-                            ).map((sub, index) => (
-                              <Link
-                                key={`${sub.label}-${index}`}
-                                href={sub.href}
-                                onClick={() => setMegaOpen(false)}
-                                className="flex min-h-11 items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition hover:border-brand/30 hover:shadow-sm"
-                                style={{ borderColor: header.borderColor, backgroundColor: header.navBackgroundColor, color: header.megaMenuTextColor }}
-                              >
-                                <span className="truncate">{sub.label}</span>
-                                <ChevronLeft className="h-3.5 w-3.5 shrink-0 opacity-50" />
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Quick Utility Strip inside Mega-Menu */}
-                        <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: header.borderColor }}>
-                          <span className="text-[10px] font-bold opacity-55">دسترسی سریع</span>
-                          <div className="flex flex-wrap justify-end gap-2">
-                          <Link
-                            href={header.sizeHelperHref.replace(/^\/#/, `${homeHref}#`)}
-                            onClick={() => setMegaOpen(false)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition hover:opacity-75"
-                            style={{ backgroundColor: `${header.accentColor}18`, color: header.accentColor }}
-                          >
-                            <Ruler className="h-3.5 w-3.5" />
-                            <span>{header.sizeHelperLabel}</span>
-                          </Link>
-                          <Link
-                            href={header.specialOfferHref}
-                            onClick={() => setMegaOpen(false)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition hover:opacity-75"
-                            style={{ backgroundColor: `${header.accentColor}18`, color: header.accentColor }}
-                          >
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>{header.specialOfferLabel}</span>
-                          </Link>
-                          </div>
-                        </div>
-                      </div>
-
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {megaOpen && megaCategories.length > 0 && (
+          <div ref={menuRef} className="absolute inset-x-0 top-full mx-auto hidden max-w-[1180px] pt-2 lg:block">
+            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-[26px] border shadow-2xl"
+              style={{ borderColor: header.borderColor }}>
+              <MegaMenu header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMegaOpen(false)} />
+            </div>
+          </div>
+        )}
       </header>
 
       {/* 4. Command-Style Live Search Modal */}
@@ -728,24 +533,7 @@ export function V2Header() {
                     ))}
                   </nav>
                 ) : (
-                  <nav className="flex flex-col gap-1">
-                    {megaCategories.map((cat) => (
-                      <Link
-                        key={cat.slug}
-                        href={cat.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-black/5"
-                        style={{ color: header.textColor }}
-                      >
-                        <img
-                          src={cat.imageUrl}
-                          alt={cat.name}
-                          className="h-7 w-7 rounded-full object-cover"
-                        />
-                        <span>{cat.name}</span>
-                      </Link>
-                    ))}
-                  </nav>
+                  <MegaMenu header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMobileOpen(false)} />
                 )}
               </div>
             </motion.div>

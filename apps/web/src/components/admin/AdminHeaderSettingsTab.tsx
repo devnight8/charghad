@@ -21,11 +21,16 @@ import {
 import { toast } from 'sonner';
 import {
   DEFAULT_HEADER_SETTINGS,
+  resolveMegaMenuLayout,
   HeaderMegaCategory,
   HeaderMenuLink,
   HeaderNavItem,
   LiveHeaderSettings,
 } from '@/lib/header-config';
+
+import { useMegaCategories } from '@/components/v2/useMegaCategories';
+import { MegaMenu } from '@/components/v2/MegaMenu';
+import { MegaMenuPicker } from './MegaMenuPicker';
 
 type AdminHeaderSettingsTabProps = {
   settings: Record<string, Record<string, unknown>>;
@@ -58,6 +63,7 @@ function getInitialHeaderSettings(
   return {
     ...DEFAULT_HEADER_SETTINGS,
     ...saved,
+    megaMenuLayout: resolveMegaMenuLayout(saved.megaMenuLayout),
     promoMessages: Array.isArray(saved.promoMessages)
       ? saved.promoMessages.filter((message): message is string => typeof message === 'string')
       : fallbackMessages,
@@ -151,19 +157,15 @@ function Toggle({
   );
 }
 
-function HeaderLivePreview({ settings, phone }: { settings: LiveHeaderSettings; phone: string }) {
+function HeaderLivePreview({ settings, phone, categories }: { settings: LiveHeaderSettings; phone: string; categories: HeaderMegaCategory[] }) {
   const [mode, setMode] = useState<'desktop' | 'mobile'>('desktop');
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredNavId, setHoveredNavId] = useState<string | null>(null);
-  const [activeCategorySlug, setActiveCategorySlug] = useState(settings.megaCategories[0]?.slug || '');
   const previewMessage = (settings.promoMessages[0] || '').replaceAll('{phone}', phone);
-  const activeMegaCategory =
-    settings.megaCategories.find((category) => category.slug === activeCategorySlug) ||
-    settings.megaCategories[0];
   const utilityClass = 'flex h-8 w-8 items-center justify-center rounded-full';
 
   return (
-    <section className="sticky top-24 z-20 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg">
+    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
         <div className="flex items-center gap-2">
           <Eye className="h-4 w-4 text-pink-600" />
@@ -270,7 +272,7 @@ function HeaderLivePreview({ settings, phone }: { settings: LiveHeaderSettings; 
                         if (item.hasMegaMenu) setMenuOpen(true);
                       }}
                       onBlur={() => setHoveredNavId(null)}
-                      onClick={() => item.hasMegaMenu && setMenuOpen((open) => !open)}
+                      onClick={() => setMenuOpen(item.hasMegaMenu)}
                       className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition-colors"
                       style={{
                         backgroundColor:
@@ -328,81 +330,14 @@ function HeaderLivePreview({ settings, phone }: { settings: LiveHeaderSettings; 
             )}
           </div>
 
-          {mode === 'desktop' && menuOpen && activeMegaCategory && (
-            <div
-              className="grid gap-3 border-t p-4 sm:grid-cols-[1fr_2fr]"
-              style={{
-                backgroundColor: settings.megaMenuBackgroundColor,
-                borderColor: settings.borderColor,
-                color: settings.megaMenuTextColor,
-              }}
-            >
-              <div className="space-y-1 rounded-lg p-2" style={{ backgroundColor: settings.megaMenuSideBackgroundColor }}>
-                <p className="mb-2 text-[10px] font-bold">{settings.megaMenuTitle}</p>
-                {settings.megaCategories.slice(0, 5).map((category, index) => (
-                  <button
-                    type="button"
-                    key={`${category.slug}-${index}`}
-                    onMouseEnter={() => setActiveCategorySlug(category.slug)}
-                    onFocus={() => setActiveCategorySlug(category.slug)}
-                    onClick={() => setActiveCategorySlug(category.slug)}
-                    className="block w-full rounded-md px-2 py-1.5 text-right text-xs font-bold transition-colors"
-                    style={{
-                      backgroundColor:
-                        category.slug === activeMegaCategory.slug ? settings.accentColor : 'transparent',
-                      color:
-                        category.slug === activeMegaCategory.slug ? '#ffffff' : settings.megaMenuTextColor,
-                    }}
-                  >
-                    {category.name}
-                  </button>
-                ))}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
-                <div>
-                  <div className="mb-2 flex items-center justify-between border-b pb-2" style={{ borderColor: settings.borderColor }}>
-                    <strong className="text-sm">{activeMegaCategory.name}</strong>
-                    <span className="text-[10px]" style={{ color: settings.accentColor }}>{settings.viewAllLabel}</span>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-2">
-                    {activeMegaCategory.subLinks.slice(0, 4).map((link, index) => (
-                      <div
-                        key={`${link.label}-${index}`}
-                        className="cursor-pointer rounded-lg border px-2 py-2 text-[10px] transition hover:brightness-95"
-                        style={{ backgroundColor: settings.navBackgroundColor, borderColor: settings.borderColor }}
-                      >
-                        {link.label}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex min-h-24 flex-col justify-end rounded-lg bg-stone-200 bg-cover bg-center p-2 text-white transition hover:brightness-110" style={{ backgroundImage: activeMegaCategory.featuredImage ? `linear-gradient(to top, #0009, #0001), url("${activeMegaCategory.featuredImage}")` : undefined }}>
-                  <span className="text-[9px]">{settings.featuredBadgeLabel}</span>
-                  <strong className="text-[10px]">{activeMegaCategory.featuredTitle}</strong>
-                  {activeMegaCategory.featuredPrice && <span className="text-[9px]">{activeMegaCategory.featuredPrice}</span>}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {mode === 'mobile' && menuOpen && (
-            <div
-              className="space-y-1 border-t p-3"
-              style={{ borderColor: settings.borderColor, backgroundColor: settings.backgroundColor }}
-            >
-              {settings.navItems.filter((item) => item.isActive).map((item) => (
-                <div key={item.id} className="rounded-lg px-3 py-2 text-xs font-bold" style={{ color: settings.textColor, backgroundColor: settings.navBackgroundColor }}>
+          {menuOpen && (
+            <div className="max-h-[35dvh] overflow-y-auto border-t" style={{ borderColor: settings.borderColor }}>
+              {mode === 'mobile' && settings.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (
+                <div key={item.id} className="px-3 py-2 text-xs font-bold" style={{ color: settings.textColor }}>
                   {item.label}
                 </div>
               ))}
-              <p className="px-3 pt-2 text-[10px] font-black" style={{ color: settings.accentColor }}>
-                {settings.mobileCategoriesTabLabel}
-              </p>
-              {settings.megaCategories.slice(0, 4).map((category, index) => (
-                <div key={`${category.slug}-mobile-${index}`} className="px-3 py-1 text-[11px]" style={{ color: settings.megaMenuTextColor }}>
-                  {category.name}
-                </div>
-              ))}
+              <MegaMenu key={settings.megaMenuLayout} header={settings} categories={categories} />
             </div>
           )}
         </div>
@@ -418,6 +353,7 @@ export function AdminHeaderSettingsTab({
   onRefresh,
 }: AdminHeaderSettingsTabProps) {
   const [draft, setDraft] = useState<LiveHeaderSettings>(() => getInitialHeaderSettings(settings));
+  const categories = useMegaCategories(draft);
   const [section, setSection] = useState<HeaderSection>('appearance');
   const [selectedCategorySlug, setSelectedCategorySlug] = useState(
     () => getInitialHeaderSettings(settings).megaCategories[0]?.slug || '',
@@ -606,10 +542,16 @@ export function AdminHeaderSettingsTab({
         </div>
       </div>
 
-      <HeaderLivePreview
-        settings={draft}
-        phone={String(settings.general?.phonePrimary || '')}
-      />
+      {section === 'mega-menu' ? (
+        <MegaMenuPicker
+          header={draft}
+          categories={categories}
+          saved={resolveMegaMenuLayout(settings.header?.megaMenuLayout)}
+          onChange={(layout) => update('megaMenuLayout', layout)}
+        />
+      ) : (
+        <HeaderLivePreview settings={draft} categories={categories} phone={String(settings.general?.phonePrimary || '')} />
+      )}
 
       {section === 'appearance' && (
         <div className="space-y-5">

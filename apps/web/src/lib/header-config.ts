@@ -25,7 +25,23 @@ export interface HeaderMegaCategory {
   featuredImage: string;
 }
 
+export const MEGA_MENU_LAYOUTS = [
+  { id: 'gallery', label: 'گالری', description: 'با انتخاب عکس هر دسته، زیردسته‌های آن را ببینید.' },
+  { id: 'directory', label: 'ستونی', description: 'دسته‌ها و زیردسته‌ها کنار هم، بدون کلیک اضافه.' },
+  { id: 'atelier', label: 'ویترین', description: 'عکس بزرگ دسته در کنار فهرست مدل‌های آن.' },
+  { id: 'stories', label: 'دایره‌ای', description: 'با انتخاب دایره‌ها، بین دسته‌ها جابه‌جا شوید.' },
+  { id: 'finder', label: 'جستجو و فهرست', description: 'در نام دسته‌ها و زیردسته‌ها جستجو کنید یا هر ردیف را باز کنید.' },
+  { id: 'classic', label: 'کلاسیک', description: 'چیدمان قبلی با فهرست دسته‌ها در سمت راست.' },
+] as const;
+
+export type MegaMenuLayout = typeof MEGA_MENU_LAYOUTS[number]['id'];
+
+export function resolveMegaMenuLayout(value: unknown): MegaMenuLayout {
+  return MEGA_MENU_LAYOUTS.find(({ id }) => id === value)?.id ?? 'classic';
+}
+
 export interface LiveHeaderSettings {
+  megaMenuLayout: MegaMenuLayout;
   logoUrl: string;
   showPromoBar: boolean;
   promoMessages: string[];
@@ -150,6 +166,7 @@ const defaultMegaCategories: HeaderMegaCategory[] = FALLBACK_CATEGORIES.map((cat
 });
 
 export const DEFAULT_HEADER_SETTINGS: LiveHeaderSettings = {
+  megaMenuLayout: 'classic',
   logoUrl: SITE_ASSETS.logoUrl,
   showPromoBar: true,
   promoMessages: [

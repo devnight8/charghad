@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BRAND_CONFIG, shippingSettings, type ShippingSettings } from '@charghad/shared';
-import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings } from '@/lib/header-config';
+import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings, resolveMegaMenuLayout } from '@/lib/header-config';
 import { DEFAULT_UX_SETTINGS, resolveUxSettings, StorefrontUxSettings } from '@/lib/ux-settings';
 
 export interface LiveGeneralSettings {
@@ -235,6 +235,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             setHeader({
               ...DEFAULT_HEADER_SETTINGS,
               ...h,
+              megaMenuLayout: resolveMegaMenuLayout(h.megaMenuLayout),
               promoIntervalMs:
                 Number.isFinite(h.promoIntervalMs) && Number(h.promoIntervalMs) >= 1500
                   ? Number(h.promoIntervalMs)

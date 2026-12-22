@@ -43,6 +43,7 @@ import {
   Star,
   Sun,
   Tag,
+  Pencil,
   Trash2,
   TrendingUp,
   Truck,
@@ -374,6 +375,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [pagedCustomers, setPagedCustomers] = useState<AdminCustomer[] | null>(null);
   const [pagedCustomersTotal, setPagedCustomersTotal] = useState<number>(0);
   const [pagedCustomersLoading, setPagedCustomersLoading] = useState(false);
+  const [customerReloadKey, setCustomerReloadKey] = useState(0);
   const [menuSearch, setMenuSearch] = useState('');
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
     sales: true,
@@ -421,7 +423,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeTab, token, customerPage, customerPageSize, customerSearch, customerRoleFilter, customerOrderFilter, customerSort]);
+  }, [activeTab, token, customerPage, customerPageSize, customerSearch, customerRoleFilter, customerOrderFilter, customerSort, customerReloadKey]);
 
   useEffect(() => {
     const groupByTab: Record<AdminTab, string> = {
@@ -482,6 +484,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     accountingSyncStatus: '',
   });
   const [savingOrderEdit, setSavingOrderEdit] = useState(false);
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string>>(new Set());
+  const [editingCustomer, setEditingCustomer] = useState<AdminCustomer | null>(null);
+  const [customerEditForm, setCustomerEditForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    role: 'CUSTOMER' as AdminCustomer['role'],
+    walletBalance: '0',
+    loyaltyPoints: '0',
+    recommendedSize: '',
+    password: '',
+  });
+  const [savingCustomerEdit, setSavingCustomerEdit] = useState(false);
   const [updatingOrderIds, setUpdatingOrderIds] = useState<Record<string, boolean>>({});
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
@@ -1226,6 +1242,153 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       setWalletAmounts((p) => ({ ...p, [userId]: '' }));
       void fetchAll();
     }
+  };
+
+  const openEditCustomer = (c: AdminCustomer) => {
+    setEditingCustomer(c);
+    setCustomerEditForm({
+      firstName: c.firstName || '',
+      lastName: c.lastName || '',
+      phone: c.phone || '',
+      email: c.email || '',
+      role: c.role,
+      walletBalance: String(c.walletBalance ?? 0),
+      loyaltyPoints: String(c.loyaltyPoints ?? 0),
+      recommendedSize: c.recommendedSize || '',
+      password: '',
+    });
+  };
+
+  const handleSaveCustomerEdit = async () => {
+    if (!token || !editingCustomer) return;
+    setSavingCustomerEdit(true);
+    try {
+      const payload: Record<string, unknown> = {
+        firstName: customerEditForm.firstName.trim(),
+        lastName: customerEditForm.lastName.trim(),
+        phone: customerEditForm.phone.trim(),
+        email: customerEditForm.email.trim(),
+        role: customerEditForm.role,
+        walletBalance: Math.max(0, Number(customerEditForm.walletBalance) || 0),
+        loyaltyPoints: Math.max(0, Number(customerEditForm.loyaltyPoints) || 0),
+        recommendedSize: customerEditForm.recommendedSize.trim(),
+      };
+      if (customerEditForm.password.trim()) {
+        payload.password = customerEditForm.password.trim();
+      }
+      const res = await fetch(`${API_BASE}/admin/users/${editingCustomer.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data?.message || 'ویرایش اطلاعات کاربر انجام نشد.');
+        return;
+      }
+      toast.success('اطلاعات کاربر با موفقیت ذخیره شد.');
+      setEditingCustomer(null);
+      setCustomerReloadKey((k) => k + 1);
+      void fetchAll();
+    } catch {
+      toast.error('ارتباط با سرور برای ویرایش کاربر برقرار نشد.');
+    } finally {
+      setSavingCustomerEdit(false);
+    }
+  };
+
+  const handleDeleteCustomer = (c: AdminCustomer) => {
+    if (!token) return;
+    const label = [c.firstName, c.lastName].filter(Boolean).join(' ') || c.phone;
+    setConfirmState({
+      title: 'حذف کاربر',
+      description: `آیا از حذف دائمی «${label}» (${c.phone}) اطمینان دارید؟`,
+      confirmLabel: 'حذف کاربر',
+      onConfirm: async () => {
+        const res = await fetch(`${API_BASE}/admin/users/${c.id}`, {
+          method: 'DELETE',
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data?.message || 'حذف کاربر انجام نشد.');
+          return;
+        }
+        toast.success('کاربر حذف شد.');
+        setSelectedCustomerIds((prev) => {
+          const next = new Set(prev);
+          next.delete(c.id);
+          return next;
+        });
+        setCustomerReloadKey((k) => k + 1);
+        void fetchAll();
+      },
+    });
+  };
+
+  const handleBulkDeleteCustomers = () => {
+    if (!token || selectedCustomerIds.size === 0) return;
+    const ids = Array.from(selectedCustomerIds);
+    setConfirmState({
+      title: 'حذف گروهی کاربران انتخاب‌شده',
+      description: `${ids.length.toLocaleString('fa-IR')} کاربر انتخاب‌شده به‌صورت دائمی حذف شوند؟ (حساب‌های مدیر کل و حساب خودتان محفوظ می‌مانند.)`,
+      confirmLabel: 'حذف انتخاب‌شده‌ها',
+      onConfirm: async () => {
+        const res = await fetch(`${API_BASE}/admin/users/bulk-delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ ids }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data?.message || 'حذف گروهی انجام نشد.');
+          return;
+        }
+        toast.success(`${Number(data?.deleted || 0).toLocaleString('fa-IR')} کاربر حذف شد.`);
+        setSelectedCustomerIds(new Set());
+        setCustomerReloadKey((k) => k + 1);
+        void fetchAll();
+      },
+    });
+  };
+
+  const handleDeleteAllCustomers = () => {
+    if (!token) return;
+    setConfirmState({
+      title: 'حذف همه مشتریان',
+      description:
+        'آیا مطمئن هستید که می‌خواهید همه کاربران با نقش مشتری (CUSTOMER) حذف شوند؟ حساب‌های مدیر کل (ADMIN) و اپراتور (STAFF) حذف نمی‌شوند.',
+      confirmLabel: 'بله، همه مشتریان حذف شوند',
+      onConfirm: async () => {
+        const res = await fetch(`${API_BASE}/admin/users/bulk-delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ deleteAllCustomers: true }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data?.message || 'حذف همه مشتریان انجام نشد.');
+          return;
+        }
+        toast.success(`${Number(data?.deleted || 0).toLocaleString('fa-IR')} مشتری حذف شد.`);
+        setSelectedCustomerIds(new Set());
+        setCustomerPage(1);
+        setCustomerReloadKey((k) => k + 1);
+        void fetchAll();
+      },
+    });
   };
 
   const filteredOrders =
@@ -2432,36 +2595,103 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           پاک کردن فیلترها
                         </button>
                       )}
-                      <span className="mr-auto whitespace-nowrap px-1 text-[11px] font-bold text-stone-500">
-                        {pagedCustomersLoading
-                          ? 'در حال دریافت…'
-                          : `${displayTotal.toLocaleString('fa-IR')} نفر`}
-                      </span>
+                      <div className="mr-auto flex flex-wrap items-center gap-2">
+                        {selectedCustomerIds.size > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleBulkDeleteCustomers}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3 text-[11px] font-bold text-white transition hover:bg-rose-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            حذف انتخاب‌شده‌ها ({selectedCustomerIds.size.toLocaleString('fa-IR')})
+                          </button>
+                        )}
+                        {user?.role === 'ADMIN' && (
+                          <button
+                            type="button"
+                            onClick={handleDeleteAllCustomers}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            حذف همه
+                          </button>
+                        )}
+                        <span className="whitespace-nowrap px-1 text-[11px] font-bold text-stone-500">
+                          {pagedCustomersLoading
+                            ? 'در حال دریافت…'
+                            : `${displayTotal.toLocaleString('fa-IR')} نفر`}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
                       <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="overflow-x-auto">
-                        <table className="w-full min-w-[700px] text-right text-xs">
+                        <table className="w-full min-w-[880px] text-right text-xs">
                           <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                             <tr>
-                              <th className="px-5 py-3.5">کاربر</th>
-                              <th className="px-5 py-3.5">قد پیشنهادی</th>
-                              <th className="px-5 py-3.5">کیف پول / امتیاز</th>
-                              <th className="px-5 py-3.5">نقش (RBAC)</th>
-                              <th className="px-5 py-3.5">شارژ کیف پول (تومان)</th>
+                              <th className="w-10 px-4 py-3.5">
+                                <input
+                                  type="checkbox"
+                                  aria-label="انتخاب همه کاربران این صفحه"
+                                  checked={
+                                    paginatedCustomers.filter((c) => c.role !== 'ADMIN' && c.id !== user?.id).length > 0 &&
+                                    paginatedCustomers
+                                      .filter((c) => c.role !== 'ADMIN' && c.id !== user?.id)
+                                      .every((c) => selectedCustomerIds.has(c.id))
+                                  }
+                                  onChange={(e) => {
+                                    const selectable = paginatedCustomers
+                                      .filter((c) => c.role !== 'ADMIN' && c.id !== user?.id)
+                                      .map((c) => c.id);
+                                    setSelectedCustomerIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (e.target.checked) {
+                                        selectable.forEach((id) => next.add(id));
+                                      } else {
+                                        selectable.forEach((id) => next.delete(id));
+                                      }
+                                      return next;
+                                    });
+                                  }}
+                                  className="h-4 w-4 cursor-pointer accent-[#e4097f]"
+                                />
+                              </th>
+                              <th className="px-4 py-3.5">کاربر</th>
+                              <th className="px-4 py-3.5">قد پیشنهادی</th>
+                              <th className="px-4 py-3.5">کیف پول / امتیاز</th>
+                              <th className="px-4 py-3.5">نقش (RBAC)</th>
+                              <th className="px-4 py-3.5">شارژ کیف پول (تومان)</th>
+                              <th className="px-4 py-3.5">عملیات</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-stone-100">
                             {paginatedCustomers.length === 0 ? (
                               <tr>
-                                <td colSpan={5} className="px-5 py-12 text-center text-xs font-bold text-stone-400">
+                                <td colSpan={7} className="px-5 py-12 text-center text-xs font-bold text-stone-400">
                                   کاربری با این فیلتر یافت نشد.
                                 </td>
                               </tr>
                             ) : (
                               paginatedCustomers.map((c) => (
                             <tr key={c.id} className="transition hover:bg-stone-50/70">
-                              <td className="px-5 py-3.5">
+                              <td className="px-4 py-3.5">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`انتخاب ${c.phone}`}
+                                  disabled={c.role === 'ADMIN' || c.id === user?.id}
+                                  checked={selectedCustomerIds.has(c.id)}
+                                  onChange={(e) => {
+                                    setSelectedCustomerIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (e.target.checked) next.add(c.id);
+                                      else next.delete(c.id);
+                                      return next;
+                                    });
+                                  }}
+                                  className="h-4 w-4 cursor-pointer accent-[#e4097f] disabled:cursor-not-allowed disabled:opacity-40"
+                                />
+                              </td>
+                              <td className="px-4 py-3.5">
                                 <div className="flex items-center gap-3">
                                   <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-100 to-amber-100 font-black text-[#e4097f]">
                                     {(c.firstName || 'ک')[0]}
@@ -2517,6 +2747,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     className="flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
                                   >
                                     <Wallet className="h-3 w-3" /> اعمال
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditCustomer(c)}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                                  >
+                                    <Pencil className="h-3 w-3" /> ویرایش
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={c.id === user?.id}
+                                    onClick={() => handleDeleteCustomer(c)}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3 w-3" /> حذف
                                   </button>
                                 </div>
                               </td>
@@ -3184,6 +3433,140 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 className="cursor-pointer rounded-xl bg-[#e4097f] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#c5076d] disabled:opacity-60"
               >
                 {savingOrderEdit ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {editingCustomer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setEditingCustomer(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl"
+            dir="rtl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-stone-900">ویرایش اطلاعات کاربر</h3>
+                <p className="font-mono text-[11px] text-stone-500" dir="ltr">{editingCustomer.phone}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingCustomer(null)}
+                className="cursor-pointer rounded-xl p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">نام</label>
+                <input
+                  value={customerEditForm.firstName}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, firstName: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">نام خانوادگی</label>
+                <input
+                  value={customerEditForm.lastName}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, lastName: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">شماره موبایل</label>
+                <input
+                  dir="ltr"
+                  value={customerEditForm.phone}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, phone: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">ایمیل (اختیاری)</label>
+                <input
+                  dir="ltr"
+                  value={customerEditForm.email}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, email: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">نقش کاربری</label>
+                <CustomSelect
+                  value={customerEditForm.role}
+                  onChange={(val) =>
+                    setCustomerEditForm((p) => ({ ...p, role: val as AdminCustomer['role'] }))
+                  }
+                  buttonClassName="rounded-xl py-2 text-xs"
+                  options={[
+                    { value: 'CUSTOMER', label: 'مشتری (CUSTOMER)' },
+                    { value: 'STAFF', label: 'اپراتور/انبار (STAFF)' },
+                    { value: 'ADMIN', label: 'مدیر کل (ADMIN)' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">قد پیشنهادی</label>
+                <input
+                  value={customerEditForm.recommendedSize}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, recommendedSize: e.target.value }))}
+                  placeholder="مثلاً 170"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">موجودی کیف پول (تومان)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={customerEditForm.walletBalance}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, walletBalance: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-stone-600">امتیاز باشگاه</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={customerEditForm.loyaltyPoints}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, loyaltyPoints: e.target.value }))}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-stone-600">رمز عبور جدید (اختیاری - حداقل ۶ کاراکتر)</label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={customerEditForm.password}
+                  onChange={(e) => setCustomerEditForm((p) => ({ ...p, password: e.target.value }))}
+                  placeholder="اگر نمی‌خواهید تغییر کند خالی بگذارید"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setEditingCustomer(null)}
+                className="cursor-pointer rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                disabled={savingCustomerEdit}
+                onClick={() => void handleSaveCustomerEdit()}
+                className="cursor-pointer rounded-xl bg-[#e4097f] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#c5076d] disabled:opacity-60"
+              >
+                {savingCustomerEdit ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
               </button>
             </div>
           </div>

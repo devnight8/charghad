@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 import { fetchLiveCategoryBySlug, type CategoryResult } from '@/lib/api';
 import { CategoryContent } from './CategoryContent';
+import { PageLoader } from '@/components/layout/PageLoader';
 
 export function CategoryLoader({ slug }: { slug: string }) {
   const [result, setResult] = useState<CategoryResult | null>(null);
@@ -29,17 +30,17 @@ export function CategoryLoader({ slug }: { slug: string }) {
     );
   }
 
+  if (!result) {
+    return <PageLoader variant="catalog" />;
+  }
+
   return (
     <div className="store-container py-16 text-center text-sm" role="status">
-      {result ? (
-        <>
-          <p>ارتباط با فروشگاه برقرار نشد.</p>
-          <button type="button" className="mt-4 rounded-full border border-line px-5 py-2 font-bold"
-            onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>
-            تلاش دوباره
-          </button>
-        </>
-      ) : 'در حال دریافت دسته‌بندی…'}
+      <p>ارتباط با فروشگاه برقرار نشد.</p>
+      <button type="button" className="mt-4 rounded-full border border-line px-5 py-2 font-bold"
+        onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>
+        تلاش دوباره
+      </button>
     </div>
   );
 }

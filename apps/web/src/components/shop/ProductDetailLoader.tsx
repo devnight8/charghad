@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { type StoreProduct } from '@/lib/catalog';
 import { ProductDetailView } from './ProductDetailView';
+import { PageLoader } from '@/components/layout/PageLoader';
 
 /**
  * Fallback client loader used when SSR (Vercel US region) cannot reach the
@@ -34,19 +35,7 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
   }
 
   if (!product) {
-    return (
-      <div className="store-container py-16">
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="h-[460px] animate-pulse rounded-3xl bg-stone-100 lg:col-span-6" />
-          <div className="space-y-4 lg:col-span-6">
-            <div className="h-6 w-32 animate-pulse rounded-xl bg-stone-100" />
-            <div className="h-10 w-3/4 animate-pulse rounded-xl bg-stone-100" />
-            <div className="h-24 w-full animate-pulse rounded-2xl bg-stone-100" />
-            <div className="h-12 w-48 animate-pulse rounded-xl bg-stone-100" />
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="product" />;
   }
 
   return <ProductDetailView product={product} />;

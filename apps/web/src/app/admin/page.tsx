@@ -98,6 +98,7 @@ import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { PageLoader } from '@/components/layout/PageLoader';
 import {
   AdminProductEditorData,
   ProductEditorModal,
@@ -688,14 +689,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   }, [canAccessAdmin, fetchAll]);
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#FAFAF9]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-pink-100 border-t-[#e4097f]" />
-          <span className="text-xs font-bold text-stone-500">در حال بارگذاری مرکز فرماندهی چارقد...</span>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="admin" />;
   }
 
   if (!canAccessAdmin) {

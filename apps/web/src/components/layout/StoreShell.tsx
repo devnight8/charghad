@@ -10,6 +10,7 @@ import { UiVersionSwitcher } from './UiVersionSwitcher';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { MotionRoot } from '@/components/motion/MotionPrimitives';
 import { StorefrontAdminToolbar } from '@/components/admin/StorefrontEditLink';
+import { NavigationProgress } from './NavigationProgress';
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,6 +38,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
   if (isAdmin) {
     return (
       <MotionRoot>
+        <NavigationProgress />
         <main className="flex-1">{children}</main>
         {toaster}
       </MotionRoot>
@@ -46,6 +48,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
   if (isV2) {
     return (
       <MotionRoot>
+        <NavigationProgress />
         <StorefrontAdminToolbar />
         <main className="flex-1 bg-[#FAFAF9] text-[#0C0A09]">{children}</main>
         <CartDrawer />
@@ -57,6 +60,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionRoot>
+      <NavigationProgress />
       <StorefrontAdminToolbar />
       <Offer />
       <V2Header />

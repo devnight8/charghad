@@ -255,6 +255,84 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
         </div>
       </div>
 
+      {/* Loading Style Selector */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="mb-4">
+          <h3 className="text-sm font-black text-stone-900">۰. استایل لودینگ هنگام جابه‌جایی بین صفحات</h3>
+          <p className="mt-0.5 text-xs text-stone-500">
+            یکی از ۳ مدل نمایش لودینگ را انتخاب و ذخیره کنید تا بلافاصله برای همه‌ی کاربران اعمال شود.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {([
+            {
+              id: 'bar' as const,
+              title: 'نوار پیشرفت بالا',
+              desc: 'ساده و سریع؛ فقط نوار باریک صورتی بالای صفحه بدون هیچ المانی وسط صفحه.',
+            },
+            {
+              id: 'brand' as const,
+              title: 'لوگوی درخشان چارقد',
+              desc: 'نمایش تایپوگرافی «حجاب‌سرای چارقد» با درخشش نرم و متن کوتاه در حال بارگذاری.',
+            },
+            {
+              id: 'skeleton' as const,
+              title: 'اسکلتون ساختار صفحه',
+              desc: 'نمایش قالب محو بنر و ۴ کارت محصول تا کاربر حس باز شدن فوری صفحه را داشته باشد.',
+            },
+          ]).map((opt) => {
+            const active = form.loadingStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, loadingStyle: opt.id }))}
+                className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 text-right transition ${
+                  active
+                    ? 'border-[#e4097f] bg-pink-50/40 ring-2 ring-pink-500/15'
+                    : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 hover:bg-white'
+                }`}
+              >
+                <div className="relative flex h-20 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-stone-200/80 bg-white p-2.5">
+                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#e4097f] via-[#f472b6] to-pink-200" />
+                  {opt.id === 'bar' && (
+                    <span className="text-[11px] font-bold text-stone-400">فضای کاملاً تمیز بدون نقطه</span>
+                  )}
+                  {opt.id === 'brand' && (
+                    <div className="space-y-1 text-center">
+                      <div className="text-xs font-black text-[#e4097f]">حجاب‌سرای چارقد</div>
+                      <div className="mx-auto h-1 w-12 rounded-full bg-pink-200" />
+                    </div>
+                  )}
+                  {opt.id === 'skeleton' && (
+                    <div className="w-full space-y-1.5">
+                      <div className="h-5 w-full rounded-md bg-stone-200/80" />
+                      <div className="grid grid-cols-4 gap-1">
+                        <div className="h-7 rounded-md bg-stone-200/70" />
+                        <div className="h-7 rounded-md bg-stone-200/70" />
+                        <div className="h-7 rounded-md bg-stone-200/70" />
+                        <div className="h-7 rounded-md bg-stone-200/70" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-stone-900">{opt.title}</span>
+                    {active && (
+                      <span className="rounded-full bg-[#e4097f] px-2 py-0.5 text-[10px] font-bold text-white">
+                        فعال
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-5 text-stone-500">{opt.desc}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 1. Feature Toggles */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <h3 className="mb-4 text-sm font-black text-stone-900">۱. فعال / غیرفعال‌سازی قابلیت‌های فروشگاه</h3>

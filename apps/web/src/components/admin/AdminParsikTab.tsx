@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Eye,
@@ -83,21 +83,8 @@ const REFRESH_OPTIONS = [
   { value: '604800', label: 'هر ۷ روز' },
 ];
 
-export function AdminParsikTab({
-  settings,
-  apiBase,
-  token,
-  isAdmin,
-  onRefresh,
-}: {
-  settings: Record<string, unknown>;
-  apiBase: string;
-  token: string;
-  isAdmin: boolean;
-  onRefresh: () => Promise<void> | void;
-}) {
-  const initial = (settings.parsik ?? {}) as Partial<ParsikSettingsValue>;
-  const [form, setForm] = useState<ParsikSettingsValue>({
+function buildParsikForm(initial: Partial<ParsikSettingsValue>): ParsikSettingsValue {
+  return {
     enabled: Boolean(initial.enabled),
     baseUrl: initial.baseUrl || 'http://shop.zomorodonline.ir/api/',
     token: initial.token || '',
@@ -125,14 +112,50 @@ export function AdminParsikTab({
     defaultCustomerCode: initial.defaultCustomerCode || '',
     showCustomerBilling: initial.showCustomerBilling !== false,
     billingMenuTitle: initial.billingMenuTitle || 'صورتحساب نرم‌افزار',
-    productRefreshInterval: initial.productRefreshInterval || '86400',
+    productRefreshInterval:
+      initial.productRefreshInterval != null && String(initial.productRefreshInterval) !== ''
+        ? String(initial.productRefreshInterval)
+        : '86400',
     productBatchSize: Number(initial.productBatchSize) || 100,
-    customerRefreshInterval: initial.customerRefreshInterval || '259200',
+    customerRefreshInterval:
+      initial.customerRefreshInterval != null && String(initial.customerRefreshInterval) !== ''
+        ? String(initial.customerRefreshInterval)
+        : '259200',
     customerBatchSize: Number(initial.customerBatchSize) || 100,
     developerMode: Boolean(initial.developerMode),
     lastSyncAt: initial.lastSyncAt,
     lastSyncSummary: initial.lastSyncSummary,
-  });
+  };
+}
+
+export function AdminParsikTab({
+  settings,
+  apiBase,
+  token,
+  isAdmin,
+  onRefresh,
+}: {
+  settings: Record<string, unknown>;
+  apiBase: string;
+  token: string;
+  isAdmin: boolean;
+  onRefresh: () => Promise<void> | void;
+}) {
+  const initial = (settings.parsik ?? {}) as Partial<ParsikSettingsValue>;
+  const [form, setForm] = useState<ParsikSettingsValue>(() => buildParsikForm(initial));
+  const lastRemoteSig = useRef<string>(JSON.stringify(initial));
+
+  // Sync form when settings.parsik finishes loading from API (e.g. on direct reload of ?tab=parsik-settings)
+  useEffect(() => {
+    const next = (settings.parsik ?? {}) as Partial<ParsikSettingsValue>;
+    const sig = JSON.stringify(next);
+    if (sig !== lastRemoteSig.current) {
+      lastRemoteSig.current = sig;
+      if (Object.keys(next).length > 0) {
+        setForm(buildParsikForm(next));
+      }
+    }
+  }, [settings.parsik]);
 
   const [subTab, setSubTab] = useState<ParsikSubTab>('settings');
   const [showToken, setShowToken] = useState(false);
@@ -149,6 +172,7 @@ export function AdminParsikTab({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({

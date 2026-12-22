@@ -197,6 +197,7 @@ interface AnalyticsData {
 
 interface AdminOrder extends PrintableOrder {
   status: string;
+  customerNote?: string | null;
   accountingSyncStatus?: string;
 }
 

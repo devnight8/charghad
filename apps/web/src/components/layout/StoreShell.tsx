@@ -66,7 +66,6 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       <Footer />
       <MobileBottomNav />
       <CartDrawer />
-      <UiVersionSwitcher />
       {toaster}
     </MotionRoot>
   );

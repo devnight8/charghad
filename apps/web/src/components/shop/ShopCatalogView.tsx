@@ -505,142 +505,158 @@ export function ShopCatalogView({
                     )}
                   </div>
 
-                  {!isCollapsed && (
-                    <div className="mt-2.5 space-y-2">
-                      {shortChipOptions.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {shortChipOptions.map((opt) => {
-                            const active = activeValue === opt.slug;
-                            return (
-                              <button
-                                key={opt.slug}
-                                type="button"
-                                onClick={() => setAttrFilter(group.slug, opt.slug)}
-                                aria-pressed={active}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                                  active
-                                    ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
-                                    : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
-                                }`}
-                              >
-                                {isColor && opt.hexColor && (
+                  <div
+                    className={`grid transition-all duration-300 ease-out ${
+                      isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="mt-2.5 space-y-2 pb-0.5">
+                        {shortChipOptions.length > 0 && (
+                          <div className={allNumeric ? 'grid grid-cols-3 gap-1.5' : 'flex flex-wrap gap-1.5'}>
+                            {shortChipOptions.map((opt) => {
+                              const active = activeValue === opt.slug;
+                              return (
+                                <button
+                                  key={opt.slug}
+                                  type="button"
+                                  onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                  aria-pressed={active}
+                                  className={`cursor-pointer items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                    allNumeric ? 'flex w-full justify-between gap-1' : 'inline-flex gap-1.5'
+                                  } ${
+                                    active
+                                      ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
+                                      : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
+                                  }`}
+                                >
+                                  <span className="inline-flex items-center gap-1.5">
+                                    {isColor && opt.hexColor && (
+                                      <span
+                                        className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                                        style={{ backgroundColor: opt.hexColor }}
+                                      />
+                                    )}
+                                    <span>{opt.label}</span>
+                                  </span>
                                   <span
-                                    className="h-3 w-3 shrink-0 rounded-full border border-black/15"
-                                    style={{ backgroundColor: opt.hexColor }}
-                                  />
-                                )}
-                                <span>{opt.label}</span>
-                                <span
-                                  className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                                    className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                                      active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                                    }`}
+                                  >
+                                    {opt.count.toLocaleString('fa-IR')}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {longRowOptions.length > 0 && (
+                          <div className="space-y-1">
+                            {longRowOptions.map((opt) => {
+                              const active = activeValue === opt.slug;
+                              return (
+                                <button
+                                  key={opt.slug}
+                                  type="button"
+                                  onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                  aria-pressed={active}
+                                  title={opt.label}
+                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-semibold transition ${
+                                    active
+                                      ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
+                                      : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
                                   }`}
                                 >
-                                  {opt.count.toLocaleString('fa-IR')}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
+                                  <span className="line-clamp-2 flex-1">{opt.label}</span>
+                                  <span
+                                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                      active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                                    }`}
+                                  >
+                                    {opt.count.toLocaleString('fa-IR')}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
 
-                      {longRowOptions.length > 0 && (
-                        <div className="space-y-1">
-                          {longRowOptions.map((opt) => {
-                            const active = activeValue === opt.slug;
-                            return (
-                              <button
-                                key={opt.slug}
-                                type="button"
-                                onClick={() => setAttrFilter(group.slug, opt.slug)}
-                                aria-pressed={active}
-                                title={opt.label}
-                                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-semibold transition ${
-                                  active
-                                    ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
-                                    : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
-                                }`}
-                              >
-                                <span className="line-clamp-2 flex-1">{opt.label}</span>
-                                <span
-                                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
-                                  }`}
-                                >
-                                  {opt.count.toLocaleString('fa-IR')}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {primaryOptions.length > 7 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedAttrGroups((prev) => ({
-                              ...prev,
-                              [group.slug]: !prev[group.slug],
-                            }))
-                          }
-                          className="cursor-pointer text-[11px] font-bold text-brand hover:underline"
-                        >
-                          {isExpanded
-                            ? 'نمایش کمتر'
-                            : `نمایش همه (${hiddenCount.toLocaleString('fa-IR')} مورد دیگر)`}
-                        </button>
-                      )}
-
-                      {descriptiveOptions.length > 0 && (
-                        <div className="pt-1">
+                        {primaryOptions.length > 7 && (
                           <button
                             type="button"
                             onClick={() =>
-                              setShowLongAttrGroups((prev) => ({
+                              setExpandedAttrGroups((prev) => ({
                                 ...prev,
                                 [group.slug]: !prev[group.slug],
                               }))
                             }
-                            className="cursor-pointer text-[10px] font-semibold text-stone-400 transition hover:text-stone-600"
+                            className="cursor-pointer text-[11px] font-bold text-brand hover:underline"
                           >
-                            {showLong
-                              ? 'مخفی کردن توضیحات طولانی'
-                              : `موارد بیشتر (${descriptiveOptions.length.toLocaleString('fa-IR')})`}
+                            {isExpanded
+                              ? 'نمایش کمتر'
+                              : `نمایش همه (${hiddenCount.toLocaleString('fa-IR')} مورد دیگر)`}
                           </button>
-                          {showLong && (
-                            <div className="mt-1.5 space-y-1">
-                              {descriptiveOptions.map((opt) => {
-                                const active = activeValue === opt.slug;
-                                return (
-                                  <button
-                                    key={opt.slug}
-                                    type="button"
-                                    onClick={() => setAttrFilter(group.slug, opt.slug)}
-                                    aria-pressed={active}
-                                    title={opt.label}
-                                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-medium transition ${
-                                      active
-                                        ? 'border-brand bg-brand text-white'
-                                        : 'border-stone-200/80 bg-stone-50/70 text-stone-600 hover:border-brand/40 hover:bg-brand/5'
-                                    }`}
-                                  >
-                                    <span className="line-clamp-2 flex-1">{opt.label}</span>
-                                    <span
-                                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                                        active ? 'bg-white/20 text-white' : 'bg-white text-stone-500'
-                                      }`}
-                                    >
-                                      {opt.count.toLocaleString('fa-IR')}
-                                    </span>
-                                  </button>
-                                );
-                              })}
+                        )}
+
+                        {descriptiveOptions.length > 0 && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShowLongAttrGroups((prev) => ({
+                                  ...prev,
+                                  [group.slug]: !prev[group.slug],
+                                }))
+                              }
+                              className="cursor-pointer text-[10px] font-semibold text-stone-400 transition hover:text-stone-600"
+                            >
+                              {showLong
+                                ? 'مخفی کردن توضیحات طولانی'
+                                : `موارد بیشتر (${descriptiveOptions.length.toLocaleString('fa-IR')})`}
+                            </button>
+                            <div
+                              className={`grid transition-all duration-300 ease-out ${
+                                showLong ? 'mt-1.5 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                              }`}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="space-y-1 pb-0.5">
+                                  {descriptiveOptions.map((opt) => {
+                                    const active = activeValue === opt.slug;
+                                    return (
+                                      <button
+                                        key={opt.slug}
+                                        type="button"
+                                        onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                        aria-pressed={active}
+                                        title={opt.label}
+                                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-medium transition ${
+                                          active
+                                            ? 'border-brand bg-brand text-white'
+                                            : 'border-stone-200/80 bg-stone-50/70 text-stone-600 hover:border-brand/40 hover:bg-brand/5'
+                                        }`}
+                                      >
+                                        <span className="line-clamp-2 flex-1">{opt.label}</span>
+                                        <span
+                                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                                            active ? 'bg-white/20 text-white' : 'bg-white text-stone-500'
+                                          }`}
+                                        >
+                                          {opt.count.toLocaleString('fa-IR')}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </section>
               );
             })}

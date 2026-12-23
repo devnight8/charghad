@@ -132,30 +132,30 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       </div>
 
       {/* Product Info */}
-      <div className="flex flex-1 flex-col p-4">
-        <span className="text-[11px] font-medium text-stone-400">{product.categoryName}</span>
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+        <span className="text-[10px] font-medium text-stone-400 sm:text-[11px]">{product.categoryName}</span>
         <Link
           href={`/product/${product.slug}`}
-          className="mt-1 line-clamp-1 text-sm font-bold text-[#1C1917] transition hover:text-brand"
+          className="mt-1 line-clamp-2 text-xs font-bold leading-5 text-[#1C1917] transition hover:text-brand sm:line-clamp-1 sm:text-sm"
         >
           {product.title}
         </Link>
 
         {/* Price */}
-        <div className="mt-auto pt-3">
+        <div className="mt-auto pt-2 sm:pt-3">
           {product.totalStock > 0 ? (
             (selectedVariant?.price ?? product.basePrice) > 0 ? (
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-1 sm:gap-2">
                 {product.compareAtPrice ? (
-                  <span className="text-xs text-stone-400 line-through">
+                  <span className="text-[10px] text-stone-400 line-through sm:text-xs">
                     {formatToman(product.compareAtPrice)}
                   </span>
                 ) : (
                   <span />
                 )}
-                <span className="text-sm font-black text-[#1C1917]">
+                <span className="text-xs font-black text-[#1C1917] sm:text-sm tabular-nums">
                   {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
-                  <span className="text-[11px] font-normal text-stone-500">تومان</span>
+                  <span className="text-[10px] font-normal text-stone-500 sm:text-[11px]">تومان</span>
                 </span>
               </div>
             ) : (

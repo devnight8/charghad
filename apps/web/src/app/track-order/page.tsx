@@ -145,21 +145,21 @@ export default function TrackOrderPage() {
                 وضعیت این سفارش: {order.status === 'CANCELLED' ? 'لغو شده' : 'مرجوع و بازگشت وجه'}
               </div>
             ) : (
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-5 gap-1 sm:gap-2">
                 {STEPS.map((step, idx) => {
                   const done = activeStepIndex >= idx;
                   return (
                     <div key={step.key} className="flex flex-col items-center text-center">
                       <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-black ${
+                        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-black sm:h-8 sm:w-8 sm:text-xs ${
                           done
                             ? 'border-emerald-600 bg-emerald-600 text-white'
                             : 'border-stone-200 bg-stone-50 text-stone-400'
                         }`}
                       >
-                        {done ? <CheckCircle2 className="h-4 w-4" /> : (idx + 1).toLocaleString('fa-IR')}
+                        {done ? <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : (idx + 1).toLocaleString('fa-IR')}
                       </div>
-                      <span className={`mt-1.5 text-[10px] font-bold ${done ? 'text-[#1C1917]' : 'text-stone-400'}`}>
+                      <span className={`mt-1.5 text-[9px] leading-tight font-bold sm:text-[10px] ${done ? 'text-[#1C1917]' : 'text-stone-400'}`}>
                         {step.label}
                       </span>
                     </div>

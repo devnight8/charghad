@@ -607,22 +607,22 @@ export default function MyAccountPage() {
                                     className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-400 transition-all duration-500"
                                   />
                                 </div>
-                                <div className="relative grid grid-cols-5 gap-2">
+                                <div className="relative grid grid-cols-5 gap-1 sm:gap-2">
                                   {TIMELINE_STEPS.map((st, idx) => {
                                     const done = idx <= stepIndex;
                                     const current = idx === stepIndex;
                                     return (
                                       <div key={st.key} className="text-center">
                                         <div
-                                          className={`mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition ${
+                                          className={`mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-black transition sm:mb-2 sm:h-8 sm:w-8 sm:text-xs ${
                                             done
                                               ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
                                               : 'border-2 border-stone-200 bg-white text-stone-400'
                                           } ${current ? 'ring-4 ring-emerald-100' : ''}`}
                                         >
-                                          {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                                          {done ? <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : idx + 1}
                                         </div>
-                                        <div className={`text-[11px] font-bold ${done ? 'text-stone-900' : 'text-stone-400'}`}>
+                                        <div className={`text-[9px] leading-tight font-bold sm:text-[11px] ${done ? 'text-stone-900' : 'text-stone-400'}`}>
                                           {st.label}
                                         </div>
                                       </div>

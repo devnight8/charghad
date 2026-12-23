@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, MessageSquare, Plus, Save, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
@@ -129,6 +129,30 @@ const PROVIDERS: { id: SmsProvider; label: string; hint: string }[] = [
   },
 ];
 
+function buildSmsForm(raw: Partial<SmsSettingsValue>): SmsSettingsValue {
+  const initialPatterns =
+    Array.isArray(raw.patterns) && raw.patterns.length > 0
+      ? raw.patterns.map((p, i) => ({
+          id: p.id || `tpl_${i}_${Date.now()}`,
+          key: p.key || '',
+          title: p.title || '',
+          code: p.code || '',
+          variables: p.variables || '',
+          sampleText: p.sampleText || '',
+          active: p.active !== false,
+        }))
+      : DEFAULT_SMS_PATTERNS;
+
+  return {
+    provider: (raw.provider as SmsProvider) || 'ippanel',
+    apiKey: raw.apiKey ?? '',
+    templateOtp: raw.templateOtp ?? '',
+    sender: raw.sender ?? '+983000505',
+    patternVar: raw.patternVar ?? 'code',
+    patterns: initialPatterns,
+  };
+}
+
 export function AdminSmsSettingsTab({
   settings,
   apiBase,
@@ -142,30 +166,20 @@ export function AdminSmsSettingsTab({
   isAdmin: boolean;
   onRefresh: () => Promise<void> | void;
 }) {
-  const initial = (settings.sms ?? {}) as Partial<SmsSettingsValue>;
-  const initialPatterns =
-    Array.isArray(initial.patterns) && initial.patterns.length > 0
-      ? initial.patterns.map((p, i) => ({
-          id: p.id || `tpl_${i}_${Date.now()}`,
-          key: p.key || '',
-          title: p.title || '',
-          code: p.code || '',
-          variables: p.variables || '',
-          sampleText: p.sampleText || '',
-          active: p.active !== false,
-        }))
-      : DEFAULT_SMS_PATTERNS;
-
-  const [form, setForm] = useState<SmsSettingsValue>({
-    provider: (initial.provider as SmsProvider) || 'ippanel',
-    apiKey: initial.apiKey ?? '',
-    templateOtp: initial.templateOtp ?? '',
-    sender: initial.sender ?? '+983000505',
-    patternVar: initial.patternVar ?? 'code',
-    patterns: initialPatterns,
-  });
+  const smsJson = JSON.stringify(settings.sms ?? null);
+  const [form, setForm] = useState<SmsSettingsValue>(() =>
+    buildSmsForm((settings.sms ?? {}) as Partial<SmsSettingsValue>),
+  );
   const [showKey, setShowKey] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const raw = (settings.sms ?? {}) as Partial<SmsSettingsValue>;
+    if (Object.keys(raw).length > 0) {
+      setForm(buildSmsForm(raw));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [smsJson]);
 
   const selectedProvider = PROVIDERS.find((p) => p.id === form.provider) ?? PROVIDERS[0];
 

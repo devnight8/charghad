@@ -206,7 +206,13 @@ export function FooterView({
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                <span dir="ltr">{general.phonePrimary}</span>
+                <a
+                  href={`tel:${String(general.phonePrimary || '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[^\d+]/g, '')}`}
+                  dir="ltr"
+                  className="transition hover:opacity-80"
+                >
+                  {general.phonePrimary}
+                </a>
               </li>
               {footer.supportHours && (
                 <li className="flex items-center gap-2">

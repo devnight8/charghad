@@ -7,7 +7,7 @@ import { BRAND_CONFIG } from '@charghad/shared';
 import type { PageContent } from '@/lib/page-content';
 import { useAuth } from '@/context/AuthContext';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 export function ContactUsClient({ content }: { content: PageContent<'contact-us'> }) {
   const [name, setName] = useState('');

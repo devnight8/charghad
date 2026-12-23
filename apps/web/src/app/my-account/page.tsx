@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Printer,
   MessageSquare,
   Package,
   RefreshCw,
@@ -551,6 +552,41 @@ export default function MyAccountPage() {
                                   className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
                                 >
                                   <RefreshCw className="h-3.5 w-3.5" /> خرید مجدد
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const itemsSum = order.items.reduce(
+                                      (sum, it) => sum + (it.totalPrice > 0 ? it.totalPrice : it.unitPrice * it.quantity),
+                                      0,
+                                    );
+                                    const displayTotal = order.totalAmount > 0 ? order.totalAmount : itemsSum;
+                                    const paidByWallet = order.totalAmount === 0 && itemsSum > 0;
+                                    const rows = order.items
+                                      .map(
+                                        (it, idx) => `<tr>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">${(idx + 1).toLocaleString('fa-IR')}</td>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;">${it.titleSnapshot}${it.variantLabelSnapshot ? `<div style="font-size:11px;color:#666;">${it.variantLabelSnapshot}</div>` : ''}</td>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">${it.quantity.toLocaleString('fa-IR')}</td>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;text-align:left;">${formatPrice(it.unitPrice)} تومان</td>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;text-align:left;font-weight:bold;">${formatPrice(it.totalPrice > 0 ? it.totalPrice : it.unitPrice * it.quantity)} تومان</td>
+                                        </tr>`,
+                                      )
+                                      .join('');
+                                    const w = window.open('', '_blank', 'width=820,height=700');
+                                    if (!w) return;
+                                    w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>فاکتور ${order.orderNumber}</title>
+                                      <style>body{font-family:Tahoma,sans-serif;color:#1c1917;padding:28px;background:#fff}h1{margin:0;font-size:20px}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}th{background:#f5f5f4;padding:10px;border-bottom:2px solid #d6d3d1;text-align:right}.box{border:1px solid #e7e5e4;border-radius:12px;padding:18px}.meta{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#57534e}.total{margin-top:18px;text-align:left;font-size:16px;font-weight:900;color:#e4097f}@media print{.noprint{display:none}}</style></head>
+                                      <body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:12px;"><div><h1>حجاب‌سرای چارقد</h1><div style="font-size:12px;color:#78716c;margin-top:4px;">فاکتور فروش آنلاین</div></div><div style="text-align:left;font-family:monospace;font-size:13px;">${order.orderNumber}</div></div>
+                                      <div class="meta"><span>تاریخ ثبت: ${new Date(order.createdAt).toLocaleDateString('fa-IR')}</span><span>${paidByWallet ? 'روش پرداخت: کیف پول (تسویه‌شده)' : 'شماره پیگیری: ' + (order.trackingCode || '—')}</span></div>
+                                      <table><thead><tr><th style="text-align:center;">#</th><th>شرح کالا</th><th style="text-align:center;">تعداد</th><th style="text-align:left;">قیمت واحد</th><th style="text-align:left;">جمع</th></tr></thead><tbody>${rows}</tbody></table>
+                                      <div class="total">جمع کل فاکتور: ${formatPrice(displayTotal)} تومان</div></div>
+                                      <div class="noprint" style="margin-top:16px;text-align:center;"><button onclick="window.print()" style="padding:10px 24px;border:none;border-radius:10px;background:#e4097f;color:#fff;font-weight:bold;cursor:pointer;">چاپ / ذخیره PDF</button></div></body></html>`);
+                                    w.document.close();
+                                  }}
+                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
+                                >
+                                  <Printer className="h-3.5 w-3.5" /> فاکتور
                                 </button>
                                 <button
                                   type="button"

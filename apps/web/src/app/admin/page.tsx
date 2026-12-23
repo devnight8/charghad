@@ -396,6 +396,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
+  const [productQuickFilter, setProductQuickFilter] = useState<'all' | 'zero-price' | 'out-of-stock'>('all');
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerRoleFilter, setCustomerRoleFilter] = useState<'ALL' | 'CUSTOMER' | 'STAFF' | 'ADMIN'>('ALL');
   const [customerOrderFilter, setCustomerOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
@@ -1527,12 +1528,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const filteredOrders =
     orderFilter === 'ALL' ? orders : orders.filter((o) => o.status === orderFilter);
 
-  const filteredProducts = products.filter(
-    (p) =>
+  const zeroPriceCount = products.filter((p) => (p.basePrice ?? 0) <= 0).length;
+  const outOfStockCount = products.filter((p) => (p.totalStock ?? 0) <= 0).length;
+
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch =
       !productSearch.trim() ||
       p.title.includes(productSearch.trim()) ||
-      p.slug.toLowerCase().includes(productSearch.trim().toLowerCase()),
-  );
+      p.slug.toLowerCase().includes(productSearch.trim().toLowerCase());
+    if (!matchesSearch) return false;
+    if (productQuickFilter === 'zero-price') return (p.basePrice ?? 0) <= 0;
+    if (productQuickFilter === 'out-of-stock') return (p.totalStock ?? 0) <= 0;
+    return true;
+  });
 
   const maxDailyRev = Math.max(...(analytics?.dailySales?.map((d) => d.revenue) || [1]), 1);
 
@@ -2253,13 +2261,44 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'products' && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
-                      <input
-                        type="text"
-                        value={productSearch}
-                        onChange={(e) => setProductSearch(e.target.value)}
-                        placeholder="جستجو در محصولات بر اساس عنوان یا نامک..."
-                        className="w-full max-w-sm rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
-                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={productSearch}
+                          onChange={(e) => setProductSearch(e.target.value)}
+                          placeholder="جستجو در محصولات بر اساس عنوان یا نامک..."
+                          className="w-full max-w-xs rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
+                        />
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 p-1 text-[11px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => setProductQuickFilter('all')}
+                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                              productQuickFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                            }`}
+                          >
+                            همه ({products.length.toLocaleString('fa-IR')})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProductQuickFilter('zero-price')}
+                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                              productQuickFilter === 'zero-price' ? 'bg-rose-600 text-white shadow-2xs' : 'text-rose-600 hover:bg-rose-50'
+                            }`}
+                          >
+                            قیمت صفر ({zeroPriceCount.toLocaleString('fa-IR')})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProductQuickFilter('out-of-stock')}
+                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                              productQuickFilter === 'out-of-stock' ? 'bg-amber-600 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
+                            }`}
+                          >
+                            ناموجود ({outOfStockCount.toLocaleString('fa-IR')})
+                          </button>
+                        </div>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <label
                           className={`flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 ${

@@ -33,7 +33,7 @@ import { ChadorComparisonModal, QuickSizeAssistantModal } from './ChadorComparis
 import { VirtualTryOnModal } from './VirtualTryOnModal';
 import { CompleteTheLook } from './CompleteTheLook';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 const FEATURE_HIGHLIGHTS = [
   'ضمانت اصالت پارچه',

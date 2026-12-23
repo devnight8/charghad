@@ -11,7 +11,7 @@ import { methodIds, shippingFee } from '@charghad/shared';
 import { useCart } from '@/context/CartContext';
 import { formatToman } from '@/lib/catalog';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 export default function CartPage() {
   const {

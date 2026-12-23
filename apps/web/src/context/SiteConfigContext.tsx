@@ -429,7 +429,7 @@ const SiteConfigContext = createContext<{
   banners: [],
 });
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 export function SiteConfigProvider({ children }: { children: React.ReactNode }) {
   const [general, setGeneral] = useState<LiveGeneralSettings>(DEFAULT_GENERAL);

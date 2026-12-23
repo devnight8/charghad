@@ -58,6 +58,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             alt={product.imageAlts?.[product.imageUrl] || product.title}
             className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
         </Link>
 

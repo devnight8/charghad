@@ -8,7 +8,7 @@ import { Pencil } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { EDIT_QUERY, PREVIEW_CONTENT_TABS, type EditKind } from '@/lib/admin-edit';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 const STOREFRONT_EDIT_SLOT = 'storefront-edit-slot';
 
 const EDIT_LABEL = {

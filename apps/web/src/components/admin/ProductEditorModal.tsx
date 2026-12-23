@@ -127,7 +127,7 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
     basePrice: String(product.basePrice),
     compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : '',
     totalStock: String(product.totalStock),
-    productType: product.productType,
+    productType: product.productType || ((product as unknown as { type?: string }).type === 'VARIABLE' ? 'VARIABLE' : 'SIMPLE'),
     status: product.status,
     isFeatured: product.isFeatured,
     isSpecialOffer: product.isSpecialOffer,
@@ -644,68 +644,95 @@ export function ProductEditorModal({
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h3 className="text-sm font-extrabold text-stone-800">قیمت‌گذاری، تخفیف و موجودی</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              قیمت فروش (تومان) *
-              <input required type="number" min={0} value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={fieldClass} />
-            </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              قیمت قبل از تخفیف (تومان)
-              <input type="number" min={0} value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} className={fieldClass} />
-            </label>
-            <div className="flex items-end">
-              <div className="w-full rounded-xl bg-pink-50 px-3.5 py-2.5 text-xs font-bold text-[var(--brand-primary-hover)]">
-                {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف محاسبه‌شده` : 'بدون تخفیف فعال'}
+        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-stone-800">قیمت‌گذاری، تخفیف و موجودی</h3>
+            {Number(draft.basePrice) > 0 && (
+              <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-600">
+                قیمت نهایی: {Number(draft.basePrice).toLocaleString('fa-IR')} تومان
+              </span>
+            )}
+          </div>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">قیمت فروش (تومان) *</label>
+              <input required type="number" min={0} dir="ltr" value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">قیمت قبل از تخفیف (تومان)</label>
+              <input type="number" min={0} dir="ltr" value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-bold text-stone-600">وضعیت تخفیف</span>
+              <div
+                className={`flex h-10 w-full items-center justify-center rounded-xl border px-3 text-xs font-bold ${
+                  discountPercent
+                    ? 'border-pink-200 bg-pink-50 text-[var(--brand-primary-hover)]'
+                    : 'border-stone-200 bg-stone-50 text-stone-500'
+                }`}
+              >
+                {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف فعال` : 'بدون تخفیف فعال'}
               </div>
             </div>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              موجودی ساده / برای هر تنوع
-              <input type="number" min={0} value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={fieldClass} />
-            </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              نوع محصول
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">موجودی ساده / برای هر تنوع</label>
+              <input type="number" min={0} dir="ltr" value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">نوع محصول</label>
               <CustomSelect
                 value={draft.productType}
                 onChange={(val) => updateDraft('productType', val as ProductDraft['productType'])}
-                buttonClassName="rounded-xl py-2 text-xs"
+                buttonClassName="h-10 rounded-xl py-2 text-xs"
                 options={[
                   { value: 'SIMPLE', label: 'ساده' },
                   { value: 'VARIABLE', label: 'دارای تنوع' },
                 ]}
               />
-            </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              وضعیت انتشار
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">وضعیت انتشار</label>
               <CustomSelect
                 value={draft.status}
                 onChange={(val) => updateDraft('status', val as ProductDraft['status'])}
-                buttonClassName="rounded-xl py-2 text-xs"
+                buttonClassName="h-10 rounded-xl py-2 text-xs"
                 options={[
                   { value: 'DRAFT', label: 'پیش‌نویس' },
                   { value: 'PUBLISHED', label: 'منتشرشده' },
                   { value: 'ARCHIVED', label: 'بایگانی' },
                 ]}
               />
-            </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              SKU محصول
-              <input dir="ltr" value={draft.sku} onChange={(e) => updateDraft('sku', e.target.value)} className={fieldClass} />
-            </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              کد حسابداری / انبار
-              <input dir="ltr" value={draft.accountingCode} onChange={(e) => updateDraft('accountingCode', e.target.value)} className={fieldClass} />
-            </label>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">SKU محصول</label>
+              <input dir="ltr" value={draft.sku} onChange={(e) => updateDraft('sku', e.target.value)} placeholder="CH-001" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">کد حسابداری / انبار</label>
+              <input dir="ltr" value={draft.accountingCode} onChange={(e) => updateDraft('accountingCode', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
           </div>
-          <div className="flex flex-wrap gap-5">
-            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+          <div className="flex flex-wrap gap-2.5 border-t border-stone-100 pt-3">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                draft.isFeatured
+                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
+                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
               <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
-              محصول منتخب
+              <span>محصول منتخب</span>
             </label>
-            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                draft.isSpecialOffer
+                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
+                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
               <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
-              نمایش در پیشنهاد شگفت‌انگیز صفحه اول
+              <span>نمایش در پیشنهاد شگفت‌انگیز صفحه اول</span>
             </label>
           </div>
           {product?.variants && product.variants.length > 0 && (

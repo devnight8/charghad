@@ -438,7 +438,19 @@ export function ShopCatalogView({
               const isExpanded = !!expandedAttrGroups[group.slug];
               const showLong = !!showLongAttrGroups[group.slug];
 
-              const sortedOptions = [...group.options].sort((a, b) => b.count - a.count);
+              const toAsciiNum = (s: string) =>
+                Number(
+                  s
+                    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+                    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+                    .replace(/[^\d.]/g, ''),
+                );
+              const allNumeric =
+                group.options.length > 1 &&
+                group.options.every((opt) => /\d/.test(opt.label) && !Number.isNaN(toAsciiNum(opt.label)) && opt.label.trim().length <= 10);
+              const sortedOptions = [...group.options].sort((a, b) =>
+                allNumeric ? toAsciiNum(a.label) - toAsciiNum(b.label) : b.count - a.count,
+              );
               const primaryOptions = sortedOptions.filter(
                 (opt) => isColor || opt.label.trim().length <= 42 || opt.slug === activeValue,
               );
@@ -446,7 +458,7 @@ export function ShopCatalogView({
                 (opt) => !isColor && opt.label.trim().length > 42 && opt.slug !== activeValue,
               );
               const visibleOptions =
-                isExpanded || primaryOptions.length <= 5 ? primaryOptions : primaryOptions.slice(0, 5);
+                isExpanded || primaryOptions.length <= 7 ? primaryOptions : primaryOptions.slice(0, 6);
               const hiddenCount = Math.max(0, primaryOptions.length - visibleOptions.length);
 
               const shortChipOptions = visibleOptions.filter(
@@ -562,7 +574,7 @@ export function ShopCatalogView({
                         </div>
                       )}
 
-                      {primaryOptions.length > 5 && (
+                      {primaryOptions.length > 7 && (
                         <button
                           type="button"
                           onClick={() =>

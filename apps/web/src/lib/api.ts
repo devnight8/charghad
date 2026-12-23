@@ -13,6 +13,7 @@ interface ApiProductRaw {
   title: string;
   slug: string;
   sku?: string | null;
+  videoUrl?: string | null;
   shortDescription?: string | null;
   description?: string | null;
   specs?: { label: string; value: string }[] | null;
@@ -62,6 +63,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     slug: raw.slug,
     sku: raw.sku,
     imageUrl: mainImage,
+    videoUrl: raw.videoUrl || null,
     gallery: images.length > 0 ? images : fallbackMatch?.gallery || [mainImage],
     imageAlts: Object.fromEntries((raw.images ?? []).filter((image) => image.alt?.trim()).map((image) => [image.url, image.alt!])),
     shortDescription: raw.shortDescription || fallbackMatch?.shortDescription,

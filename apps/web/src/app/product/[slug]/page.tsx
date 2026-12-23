@@ -99,6 +99,26 @@ export default async function ProductPage({
     ],
   };
 
+  const faqItems: Array<{ question: string; answer: string }> = [
+    {
+      question: `آیا ${product.title} ضمانت اصالت پارچه و دوخت دارد؟`,
+      answer: 'بله، تمامی محصولات حجاب‌سرای چارقد با ضمانت اصالت پارچه، دوخت مزونی دقیق و کنترل کیفیت قبل از ارسال ارائه می‌شوند.',
+    },
+    {
+      question: 'شرایط تعویض سایز و مرجوعی این محصول چیست؟',
+      answer: 'تا ۷ روز پس از تحویل سفارش می‌توانید در صورت عدم استفاده و حفظ برچسب محصول، درخواست تعویض سایز یا مرجوعی ثبت کنید.',
+    },
+  ];
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqItems.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  };
+
   return (
     <>
       <StorefrontEditLink kind="product" slug={product.slug} />
@@ -109,6 +129,10 @@ export default async function ProductPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
       <ProductDetailView key={product.id} product={product} />
     </>

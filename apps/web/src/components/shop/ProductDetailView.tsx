@@ -75,7 +75,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewRecommended, setReviewRecommended] = useState(true);
 
-  const galleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
+  const baseGalleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
+  const galleryImages =
+    product.videoUrl && !baseGalleryImages.includes(product.videoUrl)
+      ? [...baseGalleryImages, product.videoUrl]
+      : baseGalleryImages;
   const currentImage = galleryImages[activeThumb] || product.imageUrl;
 
   const selectedVariant =
@@ -314,25 +318,35 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 ref={thumbRailRef}
                 className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {galleryImages.map((imgUrl, idx) => (
+                {galleryImages.map((imgUrl, idx) => {
+                  const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(imgUrl) || imgUrl === product.videoUrl;
+                  return (
                   <button
                     key={imgUrl + idx}
                     type="button"
                     aria-pressed={activeThumb === idx}
                     onClick={() => setActiveThumb(idx)}
-                    className={`aspect-square w-[calc(25%-8px)] min-w-[72px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border bg-surface transition ${
+                    className={`relative aspect-square w-[calc(25%-8px)] min-w-[72px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border bg-surface transition ${
                       activeThumb === idx
                         ? 'border-2 border-brand shadow-xs'
                         : 'border-line-light hover:border-brand/50'
                     }`}
                   >
-                    <img
-                      src={imgUrl}
-                      alt={product.imageAlts?.[imgUrl] || `${product.title} - نمای ${idx + 1}`}
-                      className="h-full w-full object-cover object-top"
-                    />
+                    {isVid ? (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-stone-900 text-white">
+                        <span className="text-lg">▶</span>
+                        <span className="text-[10px] font-bold">ویدیو</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={imgUrl}
+                        alt={product.imageAlts?.[imgUrl] || `${product.title} - نمای ${idx + 1}`}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    )}
                   </button>
-                ))}
+                  );
+                })}
               </div>
               {galleryImages.length > 4 && (
                 <button

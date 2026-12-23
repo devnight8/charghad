@@ -33,6 +33,7 @@ import {
   Package,
   Palette,
   Plus,
+  ShieldCheck,
   Printer,
   RefreshCw,
   ChevronDown,
@@ -99,6 +100,7 @@ import {
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
+import { AdminGrowthSystemTab } from '@/components/admin/AdminGrowthSystemTab';
 import { AdminStockAlertsTab } from '@/components/admin/AdminStockAlertsTab';
 import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
@@ -138,6 +140,7 @@ type AdminTab =
   | 'shipping'
   | 'ux-settings'
   | 'sms-settings'
+  | 'growth-system'
   | 'parsik-settings'
   | 'sepehr-settings'
   | 'site-settings'
@@ -171,6 +174,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'shipping',
   'ux-settings',
   'sms-settings',
+  'growth-system',
   'parsik-settings',
   'sepehr-settings',
   'site-settings',
@@ -486,6 +490,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       shipping: 'settings',
       'ux-settings': 'settings',
       'sms-settings': 'integrations',
+      'growth-system': 'integrations',
       'parsik-settings': 'integrations',
       'sepehr-settings': 'integrations',
       system: 'settings',
@@ -1589,6 +1594,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
+        { id: 'growth-system', label: 'باشگاه، سلامت و بکاپ', keywords: 'کش‌بک تولد باشگاه مشتریان لاگ پیامک retry بکاپ دیتابیس sql سلامت سرور', icon: <ShieldCheck className="h-4 w-4" /> },
         { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
       ],
     },
@@ -3445,6 +3451,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
                 {activeTab === 'sms-settings' && token && (
                   <AdminSmsSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                  />
+                )}
+                {activeTab === 'growth-system' && token && (
+                  <AdminGrowthSystemTab
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}

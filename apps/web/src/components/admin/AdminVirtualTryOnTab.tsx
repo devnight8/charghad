@@ -29,7 +29,7 @@ function buildForm(raw?: Partial<VirtualTryOnAdminValue> | null): VirtualTryOnAd
       : 'fal';
   return {
     enabled: raw?.enabled === true,
-    mode: raw?.mode === 'ai' ? 'ai' : 'overlay',
+    mode: 'ai',
     provider,
     apiKey: raw?.apiKey ?? '',
     mageModel: raw?.mageModel?.trim() || 'flux2-dev',
@@ -138,7 +138,7 @@ export function AdminVirtualTryOnTab({
             <div>
               <h2 className="text-lg font-black text-stone-900">تنظیمات پرو مجازی محصول</h2>
               <p className="text-xs text-stone-500">
-                بین حالت **لایه‌ای تعاملی رایگان** و **هوش مصنوعی واقعی (AI)** جابه‌جا شوید.
+                تنظیم سرویس‌دهنده هوش مصنوعی، کلید API، سقف روزانه و دسته‌بندی‌های مجاز پرو مجازی.
               </p>
             </div>
           </div>
@@ -163,42 +163,8 @@ export function AdminVirtualTryOnTab({
           />
         </label>
 
-        {/* Mode selection */}
-        <div className="mb-5">
-          <div className="mb-2 text-xs font-extrabold text-stone-800">حالت اجرای پرو مجازی</div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              {
-                id: 'overlay' as const,
-                title: 'حالت ۱: لایه‌ای تعاملی (رایگان)',
-                desc: 'روی مرورگر کاربر اجرا می‌شود، بدون نیاز به API و بدون آپلود عکس روی سرور.',
-              },
-              {
-                id: 'ai' as const,
-                title: 'حالت ۲: هوش مصنوعی واقعی (AI API)',
-                desc: 'لباس را به‌صورت طبیعی روی عکس مشتری می‌پوشاند (نیازمند API Key خارجی).',
-              },
-            ].map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setForm((p) => ({ ...p, mode: m.id }))}
-                className={`cursor-pointer rounded-2xl border p-4 text-right transition ${
-                  form.mode === m.id
-                    ? 'border-[var(--brand-primary)] bg-pink-50/50 ring-2 ring-[var(--brand-primary)]/15'
-                    : 'border-stone-200 bg-white hover:bg-stone-50'
-                }`}
-              >
-                <div className="text-xs font-black text-stone-900">{m.title}</div>
-                <p className="mt-1 text-[11px] leading-5 text-stone-500">{m.desc}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* AI Settings */}
-        {form.mode === 'ai' && (
-          <div className="mb-5 grid gap-4 rounded-2xl border border-pink-100 bg-pink-50/40 p-4 md:grid-cols-2">
+        <div className="mb-5 grid gap-4 rounded-2xl border border-pink-100 bg-pink-50/40 p-4 md:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-bold text-stone-700">سرویس‌دهنده هوش مصنوعی</label>
               <CustomSelect
@@ -277,7 +243,6 @@ export function AdminVirtualTryOnTab({
               فقط کاربران واردشده مجاز به استفاده باشند
             </label>
           </div>
-        )}
 
         {/* Texts */}
         <div className="mb-5 grid gap-4 md:grid-cols-2">

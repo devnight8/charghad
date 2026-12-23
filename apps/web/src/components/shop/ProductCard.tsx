@@ -135,8 +135,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         <span className="text-[11px] font-medium text-stone-400">{product.categoryName}</span>
         <Link
           href={`/product/${product.slug}`}
-          className="mt-1 line-clamp-1 font-bold text-[#1C1917] transition hover:text-brand"
-          style={{ fontSize: 'var(--fs-product-title)' }}
+          className="mt-1 line-clamp-1 text-sm font-bold text-[#1C1917] transition hover:text-brand"
         >
           {product.title}
         </Link>
@@ -152,7 +151,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               ) : (
                 <span />
               )}
-              <span className="font-black text-[#1C1917]" style={{ fontSize: 'var(--fs-price)' }}>
+              <span className="text-sm font-black text-[#1C1917]">
                 {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
                 <span className="text-[11px] font-normal text-stone-500">تومان</span>
               </span>

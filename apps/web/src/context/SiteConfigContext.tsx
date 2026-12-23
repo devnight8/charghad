@@ -266,8 +266,8 @@ export function applyThemeCssVars(theme: ThemeSettings) {
   }
 
   root.setProperty('--site-font-family', resolveFontStack(theme));
-  root.setProperty('font-size', `${Math.min(120, Math.max(85, theme.fontScale || 100))}%`);
-  root.setProperty('--site-line-height', String(Math.min(2.2, Math.max(1.4, theme.lineHeight || 1.8))));
+  root.setProperty('font-size', '100%');
+  root.setProperty('--site-line-height', '1.8');
   root.setProperty('--fs-body', `${theme.fontSizeBody || 14}px`);
   root.setProperty('--fs-h1', `${theme.fontSizeH1 || 28}px`);
   root.setProperty('--fs-h2', `${theme.fontSizeH2 || 22}px`);

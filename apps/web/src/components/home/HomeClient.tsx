@@ -255,8 +255,8 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           <section className="store-container space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <span className="font-bold text-[#A16207]" style={{ fontSize: homeCategories.labelFontSize ? `${homeCategories.labelFontSize}px` : 'calc(var(--fs-body) - 1px)' }}>{secLabel}</span>
-                <h2 className="mt-1 font-black text-ink-heading" style={{ fontSize: homeCategories.titleFontSize ? `${homeCategories.titleFontSize}px` : 'var(--fs-h2)' }}>
+                <span className="text-xs font-bold text-[#A16207]" style={homeCategories.labelFontSize ? { fontSize: `${homeCategories.labelFontSize}px` } : undefined}>{secLabel}</span>
+                <h2 className="mt-1 text-2xl font-black text-ink-heading" style={homeCategories.titleFontSize ? { fontSize: `${homeCategories.titleFontSize}px` } : undefined}>
                   {secTitle}
                 </h2>
               </div>
@@ -302,11 +302,11 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       </div>
                       <div className="flex items-center justify-between gap-2 border-t border-stone-100 px-3 py-2.5">
                         <div className="min-w-0">
-                          <h3 className="truncate font-black text-ink-heading" style={{ fontSize: homeCategories.cardTitleFontSize ? `${homeCategories.cardTitleFontSize}px` : 'var(--fs-product-title)' }}>
+                          <h3 className="truncate text-xs font-black text-ink-heading sm:text-sm" style={homeCategories.cardTitleFontSize ? { fontSize: `${homeCategories.cardTitleFontSize}px` } : undefined}>
                             {card.title}
                           </h3>
                           {card.subtitle && (
-                            <p className="mt-0.5 truncate text-ink-muted" style={{ fontSize: homeCategories.cardSubtitleFontSize ? `${homeCategories.cardSubtitleFontSize}px` : 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</p>
+                            <p className="mt-0.5 truncate text-[10px] text-ink-muted" style={homeCategories.cardSubtitleFontSize ? { fontSize: `${homeCategories.cardSubtitleFontSize}px` } : undefined}>{card.subtitle}</p>
                           )}
                         </div>
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition group-hover:bg-brand group-hover:text-white">
@@ -330,9 +330,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       )}
                       <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
                         <div className="min-w-0">
-                          <h3 className="truncate font-black" style={{ fontSize: homeCategories.cardTitleFontSize ? `${homeCategories.cardTitleFontSize}px` : 'var(--fs-product-title)' }}>{card.title}</h3>
+                          <h3 className="truncate text-sm font-black" style={homeCategories.cardTitleFontSize ? { fontSize: `${homeCategories.cardTitleFontSize}px` } : undefined}>{card.title}</h3>
                           {card.subtitle && (
-                            <p className="mt-0.5 truncate text-stone-200" style={{ fontSize: homeCategories.cardSubtitleFontSize ? `${homeCategories.cardSubtitleFontSize}px` : 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</p>
+                            <p className="mt-0.5 truncate text-[10px] text-stone-200" style={homeCategories.cardSubtitleFontSize ? { fontSize: `${homeCategories.cardSubtitleFontSize}px` } : undefined}>{card.subtitle}</p>
                           )}
                         </div>
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:bg-brand">

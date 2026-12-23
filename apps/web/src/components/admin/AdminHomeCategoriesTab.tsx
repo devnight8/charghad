@@ -58,13 +58,37 @@ export function AdminHomeCategoriesTab({
     const sig = JSON.stringify(saved);
     if (sig === lastRemoteSig.current) return;
     lastRemoteSig.current = sig;
-    const cols = saved.columns === 2 || saved.columns === 3 || saved.columns === 4 ? saved.columns : 4;
+    const cols =
+      saved.columns === 2 || saved.columns === 3 || saved.columns === 4 || saved.columns === 5 || saved.columns === 6
+        ? saved.columns
+        : 4;
+    const aspect =
+      saved.aspectRatio === '1/1' ||
+      saved.aspectRatio === '4/3' ||
+      saved.aspectRatio === '16/10' ||
+      saved.aspectRatio === '4/5' ||
+      saved.aspectRatio === 'custom'
+        ? saved.aspectRatio
+        : DEFAULT_HOME_CATEGORIES.aspectRatio;
+    const customH =
+      typeof saved.customHeight === 'number' && Number.isFinite(saved.customHeight)
+        ? Math.min(460, Math.max(150, Math.round(saved.customHeight)))
+        : DEFAULT_HOME_CATEGORIES.customHeight;
     setDraft({
       label: typeof saved.label === 'string' && saved.label.trim() ? saved.label : DEFAULT_HOME_CATEGORIES.label,
       title: typeof saved.title === 'string' && saved.title.trim() ? saved.title : DEFAULT_HOME_CATEGORIES.title,
       linkText: typeof saved.linkText === 'string' && saved.linkText.trim() ? saved.linkText : DEFAULT_HOME_CATEGORIES.linkText,
       linkHref: typeof saved.linkHref === 'string' && saved.linkHref.trim() ? saved.linkHref : DEFAULT_HOME_CATEGORIES.linkHref,
       columns: cols,
+      aspectRatio: aspect,
+      customHeight: customH,
+      imageFit: saved.imageFit === 'cover' ? 'cover' : 'contain',
+      cardBgColor:
+        typeof saved.cardBgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(saved.cardBgColor)
+          ? saved.cardBgColor
+          : DEFAULT_HOME_CATEGORIES.cardBgColor,
+      labelPosition: saved.labelPosition === 'overlay' ? 'overlay' : 'below',
+      mobileLayout: saved.mobileLayout === 'scroll' ? 'scroll' : 'grid',
       items: Array.isArray(saved.items) && saved.items.length > 0 ? saved.items : seedFromFallback(),
     });
   }, [settings.homeCategories]);
@@ -174,21 +198,52 @@ export function AdminHomeCategoriesTab({
               <ChevronLeft className="h-3 w-3" />
             </span>
           </div>
-          <div className={`grid gap-3 ${colClass}`}>
-            {activePreview.slice(0, 8).map((card) => (
-              <div key={card.id} className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-stone-200">
-                {card.imageUrl && (
-                  <img src={card.imageUrl} alt={card.title} className="h-full w-full object-cover" />
-                )}
-                <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-xl bg-black/55 px-2.5 py-1.5 text-white backdrop-blur-md">
-                  <div className="min-w-0">
-                    <div className="truncate text-[11px] font-black">{card.title}</div>
-                    {card.subtitle && <div className="truncate text-[9px] text-stone-200">{card.subtitle}</div>}
+          <div className={`grid gap-3 ${draft.columns === 2 ? 'grid-cols-2' : draft.columns === 3 ? 'grid-cols-3' : draft.columns === 5 ? 'grid-cols-5' : draft.columns === 6 ? 'grid-cols-6' : 'grid-cols-4'}`}>
+            {activePreview.slice(0, 8).map((card) => {
+              const pAspect =
+                draft.aspectRatio === '1/1'
+                  ? 'aspect-square'
+                  : draft.aspectRatio === '16/10'
+                    ? 'aspect-[16/10]'
+                    : draft.aspectRatio === '4/5'
+                      ? 'aspect-[4/5]'
+                      : draft.aspectRatio === 'custom'
+                        ? ''
+                        : 'aspect-[4/3]';
+              const pStyle =
+                draft.aspectRatio === 'custom'
+                  ? { height: `${Math.round(draft.customHeight * 0.65)}px`, backgroundColor: draft.cardBgColor }
+                  : { backgroundColor: draft.cardBgColor };
+              const pImgCls =
+                draft.imageFit === 'contain'
+                  ? 'h-full w-full object-contain p-1'
+                  : 'h-full w-full object-cover';
+              return draft.labelPosition === 'below' ? (
+                <div key={card.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                  <div className={`relative w-full overflow-hidden ${pAspect}`} style={pStyle}>
+                    {card.imageUrl && <img src={card.imageUrl} alt={card.title} className={pImgCls} />}
                   </div>
-                  <ChevronLeft className="h-3 w-3 shrink-0" />
+                  <div className="flex items-center justify-between border-t border-stone-100 px-2.5 py-1.5">
+                    <div className="min-w-0">
+                      <div className="truncate text-[10px] font-black text-stone-900">{card.title}</div>
+                      {card.subtitle && <div className="truncate text-[8px] text-stone-500">{card.subtitle}</div>}
+                    </div>
+                    <ChevronLeft className="h-3 w-3 shrink-0 text-stone-400" />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ) : (
+                <div key={card.id} className={`relative w-full overflow-hidden rounded-2xl ${pAspect}`} style={pStyle}>
+                  {card.imageUrl && <img src={card.imageUrl} alt={card.title} className={pImgCls} />}
+                  <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-xl bg-black/55 px-2.5 py-1.5 text-white backdrop-blur-md">
+                    <div className="min-w-0">
+                      <div className="truncate text-[10px] font-black">{card.title}</div>
+                      {card.subtitle && <div className="truncate text-[8px] text-stone-200">{card.subtitle}</div>}
+                    </div>
+                    <ChevronLeft className="h-3 w-3 shrink-0" />
+                  </div>
+                </div>
+              );
+            })}
           </div>
           {activePreview.length > 8 && (
             <p className="mt-2 text-center text-[10px] font-bold text-stone-500">
@@ -222,17 +277,110 @@ export function AdminHomeCategoriesTab({
             <label className="mb-1 block text-xs font-bold text-stone-600">تعداد ستون در دسکتاپ</label>
             <CustomSelect
               value={String(draft.columns)}
-              onChange={(val) =>
-                setDraft((p) => ({ ...p, columns: (Number(val) === 2 ? 2 : Number(val) === 3 ? 3 : 4) as 2 | 3 | 4 }))
-              }
+              onChange={(val) => {
+                const n = Number(val);
+                setDraft((p) => ({
+                  ...p,
+                  columns: (n === 2 || n === 3 || n === 4 || n === 5 || n === 6 ? n : 4) as 2 | 3 | 4 | 5 | 6,
+                }));
+              }}
               buttonClassName="rounded-xl py-2 text-xs"
               options={[
                 { value: '2', label: '۲ ستون (بزرگ)' },
                 { value: '3', label: '۳ ستون (متوسط)' },
                 { value: '4', label: '۴ ستون (پیش‌فرض)' },
+                { value: '5', label: '۵ ستون (جمع‌وجور)' },
+                { value: '6', label: '۶ ستون (خیلی جمع‌وجور)' },
               ]}
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-600">ارتفاع / نسبت باکس</label>
+            <CustomSelect
+              value={draft.aspectRatio}
+              onChange={(val) =>
+                setDraft((p) => ({ ...p, aspectRatio: val as HomeCategoriesSettings['aspectRatio'] }))
+              }
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[
+                { value: '4/3', label: 'متوسط و جمع‌وجور (4:3)' },
+                { value: '1/1', label: 'مربع (1:1)' },
+                { value: '16/10', label: 'افقی کوتاه (16:10)' },
+                { value: '4/5', label: 'بلند کلاسیک (4:5)' },
+                { value: 'custom', label: 'ارتفاع دلخواه (پیکسلی)' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-600">نحوه نمایش تصویر</label>
+            <CustomSelect
+              value={draft.imageFit}
+              onChange={(val) => setDraft((p) => ({ ...p, imageFit: val === 'cover' ? 'cover' : 'contain' }))}
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[
+                { value: 'contain', label: 'نمایش کامل عکس (بدون برش)' },
+                { value: 'cover', label: 'پرکردن کامل کادر (cover)' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-600">جایگاه عنوان دسته</label>
+            <CustomSelect
+              value={draft.labelPosition}
+              onChange={(val) => setDraft((p) => ({ ...p, labelPosition: val === 'overlay' ? 'overlay' : 'below' }))}
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[
+                { value: 'below', label: 'زیر عکس (بدون پوشاندن تصویر)' },
+                { value: 'overlay', label: 'روی عکس (شیشه‌ای)' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-600">چیدمان موبایل</label>
+            <CustomSelect
+              value={draft.mobileLayout}
+              onChange={(val) => setDraft((p) => ({ ...p, mobileLayout: val === 'scroll' ? 'scroll' : 'grid' }))}
+              buttonClassName="rounded-xl py-2 text-xs"
+              options={[
+                { value: 'grid', label: 'شبکه ۲ ستونه' },
+                { value: 'scroll', label: 'اسکرول افقی جمع‌وجور' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-stone-600">رنگ پس‌زمینه کادر عکس</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={draft.cardBgColor}
+                onChange={(e) => setDraft((p) => ({ ...p, cardBgColor: e.target.value }))}
+                className="h-9 w-11 shrink-0 cursor-pointer rounded-xl border border-stone-200 bg-white p-0.5"
+              />
+              <input
+                dir="ltr"
+                value={draft.cardBgColor}
+                onChange={(e) => setDraft((p) => ({ ...p, cardBgColor: e.target.value }))}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              />
+            </div>
+          </div>
+          {draft.aspectRatio === 'custom' && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="mb-1 flex items-center justify-between text-xs font-bold text-stone-600">
+                <span>ارتفاع دلخواه باکس تصویر (پیکسل)</span>
+                <span className="font-mono text-[var(--brand-primary)]">{draft.customHeight}px</span>
+              </label>
+              <input
+                type="range"
+                min={150}
+                max={460}
+                step={10}
+                value={draft.customHeight}
+                onChange={(e) => setDraft((p) => ({ ...p, customHeight: Number(e.target.value) }))}
+                className="w-full accent-[var(--brand-primary)]"
+              />
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-bold text-stone-600">متن لینک «مشاهده همه»</label>
             <input

@@ -218,10 +218,34 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             }));
         const colClass =
           homeCategories.columns === 2
-            ? 'grid-cols-2 lg:grid-cols-2'
+            ? 'sm:grid-cols-2 lg:grid-cols-2'
             : homeCategories.columns === 3
-              ? 'grid-cols-2 lg:grid-cols-3'
-              : 'grid-cols-2 lg:grid-cols-4';
+              ? 'sm:grid-cols-2 lg:grid-cols-3'
+              : homeCategories.columns === 5
+                ? 'sm:grid-cols-3 lg:grid-cols-5'
+                : homeCategories.columns === 6
+                  ? 'sm:grid-cols-3 lg:grid-cols-6'
+                  : 'sm:grid-cols-2 lg:grid-cols-4';
+        const isScrollMobile = homeCategories.mobileLayout === 'scroll';
+        const aspectClass =
+          homeCategories.aspectRatio === '1/1'
+            ? 'aspect-square'
+            : homeCategories.aspectRatio === '16/10'
+              ? 'aspect-[16/10]'
+              : homeCategories.aspectRatio === '4/5'
+                ? 'aspect-[4/5]'
+                : homeCategories.aspectRatio === 'custom'
+                  ? ''
+                  : 'aspect-[4/3]';
+        const mediaBoxStyle =
+          homeCategories.aspectRatio === 'custom'
+            ? { height: `${homeCategories.customHeight}px`, backgroundColor: homeCategories.cardBgColor }
+            : { backgroundColor: homeCategories.cardBgColor };
+        const imgFitClass =
+          homeCategories.imageFit === 'contain'
+            ? 'h-full w-full object-contain object-center p-1.5 transition duration-500 group-hover:scale-105'
+            : 'h-full w-full object-cover object-center transition duration-700 group-hover:scale-105';
+        const isLabelBelow = homeCategories.labelPosition !== 'overlay';
         const secLabel = customActive.length > 0 ? homeCategories.label : content.categoriesLabel;
         const secTitle = customActive.length > 0 ? homeCategories.title : content.categoriesTitle;
         const secLinkText = customActive.length > 0 ? homeCategories.linkText : content.categoriesLink;
@@ -245,33 +269,78 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </Link>
             </div>
 
-            <StaggerContainer className={`grid gap-4 ${colClass}`} staggerDelay={0.04}>
+            <StaggerContainer
+              className={
+                isScrollMobile
+                  ? `flex gap-3 overflow-x-auto pb-2 sm:grid sm:gap-4 sm:overflow-visible sm:pb-0 ${colClass}`
+                  : `grid grid-cols-2 gap-3 sm:gap-4 ${colClass}`
+              }
+              staggerDelay={0.04}
+            >
               {cards.map((card) => (
-                <StaggerItem key={card.key}>
-                  <Link
-                    href={card.href}
-                    className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
-                  >
-                    {card.imageUrl && (
-                      <img
-                        src={card.imageUrl}
-                        alt={card.title}
-                        className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    )}
-                    <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
-                      <div>
-                        <h3 className="text-sm font-black">{card.title}</h3>
-                        {card.subtitle && (
-                          <p className="mt-0.5 text-[10px] text-stone-200">{card.subtitle}</p>
+                <StaggerItem
+                  key={card.key}
+                  className={isScrollMobile ? 'w-[44%] shrink-0 sm:w-auto sm:shrink' : ''}
+                >
+                  {isLabelBelow ? (
+                    <Link
+                      href={card.href}
+                      className="group block overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-2xs transition hover:border-brand/40 hover:shadow-md"
+                    >
+                      <div
+                        className={`relative w-full overflow-hidden ${aspectClass}`}
+                        style={mediaBoxStyle}
+                      >
+                        {card.imageUrl && (
+                          <img
+                            src={card.imageUrl}
+                            alt={card.title}
+                            className={imgFitClass}
+                            loading="lazy"
+                          />
                         )}
                       </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:bg-brand">
-                        <ChevronLeft className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </Link>
+                      <div className="flex items-center justify-between gap-2 border-t border-stone-100 px-3 py-2.5">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-xs font-black text-ink-heading sm:text-sm">
+                            {card.title}
+                          </h3>
+                          {card.subtitle && (
+                            <p className="mt-0.5 truncate text-[10px] text-ink-muted">{card.subtitle}</p>
+                          )}
+                        </div>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition group-hover:bg-brand group-hover:text-white">
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  ) : (
+                    <Link
+                      href={card.href}
+                      className={`group relative block w-full overflow-hidden rounded-3xl shadow-sm ${aspectClass}`}
+                      style={mediaBoxStyle}
+                    >
+                      {card.imageUrl && (
+                        <img
+                          src={card.imageUrl}
+                          alt={card.title}
+                          className={imgFitClass}
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-black">{card.title}</h3>
+                          {card.subtitle && (
+                            <p className="mt-0.5 truncate text-[10px] text-stone-200">{card.subtitle}</p>
+                          )}
+                        </div>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:bg-brand">
+                          <ChevronLeft className="h-4 w-4" />
+                        </span>
+                      </div>
+                    </Link>
+                  )}
                 </StaggerItem>
               ))}
             </StaggerContainer>

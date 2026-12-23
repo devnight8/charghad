@@ -116,7 +116,13 @@ export interface HomeCategoriesSettings {
   title: string;
   linkText: string;
   linkHref: string;
-  columns: 2 | 3 | 4;
+  columns: 2 | 3 | 4 | 5 | 6;
+  aspectRatio: '1/1' | '4/3' | '16/10' | '4/5' | 'custom';
+  customHeight: number;
+  imageFit: 'contain' | 'cover';
+  cardBgColor: string;
+  labelPosition: 'below' | 'overlay';
+  mobileLayout: 'grid' | 'scroll';
   items: HomeCategoryCard[];
 }
 
@@ -126,6 +132,12 @@ export const DEFAULT_HOME_CATEGORIES: HomeCategoriesSettings = {
   linkText: 'مشاهده همه ۱۲ دسته‌بندی',
   linkHref: '/shop',
   columns: 4,
+  aspectRatio: '4/3',
+  customHeight: 240,
+  imageFit: 'contain',
+  cardBgColor: '#fafaf9',
+  labelPosition: 'below',
+  mobileLayout: 'grid',
   items: [],
 };
 
@@ -405,13 +417,37 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           }
           if (data.settings?.homeCategories && typeof data.settings.homeCategories === 'object') {
             const hc = data.settings.homeCategories as Partial<HomeCategoriesSettings>;
-            const cols = hc.columns === 2 || hc.columns === 3 || hc.columns === 4 ? hc.columns : 4;
+            const cols =
+              hc.columns === 2 || hc.columns === 3 || hc.columns === 4 || hc.columns === 5 || hc.columns === 6
+                ? hc.columns
+                : 4;
+            const aspect =
+              hc.aspectRatio === '1/1' ||
+              hc.aspectRatio === '4/3' ||
+              hc.aspectRatio === '16/10' ||
+              hc.aspectRatio === '4/5' ||
+              hc.aspectRatio === 'custom'
+                ? hc.aspectRatio
+                : DEFAULT_HOME_CATEGORIES.aspectRatio;
+            const customH =
+              typeof hc.customHeight === 'number' && Number.isFinite(hc.customHeight)
+                ? Math.min(460, Math.max(150, Math.round(hc.customHeight)))
+                : DEFAULT_HOME_CATEGORIES.customHeight;
             setHomeCategories({
               label: typeof hc.label === 'string' && hc.label.trim() ? hc.label : DEFAULT_HOME_CATEGORIES.label,
               title: typeof hc.title === 'string' && hc.title.trim() ? hc.title : DEFAULT_HOME_CATEGORIES.title,
               linkText: typeof hc.linkText === 'string' && hc.linkText.trim() ? hc.linkText : DEFAULT_HOME_CATEGORIES.linkText,
               linkHref: typeof hc.linkHref === 'string' && hc.linkHref.trim() ? hc.linkHref : DEFAULT_HOME_CATEGORIES.linkHref,
               columns: cols,
+              aspectRatio: aspect,
+              customHeight: customH,
+              imageFit: hc.imageFit === 'cover' ? 'cover' : 'contain',
+              cardBgColor:
+                typeof hc.cardBgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(hc.cardBgColor)
+                  ? hc.cardBgColor
+                  : DEFAULT_HOME_CATEGORIES.cardBgColor,
+              labelPosition: hc.labelPosition === 'overlay' ? 'overlay' : 'below',
+              mobileLayout: hc.mobileLayout === 'scroll' ? 'scroll' : 'grid',
               items: Array.isArray(hc.items)
                 ? hc.items.filter(
                     (it): it is HomeCategoryCard =>

@@ -45,7 +45,7 @@ interface ThemePreset {
   id: string;
   name: string;
   description: string;
-  colors: Omit<ThemeSettings, 'applyToAdmin'>;
+  colors: Pick<ThemeSettings, 'primary' | 'primaryHover' | 'secondary' | 'surface'>;
 }
 
 const THEME_PRESETS: ThemePreset[] = [

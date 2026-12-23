@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -68,6 +69,9 @@ export function ShopCatalogView({
     return init;
   });
   const [available, setAvailable] = useState(false);
+  const [collapsedAttrGroups, setCollapsedAttrGroups] = useState<Record<string, boolean>>({});
+  const [expandedAttrGroups, setExpandedAttrGroups] = useState<Record<string, boolean>>({});
+  const [showLongAttrGroups, setShowLongAttrGroups] = useState<Record<string, boolean>>({});
 
   // Scoped products for computing available filters on the current page (/shop or /[category])
   const scopedProducts = useMemo(() => {
@@ -430,68 +434,199 @@ export function ShopCatalogView({
               const activeValue = selectedAttrs[group.slug] ?? '';
               const isColor =
                 group.displayType === 'COLOR_SWATCH' || /color|رنگ/i.test(group.name + group.slug);
+              const isCollapsed = !!collapsedAttrGroups[group.slug];
+              const isExpanded = !!expandedAttrGroups[group.slug];
+              const showLong = !!showLongAttrGroups[group.slug];
+
+              const sortedOptions = [...group.options].sort((a, b) => b.count - a.count);
+              const primaryOptions = sortedOptions.filter(
+                (opt) => isColor || opt.label.trim().length <= 42 || opt.slug === activeValue,
+              );
+              const descriptiveOptions = sortedOptions.filter(
+                (opt) => !isColor && opt.label.trim().length > 42 && opt.slug !== activeValue,
+              );
+              const visibleOptions =
+                isExpanded || primaryOptions.length <= 5 ? primaryOptions : primaryOptions.slice(0, 5);
+              const hiddenCount = Math.max(0, primaryOptions.length - visibleOptions.length);
+
+              const shortChipOptions = visibleOptions.filter(
+                (opt) => isColor || opt.label.trim().length <= 22,
+              );
+              const longRowOptions = visibleOptions.filter(
+                (opt) => !isColor && opt.label.trim().length > 22,
+              );
+
               return (
-                <section key={group.slug} className="mt-5 border-t border-line-light pt-4">
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-ink-heading">{group.name}</h3>
+                <section key={group.slug} className="mt-4 border-t border-line-light pt-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCollapsedAttrGroups((prev) => ({
+                          ...prev,
+                          [group.slug]: !prev[group.slug],
+                        }))
+                      }
+                      aria-expanded={!isCollapsed}
+                      className="flex flex-1 cursor-pointer items-center justify-between py-0.5 text-right text-xs font-bold text-ink-heading transition hover:text-brand"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span>{group.name}</span>
+                        {activeValue && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                        )}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform duration-200 ${
+                          isCollapsed ? 'rotate-90' : ''
+                        }`}
+                      />
+                    </button>
                     {activeValue && (
                       <button
                         type="button"
                         onClick={() => setAttrFilter(group.slug, '')}
-                        className="text-[10px] font-bold text-brand hover:underline"
+                        className="shrink-0 cursor-pointer text-[10px] font-bold text-brand hover:underline"
                       >
                         حذف
                       </button>
                     )}
                   </div>
 
-                  {group.options.length > 8 ? (
-                    <CustomSelect
-                      value={activeValue}
-                      onChange={(val) => setAttrFilter(group.slug, val)}
-                      placeholder="همه"
-                      buttonClassName="rounded-xl bg-white py-2 text-xs"
-                      options={[
-                        { value: '', label: 'همه' },
-                        ...group.options.map((opt) => ({
-                          value: opt.slug,
-                          label: `${opt.label} (${opt.count.toLocaleString('fa-IR')})`,
-                        })),
-                      ]}
-                    />
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {group.options.map((opt) => {
-                        const active = activeValue === opt.slug;
-                        return (
+                  {!isCollapsed && (
+                    <div className="mt-2.5 space-y-2">
+                      {shortChipOptions.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {shortChipOptions.map((opt) => {
+                            const active = activeValue === opt.slug;
+                            return (
+                              <button
+                                key={opt.slug}
+                                type="button"
+                                onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                aria-pressed={active}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                  active
+                                    ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
+                                    : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
+                                }`}
+                              >
+                                {isColor && opt.hexColor && (
+                                  <span
+                                    className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                                    style={{ backgroundColor: opt.hexColor }}
+                                  />
+                                )}
+                                <span>{opt.label}</span>
+                                <span
+                                  className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                                  }`}
+                                >
+                                  {opt.count.toLocaleString('fa-IR')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {longRowOptions.length > 0 && (
+                        <div className="space-y-1">
+                          {longRowOptions.map((opt) => {
+                            const active = activeValue === opt.slug;
+                            return (
+                              <button
+                                key={opt.slug}
+                                type="button"
+                                onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                aria-pressed={active}
+                                title={opt.label}
+                                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-semibold transition ${
+                                  active
+                                    ? 'border-brand bg-brand text-white shadow-xs shadow-brand/20'
+                                    : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
+                                }`}
+                              >
+                                <span className="line-clamp-2 flex-1">{opt.label}</span>
+                                <span
+                                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                                  }`}
+                                >
+                                  {opt.count.toLocaleString('fa-IR')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {primaryOptions.length > 5 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedAttrGroups((prev) => ({
+                              ...prev,
+                              [group.slug]: !prev[group.slug],
+                            }))
+                          }
+                          className="cursor-pointer text-[11px] font-bold text-brand hover:underline"
+                        >
+                          {isExpanded
+                            ? 'نمایش کمتر'
+                            : `نمایش همه (${hiddenCount.toLocaleString('fa-IR')} مورد دیگر)`}
+                        </button>
+                      )}
+
+                      {descriptiveOptions.length > 0 && (
+                        <div className="pt-1">
                           <button
-                            key={opt.slug}
                             type="button"
-                            onClick={() => setAttrFilter(group.slug, opt.slug)}
-                            aria-pressed={active}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                              active
-                                ? 'border-brand bg-brand text-white shadow-sm shadow-brand/20'
-                                : 'border-line-light bg-white text-ink-title hover:border-brand/40 hover:bg-brand/5'
-                            }`}
+                            onClick={() =>
+                              setShowLongAttrGroups((prev) => ({
+                                ...prev,
+                                [group.slug]: !prev[group.slug],
+                              }))
+                            }
+                            className="cursor-pointer text-[10px] font-semibold text-stone-400 transition hover:text-stone-600"
                           >
-                            {isColor && opt.hexColor && (
-                              <span
-                                className="h-3 w-3 shrink-0 rounded-full border border-black/15"
-                                style={{ backgroundColor: opt.hexColor }}
-                              />
-                            )}
-                            <span>{opt.label}</span>
-                            <span
-                              className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                                active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
-                              }`}
-                            >
-                              {opt.count.toLocaleString('fa-IR')}
-                            </span>
+                            {showLong
+                              ? 'مخفی کردن توضیحات طولانی'
+                              : `موارد بیشتر (${descriptiveOptions.length.toLocaleString('fa-IR')})`}
                           </button>
-                        );
-                      })}
+                          {showLong && (
+                            <div className="mt-1.5 space-y-1">
+                              {descriptiveOptions.map((opt) => {
+                                const active = activeValue === opt.slug;
+                                return (
+                                  <button
+                                    key={opt.slug}
+                                    type="button"
+                                    onClick={() => setAttrFilter(group.slug, opt.slug)}
+                                    aria-pressed={active}
+                                    title={opt.label}
+                                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-medium transition ${
+                                      active
+                                        ? 'border-brand bg-brand text-white'
+                                        : 'border-stone-200/80 bg-stone-50/70 text-stone-600 hover:border-brand/40 hover:bg-brand/5'
+                                    }`}
+                                  >
+                                    <span className="line-clamp-2 flex-1">{opt.label}</span>
+                                    <span
+                                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                                        active ? 'bg-white/20 text-white' : 'bg-white text-stone-500'
+                                      }`}
+                                    >
+                                      {opt.count.toLocaleString('fa-IR')}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </section>

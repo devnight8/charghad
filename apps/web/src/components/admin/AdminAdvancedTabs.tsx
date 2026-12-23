@@ -267,6 +267,32 @@ interface ReturnsTabProps {
 export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsTabProps) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [refunds, setRefunds] = useState<Record<string, string>>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const RETURN_STATUS_LABEL: Record<string, string> = {
+    PENDING: 'در انتظار بررسی',
+    APPROVED: 'تأیید شده',
+    COMPLETED: 'تکمیل شده',
+    REJECTED: 'رد شده',
+  };
+
+  const deleteReturn = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const res = await fetch(`${apiBase}/admin/returns/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        toast.success('درخواست مرجوعی/تعویض حذف شد.');
+        onRefresh();
+      } else {
+        toast.error('خطا در حذف درخواست.');
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const updateReturn = async (id: string, status: AdminReturnRow['status']) => {
     const refundAmount = Number(refunds[id] || 0);
@@ -303,7 +329,7 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
                   {r.type === 'EXCHANGE_SIZE' ? 'درخواست تعویض سایز' : 'درخواست مرجوعی و بازگشت وجه'}
                 </span>
                 <span className="rounded-lg bg-gray-100 px-2 py-0.5 font-mono text-xs font-bold">
-                  {r.order.orderNumber}
+                  {r.order?.orderNumber || (r as unknown as { orderNumber?: string }).orderNumber || '—'}
                 </span>
                 {r.requestedSize && (
                   <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-xs font-bold text-[#e4097f]">
@@ -311,13 +337,18 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
                   </span>
                 )}
               </div>
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                {r.status}
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+                r.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700'
+                  : r.status === 'COMPLETED' ? 'bg-gray-900 text-white'
+                  : r.status === 'REJECTED' ? 'bg-rose-50 text-rose-700'
+                  : 'bg-amber-50 text-amber-800'
+              }`}>
+                {RETURN_STATUS_LABEL[r.status] || r.status}
               </span>
             </div>
 
             <p className="mb-3 text-xs text-gray-600">
-              مشتری: <b>{[r.user.firstName, r.user.lastName].filter(Boolean).join(' ') || r.user.phone}</b> ({r.user.phone}) — علت: {r.reason}
+              مشتری: <b>{[r.user?.firstName, r.user?.lastName].filter(Boolean).join(' ') || (r as unknown as { userName?: string }).userName || r.user?.phone || (r as unknown as { userPhone?: string }).userPhone || '—'}</b> ({r.user?.phone || (r as unknown as { userPhone?: string }).userPhone || '—'}) — علت: {r.reason}
             </p>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -356,6 +387,15 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
                   className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
                 >
                   <XCircle className="h-3.5 w-3.5" /> رد
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingId === r.id}
+                  onClick={() => void deleteReturn(r.id)}
+                  className="flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                  title="حذف درخواست"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>

@@ -8,6 +8,7 @@ import {
   CreditCard,
   MapPin,
   Package,
+  RefreshCcw,
   ShieldCheck,
   Tag,
   Truck,
@@ -766,31 +767,52 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
           {/* Summary Sidebar */}
           <div className="lg:col-span-4">
-            <div className="sticky top-28 rounded-2xl border border-line-light bg-white p-5 shadow-sm">
-              <h2 className="mb-4 border-b border-line-light pb-3 text-base font-extrabold text-ink-heading">
-                خلاصه نهایی سفارش
-              </h2>
+            <div className="sticky top-28 space-y-4 rounded-3xl border border-stone-200/90 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-black text-ink-heading">خلاصه نهایی سفارش</h2>
+                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600">
+                  {items.reduce((sum, i) => sum + i.quantity, 0).toLocaleString('fa-IR')} کالا
+                </span>
+              </div>
 
-              <div className="mb-4 max-h-56 space-y-2.5 overflow-y-auto border-b border-line-light pb-4">
+              <div className="max-h-60 space-y-2.5 overflow-y-auto pr-0.5">
                 {items.map((item) => (
-                  <div key={item.key} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate font-semibold text-ink-title">
-                      {item.title} × {item.quantity.toLocaleString('fa-IR')}
-                    </span>
-                    <span className="shrink-0 font-bold text-ink-heading">
-                      {formatToman(item.unitPrice * item.quantity)} تومان
-                    </span>
+                  <div key={item.key} className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50/60 p-2">
+                    <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-stone-200/60">
+                      <img
+                        src={item.imageUrl || '/images/products/laya-2.webp'}
+                        alt={item.title}
+                        className="h-full w-full object-cover object-top"
+                      />
+                      <span className="absolute -left-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-stone-900 px-1 text-[10px] font-bold text-white">
+                        {item.quantity.toLocaleString('fa-IR')}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-1 text-xs font-bold text-stone-800">{item.title}</p>
+                      {item.variantLabel && (
+                        <p className="mt-0.5 line-clamp-1 text-[10px] text-stone-500">{item.variantLabel}</p>
+                      )}
+                      <p className="mt-1 text-xs font-extrabold text-stone-900 tabular-nums">
+                        {formatToman(item.unitPrice * item.quantity)}{' '}
+                        <span className="text-[10px] font-normal text-stone-500">تومان</span>
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mb-4 border-b border-line-light pb-4">
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink-heading">
+              <div className={`rounded-2xl border p-3 transition ${
+                appliedCoupon
+                  ? 'border-emerald-200 bg-emerald-50/60'
+                  : 'border-dashed border-stone-200 bg-stone-50/60'
+              }`}>
+                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-stone-800">
                   <Tag className="h-4 w-4 text-brand" />
                   کد تخفیف
                 </h3>
                 {appliedCoupon && (
-                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2">
+                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-white/90 px-3 py-2">
                     <span className="min-w-0 truncate text-[11px] font-semibold text-emerald-700">
                       {appliedCoupon.code}{amounts ? ` · ${formatToman(amounts.discountAmount)} تومان تخفیف` : ''}
                     </span>
@@ -802,7 +824,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                         setCouponFeedback(null);
                       }}
                       aria-label="حذف کد تخفیف"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-ink-muted transition hover:bg-white hover:text-rose-600"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-ink-muted transition hover:bg-stone-50 hover:text-rose-600"
                     >
                       <X className="h-3.5 w-3.5" />
                       حذف
@@ -822,12 +844,12 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       aria-label="کد تخفیف"
                       autoComplete="off"
                       dir="ltr"
-                      className="min-w-0 flex-1 rounded-xl border border-line-light bg-surface/60 px-3 py-2.5 text-left text-xs font-semibold tracking-wide outline-none transition placeholder:text-right placeholder:font-normal placeholder:tracking-normal focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10"
+                      className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-xs font-semibold tracking-wide outline-none transition placeholder:text-right placeholder:font-normal placeholder:tracking-normal focus:border-brand focus:ring-2 focus:ring-brand/10"
                     />
                     <button
                       type="submit"
                       disabled={couponSubmitting || !couponCode.trim()}
-                      className="min-w-20 rounded-xl bg-ink-heading px-3 py-2.5 text-xs font-bold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-w-20 cursor-pointer rounded-xl bg-brand/10 px-3 py-2 text-xs font-bold text-brand transition hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
                     >
                       {couponSubmitting ? 'بررسی...' : 'اعمال'}
                     </button>
@@ -845,51 +867,86 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 </form>
               </div>
 
-              {amounts ? <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-ink-body">جمع کالاها</span>
-                  <span className="font-bold">{formatToman(amounts.subtotal)} تومان</span>
-                </div>
-                {amounts.discountAmount > 0 && appliedCoupon && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>کد تخفیف ({appliedCoupon.code})</span>
-                    <span className="font-bold">-{formatToman(amounts.discountAmount)} تومان</span>
+              {amounts ? (
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-500">جمع کالاها</span>
+                    <span className="font-bold text-stone-800 tabular-nums">{formatToman(amounts.subtotal)} تومان</span>
                   </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-ink-body">هزینه ارسال</span>
-                  <span className="font-bold text-emerald-700">
-                    {amounts.collect ? 'پس‌کرایه' : amounts.shippingCost === 0 ? 'رایگان' : `${formatToman(amounts.shippingCost)} تومان`}
-                  </span>
-                </div>
-                {walletDeduction > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>کسر از کیف پول</span>
-                    <span className="font-bold">-{formatToman(walletDeduction)} تومان</span>
+                  {amounts.discountAmount > 0 && appliedCoupon && (
+                    <div className="flex items-center justify-between text-emerald-700">
+                      <span>کد تخفیف ({appliedCoupon.code})</span>
+                      <span className="font-bold tabular-nums">-{formatToman(amounts.discountAmount)} تومان</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-stone-500">
+                      <Truck className="h-3.5 w-3.5 text-stone-400" />
+                      <span>هزینه ارسال</span>
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                        amounts.collect
+                          ? 'bg-amber-50 text-amber-700'
+                          : amounts.shippingCost === 0
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'text-stone-800 tabular-nums'
+                      }`}
+                    >
+                      {amounts.collect ? 'پس‌کرایه' : amounts.shippingCost === 0 ? 'ارسال رایگان' : `${formatToman(amounts.shippingCost)} تومان`}
+                    </span>
                   </div>
-                )}
-                <div className="flex items-center justify-between border-t border-line-light pt-3 text-sm">
-                  <span className="font-extrabold text-ink-heading">مبلغ قابل پرداخت</span>
-                  <span className="text-lg font-black text-brand">
-                    {formatToman(amounts.payableAmount)} تومان
-                  </span>
+                  {walletDeduction > 0 && (
+                    <div className="flex items-center justify-between text-emerald-700">
+                      <span>کسر از کیف پول</span>
+                      <span className="font-bold tabular-nums">-{formatToman(walletDeduction)} تومان</span>
+                    </div>
+                  )}
+                  <div className="mt-2 flex items-center justify-between rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3.5">
+                    <span className="text-xs font-extrabold text-stone-700">مبلغ قابل پرداخت</span>
+                    <span className="text-xl font-black text-brand tabular-nums">
+                      {formatToman(amounts.payableAmount)}{' '}
+                      <span className="text-xs font-bold text-stone-600">تومان</span>
+                    </span>
+                  </div>
                 </div>
-              </div> : quoteError ? (
-                <div className="space-y-2 text-sm" role="alert">
+              ) : quoteError ? (
+                <div className="space-y-2 rounded-2xl border border-rose-100 bg-rose-50/60 p-3 text-xs text-rose-700" role="alert">
                   <p>{quoteError}</p>
-                  <button type="button" className="font-bold text-brand" onClick={() => setQuoteAttempt(attempt => attempt + 1)}>محاسبهٔ دوباره</button>
+                  <button type="button" className="font-bold text-brand hover:underline" onClick={() => setQuoteAttempt(attempt => attempt + 1)}>
+                    محاسبهٔ دوباره
+                  </button>
                 </div>
-              ) : <p className="text-sm" role="status">در حال محاسبهٔ مبلغ سفارش و کرایه…</p>}
+              ) : (
+                <p className="rounded-2xl bg-stone-50 p-3 text-center text-xs text-stone-500" role="status">
+                  در حال محاسبهٔ مبلغ سفارش و کرایه…
+                </p>
+              )}
 
               <button
                 type="button"
                 disabled={submitting || couponSubmitting || !amounts}
                 onClick={handlePlaceOrder}
-                className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-brand-hover disabled:opacity-60"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand py-3.5 text-sm font-extrabold text-white shadow-md shadow-pink-500/20 transition hover:bg-brand-hover active:scale-[0.99] disabled:opacity-60"
               >
                 <ShieldCheck className="h-5 w-5" />
                 <span>{submitting ? 'در حال ثبت و اتصال...' : gateway === 'card' ? 'ثبت سفارش و نمایش شماره کارت' : gateway === 'sandbox' ? 'ورود به درگاه تستی' : 'پرداخت و ثبت نهایی سفارش'}</span>
               </button>
+
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[10px] font-bold text-stone-500">
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span>پرداخت امن</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <RefreshCcw className="h-4 w-4 text-brand" />
+                  <span>۷ روز تعویض</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <Truck className="h-4 w-4 text-stone-600" />
+                  <span>ارسال سریع</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

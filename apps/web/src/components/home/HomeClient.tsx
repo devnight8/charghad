@@ -177,20 +177,20 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
 
       {/* 2. Value Proposition Strip (4 cards) */}
       <section className="store-container">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           {VALUE_PROPS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.title}
-                className="flex items-center gap-3.5 rounded-xl bg-surface p-4 transition hover:bg-surface-hover"
+                className="flex flex-col items-center gap-2 rounded-xl bg-surface p-3 text-center transition hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 sm:text-right"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm">
-                  <Icon className="h-5 w-5" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm sm:h-11 sm:w-11">
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <h2 className="text-sm font-bold text-ink-heading">{content[item.title]}</h2>
-                  <p className="text-xs font-medium text-brand">{content[item.text]}</p>
+                <div className="min-w-0">
+                  <h2 className="text-xs font-bold leading-5 text-ink-heading sm:text-sm">{content[item.title]}</h2>
+                  <p className="mt-0.5 text-[11px] font-medium leading-4 text-brand sm:mt-0 sm:text-xs">{content[item.text]}</p>
                 </div>
               </div>
             );

@@ -21,32 +21,6 @@ interface Props {
   onRefresh: () => void;
 }
 
-interface AdminAlertForm {
-  enabled: boolean;
-  notifyOnNewOrder: boolean;
-  notifyOnCardReceipt: boolean;
-  notifyOnNewTicket: boolean;
-  notifyOnLowStock: boolean;
-  smsPhones: string;
-  telegramBotToken: string;
-  telegramChatId: string;
-  baleBotToken: string;
-  baleChatId: string;
-}
-
-const DEFAULT_ALERTS: AdminAlertForm = {
-  enabled: false,
-  notifyOnNewOrder: true,
-  notifyOnCardReceipt: true,
-  notifyOnNewTicket: true,
-  notifyOnLowStock: true,
-  smsPhones: '',
-  telegramBotToken: '',
-  telegramChatId: '',
-  baleBotToken: '',
-  baleChatId: '',
-};
-
 const TOGGLE_ITEMS: Array<{
   key: keyof Pick<
     StorefrontUxSettings,
@@ -74,66 +48,14 @@ const TOGGLE_ITEMS: Array<{
   { key: 'showOrderTrackingLink', label: 'لینک پیگیری سریع سفارش بدون ورود', hint: 'نمایش لینک صفحه /track-order در صفحه محصول' },
 ];
 
-export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, onRefresh }: Props) {
+export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Props) {
   const [form, setForm] = useState<StorefrontUxSettings>(() => resolveUxSettings(settings?.storefrontUx));
-  const [alerts, setAlerts] = useState<AdminAlertForm>(() => ({
-    ...DEFAULT_ALERTS,
-    ...((settings?.adminAlerts as Partial<AdminAlertForm>) || {}),
-  }));
-  const [savingAlerts, setSavingAlerts] = useState(false);
-  const [testingAlerts, setTestingAlerts] = useState(false);
   const [newTerm, setNewTerm] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setForm(resolveUxSettings(settings?.storefrontUx));
-    setAlerts({ ...DEFAULT_ALERTS, ...((settings?.adminAlerts as Partial<AdminAlertForm>) || {}) });
-  }, [settings?.storefrontUx, settings?.adminAlerts]);
-
-  const handleSaveAlerts = async () => {
-    setSavingAlerts(true);
-    try {
-      const res = await fetch(`${apiBase}/admin/settings`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ key: 'adminAlerts', value: alerts }),
-      });
-      if (!res.ok) {
-        toast.error('ذخیره تنظیمات هشدارهای مدیر انجام نشد.');
-        return;
-      }
-      toast.success('تنظیمات اطلاع‌رسانی فوری مدیر ذخیره شد.');
-      onRefresh();
-    } catch {
-      toast.error('خطا در ارتباط با سرور.');
-    } finally {
-      setSavingAlerts(false);
-    }
-  };
-
-  const handleTestAlerts = async () => {
-    setTestingAlerts(true);
-    try {
-      const res = await fetch(`${apiBase}/admin/alerts/test`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.message || 'ارسال پیام تست ناموفق بود.');
-        return;
-      }
-      if (Array.isArray(data.sent) && data.sent.length > 0) {
-        toast.success(`پیام تست ارسال شد: ${data.sent.join('، ')}`);
-      } else {
-        toast.warning('هیچ کانال فعالی تنظیم نشده یا ارسال ناموفق بود. ابتدا توکن/شماره را ذخیره کنید.');
-      }
-    } catch {
-      toast.error('خطا در ارسال پیام تست.');
-    } finally {
-      setTestingAlerts(false);
-    }
-  };
+  }, [settings?.storefrontUx]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -756,126 +678,6 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
           </div>
         </div>
       </section>
-
-      {/* 5. Admin Instant Alerts (Telegram / Bale / SMS) */}
-      {isAdmin && (
-        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-black text-stone-900">۶. اطلاع‌رسانی فوری به مدیر (تلگرام / بله / پیامک)</h3>
-              <p className="text-[11px] text-stone-500">
-                ارسال هشدار آنی هنگام ثبت سفارش جدید، آپلود رسید کارت‌به‌کارت و ثبت تیکت پشتیبانی
-              </p>
-            </div>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800">
-              <input
-                type="checkbox"
-                checked={alerts.enabled}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, enabled: e.target.checked }))}
-                className="h-4 w-4 accent-brand"
-              />
-              <span>سیستم هشدار فوری فعال باشد</span>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[
-              { key: 'notifyOnNewOrder' as const, label: 'سفارش جدید پرداخت‌شده' },
-              { key: 'notifyOnCardReceipt' as const, label: 'ثبت رسید کارت‌به‌کارت' },
-              { key: 'notifyOnNewTicket' as const, label: 'تیکت / فرم تماس جدید' },
-              { key: 'notifyOnLowStock' as const, label: 'هشدار اتمام موجودی' },
-            ].map((ev) => (
-              <label key={ev.key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-[11px] font-bold">
-                <input
-                  type="checkbox"
-                  checked={alerts[ev.key]}
-                  onChange={(e) => setAlerts((prev) => ({ ...prev, [ev.key]: e.target.checked }))}
-                  className="h-3.5 w-3.5 accent-brand"
-                />
-                <span>{ev.label}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">توکن ربات تلگرام (اختیاری)</label>
-              <input
-                type="password"
-                dir="ltr"
-                value={alerts.telegramBotToken}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, telegramBotToken: e.target.value }))}
-                placeholder="123456:ABC-DEF..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">چت آیدی تلگرام مدیر</label>
-              <input
-                type="text"
-                dir="ltr"
-                value={alerts.telegramChatId}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, telegramChatId: e.target.value }))}
-                placeholder="مثلاً 123456789 یا -100..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">توکن بازوی بله (Bale Bot Token)</label>
-              <input
-                type="password"
-                dir="ltr"
-                value={alerts.baleBotToken}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, baleBotToken: e.target.value }))}
-                placeholder="توکن بازوی بله"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">چت آیدی بله مدیر</label>
-              <input
-                type="text"
-                dir="ltr"
-                value={alerts.baleChatId}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, baleChatId: e.target.value }))}
-                placeholder="شناسه چت یا گروه در بله"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-stone-700">شماره موبایل مدیران برای پیامک فوری (با ویرگول جدا کنید)</label>
-              <input
-                type="text"
-                dir="ltr"
-                value={alerts.smsPhones}
-                onChange={(e) => setAlerts((prev) => ({ ...prev, smsPhones: e.target.value }))}
-                placeholder="09162913501, 0912..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              disabled={savingAlerts}
-              onClick={handleSaveAlerts}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white hover:bg-brand disabled:opacity-60"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span>{savingAlerts ? 'در حال ذخیره...' : 'ذخیره تنظیمات هشدارهای مدیر'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={testingAlerts}
-              onClick={handleTestAlerts}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs font-bold text-stone-700 hover:border-brand hover:text-brand disabled:opacity-60"
-            >
-              <span>{testingAlerts ? 'در حال ارسال تست...' : 'ارسال پیام تست'}</span>
-            </button>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

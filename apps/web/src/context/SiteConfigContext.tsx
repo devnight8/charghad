@@ -123,6 +123,10 @@ export interface HomeCategoriesSettings {
   cardBgColor: string;
   labelPosition: 'below' | 'overlay';
   mobileLayout: 'grid' | 'scroll';
+  titleFontSize?: number;
+  labelFontSize?: number;
+  cardTitleFontSize?: number;
+  cardSubtitleFontSize?: number;
   items: HomeCategoryCard[];
 }
 
@@ -571,6 +575,10 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
                   : DEFAULT_HOME_CATEGORIES.cardBgColor,
               labelPosition: hc.labelPosition === 'overlay' ? 'overlay' : 'below',
               mobileLayout: hc.mobileLayout === 'scroll' ? 'scroll' : 'grid',
+              titleFontSize: typeof hc.titleFontSize === 'number' && Number.isFinite(hc.titleFontSize) ? hc.titleFontSize : undefined,
+              labelFontSize: typeof hc.labelFontSize === 'number' && Number.isFinite(hc.labelFontSize) ? hc.labelFontSize : undefined,
+              cardTitleFontSize: typeof hc.cardTitleFontSize === 'number' && Number.isFinite(hc.cardTitleFontSize) ? hc.cardTitleFontSize : undefined,
+              cardSubtitleFontSize: typeof hc.cardSubtitleFontSize === 'number' && Number.isFinite(hc.cardSubtitleFontSize) ? hc.cardSubtitleFontSize : undefined,
               items: Array.isArray(hc.items)
                 ? hc.items.filter(
                     (it): it is HomeCategoryCard =>

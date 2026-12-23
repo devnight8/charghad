@@ -89,6 +89,10 @@ export function AdminHomeCategoriesTab({
           : DEFAULT_HOME_CATEGORIES.cardBgColor,
       labelPosition: saved.labelPosition === 'overlay' ? 'overlay' : 'below',
       mobileLayout: saved.mobileLayout === 'scroll' ? 'scroll' : 'grid',
+      titleFontSize: typeof saved.titleFontSize === 'number' && Number.isFinite(saved.titleFontSize) ? saved.titleFontSize : undefined,
+      labelFontSize: typeof saved.labelFontSize === 'number' && Number.isFinite(saved.labelFontSize) ? saved.labelFontSize : undefined,
+      cardTitleFontSize: typeof saved.cardTitleFontSize === 'number' && Number.isFinite(saved.cardTitleFontSize) ? saved.cardTitleFontSize : undefined,
+      cardSubtitleFontSize: typeof saved.cardSubtitleFontSize === 'number' && Number.isFinite(saved.cardSubtitleFontSize) ? saved.cardSubtitleFontSize : undefined,
       items: Array.isArray(saved.items) && saved.items.length > 0 ? saved.items : seedFromFallback(),
     });
   }, [settings.homeCategories]);
@@ -225,8 +229,8 @@ export function AdminHomeCategoriesTab({
                   </div>
                   <div className="flex items-center justify-between border-t border-stone-100 px-2.5 py-1.5">
                     <div className="min-w-0">
-                      <div className="truncate font-black text-stone-900" style={{ fontSize: 'var(--fs-product-title)' }}>{card.title}</div>
-                      {card.subtitle && <div className="truncate text-stone-500" style={{ fontSize: 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
+                      <div className="truncate font-black text-stone-900" style={{ fontSize: draft.cardTitleFontSize ? `${draft.cardTitleFontSize}px` : 'var(--fs-product-title)' }}>{card.title}</div>
+                      {card.subtitle && <div className="truncate text-stone-500" style={{ fontSize: draft.cardSubtitleFontSize ? `${draft.cardSubtitleFontSize}px` : 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
                     </div>
                     <ChevronLeft className="h-3 w-3 shrink-0 text-stone-400" />
                   </div>
@@ -236,8 +240,8 @@ export function AdminHomeCategoriesTab({
                   {card.imageUrl && <img src={card.imageUrl} alt={card.title} className={pImgCls} />}
                   <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-xl bg-black/55 px-2.5 py-1.5 text-white backdrop-blur-md">
                     <div className="min-w-0">
-                      <div className="truncate font-black" style={{ fontSize: 'var(--fs-product-title)' }}>{card.title}</div>
-                      {card.subtitle && <div className="truncate text-stone-200" style={{ fontSize: 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
+                      <div className="truncate font-black" style={{ fontSize: draft.cardTitleFontSize ? `${draft.cardTitleFontSize}px` : 'var(--fs-product-title)' }}>{card.title}</div>
+                      {card.subtitle && <div className="truncate text-stone-200" style={{ fontSize: draft.cardSubtitleFontSize ? `${draft.cardSubtitleFontSize}px` : 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
                     </div>
                     <ChevronLeft className="h-3 w-3 shrink-0" />
                   </div>
@@ -398,6 +402,36 @@ export function AdminHomeCategoriesTab({
               placeholder="/shop"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-3 border-t border-stone-100 pt-3">
+            <div className="mb-2.5 text-xs font-extrabold text-stone-800">تنظیمات سایز فونت این بخش</div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { key: 'labelFontSize' as const, label: 'برچسب بالای عنوان', min: 10, max: 18, def: 12 },
+                { key: 'titleFontSize' as const, label: 'تیتر اصلی بخش', min: 16, max: 36, def: 24 },
+                { key: 'cardTitleFontSize' as const, label: 'عنوان کارت دسته', min: 10, max: 22, def: 14 },
+                { key: 'cardSubtitleFontSize' as const, label: 'زیرعنوان کارت', min: 9, max: 16, def: 11 },
+              ].map((fs) => {
+                const val = draft[fs.key] ?? fs.def;
+                return (
+                  <div key={fs.key} className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5">
+                    <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-stone-700">
+                      <span>{fs.label}</span>
+                      <span className="font-mono text-[var(--brand-primary)]">{val}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={fs.min}
+                      max={fs.max}
+                      step={1}
+                      value={val}
+                      onChange={(e) => setDraft((p) => ({ ...p, [fs.key]: Number(e.target.value) }))}
+                      className="w-full accent-[var(--brand-primary)]"
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

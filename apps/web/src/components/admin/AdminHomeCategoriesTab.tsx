@@ -115,6 +115,17 @@ export function AdminHomeCategoriesTab({
     });
   };
 
+  const moveItemToPosition = (fromIndex: number, toPositionOneBased: number) => {
+    setDraft((prev) => {
+      const target = Math.max(0, Math.min(prev.items.length - 1, toPositionOneBased - 1));
+      if (target === fromIndex) return prev;
+      const copy = [...prev.items];
+      const [moved] = copy.splice(fromIndex, 1);
+      copy.splice(target, 0, moved);
+      return { ...prev, items: copy };
+    });
+  };
+
   const removeItem = (id: string) => {
     setDraft((prev) => ({ ...prev, items: prev.items.filter((it) => it.id !== id) }));
   };
@@ -479,7 +490,22 @@ export function AdminHomeCategoriesTab({
                 <span className="text-xs font-black text-stone-700">
                   کارت {(idx + 1).toLocaleString('fa-IR')}: {item.title || 'بدون عنوان'}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[10px] font-bold text-stone-600">
+                    <span>ترتیب:</span>
+                    <select
+                      value={idx + 1}
+                      onChange={(e) => moveItemToPosition(idx, Number(e.target.value))}
+                      className="cursor-pointer bg-transparent font-black text-[var(--brand-primary)] outline-none"
+                      aria-label={`انتخاب ترتیب نمایش ${item.title}`}
+                    >
+                      {draft.items.map((_, posIdx) => (
+                        <option key={posIdx} value={posIdx + 1}>
+                          {(posIdx + 1).toLocaleString('fa-IR')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
                     disabled={idx === 0}

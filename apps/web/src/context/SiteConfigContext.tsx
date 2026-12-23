@@ -31,7 +31,10 @@ export interface LiveFooterSocialLink {
   isActive: boolean;
 }
 
+export type FooterLayoutStyle = 'classic' | 'editorial' | 'luxury-dark' | 'bento' | 'magazine';
+
 export interface LiveFooterSettings {
+  footerLayout?: FooterLayoutStyle;
   logoUrl: string;
   contactBarBackgroundColor: string;
   contactBarTextColor: string;
@@ -136,6 +139,7 @@ const DEFAULT_GENERAL: LiveGeneralSettings = {
 };
 
 export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
+  footerLayout: 'classic',
   logoUrl: '/images/logo.png',
   contactBarBackgroundColor: '#ffffff',
   contactBarTextColor: '#242424',

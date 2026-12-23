@@ -28,6 +28,7 @@ import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { DEFAULT_FOOTER_SETTINGS } from '@/context/SiteConfigContext';
 import type {
+  FooterLayoutStyle,
   LiveFooterLink,
   LiveFooterSettings,
   LiveFooterSocialLink,
@@ -2362,7 +2363,128 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          {/* Footer Spacing & Height Controls */}
+            {/* Footer 5-Layout Visual Picker */}
+            <section className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+              <div className="mb-3">
+                <h3 className="text-sm font-extrabold text-stone-800">انتخاب طرح فوتر (۵ مدل آماده)</h3>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  یکی از ۵ طرح حرفه‌ای زیر را انتخاب کنید و سپس دکمه «ذخیره تنظیمات فوتر» را بزنید.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {(
+                  [
+                    {
+                      id: 'classic' as FooterLayoutStyle,
+                      name: 'کلاسیک شناور',
+                      desc: 'نوار سفید شناور روی بدنه تیره',
+                    },
+                    {
+                      id: 'editorial' as FooterLayoutStyle,
+                      name: 'ادیتوریال روشن',
+                      desc: 'مینیمال روشن مناسب بوتیک لوکس',
+                    },
+                    {
+                      id: 'luxury-dark' as FooterLayoutStyle,
+                      name: 'مشکی لوکس + خدمات',
+                      desc: 'نوار ۴گانه خدمات و بدنه مخملی تیره',
+                    },
+                    {
+                      id: 'bento' as FooterLayoutStyle,
+                      name: 'بنتو کارت مدرن',
+                      desc: 'کارت‌های ماژولار و بسیار خوانا',
+                    },
+                    {
+                      id: 'magazine' as FooterLayoutStyle,
+                      name: 'مجله‌ای متقارن',
+                      desc: 'لوگو و لینک‌های متمرکز مزونی',
+                    },
+                  ]
+                ).map((opt) => {
+                  const active = (footerDraft.footerLayout || 'classic') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateFooterSetting('footerLayout', opt.id)}
+                      className={`flex cursor-pointer flex-col items-start gap-2 rounded-2xl border p-3 text-right transition ${
+                        active
+                          ? 'border-[#e4097f] bg-pink-50/70 ring-2 ring-[#e4097f]/20'
+                          : 'border-stone-200 bg-white hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 p-1.5">
+                        {opt.id === 'classic' && (
+                          <div className="space-y-1">
+                            <div className="mx-1 h-2 rounded bg-white shadow-2xs" />
+                            <div className="grid grid-cols-4 gap-1 rounded bg-stone-800 p-1.5">
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'editorial' && (
+                          <div className="space-y-1 rounded bg-[#FAFAF9] p-1.5">
+                            <div className="flex justify-between border-b border-stone-200 pb-1">
+                              <div className="h-2 w-8 rounded bg-stone-400" />
+                              <div className="h-2 w-6 rounded bg-stone-800" />
+                            </div>
+                            <div className="grid grid-cols-4 gap-1">
+                              <div className="h-3 rounded-xs bg-stone-200" />
+                              <div className="h-3 rounded-xs bg-stone-200" />
+                              <div className="h-3 rounded-xs bg-stone-200" />
+                              <div className="h-3 rounded-xs bg-white border border-stone-200" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'luxury-dark' && (
+                          <div className="space-y-1 rounded bg-[#141216] p-1.5">
+                            <div className="grid grid-cols-4 gap-0.5 border-b border-white/10 pb-1">
+                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
+                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
+                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
+                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
+                            </div>
+                            <div className="grid grid-cols-4 gap-1">
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white/20" />
+                              <div className="h-3 rounded-xs bg-white/20" />
+                              <div className="h-3 rounded-xs bg-white" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'bento' && (
+                          <div className="grid grid-cols-3 gap-1 p-0.5">
+                            <div className="h-5 rounded bg-white shadow-2xs" />
+                            <div className="h-5 rounded bg-white shadow-2xs" />
+                            <div className="h-5 rounded bg-stone-800 p-0.5 flex items-center justify-center">
+                              <div className="h-2.5 w-2.5 rounded-xs bg-white" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'magazine' && (
+                          <div className="flex flex-col items-center gap-1 rounded bg-stone-800 p-1.5">
+                            <div className="h-2 w-8 rounded bg-white" />
+                            <div className="h-1 w-14 rounded bg-white/30" />
+                            <div className="flex w-full justify-between pt-0.5 border-t border-white/15">
+                              <div className="h-2 w-5 rounded-xs bg-white/25" />
+                              <div className="h-2 w-4 rounded-xs bg-white/25" />
+                              <div className="h-2 w-3 rounded-xs bg-white" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-xs font-black text-stone-900">{opt.name}</div>
+                      <div className="text-[10px] leading-4 text-stone-500">{opt.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Footer Spacing & Height Controls */}
           <section className="border-t border-stone-100 pt-4">
             <h3 className="text-sm font-extrabold text-stone-800">ارتفاع و فاصله‌گذاری بخش مشکی فوتر</h3>
             <p className="mt-1 text-[11px] text-stone-500">

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronDown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Minus, Plus, RefreshCcw, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { CartReminder } from '@/components/Club';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { methodIds, shippingFee } from '@charghad/shared';
@@ -241,58 +241,73 @@ export default function CartPage() {
 
           {/* Order Summary Card */}
           <div className="lg:col-span-4">
-            <div className="sticky top-36 rounded-2xl border border-line-light bg-white p-5 shadow-sm">
-              <h2 className="mb-4 border-b border-line-light pb-3 text-base font-extrabold text-ink-heading">
-                خلاصه سفارش
-              </h2>
+            <div className="sticky top-36 space-y-4 rounded-3xl border border-stone-200/90 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-black text-ink-heading">خلاصه سفارش</h2>
+                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600">
+                  {totalQuantity.toLocaleString('fa-IR')} کالا
+                </span>
+              </div>
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-ink-body">جمع کل کالاها</span>
-                  <span className="font-bold text-ink-heading">{formatToman(subtotal)} تومان</span>
+                  <span className="text-stone-500">جمع کل کالاها</span>
+                  <span className="font-bold text-stone-800 tabular-nums">{formatToman(subtotal)} تومان</span>
                 </div>
 
                 {discountAmount > 0 && (
-                  <div className="flex items-center justify-between text-green-700">
+                  <div className="flex items-center justify-between text-emerald-700">
                     <span>
                       تخفیف{appliedCoupon?.type === 'PERCENT' ? ` (${appliedCoupon.value}٪)` : ''}
                     </span>
-                    <span className="font-bold">-{formatToman(discountAmount)} تومان</span>
+                    <span className="font-bold tabular-nums">-{formatToman(discountAmount)} تومان</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-ink-body">
-                    <Truck className="h-4 w-4 text-brand" />
-                    <span>برآورد ارسال · {rule.title}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5 text-stone-500">
+                    <Truck className="h-4 w-4 shrink-0 text-stone-400" />
+                    <span className="truncate">ارسال · {rule.title}</span>
                   </span>
-                  <span className="font-bold text-green-700">
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
+                      rule.collect
+                        ? 'bg-amber-50 text-amber-700'
+                        : !shippingCost
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'text-stone-800 tabular-nums'
+                    }`}
+                  >
                     {rule.collect ? 'پس‌کرایه' : !shippingCost ? 'ارسال رایگان' : `${formatToman(shippingCost)} تومان`}
                   </span>
                 </div>
               </div>
 
               {/* Coupon Toggle */}
-              <div className="mt-4 border-t border-line-light pt-3">
+              <div className={`rounded-2xl border p-1 transition ${
+                appliedCoupon
+                  ? 'border-emerald-200 bg-emerald-50/70'
+                  : 'border-dashed border-stone-200 bg-stone-50/60'
+              }`}>
                 <button
                   type="button"
                   onClick={() => setCouponOpen((v) => !v)}
                   aria-expanded={couponOpen}
                   aria-controls="cart-coupon-panel"
-                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition ${
                     appliedCoupon
-                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                      : 'text-brand hover:bg-brand/5'
+                      ? 'text-emerald-700 hover:bg-emerald-100/70'
+                      : 'text-stone-700 hover:text-brand'
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    {appliedCoupon ? <Check className="h-4 w-4" /> : <Tag className="h-4 w-4" />}
+                    {appliedCoupon ? <Check className="h-4 w-4" /> : <Tag className="h-4 w-4 text-brand" />}
                     <span>
                       {appliedCoupon ? `کد ${appliedCoupon.code} اعمال شد` : 'کد تخفیف دارید؟'}
                     </span>
                   </span>
                   <ChevronDown
-                    className={`h-4 w-4 transition-transform duration-300 ${couponOpen ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 text-stone-400 transition-transform duration-300 ${couponOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -369,22 +384,39 @@ export default function CartPage() {
                 </AnimatePresence>
               </div>
 
-              {/* Final Total */}
-              <div className="mt-5 flex items-center justify-between border-t border-line-light pt-4">
-                <span className="text-sm font-bold text-ink-heading">مبلغ قابل پرداخت</span>
-                <span className="text-lg font-extrabold text-brand">
-                  {formatToman(finalTotal)} تومان
+              {/* Final Total Box */}
+              <div className="flex items-center justify-between rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3.5">
+                <span className="text-xs font-extrabold text-stone-700">مبلغ قابل پرداخت</span>
+                <span className="text-xl font-black text-brand tabular-nums">
+                  {formatToman(finalTotal)} <span className="text-xs font-bold text-stone-600">تومان</span>
                 </span>
               </div>
 
               <Link
                 href="/checkout"
-                className="mt-5 block w-full rounded-lg bg-brand py-3.5 text-center text-sm font-bold text-white shadow transition hover:bg-brand-hover"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-3.5 text-center text-sm font-extrabold text-white shadow-md shadow-pink-500/20 transition hover:bg-brand-hover active:scale-[0.99]"
               >
-                ثبت سفارش و ادامه تسویه حساب
+                <span>ادامه جهت تسویه حساب</span>
+                <ArrowLeft className="h-4 w-4" />
               </Link>
 
-              <div className="mt-3 flex justify-center border-t border-line-light pt-3">
+              {/* Mini Trust Strip */}
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[10px] font-bold text-stone-500">
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span>پرداخت امن</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <RefreshCcw className="h-4 w-4 text-brand" />
+                  <span>۷ روز تعویض</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
+                  <Truck className="h-4 w-4 text-stone-600" />
+                  <span>ارسال سریع</span>
+                </div>
+              </div>
+
+              <div className="flex justify-center border-t border-stone-100 pt-3">
                 <CartReminder />
               </div>
             </div>

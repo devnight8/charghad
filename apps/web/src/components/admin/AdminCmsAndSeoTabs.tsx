@@ -1402,7 +1402,7 @@ export function AdminMagazineCmsTab({
       slug: p.slug,
       categoryName: p.categoryName || 'راهنمای خرید',
       coverImageUrl: p.coverImageUrl || '/images/mag/chador-size-guide.webp',
-      excerpt: p.excerpt || '',
+      excerpt: (p.excerpt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
       content: p.content,
       seoTitle: p.seoTitle || '',
       seoDescription: p.seoDescription || '',
@@ -1572,28 +1572,29 @@ export function AdminMagazineCmsTab({
                   onBusyChange={setUploadingCover} />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">خلاصه مقاله</label>
+                <label className="mb-1 block text-xs font-bold text-stone-700">خلاصه مقاله (متن ساده و سئویی)</label>
                 <textarea
                   rows={2}
                   value={form.excerpt}
                   onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  placeholder="خلاصه کوتاه ۲ خطی مقاله بدون تگ HTML..."
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs leading-6 outline-none focus:border-[#e4097f]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-stone-700">متن کامل مقاله (پشتیبانی از HTML / هدینگ‌ها)</label>
-                <textarea
-                  rows={5}
+                <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                  متن کامل مقاله (ویرایشگر بصری سئو — بدون نیاز به کد HTML)
+                </label>
+                <ProductRichTextEditor
                   value={form.content}
-                  onChange={(e) => setForm({ ...form, content: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs leading-6 outline-none focus:border-[#e4097f]"
+                  onChange={(content) => setForm((current) => ({ ...current, content }))}
                 />
               </div>
             </div>
 
             <SerpPreviewCard
               title={form.seoTitle || form.title}
-              description={form.seoDescription || form.excerpt}
+              description={(form.seoDescription || form.excerpt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}
               slugPath={`/mag/${form.slug || 'article'}`}
             />
 

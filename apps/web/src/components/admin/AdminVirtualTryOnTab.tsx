@@ -6,13 +6,15 @@ import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
 type TryOnMode = 'overlay' | 'ai';
-type TryOnProvider = 'fal' | 'fashn' | 'replicate';
+type TryOnProvider = 'fal' | 'fashn' | 'replicate' | 'mage';
 
 interface VirtualTryOnAdminValue {
   enabled: boolean;
   mode: TryOnMode;
   provider: TryOnProvider;
   apiKey: string;
+  mageModel: string;
+  magePrompt: string;
   dailyLimit: number;
   requireLogin: boolean;
   buttonLabel: string;
@@ -22,12 +24,18 @@ interface VirtualTryOnAdminValue {
 
 function buildForm(raw?: Partial<VirtualTryOnAdminValue> | null): VirtualTryOnAdminValue {
   const provider: TryOnProvider =
-    raw?.provider === 'fashn' || raw?.provider === 'replicate' ? raw.provider : 'fal';
+    raw?.provider === 'fashn' || raw?.provider === 'replicate' || raw?.provider === 'mage'
+      ? raw.provider
+      : 'fal';
   return {
     enabled: raw?.enabled === true,
     mode: raw?.mode === 'ai' ? 'ai' : 'overlay',
     provider,
     apiKey: raw?.apiKey ?? '',
+    mageModel: raw?.mageModel?.trim() || 'flux2-dev',
+    magePrompt:
+      raw?.magePrompt?.trim() ||
+      'Keep the exact person, face, pose, and background from the first image. Dress the person realistically in the exact modest garment (chador/abaya/hijab) from the second image with natural fabric drape, lighting, and folds.',
     dailyLimit: typeof raw?.dailyLimit === 'number' && Number.isFinite(raw.dailyLimit) ? raw.dailyLimit : 5,
     requireLogin: raw?.requireLogin !== false,
     buttonLabel: raw?.buttonLabel?.trim() || 'پرو مجازی',
@@ -200,6 +208,7 @@ export function AdminVirtualTryOnTab({
                   { value: 'fal', label: 'fal.ai (IDM-VTON) — سریع و اقتصادی' },
                   { value: 'fashn', label: 'FASHN AI — تخصصی پوشاک' },
                   { value: 'replicate', label: 'Replicate (IDM-VTON)' },
+                  { value: 'mage', label: 'Mage.space API — قابل تنظیم (مدل و پرامپت)' },
                 ]}
               />
             </div>
@@ -223,6 +232,31 @@ export function AdminVirtualTryOnTab({
                 </button>
               </div>
             </div>
+            {form.provider === 'mage' && (
+              <>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-700">نام مدل Mage.space</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="flux2-dev"
+                    value={form.mageModel}
+                    onChange={(e) => setForm((p) => ({ ...p, mageModel: e.target.value }))}
+                    className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-700">پرامپت پرو مجازی (انگلیسی برای دقت بهتر)</label>
+                  <textarea
+                    rows={2}
+                    dir="ltr"
+                    value={form.magePrompt}
+                    onChange={(e) => setForm((p) => ({ ...p, magePrompt: e.target.value }))}
+                    className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
+                  />
+                </div>
+              </>
+            )}
             <div>
               <label className="mb-1.5 block text-xs font-bold text-stone-700">سقف مجاز روزانه هر کاربر (۰ = نامحدود)</label>
               <input

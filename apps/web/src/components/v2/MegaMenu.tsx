@@ -220,14 +220,16 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
         </div>
         {!mobile && (
           <Link href={cat.href} className={styles.featureCard} onClick={onNavigate}>
-            {cat.imageUrl ? (
-              <Photo cat={cat} />
-            ) : (
-              <div className={styles.featureFallback} />
-            )}
-            <div className={styles.featureOverlay}>
-              <span>{cat.name}</span>
-              <small>مشاهده کالکشن <ArrowLeft size={13} /></small>
+            <div className={styles.featureThumb}>
+              {cat.imageUrl ? (
+                <Photo cat={cat} />
+              ) : (
+                <div className={styles.featureFallback} />
+              )}
+            </div>
+            <div className={styles.featureMeta}>
+              <span className={styles.featureTitle}>{cat.name}</span>
+              <span className={styles.featureLink}>مشاهده همه <ArrowLeft size={13} /></span>
             </div>
           </Link>
         )}

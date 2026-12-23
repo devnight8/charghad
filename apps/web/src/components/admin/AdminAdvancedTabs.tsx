@@ -830,7 +830,71 @@ export function AdminSystemTab({
         </form>
         <div className="space-y-2">
           {banners.length === 0 ? (
-            <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-500">بنر CMS ثبت نشده؛ تصاویر پیش‌فرض سایت نمایش داده می‌شوند.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-stone-300 bg-stone-50 p-4 text-xs">
+              <p className="font-bold text-stone-600">
+                هنوز بنری در دیتابیس ثبت نشده؛ صفحه اصلی الان ۳ بنر پیش‌فرض را نمایش می‌دهد.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const defaults = [
+                    {
+                      placement: 'HERO_SLIDER',
+                      title: 'عباهای جده مجلسی با دوخت مزونی چارقد',
+                      subtitle: 'پارچه کرپ ژرژت و ندا اصل، مشکی پرکلاغی و کار دست ظریف مچ برای وقار درخشنده شما.',
+                      ctaText: 'مشاهده عباهای جده',
+                      ctaUrl: '/abaya-manto',
+                      imageUrl: '/images/mag/jeddah-abaya-styling.webp',
+                      sortOrder: 0,
+                      isActive: true,
+                    },
+                    {
+                      placement: 'HERO_SLIDER',
+                      title: 'چادرهای مشکی کرپ مات بدون چروک و پرز',
+                      subtitle: 'قدبندی دقیق ۱۵۰ تا ۱۷۰ سانتی‌متر با ضمانت ۷ روزه تعویض سایز و ارسال سریع سراسری.',
+                      ctaText: 'خرید چادر مشکی',
+                      ctaUrl: '/chador',
+                      imageUrl: '/images/mag/chador-size-guide.webp',
+                      sortOrder: 1,
+                      isActive: true,
+                    },
+                    {
+                      placement: 'HERO_SLIDER',
+                      title: 'چادرهای سفید نباتی و دانتل فرانسوی',
+                      subtitle: 'ترکیب لطافت ابریشمی و مرواریددوزی دست‌دوز؛ انتخاب اول عروس‌خانم‌های خوش‌سلیقه.',
+                      ctaText: 'دیدن کالکشن عقد',
+                      ctaUrl: '/wedding-chador',
+                      imageUrl: '/images/mag/wedding-hijab-trends.jpg',
+                      sortOrder: 2,
+                      isActive: true,
+                    },
+                  ];
+                  let okCount = 0;
+                  for (const item of defaults) {
+                    const res = await fetch(`${apiBase}/admin/banners`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        Authorization: `Bearer ${token}`,
+                      },
+                      body: JSON.stringify(item),
+                    });
+                    if (res.ok) okCount += 1;
+                  }
+                  if (okCount > 0) {
+                    toast.success(`${okCount} بنر پیش‌فرض به لیست اضافه شد و الان قابل ویرایش است.`);
+                    window.dispatchEvent(new Event('site-config:refresh'));
+                    onRefresh();
+                  } else {
+                    toast.error('وارد کردن بنرهای پیش‌فرض انجام نشد.');
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#c5076d]"
+              >
+                وارد کردن ۳ بنر پیش‌فرض سایت
+              </button>
+            </div>
           ) : (
             banners.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-2.5 text-xs">

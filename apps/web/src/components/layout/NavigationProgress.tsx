@@ -59,10 +59,13 @@ function NavigationProgressInner() {
     safetyTimer.current = window.setTimeout(finish, 10000);
   };
 
-  // Complete progress bar immediately when route changes
+  // Complete progress bar and jump instantly to top when route changes
   useEffect(() => {
     if (visible) {
       finish();
+    }
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, searchKey]);

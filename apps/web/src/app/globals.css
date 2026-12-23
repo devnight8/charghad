@@ -111,7 +111,7 @@ body {
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @keyframes charghad-loading-slide {

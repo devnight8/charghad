@@ -141,12 +141,27 @@ export const DEFAULT_HOME_CATEGORIES: HomeCategoriesSettings = {
   items: [],
 };
 
+export type SiteFontFamily = 'iransansx' | 'vazirmatn' | 'noto' | 'readex' | 'tahoma' | 'custom';
+
 export interface ThemeSettings {
   primary: string;
   primaryHover: string;
   secondary: string;
   surface: string;
   applyToAdmin: boolean;
+  fontFamily: SiteFontFamily;
+  customFontName: string;
+  customFontUrl: string;
+  fontScale: number;
+  lineHeight: number;
+  fontSizeBody: number;
+  fontSizeH1: number;
+  fontSizeH2: number;
+  fontSizeMenu: number;
+  fontSizeButton: number;
+  fontSizeProductTitle: number;
+  fontSizePrice: number;
+  fontSizeFooter: number;
 }
 
 export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
@@ -155,7 +170,42 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   secondary: '#1c1917',
   surface: '#f7f7f7',
   applyToAdmin: true,
+  fontFamily: 'iransansx',
+  customFontName: '',
+  customFontUrl: '',
+  fontScale: 100,
+  lineHeight: 1.8,
+  fontSizeBody: 14,
+  fontSizeH1: 28,
+  fontSizeH2: 22,
+  fontSizeMenu: 13,
+  fontSizeButton: 13,
+  fontSizeProductTitle: 14,
+  fontSizePrice: 15,
+  fontSizeFooter: 13,
 };
+
+const FONT_STACK_MAP: Record<Exclude<SiteFontFamily, 'custom'>, string> = {
+  iransansx: "'IRANSansX', Tahoma, sans-serif",
+  vazirmatn: "'Vazirmatn', 'IRANSansX', Tahoma, sans-serif",
+  noto: "'Noto Sans Arabic', 'IRANSansX', Tahoma, sans-serif",
+  readex: "'Readex Pro', 'IRANSansX', Tahoma, sans-serif",
+  tahoma: "Tahoma, Arial, sans-serif",
+};
+
+const GOOGLE_FONT_HREF_MAP: Partial<Record<SiteFontFamily, string>> = {
+  vazirmatn: 'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap',
+  noto: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700;800&display=swap',
+  readex: 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap',
+};
+
+export function resolveFontStack(theme: ThemeSettings): string {
+  if (theme.fontFamily === 'custom' && theme.customFontUrl.trim()) {
+    const safeName = (theme.customFontName.trim() || 'CharghadCustomFont').replace(/['"]/g, '');
+    return `'${safeName}', 'IRANSansX', Tahoma, sans-serif`;
+  }
+  return FONT_STACK_MAP[theme.fontFamily as Exclude<SiteFontFamily, 'custom'>] || FONT_STACK_MAP.iransansx;
+}
 
 export function applyThemeCssVars(theme: ThemeSettings) {
   if (typeof document === 'undefined') return;
@@ -166,12 +216,62 @@ export function applyThemeCssVars(theme: ThemeSettings) {
     root.setProperty('--brand-primary-hover', DEFAULT_THEME_SETTINGS.primaryHover);
     root.setProperty('--brand-secondary', DEFAULT_THEME_SETTINGS.secondary);
     root.setProperty('--surface-bg', DEFAULT_THEME_SETTINGS.surface);
+    root.setProperty('--site-font-family', FONT_STACK_MAP.iransansx);
+    root.setProperty('font-size', '100%');
     return;
   }
   if (/^#[0-9a-fA-F]{6}$/.test(theme.primary)) root.setProperty('--brand-primary', theme.primary);
   if (/^#[0-9a-fA-F]{6}$/.test(theme.primaryHover)) root.setProperty('--brand-primary-hover', theme.primaryHover);
   if (/^#[0-9a-fA-F]{6}$/.test(theme.secondary)) root.setProperty('--brand-secondary', theme.secondary);
   if (/^#[0-9a-fA-F]{6}$/.test(theme.surface)) root.setProperty('--surface-bg', theme.surface);
+
+  // Dynamic Google font link (loaded ONLY when selected)
+  const gHref = GOOGLE_FONT_HREF_MAP[theme.fontFamily];
+  const existingLink = document.getElementById('charghad-dynamic-font') as HTMLLinkElement | null;
+  if (gHref) {
+    if (existingLink) {
+      if (existingLink.href !== gHref) existingLink.href = gHref;
+    } else {
+      const link = document.createElement('link');
+      link.id = 'charghad-dynamic-font';
+      link.rel = 'stylesheet';
+      link.href = gHref;
+      document.head.appendChild(link);
+    }
+  } else if (existingLink) {
+    existingLink.remove();
+  }
+
+  // Dynamic custom @font-face (loaded ONLY when custom font URL provided)
+  const existingCustom = document.getElementById('charghad-custom-font');
+  if (theme.fontFamily === 'custom' && theme.customFontUrl.trim()) {
+    const safeName = (theme.customFontName.trim() || 'CharghadCustomFont').replace(/['"]/g, '');
+    const url = theme.customFontUrl.trim();
+    const fmt = /\.ttf(\?|$)/i.test(url) ? 'truetype' : /\.otf(\?|$)/i.test(url) ? 'opentype' : 'woff2';
+    const css = `@font-face{font-family:'${safeName}';src:url('${url}') format('${fmt}');font-display:swap;}`;
+    if (existingCustom) {
+      existingCustom.textContent = css;
+    } else {
+      const style = document.createElement('style');
+      style.id = 'charghad-custom-font';
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+  } else if (existingCustom) {
+    existingCustom.remove();
+  }
+
+  root.setProperty('--site-font-family', resolveFontStack(theme));
+  root.setProperty('font-size', `${Math.min(120, Math.max(85, theme.fontScale || 100))}%`);
+  root.setProperty('--site-line-height', String(Math.min(2.2, Math.max(1.4, theme.lineHeight || 1.8))));
+  root.setProperty('--fs-body', `${theme.fontSizeBody || 14}px`);
+  root.setProperty('--fs-h1', `${theme.fontSizeH1 || 28}px`);
+  root.setProperty('--fs-h2', `${theme.fontSizeH2 || 22}px`);
+  root.setProperty('--fs-menu', `${theme.fontSizeMenu || 13}px`);
+  root.setProperty('--fs-button', `${theme.fontSizeButton || 13}px`);
+  root.setProperty('--fs-product-title', `${theme.fontSizeProductTitle || 14}px`);
+  root.setProperty('--fs-price', `${theme.fontSizePrice || 15}px`);
+  root.setProperty('--fs-footer', `${theme.fontSizeFooter || 13}px`);
 }
 
 export interface LiveBanner {
@@ -390,12 +490,35 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           setUx(resolveUxSettings(data.settings?.storefrontUx));
           if (data.settings?.theme && typeof data.settings.theme === 'object' && !Array.isArray(data.settings.theme)) {
             const rawTheme = data.settings.theme as Partial<ThemeSettings>;
+            const num = (v: unknown, min: number, max: number, fallback: number) =>
+              typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+            const ff: SiteFontFamily =
+              rawTheme.fontFamily === 'vazirmatn' ||
+              rawTheme.fontFamily === 'noto' ||
+              rawTheme.fontFamily === 'readex' ||
+              rawTheme.fontFamily === 'tahoma' ||
+              rawTheme.fontFamily === 'custom'
+                ? rawTheme.fontFamily
+                : 'iransansx';
             const nextTheme: ThemeSettings = {
               primary: typeof rawTheme.primary === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.primary) ? rawTheme.primary : DEFAULT_THEME_SETTINGS.primary,
               primaryHover: typeof rawTheme.primaryHover === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.primaryHover) ? rawTheme.primaryHover : DEFAULT_THEME_SETTINGS.primaryHover,
               secondary: typeof rawTheme.secondary === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.secondary) ? rawTheme.secondary : DEFAULT_THEME_SETTINGS.secondary,
               surface: typeof rawTheme.surface === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.surface) ? rawTheme.surface : DEFAULT_THEME_SETTINGS.surface,
               applyToAdmin: rawTheme.applyToAdmin !== false,
+              fontFamily: ff,
+              customFontName: typeof rawTheme.customFontName === 'string' ? rawTheme.customFontName : '',
+              customFontUrl: typeof rawTheme.customFontUrl === 'string' ? rawTheme.customFontUrl : '',
+              fontScale: num(rawTheme.fontScale, 85, 120, DEFAULT_THEME_SETTINGS.fontScale),
+              lineHeight: num(rawTheme.lineHeight, 1.4, 2.2, DEFAULT_THEME_SETTINGS.lineHeight),
+              fontSizeBody: num(rawTheme.fontSizeBody, 11, 20, DEFAULT_THEME_SETTINGS.fontSizeBody),
+              fontSizeH1: num(rawTheme.fontSizeH1, 18, 44, DEFAULT_THEME_SETTINGS.fontSizeH1),
+              fontSizeH2: num(rawTheme.fontSizeH2, 15, 34, DEFAULT_THEME_SETTINGS.fontSizeH2),
+              fontSizeMenu: num(rawTheme.fontSizeMenu, 11, 18, DEFAULT_THEME_SETTINGS.fontSizeMenu),
+              fontSizeButton: num(rawTheme.fontSizeButton, 11, 18, DEFAULT_THEME_SETTINGS.fontSizeButton),
+              fontSizeProductTitle: num(rawTheme.fontSizeProductTitle, 11, 20, DEFAULT_THEME_SETTINGS.fontSizeProductTitle),
+              fontSizePrice: num(rawTheme.fontSizePrice, 12, 24, DEFAULT_THEME_SETTINGS.fontSizePrice),
+              fontSizeFooter: num(rawTheme.fontSizeFooter, 10, 18, DEFAULT_THEME_SETTINGS.fontSizeFooter),
             };
             setTheme(nextTheme);
             applyThemeCssVars(nextTheme);

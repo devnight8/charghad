@@ -1564,7 +1564,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutDashboard className="h-4 w-4" /> },
-        { id: 'theme-colors', label: 'رنگ‌بندی سراسری سایت', keywords: 'تم رنگ اصلی primary secondary tailwind پالت', icon: <Palette className="h-4 w-4" /> },
+        { id: 'theme-colors', label: 'رنگ‌بندی و فونت سایت', keywords: 'تم رنگ اصلی primary secondary tailwind پالت فونت سایز تایپوگرافی', icon: <Palette className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
     },

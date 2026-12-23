@@ -104,11 +104,27 @@
   --ink-heading: #242424;
   --ink-title: #333333;
   --ink-body: #777777;
+  --site-font-family: 'IRANSansX', Tahoma, sans-serif;
+  --site-line-height: 1.8;
+  --fs-body: 14px;
+  --fs-h1: 28px;
+  --fs-h2: 22px;
+  --fs-menu: 13px;
+  --fs-button: 13px;
+  --fs-product-title: 14px;
+  --fs-price: 15px;
+  --fs-footer: 13px;
 }
 
 html,
 body {
-  font-family: 'IRANSansX', Tahoma, sans-serif;
+  font-family: var(--site-font-family, 'IRANSansX', Tahoma, sans-serif);
+}
+
+.product-seo-content p,
+.product-seo-content li {
+  font-size: var(--fs-body);
+  line-height: var(--site-line-height);
 }
 
 html {

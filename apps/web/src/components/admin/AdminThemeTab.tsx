@@ -1,13 +1,45 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Palette, RotateCcw, Save } from 'lucide-react';
+import { AlertTriangle, Check, Palette, RotateCcw, Save, Type } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   applyThemeCssVars,
   DEFAULT_THEME_SETTINGS,
+  resolveFontStack,
+  type SiteFontFamily,
   type ThemeSettings,
 } from '@/context/SiteConfigContext';
+
+const FONT_OPTIONS: Array<{
+  id: SiteFontFamily;
+  label: string;
+  subtitle: string;
+  sampleFont: string;
+}> = [
+  { id: 'iransansx', label: 'IRANSansX (اعداد فارسی)', subtitle: 'لوکال و سریع — پیش‌فرض چارقد', sampleFont: "'IRANSansX', Tahoma, sans-serif" },
+  { id: 'vazirmatn', label: 'وزیرمتن (Vazirmatn)', subtitle: 'استاندارد وب فارسی (گوگل‌فونت)', sampleFont: "'Vazirmatn', 'IRANSansX', Tahoma, sans-serif" },
+  { id: 'noto', label: 'Noto Sans Arabic', subtitle: 'خوانا و مینیمال (گوگل‌فونت)', sampleFont: "'Noto Sans Arabic', 'IRANSansX', Tahoma, sans-serif" },
+  { id: 'readex', label: 'Readex Pro', subtitle: 'مدرن و هندسی (گوگل‌فونت)', sampleFont: "'Readex Pro', 'IRANSansX', Tahoma, sans-serif" },
+  { id: 'tahoma', label: 'Tahoma / سیستمی', subtitle: 'بدون دانلود فونت اضافی', sampleFont: 'Tahoma, Arial, sans-serif' },
+  { id: 'custom', label: 'فونت دلخواه (.woff2)', subtitle: 'آدرس فونت مثل پیدا، یکان‌بخ یا دانا', sampleFont: "'IRANSansX', Tahoma, sans-serif" },
+];
+
+const FONT_SIZE_FIELDS: Array<{
+  key: 'fontSizeBody' | 'fontSizeH1' | 'fontSizeH2' | 'fontSizeMenu' | 'fontSizeButton' | 'fontSizeProductTitle' | 'fontSizePrice' | 'fontSizeFooter';
+  label: string;
+  min: number;
+  max: number;
+}> = [
+  { key: 'fontSizeBody', label: 'متن اصلی و توضیحات', min: 11, max: 20 },
+  { key: 'fontSizeH1', label: 'تیتر اصلی (H1)', min: 18, max: 44 },
+  { key: 'fontSizeH2', label: 'تیتر بخش‌ها (H2/H3)', min: 15, max: 34 },
+  { key: 'fontSizeMenu', label: 'منو و سربرگ', min: 11, max: 18 },
+  { key: 'fontSizeButton', label: 'دکمه‌ها', min: 11, max: 18 },
+  { key: 'fontSizeProductTitle', label: 'عنوان محصول', min: 11, max: 20 },
+  { key: 'fontSizePrice', label: 'قیمت محصول', min: 12, max: 24 },
+  { key: 'fontSizeFooter', label: 'فوتر', min: 10, max: 18 },
+];
 
 interface ThemePreset {
   id: string;
@@ -101,12 +133,35 @@ function contrastWithWhite(hex: string): number {
 }
 
 function buildThemeForm(raw?: Partial<ThemeSettings> | null): ThemeSettings {
+  const num = (v: unknown, min: number, max: number, fallback: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+  const ff: SiteFontFamily =
+    raw?.fontFamily === 'vazirmatn' ||
+    raw?.fontFamily === 'noto' ||
+    raw?.fontFamily === 'readex' ||
+    raw?.fontFamily === 'tahoma' ||
+    raw?.fontFamily === 'custom'
+      ? raw.fontFamily
+      : 'iransansx';
   return {
     primary: raw?.primary && /^#[0-9a-fA-F]{6}$/.test(raw.primary) ? raw.primary : DEFAULT_THEME_SETTINGS.primary,
     primaryHover: raw?.primaryHover && /^#[0-9a-fA-F]{6}$/.test(raw.primaryHover) ? raw.primaryHover : DEFAULT_THEME_SETTINGS.primaryHover,
     secondary: raw?.secondary && /^#[0-9a-fA-F]{6}$/.test(raw.secondary) ? raw.secondary : DEFAULT_THEME_SETTINGS.secondary,
     surface: raw?.surface && /^#[0-9a-fA-F]{6}$/.test(raw.surface) ? raw.surface : DEFAULT_THEME_SETTINGS.surface,
     applyToAdmin: raw?.applyToAdmin !== false,
+    fontFamily: ff,
+    customFontName: typeof raw?.customFontName === 'string' ? raw.customFontName : '',
+    customFontUrl: typeof raw?.customFontUrl === 'string' ? raw.customFontUrl : '',
+    fontScale: num(raw?.fontScale, 85, 120, DEFAULT_THEME_SETTINGS.fontScale),
+    lineHeight: num(raw?.lineHeight, 1.4, 2.2, DEFAULT_THEME_SETTINGS.lineHeight),
+    fontSizeBody: num(raw?.fontSizeBody, 11, 20, DEFAULT_THEME_SETTINGS.fontSizeBody),
+    fontSizeH1: num(raw?.fontSizeH1, 18, 44, DEFAULT_THEME_SETTINGS.fontSizeH1),
+    fontSizeH2: num(raw?.fontSizeH2, 15, 34, DEFAULT_THEME_SETTINGS.fontSizeH2),
+    fontSizeMenu: num(raw?.fontSizeMenu, 11, 18, DEFAULT_THEME_SETTINGS.fontSizeMenu),
+    fontSizeButton: num(raw?.fontSizeButton, 11, 18, DEFAULT_THEME_SETTINGS.fontSizeButton),
+    fontSizeProductTitle: num(raw?.fontSizeProductTitle, 11, 20, DEFAULT_THEME_SETTINGS.fontSizeProductTitle),
+    fontSizePrice: num(raw?.fontSizePrice, 12, 24, DEFAULT_THEME_SETTINGS.fontSizePrice),
+    fontSizeFooter: num(raw?.fontSizeFooter, 10, 18, DEFAULT_THEME_SETTINGS.fontSizeFooter),
   };
 }
 
@@ -146,8 +201,8 @@ export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: 
   const applyPreset = (preset: ThemePreset) => {
     setForm((prev) => {
       const next: ThemeSettings = {
+        ...prev,
         ...preset.colors,
-        applyToAdmin: prev.applyToAdmin,
       };
       applyThemeCssVars(next);
       return next;
@@ -365,17 +420,173 @@ export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: 
           </div>
         </div>
 
+        {/* Typography & Font Settings */}
+        <div className="mb-6 space-y-5 rounded-3xl border border-stone-200 bg-stone-50/50 p-5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] ring-1 ring-stone-200">
+              <Type className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-stone-900">فونت و سایز نوشته‌های سایت (Typography)</h3>
+              <p className="text-[11px] text-stone-500">
+                فونت کلی وب‌سایت و مقیاس سایز همه بخش‌ها را به‌صورت زنده تغییر دهید.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {FONT_OPTIONS.map((opt) => {
+              const selected = form.fontFamily === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateField('fontFamily', opt.id)}
+                  className={`cursor-pointer rounded-2xl border p-3 text-right transition ${
+                    selected
+                      ? 'border-[var(--brand-primary)] bg-white ring-2 ring-[var(--brand-primary)]/15'
+                      : 'border-stone-200 bg-white/80 hover:border-stone-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-stone-900">{opt.label}</span>
+                    {selected && <Check className="h-3.5 w-3.5 text-[var(--brand-primary)]" />}
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-stone-500">{opt.subtitle}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {form.fontFamily === 'custom' && (
+            <div className="grid gap-3 rounded-2xl border border-dashed border-stone-300 bg-white p-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">نام فونت (دلخواه)</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="Peyda / YekanBakh / Dana"
+                  value={form.customFontName}
+                  onChange={(e) => updateField('customFontName', e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">لینک فایل فونت (.woff2 / .ttf)</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="https://.../Peyda-Regular.woff2"
+                  value={form.customFontUrl}
+                  onChange={(e) => updateField('customFontUrl', e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Global Scale & Line Height */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-stone-700">
+                <span>مقیاس کلی فونت کل سایت</span>
+                <span className="font-mono text-[var(--brand-primary)]">{form.fontScale}%</span>
+              </div>
+              <input
+                type="range"
+                min={85}
+                max={120}
+                step={1}
+                value={form.fontScale}
+                onChange={(e) => updateField('fontScale', Number(e.target.value))}
+                className="w-full accent-[var(--brand-primary)]"
+              />
+              <div className="mt-1 flex justify-between text-[10px] text-stone-400">
+                <span>کوچک‌تر (۸۵٪)</span>
+                <span>استاندارد (۱۰۰٪)</span>
+                <span>بزرگ‌تر (۱۲۰٪)</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-stone-700">
+                <span>فاصله بین خطوط متن (Line Height)</span>
+                <span className="font-mono text-[var(--brand-primary)]">{form.lineHeight.toFixed(1)}</span>
+              </div>
+              <input
+                type="range"
+                min={1.4}
+                max={2.2}
+                step={0.1}
+                value={form.lineHeight}
+                onChange={(e) => updateField('lineHeight', Number(e.target.value))}
+                className="w-full accent-[var(--brand-primary)]"
+              />
+              <div className="mt-1 flex justify-between text-[10px] text-stone-400">
+                <span>فشرده (۱.۴)</span>
+                <span>خوانا (۱.۸)</span>
+                <span>باز (۲.۲)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Per-section Font Sizes */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {FONT_SIZE_FIELDS.map((field) => (
+              <div key={field.key} className="rounded-2xl border border-stone-200 bg-white p-3">
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-stone-700">
+                  <span>{field.label}</span>
+                  <span className="font-mono text-[var(--brand-primary)]">{form[field.key]}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={field.min}
+                  max={field.max}
+                  step={1}
+                  value={form[field.key]}
+                  onChange={(e) => updateField(field.key, Number(e.target.value))}
+                  className="w-full accent-[var(--brand-primary)]"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Live Preview */}
         <div
-          className="rounded-2xl border border-stone-200 p-5"
-          style={{ backgroundColor: form.surface }}
+          className="space-y-4 rounded-2xl border border-stone-200 p-5"
+          style={{ backgroundColor: form.surface, fontFamily: resolveFontStack(form) }}
         >
-          <div className="mb-3 text-[11px] font-bold text-stone-500">پیش‌نمایش زنده عناصر سایت</div>
+          <div className="text-[11px] font-bold text-stone-500">پیش‌نمایش زنده رنگ و تایپوگرافی سایت</div>
+          <div className="space-y-1">
+            <div className="font-black text-stone-900" style={{ fontSize: `${form.fontSizeH1}px` }}>
+              حجاب‌سرای چارقد — استایل شیک و مجلسی
+            </div>
+            <div className="font-bold text-stone-700" style={{ fontSize: `${form.fontSizeH2}px` }}>
+              جدیدترین مدل‌های چادر و عبا
+            </div>
+            <p
+              className="text-stone-600"
+              style={{ fontSize: `${form.fontSizeBody}px`, lineHeight: form.lineHeight }}
+            >
+              دوخت مزونی، پارچه‌های درجه‌یک کره‌ای و ارسال سریع به سراسر کشور.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
+            <span className="font-bold text-stone-700" style={{ fontSize: `${form.fontSizeMenu}px` }}>
+              فروشگاه · مجله · تماس با ما
+            </span>
+            <span className="font-bold text-stone-900" style={{ fontSize: `${form.fontSizeProductTitle}px` }}>
+              عبا جده مدل لعیا
+            </span>
+            <span className="font-black" style={{ color: form.primary, fontSize: `${form.fontSizePrice}px` }}>
+              ۱۱,۲۵۰,۰۰۰ تومان
+            </span>
             <button
               type="button"
-              className="rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
+              className="rounded-xl px-5 py-2 font-bold text-white shadow-sm transition"
               style={{
+                fontSize: `${form.fontSizeButton}px`,
                 background: `linear-gradient(to left, ${form.primary}, ${form.primaryHover})`,
               }}
             >
@@ -383,23 +594,14 @@ export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: 
             </button>
             <button
               type="button"
-              className="rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
-              style={{ backgroundColor: form.secondary }}
+              className="rounded-xl px-5 py-2 font-bold text-white shadow-sm transition"
+              style={{ fontSize: `${form.fontSizeButton}px`, backgroundColor: form.secondary }}
             >
-              دکمه مکمل (Secondary)
+              دکمه مکمل
             </button>
-            <span
-              className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
-              style={{ backgroundColor: form.primary }}
-            >
-              ۲۰٪ تخفیف
-            </span>
-            <span
-              className="text-base font-black"
-              style={{ color: form.primary }}
-            >
-              ۱۱,۲۵۰,۰۰۰ تومان
-            </span>
+          </div>
+          <div className="border-t border-stone-200 pt-2 text-stone-500" style={{ fontSize: `${form.fontSizeFooter}px` }}>
+            نمونه متن فوتر: تمامی حقوق برای حجاب‌سرای چارقد محفوظ است.
           </div>
         </div>
       </div>

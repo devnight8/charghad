@@ -46,7 +46,7 @@ const FEATURE_HIGHLIGHTS = [
 export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const { user, token, isAuthenticated } = useAuth();
-  const { ux } = useSiteConfig();
+  const { ux, productSets } = useSiteConfig();
   const [alertSaved, setAlertSaved] = useState(false);
 
   // Select first in-stock variant by default
@@ -131,12 +131,19 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           })
           .slice(0, 4),
       );
-      setComplementary(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
-        .sort((a, b) => Number(a.categorySlug === product.categorySlug) - Number(b.categorySlug === product.categorySlug))
-        .slice(0, 3));
+      const configuredSetSlugs = productSets[product.slug] || productSets[product.id] || [];
+      if (configuredSetSlugs.length > 0) {
+        setComplementary(
+          configuredSetSlugs
+            .map((slug) => items.find((item) => item.slug === slug))
+            .filter((item): item is StoreProduct => Boolean(item && item.slug !== product.slug)),
+        );
+      } else {
+        setComplementary([]);
+      }
     });
     return () => { active = false; };
-  },[product.slug,product.categorySlug]);
+  },[product.slug,product.id,product.categorySlug,productSets]);
 
   const handleAddToCart = () => {
     if (activeStock <= 0) return;
@@ -1081,7 +1088,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       </AnimatePresence>
 
       {/* Complete the Look (Bundle Set) */}
-      {ux.showCompleteTheLook && (
+      {ux.showCompleteTheLook && complementaryProducts.length > 0 && (
         <CompleteTheLook
           mainProduct={product}
           complementary={complementaryProducts}

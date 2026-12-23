@@ -3370,6 +3370,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       {(showAddProduct || editingProd) && token && (
         <ProductEditorModal
           product={editingProd}
+          allProducts={products}
           categories={categoriesList}
           attributes={attributesList}
           apiBase={API_BASE}

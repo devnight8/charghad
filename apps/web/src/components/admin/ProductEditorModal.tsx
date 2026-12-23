@@ -46,6 +46,7 @@ export interface AdminProductEditorData {
 
 interface ProductEditorModalProps {
   product: AdminProductEditorData | null;
+  allProducts?: AdminProductEditorData[];
   categories: ProductCategoryOption[];
   attributes: AdminAttributeRow[];
   apiBase: string;
@@ -159,6 +160,7 @@ function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[
 
 export function ProductEditorModal({
   product,
+  allProducts = [],
   categories,
   attributes,
   apiBase,
@@ -167,9 +169,13 @@ export function ProductEditorModal({
   onClose,
   onSaved,
 }: ProductEditorModalProps) {
-  const { ux } = useSiteConfig();
+  const { ux, productSets } = useSiteConfig();
   const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
   const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
+  const [selectedSetSlugs, setSelectedSetSlugs] = useState<string[]>(() =>
+    product ? productSets[product.slug] || productSets[product.id] || [] : [],
+  );
+  const [setSearch, setSetSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [showMedia, setShowMedia] = useState(false);
@@ -177,7 +183,11 @@ export function ProductEditorModal({
   useEffect(() => {
     setDraft(getDraft(product));
     setVariants(getVariantDrafts(product));
-  }, [product]);
+    setSelectedSetSlugs(
+      product ? productSets[product.slug] || productSets[product.id] || [] : [],
+    );
+    setSetSearch('');
+  }, [product, productSets]);
 
   const discountPercent = useMemo(() => {
     const price = Number(draft.basePrice);
@@ -287,6 +297,28 @@ export function ProductEditorModal({
         const data = await response.json().catch(() => ({}));
         toast.error(data.message || `ذخیره محصول انجام نشد (کد ${response.status}).`);
         return;
+      }
+      const targetSlug = draft.slug.trim();
+      if (targetSlug) {
+        const nextSets: Record<string, string[]> = { ...productSets };
+        if (product?.slug && product.slug !== targetSlug) {
+          delete nextSets[product.slug];
+        }
+        if (selectedSetSlugs.length > 0) {
+          nextSets[targetSlug] = [...new Set(selectedSetSlugs.filter((s) => s !== targetSlug))];
+        } else {
+          delete nextSets[targetSlug];
+        }
+        await fetch(`${apiBase}/admin/settings`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ key: 'productSets', value: nextSets }),
+        }).catch(() => null);
+        window.dispatchEvent(new Event('site-config:refresh'));
       }
       toast.success(product ? 'اطلاعات کامل محصول ذخیره شد.' : 'محصول جدید با موفقیت ثبت شد.');
       onSaved();
@@ -689,6 +721,80 @@ export function ProductEditorModal({
               apiBase={apiBase}
               token={token}
             />
+          </section>
+        )}
+
+        {allProducts.length > 0 && (
+          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-stone-800">ست پیشنهادی با این محصول</h3>
+                <p className="mt-1 text-[10px] text-stone-500">
+                  محصولاتی که تیک بزنید در باکس «ست پیشنهادی با این محصول» در صفحه همین محصول نمایش داده می‌شوند. اگر هیچ موردی انتخاب نشود، این بخش مخفی می‌ماند.
+                </p>
+              </div>
+              <span className="rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[#c5076d] ring-1 ring-pink-200">
+                {selectedSetSlugs.length.toLocaleString('fa-IR')} انتخاب شده
+              </span>
+            </div>
+            <input
+              type="text"
+              value={setSearch}
+              onChange={(e) => setSetSearch(e.target.value)}
+              placeholder="جستجوی محصول بر اساس نام یا نامک..."
+              className={fieldClass}
+            />
+            <div className="grid max-h-60 gap-2 overflow-y-auto rounded-xl border border-stone-100 bg-stone-50/70 p-2 sm:grid-cols-2">
+              {allProducts
+                .filter((item) => {
+                  if (product && (item.id === product.id || item.slug === product.slug)) return false;
+                  if (draft.slug.trim() && item.slug === draft.slug.trim()) return false;
+                  const q = setSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    item.title.toLowerCase().includes(q) ||
+                    item.slug.toLowerCase().includes(q)
+                  );
+                })
+                .map((item) => {
+                  const checked = selectedSetSlugs.includes(item.slug);
+                  const thumb = item.images?.[0]?.url || '/images/products/laya-2.webp';
+                  return (
+                    <label
+                      key={item.id}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2 transition ${
+                        checked
+                          ? 'border-[#e4097f] bg-pink-50/60 ring-1 ring-[#e4097f]/25'
+                          : 'border-stone-200 bg-white hover:border-stone-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setSelectedSetSlugs((prev) =>
+                            e.target.checked
+                              ? [...new Set([...prev, item.slug])]
+                              : prev.filter((slug) => slug !== item.slug),
+                          );
+                        }}
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-[#e4097f]"
+                      />
+                      <img
+                        src={thumb}
+                        alt={item.title}
+                        className="h-11 w-9 shrink-0 rounded-lg border border-stone-100 object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-bold text-stone-800">{item.title}</div>
+                        <div className="mt-0.5 text-[10px] font-semibold text-stone-500">
+                          {Number(item.basePrice || 0).toLocaleString('fa-IR')} تومان
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+            </div>
           </section>
         )}
 

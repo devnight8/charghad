@@ -240,6 +240,7 @@ const SiteConfigContext = createContext<{
   header: LiveHeaderSettings;
   ux: StorefrontUxSettings;
   homeCategories: HomeCategoriesSettings;
+  productSets: Record<string, string[]>;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
 }>({
@@ -248,6 +249,7 @@ const SiteConfigContext = createContext<{
   header: DEFAULT_HEADER_SETTINGS,
   ux: DEFAULT_UX_SETTINGS,
   homeCategories: DEFAULT_HOME_CATEGORIES,
+  productSets: {},
   videos: [],
   banners: [],
 });
@@ -260,6 +262,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
   const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
   const [homeCategories, setHomeCategories] = useState<HomeCategoriesSettings>(DEFAULT_HOME_CATEGORIES);
+  const [productSets, setProductSets] = useState<Record<string, string[]>>({});
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
 
@@ -337,6 +340,16 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             });
           }
           setUx(resolveUxSettings(data.settings?.storefrontUx));
+          if (data.settings?.productSets && typeof data.settings.productSets === 'object' && !Array.isArray(data.settings.productSets)) {
+            const rawSets = data.settings.productSets as Record<string, unknown>;
+            const cleanSets: Record<string, string[]> = {};
+            for (const [k, v] of Object.entries(rawSets)) {
+              if (Array.isArray(v)) {
+                cleanSets[k] = v.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+              }
+            }
+            setProductSets(cleanSets);
+          }
           if (data.settings?.homeCategories && typeof data.settings.homeCategories === 'object') {
             const hc = data.settings.homeCategories as Partial<HomeCategoriesSettings>;
             const cols = hc.columns === 2 || hc.columns === 3 || hc.columns === 4 ? hc.columns : 4;
@@ -369,7 +382,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, productSets, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

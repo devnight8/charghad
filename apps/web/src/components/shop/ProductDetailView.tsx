@@ -600,61 +600,84 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         </div>
       </div>
 
-      {/* 3 Tabs: مشخصات | توضیحات محصول | نظرات کاربران */}
-      <section className="mt-12 rounded-2xl border border-line-light bg-white p-6">
-        <div className="mb-6 flex flex-wrap gap-2 border-b border-line-light pb-3">
-          {[
-            { id: 'description', label: 'توضیحات محصول' },
-            { id: 'specs', label: 'مشخصات محصول' },
-            { id: 'reviews', label: `نظرات کاربران (${reviews.length.toLocaleString('fa-IR')})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`rounded-pill px-5 py-2 text-sm font-bold transition ${
-                activeTab === tab.id
-                  ? 'bg-brand text-white'
-                  : 'bg-surface text-ink-title hover:bg-surface-hover'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {activeTab === 'specs' && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(product.specs || [{ label: 'برند', value: 'حجاب‌سرای چارقد' }]).map((spec) => (
-              <div
-                key={spec.label}
-                className="flex items-center justify-between rounded-lg bg-surface px-4 py-3 text-sm"
-              >
-                <span className="font-semibold text-ink-muted">{spec.label}</span>
-                <span className="font-bold text-ink-heading">{spec.value}</span>
-              </div>
-            ))}
+      {/* 3 Tabs: توضیحات محصول | مشخصات محصول | نظرات کاربران */}
+      {(() => {
+        const validSpecs = (product.specs || []).filter(
+          (spec) => spec && spec.label?.trim() && spec.value?.trim()
+        );
+        const tabs = [
+          { id: 'description', label: 'توضیحات محصول' },
+          ...(validSpecs.length > 0 ? [{ id: 'specs', label: `مشخصات محصول (${validSpecs.length.toLocaleString('fa-IR')})` }] : []),
+          { id: 'reviews', label: `نظرات کاربران (${reviews.length.toLocaleString('fa-IR')})` },
+        ];
+        const specsCard = validSpecs.length > 0 ? (
+          <div className="overflow-hidden rounded-2xl border border-line-light bg-white">
+            <div className="flex items-center gap-2.5 border-b border-line-light bg-stone-50/90 px-4 py-3 sm:px-5">
+              <span className="h-4 w-1 rounded-full bg-brand" />
+              <h3 className="text-sm font-extrabold text-ink-heading sm:text-base">
+                مشخصات فنی محصول
+              </h3>
+            </div>
+            <dl className="divide-y divide-line-light/80">
+              {validSpecs.map((spec, idx) => (
+                <div
+                  key={`${spec.label}-${idx}`}
+                  className={`grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[minmax(160px,220px)_1fr] sm:items-center sm:gap-6 sm:px-5 ${
+                    idx % 2 === 1 ? 'bg-stone-50/60' : 'bg-white'
+                  }`}
+                >
+                  <dt className="font-bold text-ink-muted">{spec.label}</dt>
+                  <dd className="leading-7 font-semibold text-ink-heading">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        )}
+        ) : null;
 
-        {activeTab === 'description' && (product.description ? (
-          <article
-            className="product-seo-content max-w-4xl"
-            dangerouslySetInnerHTML={{
-              __html: sanitizeHtml(product.description),
-            }}
-          />
-        ) : product.shortDescription ? (
-          <div
-            className="product-seo-content max-w-4xl [&_li]:mb-1.5 [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
-            dangerouslySetInnerHTML={{
-              __html: sanitizeHtml(product.shortDescription, {
-                allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
-                allowedAttributes: {},
-              }),
-            }}
-          />
-        ) : null)}
+        return (
+          <section className="mt-12 rounded-2xl border border-line-light bg-white p-6">
+            <div className="mb-6 flex flex-wrap gap-2 border-b border-line-light pb-3">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  className={`rounded-pill px-5 py-2 text-sm font-bold transition ${
+                    activeTab === tab.id
+                      ? 'bg-brand text-white'
+                      : 'bg-surface text-ink-title hover:bg-surface-hover'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === 'specs' && specsCard}
+
+            {activeTab === 'description' && (
+              <div className="space-y-8">
+                {product.description ? (
+                  <article
+                    className="product-seo-content max-w-4xl"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeHtml(product.description),
+                    }}
+                  />
+                ) : product.shortDescription ? (
+                  <div
+                    className="product-seo-content max-w-4xl [&_li]:mb-1.5 [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeHtml(product.shortDescription, {
+                        allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
+                        allowedAttributes: {},
+                      }),
+                    }}
+                  />
+                ) : null}
+                {specsCard && <div className="max-w-4xl">{specsCard}</div>}
+              </div>
+            )}
 
         {activeTab === 'reviews' && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -747,7 +770,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             </div>
           </div>
         )}
-      </section>
+          </section>
+        );
+      })()}
 
       {recent.length > 0 && <section className="mt-12">
         <h2 className="mb-5 text-xl font-extrabold">اخیراً دیده‌اید</h2>

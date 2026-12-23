@@ -211,6 +211,58 @@ body {
   @apply my-5 border-line-light;
 }
 
+.product-seo-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.25rem 0;
+  border: 1px solid #e7e5e4;
+  border-radius: 1rem;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  line-height: 1.75;
+}
+
+.product-seo-content thead,
+.product-seo-content tbody {
+  display: table;
+  width: 100%;
+}
+
+.product-seo-content th {
+  text-align: right;
+  font-weight: 800;
+  color: #1c1917;
+  background-color: #fafaf9;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.product-seo-content td {
+  text-align: right;
+  color: #44403c;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid #f5f5f4;
+  vertical-align: top;
+}
+
+.product-seo-content tbody tr:nth-child(even) {
+  background-color: #fafaf9;
+}
+
+.product-seo-content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.product-seo-content td:first-child {
+  font-weight: 700;
+  color: #57534e;
+  white-space: nowrap;
+  width: 32%;
+}
+
 /* ==========================================
    ADMIN PANEL LUXURY DARK MODE (.admin-dark)
    High-contrast dark surfaces (4.5:1+) across all 14 tabs

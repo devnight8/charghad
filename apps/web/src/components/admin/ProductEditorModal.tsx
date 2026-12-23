@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -396,20 +396,159 @@ export function ProductEditorModal({
               onChange={(description) => updateDraft('description', description)}
             />
           </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-stone-600">ویژگی‌ها و مشخصات (نمایش در تب «مشخصات محصول»)</span>
-              <button type="button" onClick={() => updateDraft('specs', [...draft.specs, { label: '', value: '' }])} className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1.5 text-[11px] font-bold hover:bg-pink-50 hover:text-[#e4097f]">
-                <Plus className="h-3.5 w-3.5" /> افزودن ویژگی
-              </button>
-            </div>
-            {draft.specs.map((spec, index) => (
-              <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
-                <input value={spec.label} onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} placeholder="عنوان ویژگی (مثلاً جنس)" className={fieldClass} />
-                <input value={spec.value} onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => i === index ? { ...item, value: e.target.value } : item))} placeholder="مقدار (مثلاً کرپ)" className={fieldClass} />
-                <button type="button" onClick={() => updateDraft('specs', draft.specs.filter((_, i) => i !== index))} className="rounded-lg px-3 text-rose-500 hover:bg-rose-50" aria-label="حذف ویژگی">×</button>
+          <div className="space-y-3 rounded-xl border border-stone-200/80 bg-stone-50/60 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-extrabold text-stone-800">مشخصات فنی و ویژگی‌های محصول</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-500 ring-1 ring-stone-200">
+                  {draft.specs.length.toLocaleString('fa-IR')} مورد
+                </span>
               </div>
-            ))}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/<table[\s>]/i.test(draft.description) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(draft.description, 'text/html');
+                        const table = doc.querySelector('table');
+                        if (!table) return;
+                        const extracted: Array<{ label: string; value: string }> = [];
+                        table.querySelectorAll('tr').forEach((row) => {
+                          const cells = row.querySelectorAll('th, td');
+                          if (cells.length < 2) return;
+                          const label = (cells[0].textContent || '').trim();
+                          const value = (cells[1].textContent || '').trim();
+                          if (!label || !value) return;
+                          if (label === 'ویژگی' && (value === 'مشخصات' || value === 'مقدار' || value === 'توضیحات')) return;
+                          extracted.push({ label, value });
+                        });
+                        if (!extracted.length) {
+                          toast.error('ردیف معتبری در جدول توضیحات پیدا نشد.');
+                          return;
+                        }
+                        const existingLabels = new Set(draft.specs.map((s) => s.label.trim()));
+                        const merged = [
+                          ...draft.specs.filter((s) => s.label.trim() || s.value.trim()),
+                          ...extracted.filter((s) => !existingLabels.has(s.label)),
+                        ];
+                        updateDraft('specs', merged);
+                        const prev = table.previousElementSibling;
+                        if (prev && /^H[2-4]$/.test(prev.tagName) && /جدول مشخصات|مشخصات محصول/i.test(prev.textContent || '')) {
+                          prev.remove();
+                        }
+                        table.remove();
+                        updateDraft('description', doc.body.innerHTML.trim());
+                        toast.success(`${extracted.length.toLocaleString('fa-IR')} ویژگی از جدول توضیحات استخراج شد.`);
+                      } catch {
+                        toast.error('خطا در خواندن جدول توضیحات.');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"
+                    title="انتقال جدول HTML داخل توضیحات به این بخش و حذف نسخه تکراری از متن"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" /> استخراج جدول از توضیحات
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => updateDraft('specs', [...draft.specs, { label: '', value: '' }])}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-pink-50 hover:text-[#e4097f] hover:ring-pink-200"
+                >
+                  <Plus className="h-3.5 w-3.5" /> افزودن ویژگی
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold text-stone-400">قالب آماده:</span>
+              {['جنس پارچه', 'کشور مبدأ پارچه', 'قدبندی (سایز)', 'نوع مچ و آستین', 'نحوه بسته شدن', 'کاربرد', 'میزان چروک‌پذیری', 'ایستایی و وزن', 'نحوه شستشو', 'برند / تولیدکننده'].map((tpl) => {
+                const exists = draft.specs.some((s) => s.label.trim() === tpl);
+                return (
+                  <button
+                    key={tpl}
+                    type="button"
+                    disabled={exists}
+                    onClick={() => updateDraft('specs', [...draft.specs, { label: tpl, value: '' }])}
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                      exists
+                        ? 'cursor-default bg-pink-50 text-[#e4097f]/60 ring-1 ring-pink-100'
+                        : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-pink-50 hover:text-[#e4097f] hover:ring-pink-200'
+                    }`}
+                  >
+                    {exists ? `✓ ${tpl}` : `+ ${tpl}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            {draft.specs.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-stone-300 bg-white/70 px-3 py-4 text-center text-[11px] text-stone-500">
+                هنوز ویژگی‌ای ثبت نشده است. تا زمانی که این بخش خالی باشد، جدول مشخصات در صفحه محصول نمایش داده نمی‌شود.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {draft.specs.map((spec, index) => (
+                  <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 rounded-xl bg-white p-1.5 ring-1 ring-stone-200/80">
+                    <input
+                      value={spec.label}
+                      onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))}
+                      placeholder="عنوان ویژگی (مثلاً جنس پارچه)"
+                      className={fieldClass}
+                    />
+                    <input
+                      value={spec.value}
+                      onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => (i === index ? { ...item, value: e.target.value } : item)))}
+                      placeholder="مقدار (مثلاً ژرژت کره)"
+                      className={fieldClass}
+                    />
+                    <div className="flex items-center gap-0.5 pl-0.5">
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => {
+                          const next = [...draft.specs];
+                          [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                          updateDraft('specs', next);
+                        }}
+                        className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30"
+                        aria-label="انتقال به بالا"
+                        title="بالا"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === draft.specs.length - 1}
+                        onClick={() => {
+                          const next = [...draft.specs];
+                          [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                          updateDraft('specs', next);
+                        }}
+                        className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30"
+                        aria-label="انتقال به پایین"
+                        title="پایین"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateDraft('specs', draft.specs.filter((_, i) => i !== index))}
+                        className="rounded-lg p-1.5 text-rose-500 transition hover:bg-rose-50"
+                        aria-label="حذف ویژگی"
+                        title="حذف"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-[10px] text-stone-400">
+              این ویژگی‌ها به‌صورت جدول شیک در صفحه محصول (هم داخل توضیحات و هم در تب «مشخصات محصول») و همچنین در فیلترهای فروشگاه نمایش داده می‌شوند.
+            </p>
           </div>
         </section>
 

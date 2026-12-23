@@ -119,6 +119,31 @@
 html,
 body {
   font-family: var(--site-font-family, 'IRANSansX', Tahoma, sans-serif);
+  font-size: var(--fs-body, 14px);
+}
+
+main h1 {
+  font-size: var(--fs-h1);
+}
+
+main section > div > h2,
+main section > h2 {
+  font-size: var(--fs-h2);
+}
+
+main p {
+  line-height: var(--site-line-height);
+}
+
+header nav a,
+header nav button {
+  font-size: var(--fs-menu);
+}
+
+footer p,
+footer li a,
+footer li span {
+  font-size: var(--fs-footer);
 }
 
 .product-seo-content p,

@@ -225,8 +225,8 @@ export function AdminHomeCategoriesTab({
                   </div>
                   <div className="flex items-center justify-between border-t border-stone-100 px-2.5 py-1.5">
                     <div className="min-w-0">
-                      <div className="truncate text-[10px] font-black text-stone-900">{card.title}</div>
-                      {card.subtitle && <div className="truncate text-[8px] text-stone-500">{card.subtitle}</div>}
+                      <div className="truncate font-black text-stone-900" style={{ fontSize: 'var(--fs-product-title)' }}>{card.title}</div>
+                      {card.subtitle && <div className="truncate text-stone-500" style={{ fontSize: 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
                     </div>
                     <ChevronLeft className="h-3 w-3 shrink-0 text-stone-400" />
                   </div>
@@ -236,8 +236,8 @@ export function AdminHomeCategoriesTab({
                   {card.imageUrl && <img src={card.imageUrl} alt={card.title} className={pImgCls} />}
                   <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-xl bg-black/55 px-2.5 py-1.5 text-white backdrop-blur-md">
                     <div className="min-w-0">
-                      <div className="truncate text-[10px] font-black">{card.title}</div>
-                      {card.subtitle && <div className="truncate text-[8px] text-stone-200">{card.subtitle}</div>}
+                      <div className="truncate font-black" style={{ fontSize: 'var(--fs-product-title)' }}>{card.title}</div>
+                      {card.subtitle && <div className="truncate text-stone-200" style={{ fontSize: 'calc(var(--fs-body) - 3px)' }}>{card.subtitle}</div>}
                     </div>
                     <ChevronLeft className="h-3 w-3 shrink-0" />
                   </div>

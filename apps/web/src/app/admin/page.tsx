@@ -98,6 +98,7 @@ import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTa
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminStockAlertsTab } from '@/components/admin/AdminStockAlertsTab';
+import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
@@ -2334,7 +2335,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
 
                 {activeTab === 'stock-alerts' && token && (
-                  <AdminStockAlertsTab apiBase={API_BASE} token={token} />
+                  <AdminStockAlertsTab
+                    apiBase={API_BASE}
+                    token={token}
+                    smsPatterns={((settings?.sms as { patterns?: SmsPatternItem[] } | undefined)?.patterns) || []}
+                  />
                 )}
 
                 {/* 4. ORDERS & PRINTING */}

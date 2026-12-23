@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, ExternalLink, RefreshCw, Search, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 
 interface StockAlertRow {
   id: string;
@@ -26,9 +27,20 @@ interface StockAlertRow {
 interface AdminStockAlertsTabProps {
   apiBase: string;
   token: string;
+  smsPatterns?: SmsPatternItem[];
 }
 
-export function AdminStockAlertsTab({ apiBase, token }: AdminStockAlertsTabProps) {
+export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminStockAlertsTabProps) {
+  const usablePatterns = useMemo(
+    () => smsPatterns.filter((p) => p.active !== false && p.code?.trim()),
+    [smsPatterns],
+  );
+  const [selectedPatternCode, setSelectedPatternCode] = useState<string>(() => {
+    const stockMatch = smsPatterns.find(
+      (p) => p.active !== false && p.key === 'stock_alert' && p.code?.trim(),
+    );
+    return stockMatch?.code?.trim() || '';
+  });
   const [rows, setRows] = useState<StockAlertRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
@@ -100,7 +112,10 @@ export function AdminStockAlertsTab({ apiBase, token }: AdminStockAlertsTabProps
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ ids }),
+        body: JSON.stringify({
+          ids,
+          ...(selectedPatternCode ? { patternCode: selectedPatternCode } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -227,6 +242,21 @@ export function AdminStockAlertsTab({ apiBase, token }: AdminStockAlertsTabProps
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {usablePatterns.length > 0 && (
+              <select
+                value={selectedPatternCode}
+                onChange={(e) => setSelectedPatternCode(e.target.value)}
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 outline-none focus:border-[#e4097f]"
+                title="انتخاب پترن پیامک برای ارسال"
+              >
+                <option value="">پترن پیش‌فرض (خبرم کن)</option>
+                {usablePatterns.map((p) => (
+                  <option key={p.id || p.code} value={p.code.trim()}>
+                    {p.title} ({p.code.trim()})
+                  </option>
+                ))}
+              </select>
+            )}
             {selectedIds.length > 0 && (
               <button
                 type="button"

@@ -1,11 +1,96 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, MessageSquare, Save, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, MessageSquare, Plus, Save, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
 type SmsProvider = 'ippanel' | 'melipayamak' | 'kavenegar' | 'smsir' | 'console';
+
+export interface SmsPatternItem {
+  id: string;
+  key: string;
+  title: string;
+  code: string;
+  variables: string;
+  sampleText: string;
+  active: boolean;
+}
+
+export const DEFAULT_SMS_PATTERNS: SmsPatternItem[] = [
+  {
+    id: 'tpl_stock_alert',
+    key: 'stock_alert',
+    title: 'خبرم کن (موجود شدن محصول)',
+    code: '',
+    variables: 'product, link',
+    sampleText: 'سلام، %product% در حجاب‌سرای چارقد موجود شد. مشاهده و خرید: %link%',
+    active: true,
+  },
+  {
+    id: 'tpl_order_pending',
+    key: 'order_pending',
+    title: 'در انتظار پرداخت (ثبت سفارش)',
+    code: '',
+    variables: 'name, order_id, amount',
+    sampleText: '%name% عزیز، سفارش شماره %order_id% به مبلغ %amount% تومان ثبت شد و در انتظار پرداخت است.',
+    active: true,
+  },
+  {
+    id: 'tpl_order_paid',
+    key: 'order_paid',
+    title: 'پرداخت شده (تأیید سفارش)',
+    code: '',
+    variables: 'name, order_id, amount',
+    sampleText: '%name% عزیز، پرداخت سفارش شماره %order_id% به مبلغ %amount% تومان با موفقیت انجام شد.',
+    active: true,
+  },
+  {
+    id: 'tpl_order_processing',
+    key: 'order_processing',
+    title: 'در حال آماده‌سازی',
+    code: '',
+    variables: 'name, order_id',
+    sampleText: '%name% عزیز، سفارش شماره %order_id% در حال آماده‌سازی و بسته‌بندی است.',
+    active: true,
+  },
+  {
+    id: 'tpl_order_shipped',
+    key: 'order_shipped',
+    title: 'تحویل به پست (ارسال‌شده)',
+    code: '',
+    variables: 'name, order_id, tracking',
+    sampleText: '%name% عزیز، سفارش %order_id% تحویل پست شد. کد رهگیری: %tracking%',
+    active: true,
+  },
+  {
+    id: 'tpl_order_delivered',
+    key: 'order_delivered',
+    title: 'تحویل شده به مشتری',
+    code: '',
+    variables: 'name, order_id',
+    sampleText: '%name% عزیز، سفارش شماره %order_id% تحویل داده شد. ممنون از خرید شما از چارقد!',
+    active: true,
+  },
+  {
+    id: 'tpl_order_cancelled',
+    key: 'order_cancelled',
+    title: 'لغو شده',
+    code: '',
+    variables: 'name, order_id',
+    sampleText: '%name% عزیز، سفارش شماره %order_id% لغو شد. در صورت نیاز با پشتیبانی در تماس باشید.',
+    active: true,
+  },
+  {
+    id: 'tpl_order_refunded',
+    key: 'order_refunded',
+    title: 'مرجوع شده',
+    code: '',
+    variables: 'name, order_id',
+    sampleText: '%name% عزیز، درخواست مرجوعی سفارش شماره %order_id% ثبت و تکمیل شد.',
+    active: true,
+  },
+];
 
 interface SmsSettingsValue {
   provider: SmsProvider;
@@ -13,6 +98,7 @@ interface SmsSettingsValue {
   templateOtp: string;
   sender: string;
   patternVar: string;
+  patterns: SmsPatternItem[];
 }
 
 const PROVIDERS: { id: SmsProvider; label: string; hint: string }[] = [
@@ -57,12 +143,26 @@ export function AdminSmsSettingsTab({
   onRefresh: () => Promise<void> | void;
 }) {
   const initial = (settings.sms ?? {}) as Partial<SmsSettingsValue>;
+  const initialPatterns =
+    Array.isArray(initial.patterns) && initial.patterns.length > 0
+      ? initial.patterns.map((p, i) => ({
+          id: p.id || `tpl_${i}_${Date.now()}`,
+          key: p.key || '',
+          title: p.title || '',
+          code: p.code || '',
+          variables: p.variables || '',
+          sampleText: p.sampleText || '',
+          active: p.active !== false,
+        }))
+      : DEFAULT_SMS_PATTERNS;
+
   const [form, setForm] = useState<SmsSettingsValue>({
     provider: (initial.provider as SmsProvider) || 'ippanel',
     apiKey: initial.apiKey ?? '',
     templateOtp: initial.templateOtp ?? '',
     sender: initial.sender ?? '+983000505',
     patternVar: initial.patternVar ?? 'code',
+    patterns: initialPatterns,
   });
   const [showKey, setShowKey] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,6 +192,15 @@ export function AdminSmsSettingsTab({
             templateOtp: form.templateOtp.trim(),
             sender: form.sender.trim(),
             patternVar: form.patternVar.trim() || 'code',
+            patterns: form.patterns.map((p) => ({
+              id: p.id,
+              key: p.key.trim(),
+              title: p.title.trim(),
+              code: p.code.trim(),
+              variables: p.variables.trim(),
+              sampleText: p.sampleText.trim(),
+              active: p.active,
+            })),
           },
         }),
       });
@@ -237,6 +346,199 @@ export function AdminSmsSettingsTab({
               )}
             </div>
           )}
+
+          {/* Multi-pattern manager */}
+          <div className="space-y-4 border-t border-stone-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-stone-900">پترن‌ها و الگوهای پیامک</h3>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  برای هر رویداد می‌توانید کد الگوی تأییدشده را ثبت کنید و در بخش‌هایی مثل «خبرم کن» انتخاب کنید.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const existingKeys = new Set(form.patterns.map((p) => p.key.trim()));
+                    const missing = DEFAULT_SMS_PATTERNS.filter((d) => !existingKeys.has(d.key));
+                    if (!missing.length) {
+                      toast.info('همه پترن‌های پیش‌فرض از قبل موجود هستند.');
+                      return;
+                    }
+                    setForm((prev) => ({ ...prev, patterns: [...prev.patterns, ...missing] }));
+                    toast.success(`${missing.length.toLocaleString('fa-IR')} پترن پیش‌فرض اضافه شد.`);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> افزودن پیش‌فرض‌ها
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      patterns: [
+                        ...prev.patterns,
+                        {
+                          id: `tpl_custom_${Date.now()}`,
+                          key: `custom_${prev.patterns.length + 1}`,
+                          title: 'پترن جدید',
+                          code: '',
+                          variables: 'name',
+                          sampleText: '',
+                          active: true,
+                        },
+                      ],
+                    }))
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-[#c5076d] transition hover:bg-pink-100"
+                >
+                  <Plus className="h-3.5 w-3.5" /> افزودن پترن دلخواه
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {form.patterns.map((pattern, idx) => (
+                <div
+                  key={pattern.id}
+                  className={`rounded-2xl border p-4 transition ${
+                    pattern.active
+                      ? 'border-stone-200 bg-stone-50/70'
+                      : 'border-stone-100 bg-stone-50/40 opacity-65'
+                  }`}
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-stone-800">
+                      <input
+                        type="checkbox"
+                        checked={pattern.active}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx ? { ...item, active: e.target.checked } : item,
+                            ),
+                          }))
+                        }
+                        className="h-4 w-4 accent-[#e4097f]"
+                      />
+                      <span>{pattern.title || 'پترن بدون عنوان'}</span>
+                      {pattern.key && (
+                        <code className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-500 ring-1 ring-stone-200">
+                          {pattern.key}
+                        </code>
+                      )}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          patterns: prev.patterns.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50"
+                      title="حذف پترن"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> حذف
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <span className="mb-1 block text-[10px] font-bold text-stone-500">عنوان پترن</span>
+                      <input
+                        type="text"
+                        value={pattern.title}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx ? { ...item, title: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#e4097f]"
+                      />
+                    </div>
+                    <div>
+                      <span className="mb-1 block text-[10px] font-bold text-stone-500">کلید رویداد (Key)</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={pattern.key}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx ? { ...item, key: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        placeholder="stock_alert"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                      />
+                    </div>
+                    <div>
+                      <span className="mb-1 block text-[10px] font-bold text-stone-500">کد پترن (Pattern Code)</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={pattern.code}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx ? { ...item, code: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        placeholder="مثلاً x9a8b7c6d5"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                      />
+                    </div>
+                    <div>
+                      <span className="mb-1 block text-[10px] font-bold text-stone-500">نام متغیرها (با کاما)</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={pattern.variables}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx ? { ...item, variables: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        placeholder="product, link"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="mb-1 block text-[10px] font-bold text-stone-500">متن نمونه برای ثبت در پنل پیامک</span>
+                    <input
+                      type="text"
+                      value={pattern.sampleText}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          patterns: prev.patterns.map((item, i) =>
+                            i === idx ? { ...item, sampleText: e.target.value } : item,
+                          ),
+                        }))
+                      }
+                      placeholder="سلام، %product% موجود شد..."
+                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] text-stone-600 outline-none focus:border-[#e4097f]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           <div className="flex justify-end pt-2">
             <button

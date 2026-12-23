@@ -514,7 +514,7 @@ interface CmsAndSystemProps {
   banners: AdminBannerRow[];
   redirects: AdminRedirectRow[];
   auditLogs: AdminAuditRow[];
-  orders: Array<{ id: string; orderNumber: string; totalAmount: number; accountingSyncStatus?: string }>;
+  orders: Array<{ id: string; orderNumber: string; totalAmount: number; subtotal?: number; shippingCost?: number; accountingSyncStatus?: string }>;
   apiBase: string;
   token: string;
   onRefresh: () => void;
@@ -1016,27 +1016,56 @@ export function AdminSystemTab({
           <Database className="h-4 w-4 text-[#e4097f]" />
           مانیتورینگ همگام‌سازی پارسیک حساب
         </h3>
-        <div className="max-h-60 space-y-2 overflow-y-auto">
-          {orders.slice(0, 10).map((o) => (
-            <div key={o.id} className="flex items-center justify-between rounded-xl border border-gray-100 px-3 py-2 text-xs">
-              <div>
-                <span className="font-mono font-bold">{o.orderNumber}</span>
-                <span className="mr-2 text-gray-500">{formatPrice(o.totalAmount)} تومان</span>
+        <div className="max-h-80 space-y-2 overflow-y-auto">
+          {orders.slice(0, 15).map((o) => {
+            const rawStatus = String(o.accountingSyncStatus || '').trim();
+            const isSent = rawStatus.startsWith('SENT:');
+            const invoiceNo = isSent ? rawStatus.slice(5) : '';
+            const isPending = rawStatus === 'PENDING' || rawStatus === 'SENDING';
+            const displayAmount = o.totalAmount > 0 ? o.totalAmount : Math.max(0, (o.subtotal ?? 0) + (o.shippingCost ?? 0));
+            const statusLabel = isSent
+              ? `ثبت‌شده · فاکتور ${invoiceNo}`
+              : rawStatus === 'SENDING'
+                ? 'در حال ارسال…'
+                : rawStatus === 'PENDING'
+                  ? 'در انتظار ارسال'
+                  : 'نیازی به ارسال نیست';
+            const statusCls = isSent
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : isPending
+                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                : 'border-stone-200 bg-stone-100 text-stone-600';
+
+            return (
+              <div
+                key={o.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-stone-50/40 px-3.5 py-2.5 text-xs transition hover:bg-white"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <bdi dir="ltr" className="rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-stone-800 border border-stone-200/70">
+                    {o.orderNumber}
+                  </bdi>
+                  <span className="font-bold text-stone-600">
+                    {formatPrice(displayAmount)} تومان
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${statusCls}`}>
+                    {statusLabel}
+                  </span>
+                  {!isSent && (
+                    <button
+                      type="button"
+                      onClick={() => retryParsik(o.id)}
+                      className="flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                    >
+                      <RefreshCw className="h-3 w-3" /> ارسال مجدد
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700">
-                  {o.accountingSyncStatus || 'NOT_REQUIRED'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => retryParsik(o.id)}
-                  className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
-                >
-                  <RefreshCw className="h-3 w-3" /> ارسال مجدد
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
       )}

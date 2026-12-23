@@ -278,6 +278,28 @@ export function applyThemeCssVars(theme: ThemeSettings) {
   root.setProperty('--fs-footer', `${theme.fontSizeFooter || 13}px`);
 }
 
+export interface VirtualTryOnPublicSettings {
+  enabled: boolean;
+  mode: 'overlay' | 'ai';
+  buttonLabel: string;
+  privacyNote: string;
+  dailyLimit: number;
+  requireLogin: boolean;
+  allowedCategorySlugs: string[];
+  hasApiKey: boolean;
+}
+
+export const DEFAULT_VIRTUAL_TRY_ON: VirtualTryOnPublicSettings = {
+  enabled: false,
+  mode: 'overlay',
+  buttonLabel: 'پرو مجازی',
+  privacyNote: 'تصویر شما کاملاً محفوظ است، روی سرور ذخیره نمی‌شود و بلافاصله بعد از پرو حذف می‌گردد.',
+  dailyLimit: 5,
+  requireLogin: true,
+  allowedCategorySlugs: [],
+  hasApiKey: false,
+};
+
 export interface LiveBanner {
   id: string;
   placement: 'HERO_SLIDER' | 'PROMO_2COL' | 'PROMO_3COL';
@@ -390,6 +412,7 @@ const SiteConfigContext = createContext<{
   ux: StorefrontUxSettings;
   homeCategories: HomeCategoriesSettings;
   theme: ThemeSettings;
+  virtualTryOn: VirtualTryOnPublicSettings;
   productSets: Record<string, string[]>;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
@@ -400,6 +423,7 @@ const SiteConfigContext = createContext<{
   ux: DEFAULT_UX_SETTINGS,
   homeCategories: DEFAULT_HOME_CATEGORIES,
   theme: DEFAULT_THEME_SETTINGS,
+  virtualTryOn: DEFAULT_VIRTUAL_TRY_ON,
   productSets: {},
   videos: [],
   banners: [],
@@ -414,6 +438,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
   const [homeCategories, setHomeCategories] = useState<HomeCategoriesSettings>(DEFAULT_HOME_CATEGORIES);
   const [theme, setTheme] = useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
+  const [virtualTryOn, setVirtualTryOn] = useState<VirtualTryOnPublicSettings>(DEFAULT_VIRTUAL_TRY_ON);
   const [productSets, setProductSets] = useState<Record<string, string[]>>({});
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
@@ -532,6 +557,21 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
               // Ignore storage quota errors
             }
           }
+          if (data.settings?.virtualTryOn && typeof data.settings.virtualTryOn === 'object') {
+            const tv = data.settings.virtualTryOn as Partial<VirtualTryOnPublicSettings>;
+            setVirtualTryOn({
+              enabled: tv.enabled === true,
+              mode: tv.mode === 'ai' ? 'ai' : 'overlay',
+              buttonLabel: typeof tv.buttonLabel === 'string' && tv.buttonLabel.trim() ? tv.buttonLabel : DEFAULT_VIRTUAL_TRY_ON.buttonLabel,
+              privacyNote: typeof tv.privacyNote === 'string' && tv.privacyNote.trim() ? tv.privacyNote : DEFAULT_VIRTUAL_TRY_ON.privacyNote,
+              dailyLimit: typeof tv.dailyLimit === 'number' && Number.isFinite(tv.dailyLimit) ? tv.dailyLimit : DEFAULT_VIRTUAL_TRY_ON.dailyLimit,
+              requireLogin: tv.requireLogin !== false,
+              allowedCategorySlugs: Array.isArray(tv.allowedCategorySlugs)
+                ? tv.allowedCategorySlugs.filter((s): s is string => typeof s === 'string')
+                : [],
+              hasApiKey: tv.hasApiKey === true,
+            });
+          }
           if (data.settings?.productSets && typeof data.settings.productSets === 'object' && !Array.isArray(data.settings.productSets)) {
             const rawSets = data.settings.productSets as Record<string, unknown>;
             const cleanSets: Record<string, string[]> = {};
@@ -602,7 +642,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, theme, productSets, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, theme, virtualTryOn, productSets, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

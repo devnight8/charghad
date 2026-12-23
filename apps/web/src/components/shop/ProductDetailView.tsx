@@ -30,6 +30,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCard } from './ProductCard';
 import { ChadorComparisonModal, QuickSizeAssistantModal } from './ChadorComparisonModal';
+import { VirtualTryOnModal } from './VirtualTryOnModal';
 import { CompleteTheLook } from './CompleteTheLook';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -46,7 +47,8 @@ const FEATURE_HIGHLIGHTS = [
 export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const { user, token, isAuthenticated } = useAuth();
-  const { ux, productSets } = useSiteConfig();
+  const { ux, productSets, virtualTryOn } = useSiteConfig();
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const [alertSaved, setAlertSaved] = useState(false);
 
   // Select first in-stock variant by default
@@ -426,6 +428,19 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       <span>سایزیاب با قد</span>
                     </button>
                   )}
+                  {virtualTryOn.enabled &&
+                    (virtualTryOn.allowedCategorySlugs.length === 0 ||
+                      virtualTryOn.allowedCategorySlugs.includes(product.categorySlug) ||
+                      (product.categorySlugs || []).some((s) => virtualTryOn.allowedCategorySlugs.includes(s))) && (
+                      <button
+                        type="button"
+                        onClick={() => setTryOnOpen(true)}
+                        className="flex cursor-pointer items-center gap-1.5 rounded-md border border-brand bg-brand px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-brand-hover"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>{virtualTryOn.buttonLabel || 'پرو مجازی'}</span>
+                      </button>
+                    )}
                   {ux.showModelComparison && (
                     <button
                       type="button"
@@ -1098,6 +1113,17 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
       {/* Chador Model Comparison & Contextual Size Assistant Modals */}
       <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />
+      <VirtualTryOnModal
+        open={tryOnOpen}
+        onClose={() => setTryOnOpen(false)}
+        config={virtualTryOn}
+        productTitle={product.title}
+        galleryImages={galleryImages}
+        initialGarmentImage={currentImage}
+        apiBase={API_BASE}
+        token={token}
+        onAddToCart={handleAddToCart}
+      />
       <QuickSizeAssistantModal
         open={sizeAssistantOpen}
         onClose={() => setSizeAssistantOpen(false)}

@@ -105,6 +105,7 @@ import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
 import { AdminThemeTab } from '@/components/admin/AdminThemeTab';
+import { AdminVirtualTryOnTab } from '@/components/admin/AdminVirtualTryOnTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
@@ -144,6 +145,7 @@ type AdminTab =
   | 'banners'
   | 'home-categories'
   | 'theme-colors'
+  | 'virtual-try-on'
   | 'audit-logs'
   | 'system';
 
@@ -176,6 +178,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'banners',
   'home-categories',
   'theme-colors',
+  'virtual-try-on',
   'audit-logs',
   'system',
 ];
@@ -473,6 +476,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       banners: 'appearance',
       'home-categories': 'appearance',
       'theme-colors': 'appearance',
+      'virtual-try-on': 'appearance',
       'page-content': 'appearance',
       'magazine-cms': 'content',
       videos: 'content',
@@ -1565,6 +1569,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutDashboard className="h-4 w-4" /> },
         { id: 'theme-colors', label: 'رنگ‌بندی و فونت سایت', keywords: 'تم رنگ اصلی primary secondary tailwind پالت فونت سایز تایپوگرافی', icon: <Palette className="h-4 w-4" /> },
+        { id: 'virtual-try-on', label: 'پرو مجازی (AI / لایه‌ای)', keywords: 'پرو هوش مصنوعی تصویر تست لباس', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
     },
@@ -3320,6 +3325,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'theme-colors' && token && (
                   <AdminThemeTab
                     settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
+                {activeTab === 'virtual-try-on' && token && (
+                  <AdminVirtualTryOnTab
+                    settings={siteSettings}
+                    categories={categoriesList}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}

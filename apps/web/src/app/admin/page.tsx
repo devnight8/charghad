@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   BarChart3,
+  Bell,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -96,6 +97,7 @@ import {
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
+import { AdminStockAlertsTab } from '@/components/admin/AdminStockAlertsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
@@ -115,6 +117,7 @@ type AdminTab =
   | 'categories-seo'
   | 'attributes'
   | 'bulk-stock'
+  | 'stock-alerts'
   | 'orders'
   | 'returns'
   | 'tickets'
@@ -145,6 +148,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'categories-seo',
   'attributes',
   'bulk-stock',
+  'stock-alerts',
   'orders',
   'returns',
   'tickets',
@@ -456,6 +460,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'categories-seo': 'catalog',
       attributes: 'catalog',
       'bulk-stock': 'catalog',
+      'stock-alerts': 'catalog',
       coupons: 'catalog',
       'header-settings': 'appearance',
       'footer-settings': 'appearance',
@@ -1467,6 +1472,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', keywords: 'زیردسته محتوا faq', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
         { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
+        { id: 'stock-alerts', label: 'خبرم کن (موجودی)', keywords: 'پیامک ناموجود اطلاع رسانی', icon: <Bell className="h-4 w-4" /> },
         { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Tag className="h-4 w-4" /> },
       ],
     },
@@ -2325,6 +2331,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 3. BULK STOCK & PRICE EDITOR */}
                 {activeTab === 'bulk-stock' && token && (
                   <BulkStockTab variants={variants} apiBase={API_BASE} token={token} onSaved={fetchAll} />
+                )}
+
+                {activeTab === 'stock-alerts' && token && (
+                  <AdminStockAlertsTab apiBase={API_BASE} token={token} />
                 )}
 
                 {/* 4. ORDERS & PRINTING */}

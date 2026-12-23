@@ -139,7 +139,7 @@ export function ArticleDetailClient({
       <div className="fixed inset-x-0 top-0 z-50 h-1 bg-transparent">
         <div
           style={{ width: `${readProgress}%` }}
-          className="h-full bg-gradient-to-l from-[#e4097f] to-amber-500 transition-[width] duration-150"
+          className="h-full bg-gradient-to-l from-[var(--brand-primary)] to-amber-500 transition-[width] duration-150"
         />
       </div>
 
@@ -147,15 +147,15 @@ export function ArticleDetailClient({
       <header className="border-b border-stone-200/80 bg-white pt-8 pb-10">
         <div className="store-container max-w-4xl">
           <nav className="mb-4 flex flex-wrap items-center gap-2 text-xs text-stone-400">
-            <Link href="/" className="hover:text-[#e4097f]">
+            <Link href="/" className="hover:text-[var(--brand-primary)]">
               صفحه اصلی
             </Link>
             <span>/</span>
-            <Link href="/mag" className="hover:text-[#e4097f]">
+            <Link href="/mag" className="hover:text-[var(--brand-primary)]">
               مجله چارقد
             </Link>
             <span>/</span>
-            <span className="font-bold text-[#e4097f]">{article.category}</span>
+            <span className="font-bold text-[var(--brand-primary)]">{article.category}</span>
           </nav>
 
           <h1 className="text-2xl font-black leading-snug text-[#1C1917] sm:text-3xl lg:text-[34px]">
@@ -167,7 +167,7 @@ export function ArticleDetailClient({
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-stone-100 pt-5">
             <div className="flex flex-wrap items-center gap-4 text-xs text-stone-500">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-pink-50 text-[#e4097f]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-pink-50 text-[var(--brand-primary)]">
                   <User className="h-4 w-4" />
                 </div>
                 <div>
@@ -199,7 +199,7 @@ export function ArticleDetailClient({
                 }}
                 className={`flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
                   liked
-                    ? 'border-pink-200 bg-pink-50 text-[#e4097f]'
+                    ? 'border-pink-200 bg-pink-50 text-[var(--brand-primary)]'
                     : 'border-stone-200 bg-white text-stone-600 hover:border-pink-200'
                 }`}
               >
@@ -225,7 +225,7 @@ export function ArticleDetailClient({
                 type="button"
                 onClick={handleShare}
                 aria-label="اشتراک‌گذاری"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
               >
                 <Share2 className="h-3.5 w-3.5" />
               </button>
@@ -266,11 +266,11 @@ export function ArticleDetailClient({
                 className="flex w-full cursor-pointer items-center justify-between bg-pink-50/50 px-5 py-3.5 text-xs font-black text-[#1C1917]"
               >
                 <span className="flex items-center gap-2">
-                  <List className="h-4 w-4 text-[#e4097f]" />
+                  <List className="h-4 w-4 text-[var(--brand-primary)]" />
                   آنچه در این مقاله می‌خوانید
                 </span>
                 <ChevronDown
-                  className={`h-4 w-4 text-[#e4097f] transition-transform ${tocOpen ? 'rotate-180' : ''}`}
+                  className={`h-4 w-4 text-[var(--brand-primary)] transition-transform ${tocOpen ? 'rotate-180' : ''}`}
                 />
               </button>
               {tocOpen && (
@@ -279,9 +279,9 @@ export function ArticleDetailClient({
                     <li key={sec.id}>
                       <a
                         href={`#${sec.id}`}
-                        className="flex items-center gap-2 text-xs font-bold text-stone-600 transition hover:text-[#e4097f]"
+                        className="flex items-center gap-2 text-xs font-bold text-stone-600 transition hover:text-[var(--brand-primary)]"
                       >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[10px] font-black text-[#e4097f]">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[10px] font-black text-[var(--brand-primary)]">
                           {(idx + 1).toLocaleString('fa-IR')}
                         </span>
                         {sec.heading}
@@ -299,13 +299,13 @@ export function ArticleDetailClient({
                   className={[
                     'article-prose text-[15.5px] leading-[2.05] text-stone-700',
                     '[&_p]:mb-5 [&_p:last-child]:mb-0',
-                    '[&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2.5 [&_h2]:border-r-4 [&_h2]:border-[#e4097f] [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:font-black [&_h2]:leading-snug [&_h2]:text-[#1C1917] sm:[&_h2]:text-2xl',
+                    '[&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2.5 [&_h2]:border-r-4 [&_h2]:border-[var(--brand-primary)] [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:font-black [&_h2]:leading-snug [&_h2]:text-[#1C1917] sm:[&_h2]:text-2xl',
                     '[&_h3]:mt-7 [&_h3]:mb-3 [&_h3]:text-lg [&_h3]:font-black [&_h3]:text-stone-900',
                     '[&_h4]:mt-5 [&_h4]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-stone-800',
                     '[&_strong]:font-black [&_strong]:text-stone-900',
-                    '[&_a]:font-bold [&_a]:text-[#e4097f] [&_a]:underline [&_a]:decoration-pink-200 [&_a]:underline-offset-4 hover:[&_a]:decoration-[#e4097f]',
-                    '[&_ul]:my-5 [&_ul]:space-y-2.5 [&_ul]:pr-6 [&_ul]:list-disc [&_ul]:marker:text-[#e4097f]',
-                    '[&_ol]:my-5 [&_ol]:space-y-2.5 [&_ol]:pr-6 [&_ol]:list-decimal [&_ol]:marker:font-bold [&_ol]:marker:text-[#e4097f]',
+                    '[&_a]:font-bold [&_a]:text-[var(--brand-primary)] [&_a]:underline [&_a]:decoration-pink-200 [&_a]:underline-offset-4 hover:[&_a]:decoration-[var(--brand-primary)]',
+                    '[&_ul]:my-5 [&_ul]:space-y-2.5 [&_ul]:pr-6 [&_ul]:list-disc [&_ul]:marker:text-[var(--brand-primary)]',
+                    '[&_ol]:my-5 [&_ol]:space-y-2.5 [&_ol]:pr-6 [&_ol]:list-decimal [&_ol]:marker:font-bold [&_ol]:marker:text-[var(--brand-primary)]',
                     '[&_li]:leading-8',
                     '[&_blockquote]:my-7 [&_blockquote]:rounded-2xl [&_blockquote]:border-r-4 [&_blockquote]:border-amber-400 [&_blockquote]:bg-amber-50/70 [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:text-[15px] [&_blockquote]:font-medium [&_blockquote]:leading-8 [&_blockquote]:text-stone-800',
                     '[&_img]:my-7 [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border [&_img]:border-stone-200/80 [&_img]:shadow-md',
@@ -390,7 +390,7 @@ export function ArticleDetailClient({
                 <React.Fragment key={section.id}>
                   <section id={section.id} className="scroll-mt-28 space-y-4">
                     <h2 className="flex items-center gap-2.5 text-xl font-black text-[#1C1917]">
-                      <span className="h-6 w-1.5 rounded-full bg-[#e4097f]" />
+                      <span className="h-6 w-1.5 rounded-full bg-[var(--brand-primary)]" />
                       {section.heading}
                     </h2>
 
@@ -407,7 +407,7 @@ export function ArticleDetailClient({
                             key={idx}
                             className="flex items-start gap-2.5 text-xs leading-7 font-semibold text-stone-800 sm:text-sm"
                           >
-                            <CheckCircle2 className="mt-1.5 h-4 w-4 shrink-0 text-[#e4097f]" />
+                            <CheckCircle2 className="mt-1.5 h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
                             <span>{b}</span>
                           </li>
                         ))}
@@ -437,13 +437,13 @@ export function ArticleDetailClient({
                           className="h-24 w-18 shrink-0 rounded-xl object-cover shadow-sm"
                         />
                         <div>
-                          <span className="inline-block rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-black text-[#e4097f]">
+                          <span className="inline-block rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-black text-[var(--brand-primary)]">
                             پیشنهاد خرید مرتبط با این بخش
                           </span>
                           <div className="mt-1 text-sm font-black text-stone-900">
                             {inlineProduct.title}
                           </div>
-                          <div className="mt-1 text-sm font-black text-[#e4097f]">
+                          <div className="mt-1 text-sm font-black text-[var(--brand-primary)]">
                             {formatToman(inlineProduct.basePrice)}{' '}
                             <span className="text-[11px] font-normal">تومان</span>
                           </div>
@@ -451,7 +451,7 @@ export function ArticleDetailClient({
                       </div>
                       <Link
                         href={`/product/${inlineProduct.slug}`}
-                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
                       >
                         <ShoppingBag className="h-4 w-4" />
                         مشاهده و خرید
@@ -477,7 +477,7 @@ export function ArticleDetailClient({
                           >
                             <span>{faq.question}</span>
                             <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-[#e4097f] transition-transform ${
+                              className={`h-4 w-4 shrink-0 text-[var(--brand-primary)] transition-transform ${
                                 isOpen ? 'rotate-180' : ''
                               }`}
                             />
@@ -550,7 +550,7 @@ export function ArticleDetailClient({
 
                 <Link
                   href="/mag"
-                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#e4097f] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-primary)] hover:underline"
                 >
                   <ArrowRight className="h-3.5 w-3.5" />
                   بازگشت به مجله چارقد
@@ -561,7 +561,7 @@ export function ArticleDetailClient({
             {/* Article Comments Section (دیدگاه کاربران) */}
             <section className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-8">
               <h2 className="mb-5 flex items-center gap-2 text-lg font-black text-[#1C1917]">
-                <MessageSquare className="h-5 w-5 text-[#e4097f]" />
+                <MessageSquare className="h-5 w-5 text-[var(--brand-primary)]" />
                 دیدگاه و پرسش کاربران ({comments.length.toLocaleString('fa-IR')})
               </h2>
 
@@ -571,18 +571,18 @@ export function ArticleDetailClient({
                   value={commentAuthor}
                   onChange={(e) => setCommentAuthor(e.target.value)}
                   placeholder="نام و نام خانوادگی شما"
-                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
                 <textarea
                   rows={3}
                   value={commentBody}
                   onChange={(e) => setCommentBody(e.target.value)}
                   placeholder="سوال یا تجربه خود را درباره این مقاله بنویسید..."
-                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
                 <button
                   type="submit"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#c5076d]"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)]"
                 >
                   <Send className="h-3.5 w-3.5" />
                   ارسال دیدگاه
@@ -603,7 +603,7 @@ export function ArticleDetailClient({
                       </div>
                       <p className="leading-7 text-stone-600">{c.body}</p>
                       {c.reply && (
-                        <div className="mt-3 rounded-xl bg-pink-50/70 p-3 text-[11px] font-bold text-[#e4097f]">
+                        <div className="mt-3 rounded-xl bg-pink-50/70 p-3 text-[11px] font-bold text-[var(--brand-primary)]">
                           پاسخ تحریریه چارقد: {c.reply}
                         </div>
                       )}
@@ -621,7 +621,7 @@ export function ArticleDetailClient({
               {relatedProducts.length > 0 && (
                 <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
                   <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-[#1C1917]">
-                    <ShoppingBag className="h-4 w-4 text-[#e4097f]" />
+                    <ShoppingBag className="h-4 w-4 text-[var(--brand-primary)]" />
                     محصولات پیشنهادی این مقاله
                   </h3>
                   <div className="space-y-3">
@@ -637,14 +637,14 @@ export function ArticleDetailClient({
                           className="h-16 w-12 shrink-0 rounded-xl object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-extrabold text-stone-900 group-hover:text-[#e4097f]">
+                          <div className="truncate text-xs font-extrabold text-stone-900 group-hover:text-[var(--brand-primary)]">
                             {prod.title}
                           </div>
-                          <div className="mt-1 text-xs font-black text-[#e4097f]">
+                          <div className="mt-1 text-xs font-black text-[var(--brand-primary)]">
                             {formatToman(prod.basePrice)} تومان
                           </div>
                         </div>
-                        <ArrowLeft className="h-4 w-4 shrink-0 text-stone-300 group-hover:text-[#e4097f]" />
+                        <ArrowLeft className="h-4 w-4 shrink-0 text-stone-300 group-hover:text-[var(--brand-primary)]" />
                       </Link>
                     ))}
                   </div>
@@ -662,7 +662,7 @@ export function ArticleDetailClient({
                 </p>
                 <Link
                   href="/my-account"
-                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] py-2.5 text-xs font-bold text-white transition hover:bg-[#c5076d]"
+                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)]"
                 >
                   تنظیم پروفایل سایز
                 </Link>
@@ -675,7 +675,7 @@ export function ArticleDetailClient({
         <section className="mt-14">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-xl font-black text-[#1C1917]">مطالب پیشنهادی مجله چارقد</h2>
-            <Link href="/mag" className="text-xs font-extrabold text-[#e4097f] hover:underline">
+            <Link href="/mag" className="text-xs font-extrabold text-[var(--brand-primary)] hover:underline">
               مشاهده همه مقالات
             </Link>
           </div>
@@ -694,8 +694,8 @@ export function ArticleDetailClient({
                   />
                 </div>
                 <div className="p-4">
-                  <span className="text-[11px] font-bold text-[#e4097f]">{rel.category}</span>
-                  <h3 className="mt-1 text-sm font-black leading-6 text-stone-900 group-hover:text-[#e4097f]">
+                  <span className="text-[11px] font-bold text-[var(--brand-primary)]">{rel.category}</span>
+                  <h3 className="mt-1 text-sm font-black leading-6 text-stone-900 group-hover:text-[var(--brand-primary)]">
                     {rel.title}
                   </h3>
                   <div className="mt-2 text-[11px] text-stone-400">

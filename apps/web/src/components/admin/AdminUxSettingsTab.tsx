@@ -289,18 +289,18 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
                 onClick={() => setForm((prev) => ({ ...prev, loadingStyle: opt.id }))}
                 className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 text-right transition ${
                   active
-                    ? 'border-[#e4097f] bg-pink-50/40 ring-2 ring-pink-500/15'
+                    ? 'border-[var(--brand-primary)] bg-pink-50/40 ring-2 ring-pink-500/15'
                     : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 hover:bg-white'
                 }`}
               >
                 <div className="relative flex h-20 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-stone-200/80 bg-white p-2.5">
-                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#e4097f] via-[#f472b6] to-pink-200" />
+                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[var(--brand-primary)] via-[#f472b6] to-pink-200" />
                   {opt.id === 'bar' && (
                     <span className="text-[11px] font-bold text-stone-400">فضای کاملاً تمیز بدون نقطه</span>
                   )}
                   {opt.id === 'brand' && (
                     <div className="space-y-1 text-center">
-                      <div className="text-xs font-black text-[#e4097f]">حجاب‌سرای چارقد</div>
+                      <div className="text-xs font-black text-[var(--brand-primary)]">حجاب‌سرای چارقد</div>
                       <div className="mx-auto h-1 w-12 rounded-full bg-pink-200" />
                     </div>
                   )}
@@ -320,7 +320,7 @@ export function AdminUxSettingsTab({ settings, apiBase, token, isAdmin = false, 
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-black text-stone-900">{opt.title}</span>
                     {active && (
-                      <span className="rounded-full bg-[#e4097f] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] font-bold text-white">
                         فعال
                       </span>
                     )}

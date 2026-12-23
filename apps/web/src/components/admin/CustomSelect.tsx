@@ -152,7 +152,7 @@ export function CustomSelect({
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={`flex w-full items-center justify-between gap-2 rounded-2xl border bg-stone-50/90 px-3.5 py-2.5 text-right text-sm font-bold text-stone-800 outline-none transition ${
           open
-            ? 'border-[#e4097f] bg-white ring-4 ring-pink-500/10'
+            ? 'border-[var(--brand-primary)] bg-white ring-4 ring-pink-500/10'
             : 'border-stone-200 hover:border-stone-300 hover:bg-white'
         } disabled:cursor-not-allowed disabled:opacity-60 ${buttonClassName}`}
       >
@@ -161,7 +161,7 @@ export function CustomSelect({
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 ${
-            open ? 'rotate-180 text-[#e4097f]' : ''
+            open ? 'rotate-180 text-[var(--brand-primary)]' : ''
           }`}
         />
       </button>
@@ -184,7 +184,7 @@ export function CustomSelect({
                     setHighlightIndex(0);
                   }}
                   placeholder="جستجو…"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 py-1.5 pr-8 pl-3 text-xs font-medium text-stone-800 outline-none transition focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 py-1.5 pr-8 pl-3 text-xs font-medium text-stone-800 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
             </div>
@@ -208,7 +208,7 @@ export function CustomSelect({
                     onClick={() => selectOption(opt)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-right transition ${
                       isSelected
-                        ? 'bg-pink-50 text-[#e4097f]'
+                        ? 'bg-pink-50 text-[var(--brand-primary)]'
                         : isHighlighted
                           ? 'bg-stone-100 text-stone-900'
                           : 'text-stone-700 hover:bg-stone-50'
@@ -224,7 +224,7 @@ export function CustomSelect({
                         </div>
                       )}
                     </div>
-                    {isSelected && <Check className="h-4 w-4 shrink-0 text-[#e4097f]" />}
+                    {isSelected && <Check className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />}
                   </button>
                 );
               })

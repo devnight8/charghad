@@ -121,7 +121,7 @@ function NavigationProgressInner() {
       aria-hidden="true"
     >
       <div
-        className="h-full bg-gradient-to-l from-[#e4097f] via-[#f472b6] to-[#e4097f] shadow-[0_0_10px_rgba(228,9,127,0.65)] transition-[width,opacity] duration-200 ease-out"
+        className="h-full bg-gradient-to-l from-[var(--brand-primary)] via-[#f472b6] to-[var(--brand-primary)] shadow-[0_0_10px_rgba(228,9,127,0.65)] transition-[width,opacity] duration-200 ease-out"
         style={{
           width: `${progress}%`,
           opacity: progress >= 100 ? 0 : 1,

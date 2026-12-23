@@ -273,7 +273,7 @@ export function AdminParsikTab({
               onClick={() => setSubTab(id)}
               className={`cursor-pointer rounded-2xl px-4 py-2 text-xs font-bold transition ${
                 subTab === id
-                  ? 'bg-[#e4097f] text-white shadow-sm shadow-pink-500/20'
+                  ? 'bg-[var(--brand-primary)] text-white shadow-sm shadow-pink-500/20'
                   : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
               }`}
             >
@@ -285,7 +285,7 @@ export function AdminParsikTab({
           href="https://shop.zomorodonline.ir/swagger/index.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="px-3 py-1.5 text-[11px] font-bold text-[#e4097f] hover:underline"
+          className="px-3 py-1.5 text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
         >
           مستندات Swagger ↗
         </a>
@@ -299,7 +299,7 @@ export function AdminParsikTab({
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
               <Link2 className="h-5 w-5" />
             </div>
             <div>
@@ -318,7 +318,7 @@ export function AdminParsikTab({
               type="button"
               disabled={testing}
               onClick={handleTest}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-60"
             >
               <Wifi className="h-3.5 w-3.5" />
               {testing ? 'در حال تست…' : 'تست اتصال'}
@@ -349,7 +349,7 @@ export function AdminParsikTab({
       {/* Section 1: Web Service Connection */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Settings2 className="h-4 w-4 text-[#e4097f]" />
+          <Settings2 className="h-4 w-4 text-[var(--brand-primary)]" />
           ۱. تنظیمات اتصال به وب‌سرویس
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -359,7 +359,7 @@ export function AdminParsikTab({
               type="checkbox"
               checked={form.enabled}
               onChange={(e) => setForm((p) => ({ ...p, enabled: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
+              className="h-4 w-4 accent-[var(--brand-primary)]"
             />
           </label>
           <div>
@@ -369,7 +369,7 @@ export function AdminParsikTab({
               dir="ltr"
               value={form.baseUrl}
               onChange={(e) => setForm((p) => ({ ...p, baseUrl: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -381,7 +381,7 @@ export function AdminParsikTab({
                 value={form.token}
                 onChange={(e) => setForm((p) => ({ ...p, token: e.target.value }))}
                 placeholder="توکن وب‌سرویس پارسیک"
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <button
                 type="button"
@@ -405,7 +405,7 @@ export function AdminParsikTab({
               onChange={(e) =>
                 setForm((p) => ({ ...p, variantRequestTimeout: Number(e.target.value) || 15 }))
               }
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
@@ -414,7 +414,7 @@ export function AdminParsikTab({
               type="checkbox"
               checked={form.developerMode}
               onChange={(e) => setForm((p) => ({ ...p, developerMode: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
+              className="h-4 w-4 accent-[var(--brand-primary)]"
             />
           </label>
         </div>
@@ -423,7 +423,7 @@ export function AdminParsikTab({
       {/* Section 2: Products & Variants */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Package className="h-4 w-4 text-[#e4097f]" />
+          <Package className="h-4 w-4 text-[var(--brand-primary)]" />
           ۲. تنظیمات بخش کالاها و تنوع‌ها در پارسیک
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -505,7 +505,7 @@ export function AdminParsikTab({
                 type="checkbox"
                 checked={Boolean(form[key as keyof ParsikSettingsValue])}
                 onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.checked }))}
-                className="h-4 w-4 accent-[#e4097f]"
+                className="h-4 w-4 accent-[var(--brand-primary)]"
               />
             </label>
           ))}
@@ -515,7 +515,7 @@ export function AdminParsikTab({
       {/* Section 3: Invoices */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Receipt className="h-4 w-4 text-[#e4097f]" />
+          <Receipt className="h-4 w-4 text-[var(--brand-primary)]" />
           ۳. تنظیمات فاکتور پارسیک
         </h3>
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -525,7 +525,7 @@ export function AdminParsikTab({
               type="checkbox"
               checked={form.invoiceEnabled}
               onChange={(e) => setForm((p) => ({ ...p, invoiceEnabled: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
+              className="h-4 w-4 accent-[var(--brand-primary)]"
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">
@@ -534,7 +534,7 @@ export function AdminParsikTab({
               type="checkbox"
               checked={form.autoPushOrder}
               onChange={(e) => setForm((p) => ({ ...p, autoPushOrder: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
+              className="h-4 w-4 accent-[var(--brand-primary)]"
             />
           </label>
         </div>
@@ -546,7 +546,7 @@ export function AdminParsikTab({
               dir="ltr"
               value={form.bankAccount}
               onChange={(e) => setForm((p) => ({ ...p, bankAccount: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -557,7 +557,7 @@ export function AdminParsikTab({
               value={form.shippingProductId}
               onChange={(e) => setForm((p) => ({ ...p, shippingProductId: e.target.value }))}
               placeholder="مثال: 9999"
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -581,7 +581,7 @@ export function AdminParsikTab({
               value={form.defaultCustomerCode}
               onChange={(e) => setForm((p) => ({ ...p, defaultCustomerCode: e.target.value }))}
               placeholder="مثال: 1001"
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -602,7 +602,7 @@ export function AdminParsikTab({
       {/* Section 4: Customer Billing & Auto Sync */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Users className="h-4 w-4 text-[#e4097f]" />
+          <Users className="h-4 w-4 text-[var(--brand-primary)]" />
           ۴. صورتحساب مشتریان و زمان‌بندی به‌روزرسانی خودکار
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -612,7 +612,7 @@ export function AdminParsikTab({
               type="checkbox"
               checked={form.showCustomerBilling}
               onChange={(e) => setForm((p) => ({ ...p, showCustomerBilling: e.target.checked }))}
-              className="h-4 w-4 accent-[#e4097f]"
+              className="h-4 w-4 accent-[var(--brand-primary)]"
             />
           </label>
           <div>
@@ -621,7 +621,7 @@ export function AdminParsikTab({
               type="text"
               value={form.billingMenuTitle}
               onChange={(e) => setForm((p) => ({ ...p, billingMenuTitle: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -675,7 +675,7 @@ export function AdminParsikTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره…' : 'ذخیره همه تنظیمات پارسیک'}

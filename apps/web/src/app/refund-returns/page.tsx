@@ -63,16 +63,16 @@ export default async function RefundReturnsPage() {
 
           <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-black text-stone-900">
-              <Wallet className="h-5 w-5 text-[#e4097f]" />
+              <Wallet className="h-5 w-5 text-[var(--brand-primary)]" />
               {content.costsTitle}
             </h2>
             <ul className="space-y-3 text-xs leading-6 text-stone-600">
               <li className="flex items-start gap-2">
-                <Clock className="mt-1 h-4 w-4 shrink-0 text-[#e4097f]" />
+                <Clock className="mt-1 h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
                 <span className="whitespace-pre-line">{content.deliveryCost}</span>
               </li>
               <li className="flex items-start gap-2">
-                <ArrowRightLeft className="mt-1 h-4 w-4 shrink-0 text-[#e4097f]" />
+                <ArrowRightLeft className="mt-1 h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
                 <span className="whitespace-pre-line">{content.refundMethod}</span>
               </li>
             </ul>
@@ -82,7 +82,7 @@ export default async function RefundReturnsPage() {
         <div className="text-center">
           <Link
             href="/my-account"
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#e4097f] px-7 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-[#c5076d]"
+            className="inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-primary)] px-7 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-[var(--brand-primary-hover)]"
           >
             <ArrowRightLeft className="h-4 w-4" />
             {content.accountLabel}

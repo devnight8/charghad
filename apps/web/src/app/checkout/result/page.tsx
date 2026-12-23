@@ -65,7 +65,7 @@ function PaymentResultInner() {
               {amount > 0 && (
                 <div className="flex items-center justify-between border-t border-stone-200/70 pt-2.5">
                   <span className="text-stone-500">مبلغ پرداخت‌شده:</span>
-                  <span className="font-black text-[#e4097f]">{formatToman(amount)} تومان</span>
+                  <span className="font-black text-[var(--brand-primary)]">{formatToman(amount)} تومان</span>
                 </div>
               )}
             </div>
@@ -73,7 +73,7 @@ function PaymentResultInner() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/my-account"
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#1C1917] px-6 py-3 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#1C1917] px-6 py-3 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
               >
                 پیگیری سفارش در حساب کاربری
                 <ChevronLeft className="h-4 w-4" />
@@ -99,7 +99,7 @@ function PaymentResultInner() {
             <div className="mt-6 flex justify-center gap-3">
               <Link
                 href={orderNumber ? '/retry?order=' + encodeURIComponent(orderNumber) : '/my-account'}
-                className="rounded-2xl bg-[#e4097f] px-6 py-3 text-xs font-bold text-white hover:bg-[#c5076d]"
+                className="rounded-2xl bg-[var(--brand-primary)] px-6 py-3 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
               >
                 تلاش مجدد برای پرداخت
               </Link>

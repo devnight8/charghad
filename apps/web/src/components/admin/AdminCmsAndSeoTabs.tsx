@@ -136,7 +136,7 @@ function SerpPreviewCard({
     <div className="rounded-2xl border border-stone-200 bg-[#FAFAF9] p-4">
       <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-stone-500">
         <span className="flex items-center gap-1.5">
-          <Search className="h-3.5 w-3.5 text-[#e4097f]" />
+          <Search className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
           پیش‌نمایش زنده نتیجه گوگل (Google SERP)
         </span>
         <div className="flex items-center gap-2">
@@ -299,7 +299,7 @@ export function AdminSeoStudioTab({
             href="/sitemap.xml"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[#e4097f]"
+            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
           >
             مشاهده sitemap.xml <ExternalLink className="h-3 w-3" />
           </a>
@@ -307,7 +307,7 @@ export function AdminSeoStudioTab({
             href="/robots.txt"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[#e4097f]"
+            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
           >
             مشاهده robots.txt <ExternalLink className="h-3 w-3" />
           </a>
@@ -323,7 +323,7 @@ export function AdminSeoStudioTab({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
-              <Globe className="h-5 w-5 text-[#e4097f]" />
+              <Globe className="h-5 w-5 text-[var(--brand-primary)]" />
               تنظیمات جامع سئو و متاتگ‌های کل سایت
             </h2>
             <p className="mt-0.5 text-xs text-stone-500">
@@ -333,7 +333,7 @@ export function AdminSeoStudioTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4097f] disabled:opacity-50"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سئو'}
@@ -370,7 +370,7 @@ export function AdminSeoStudioTab({
               type="text"
               value={siteTitle}
               onChange={(e) => setSiteTitle(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white focus:ring-2 focus:ring-pink-500/15"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-pink-500/15"
             />
             <p className="mt-1 text-[11px] text-stone-400">بهترین طول برای نمایش کامل در گوگل: ۵۰ تا ۶۰ کاراکتر</p>
           </div>
@@ -381,7 +381,7 @@ export function AdminSeoStudioTab({
               type="text"
               value={titleTemplate}
               onChange={(e) => setTitleTemplate(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
             <p className="mt-1 text-[11px] text-stone-400">نمونه: %s | حجاب‌سرای چارقد</p>
           </div>
@@ -392,7 +392,7 @@ export function AdminSeoStudioTab({
               rows={2}
               value={metaDescription}
               onChange={(e) => setMetaDescription(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs leading-6 text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs leading-6 text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
             <p className="mt-1 text-[11px] text-stone-400">بهترین طول: ۱۲۰ تا ۱۵۵ کاراکتر شامل کلمات کلیدی اصلی</p>
           </div>
@@ -405,7 +405,7 @@ export function AdminSeoStudioTab({
               value={gscCode}
               onChange={(e) => setGscCode(e.target.value)}
               placeholder="google-site-verification=..."
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
 
@@ -417,7 +417,7 @@ export function AdminSeoStudioTab({
               value={gaId}
               onChange={(e) => setGaId(e.target.value)}
               placeholder="G-XXXXXXXXXX یا GTM-XXXX"
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
 
@@ -428,7 +428,7 @@ export function AdminSeoStudioTab({
               dir="ltr"
               value={ogImage}
               onChange={(e) => setOgImage(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
 
@@ -439,7 +439,7 @@ export function AdminSeoStudioTab({
               dir="ltr"
               value={robotsTxt}
               onChange={(e) => setRobotsTxt(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 font-mono text-[11px] text-stone-900 outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 font-mono text-[11px] text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
         </div>
@@ -448,7 +448,7 @@ export function AdminSeoStudioTab({
       {/* 301 Redirects Manager */}
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Link2 className="h-4 w-4 text-[#e4097f]" />
+          <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
           مدیریت ریدایرکت‌های ۳۰۱ (حفظ رتبه‌های گوگل پس از مهاجرت)
         </h3>
         <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -458,7 +458,7 @@ export function AdminSeoStudioTab({
             value={fromPath}
             onChange={(e) => setFromPath(e.target.value)}
             placeholder="/product/old-url"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
@@ -466,11 +466,11 @@ export function AdminSeoStudioTab({
             value={toPath}
             onChange={(e) => setToPath(e.target.value)}
             placeholder="/product/new-url"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <button
             type="submit"
-            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#c5076d]"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
           >
             <Plus className="h-4 w-4" /> افزودن ریدایرکت ۳۰۱
           </button>
@@ -780,7 +780,7 @@ export function AdminCategoriesSeoTab({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
-            <FolderTree className="h-4 w-4 text-[#e4097f]" />
+            <FolderTree className="h-4 w-4 text-[var(--brand-primary)]" />
             مدیریت دسته‌بندی‌های فروشگاه و سئو هر دسته
           </h2>
           <p className="text-[11px] text-stone-500">{categories.length} دسته‌بندی ثبت‌شده در MySQL</p>
@@ -803,7 +803,7 @@ export function AdminCategoriesSeoTab({
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
           >
             <Plus className="h-4 w-4" /> افزودن دسته‌بندی جدید
           </button>
@@ -826,7 +826,7 @@ export function AdminCategoriesSeoTab({
           }}
           className={`flex items-center justify-center rounded-2xl border-2 border-dashed px-4 py-3 text-xs font-bold transition ${
             dropTargetId === '__ROOT__'
-              ? 'border-[#e4097f] bg-pink-50 text-[#e4097f]'
+              ? 'border-[var(--brand-primary)] bg-pink-50 text-[var(--brand-primary)]'
               : 'border-stone-300 bg-stone-50 text-stone-500'
           }`}
         >
@@ -924,7 +924,7 @@ export function AdminCategoriesSeoTab({
                       }}
                       className={`transition ${
                         isDropTarget
-                          ? 'bg-pink-50 ring-2 ring-inset ring-[#e4097f]'
+                          ? 'bg-pink-50 ring-2 ring-inset ring-[var(--brand-primary)]'
                           : isDragging
                             ? 'opacity-45'
                             : depth > 0
@@ -949,7 +949,7 @@ export function AdminCategoriesSeoTab({
                               type="button"
                               onClick={() => toggleCollapse(cat.id)}
                               aria-label={isCollapsed ? `باز کردن زیردسته‌های ${cat.name}` : `بستن زیردسته‌های ${cat.name}`}
-                              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                             >
                               {isCollapsed ? (
                                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -958,7 +958,7 @@ export function AdminCategoriesSeoTab({
                               )}
                             </button>
                           ) : (
-                            <span className="inline-block w-6 text-center text-sm font-bold text-[#e4097f]/65" aria-hidden="true">
+                            <span className="inline-block w-6 text-center text-sm font-bold text-[var(--brand-primary)]/65" aria-hidden="true">
                               {depth > 0 ? '↳' : ''}
                             </span>
                           )}
@@ -974,7 +974,7 @@ export function AdminCategoriesSeoTab({
                           )}
 
                           {parentName ? (
-                            <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
+                            <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                               زیردسته از: {parentName}
                             </span>
                           ) : (
@@ -989,7 +989,7 @@ export function AdminCategoriesSeoTab({
                           href={`/${encodeURIComponent(cat.slug)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-[#e4097f] hover:underline"
+                          className="hover:text-[var(--brand-primary)] hover:underline"
                         >
                           /{cat.slug}
                         </a>
@@ -1012,7 +1012,7 @@ export function AdminCategoriesSeoTab({
                             onClick={() => void reorderSibling(cat, 'up', siblings)}
                             aria-label={`بالا بردن ${cat.name}`}
                             title="انتقال به بالا"
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-30"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -1022,14 +1022,14 @@ export function AdminCategoriesSeoTab({
                             onClick={() => void reorderSibling(cat, 'down', siblings)}
                             aria-label={`پایین آوردن ${cat.name}`}
                             title="انتقال به پایین"
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-30"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => openEdit(cat)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                           >
                             <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
                           </button>
@@ -1084,7 +1084,7 @@ export function AdminCategoriesSeoTab({
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1094,7 +1094,7 @@ export function AdminCategoriesSeoTab({
                   dir="ltr"
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1117,7 +1117,7 @@ export function AdminCategoriesSeoTab({
                   type="text"
                   value={form.badgeText}
                   onChange={(e) => setForm({ ...form, badgeText: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <AdminImageField label="تصویر دسته‌بندی" value={form.imageUrl} apiBase={apiBase} token={token}
@@ -1190,7 +1190,7 @@ export function AdminCategoriesSeoTab({
                   placeholder="مثلاً: خرید چادر مجلسی"
                   value={form.seoFocusKeyword}
                   onChange={(e) => setForm({ ...form, seoFocusKeyword: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1200,7 +1200,7 @@ export function AdminCategoriesSeoTab({
                   placeholder={form.name ? `پیش‌فرض: ${form.name}` : 'مثلاً: خرید چادر مجلسی شیک و جدید'}
                   value={form.seoH1}
                   onChange={(e) => setForm({ ...form, seoH1: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
@@ -1211,7 +1211,7 @@ export function AdminCategoriesSeoTab({
                 type="text"
                 value={form.seoTitle}
                 onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
-                className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
             <div>
@@ -1220,7 +1220,7 @@ export function AdminCategoriesSeoTab({
                 rows={2}
                 value={form.seoDescription}
                 onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
-                className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -1233,7 +1233,7 @@ export function AdminCategoriesSeoTab({
                   placeholder={`/${form.slug || 'category'}`}
                   value={form.seoCanonical}
                   onChange={(e) => setForm({ ...form, seoCanonical: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 sm:mt-5">
@@ -1242,7 +1242,7 @@ export function AdminCategoriesSeoTab({
                   type="checkbox"
                   checked={form.seoNoIndex}
                   onChange={(e) => setForm({ ...form, seoNoIndex: e.target.checked })}
-                  className="h-4 w-4 accent-[#e4097f]"
+                  className="h-4 w-4 accent-[var(--brand-primary)]"
                 />
               </label>
             </div>
@@ -1260,7 +1260,7 @@ export function AdminCategoriesSeoTab({
                     const template = `<h2>راهنمای خرید ${catName} در حجاب‌سرای چارقد</h2><p>در این صفحه می‌توانید جدیدترین مدل‌های ${catName} را با ضمانت اصالت پارچه، دوخت مزونی دقیق و امکان تعویض سایز بررسی و مقایسه کنید.</p><h3>نکات مهم هنگام انتخاب ${catName}</h3><ul><li><strong>جنس پارچه:</strong> انتخاب پارچه متناسب با فصل و موقعیت استفاده (مجلسی یا روزمره).</li><li><strong>سایز و قدبندی دقیق:</strong> استفاده از سایزیاب هوشمند چارقد برای انتخاب قد استاندارد.</li><li><strong>نگهداری و شستشو:</strong> شستشو با آب سرد و شوینده ملایم برای حفظ مشکی بودن و ریزش پارچه.</li></ul><h2>قیمت و خرید اینترنتی ${catName}</h2><p>تمامی محصولات با بسته‌بندی شیک و ارسال سریع به سراسر ایران تقدیم شما می‌شوند.</p>`;
                     setForm((prev) => ({ ...prev, description: prev.description ? prev.description + template : template }));
                   }}
-                  className="cursor-pointer rounded-lg border border-pink-200 bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[#e4097f] hover:bg-[#e4097f] hover:text-white"
+                  className="cursor-pointer rounded-lg border border-pink-200 bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white"
                 >
                   + درج ساختار آماده سئو (H2/H3)
                 </button>
@@ -1283,7 +1283,7 @@ export function AdminCategoriesSeoTab({
                   onClick={() =>
                     setForm((prev) => ({ ...prev, seoFaqs: [...prev.seoFaqs, { question: '', answer: '' }] }))
                   }
-                  className="cursor-pointer rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#e4097f]"
+                  className="cursor-pointer rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)]"
                 >
                   + افزودن سوال
                 </button>
@@ -1301,7 +1301,7 @@ export function AdminCategoriesSeoTab({
                           seoFaqs: prev.seoFaqs.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item)),
                         }))
                       }
-                      className="flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#e4097f]"
+                      className="flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
                     />
                     <button
                       type="button"
@@ -1323,7 +1323,7 @@ export function AdminCategoriesSeoTab({
                         seoFaqs: prev.seoFaqs.map((item, i) => (i === idx ? { ...item, answer: e.target.value } : item)),
                       }))
                     }
-                    className="w-full rounded-lg border border-stone-200 p-2.5 text-xs outline-none focus:border-[#e4097f]"
+                    className="w-full rounded-lg border border-stone-200 p-2.5 text-xs outline-none focus:border-[var(--brand-primary)]"
                   />
                 </div>
               ))}
@@ -1332,7 +1332,7 @@ export function AdminCategoriesSeoTab({
             <button
               type="submit"
               disabled={uploadingCategoryImage}
-              className="w-full cursor-pointer rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[#e4097f] disabled:opacity-50"
+              className="w-full cursor-pointer rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50"
             >
               ذخیره دسته‌بندی و سئو
             </button>
@@ -1454,7 +1454,7 @@ export function AdminMagazineCmsTab({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
-            <BookOpen className="h-4 w-4 text-[#e4097f]" />
+            <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />
             مدیریت مقالات مجله چارقد و سئو بلاگ
           </h2>
           <p className="text-[11px] text-stone-500">انتشار، ویرایش و بهینه‌سازی سئو مقالات مجله</p>
@@ -1462,7 +1462,7 @@ export function AdminMagazineCmsTab({
         <button
           type="button"
           onClick={startNew}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
         >
           <Plus className="h-4 w-4" /> نوشتن مقاله جدید
         </button>
@@ -1486,7 +1486,7 @@ export function AdminMagazineCmsTab({
                   className="h-16 w-24 shrink-0 rounded-xl object-cover"
                 />
                 <div>
-                  <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#e4097f]">
+                  <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                     {p.categoryName || 'مجله'}
                   </span>
                   <div className="mt-1 text-xs font-extrabold text-stone-900">{p.title}</div>
@@ -1497,7 +1497,7 @@ export function AdminMagazineCmsTab({
                 <button
                   type="button"
                   onClick={() => startEdit(p)}
-                  className="cursor-pointer rounded-xl border border-stone-200 p-2 text-stone-600 hover:text-[#e4097f]"
+                  className="cursor-pointer rounded-xl border border-stone-200 p-2 text-stone-600 hover:text-[var(--brand-primary)]"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                 </button>
@@ -1537,7 +1537,7 @@ export function AdminMagazineCmsTab({
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1548,7 +1548,7 @@ export function AdminMagazineCmsTab({
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
                   placeholder="best-black-chador-1405"
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1578,7 +1578,7 @@ export function AdminMagazineCmsTab({
                   value={form.excerpt}
                   onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
                   placeholder="خلاصه کوتاه ۲ خطی مقاله بدون تگ HTML..."
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs leading-6 outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-xs leading-6 outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1614,7 +1614,7 @@ export function AdminMagazineCmsTab({
                   type="text"
                   value={form.seoTitle}
                   onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <div>
@@ -1623,7 +1623,7 @@ export function AdminMagazineCmsTab({
                   type="text"
                   value={form.seoDescription}
                   onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
@@ -1633,14 +1633,14 @@ export function AdminMagazineCmsTab({
                 type="checkbox"
                 checked={form.isPublished}
                 onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-                className="accent-[#e4097f]"
+                className="accent-[var(--brand-primary)]"
               />
               نمایش مقاله در مجله
             </label>
             <button
               type="submit"
               disabled={uploadingCover}
-              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-md disabled:opacity-50"
+              className="w-full cursor-pointer rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3 text-xs font-bold text-white shadow-md disabled:opacity-50"
             >
               {form.isPublished ? 'ذخیره و انتشار مقاله' : 'ذخیرهٔ پیش‌نویس'}
             </button>
@@ -2005,13 +2005,13 @@ export function AdminSiteSettingsTab({
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
-            <Sliders className="h-5 w-5 text-[#e4097f]" />
+            <Sliders className="h-5 w-5 text-[var(--brand-primary)]" />
             تنظیمات عمومی سایت (تماس و شبکه‌های اجتماعی)
           </h2>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e4097f]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)]"
           >
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سایت'}
@@ -2025,7 +2025,7 @@ export function AdminSiteSettingsTab({
               type="text"
               value={brandName}
               onChange={(e) => setBrandName(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800">
@@ -2038,7 +2038,7 @@ export function AdminSiteSettingsTab({
               dir="ltr"
               value={phonePrimary}
               onChange={(e) => setPhonePrimary(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -2048,7 +2048,7 @@ export function AdminSiteSettingsTab({
               dir="ltr"
               value={phoneSecondary}
               onChange={(e) => setPhoneSecondary(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800 md:col-span-2">
@@ -2074,7 +2074,7 @@ export function AdminSiteSettingsTab({
             <button
               type="submit"
               disabled={savingFooter}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e4097f] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
               {savingFooter ? 'در حال ذخیره...' : 'ذخیره تنظیمات فوتر'}
@@ -2124,7 +2124,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('logoUrl', e.target.value)}
                 placeholder="آدرس لوگو (مثلاً /images/logo.png)"
                 aria-label="آدرس لوگوی فوتر"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2132,7 +2132,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('aboutTitle', e.target.value)}
                 placeholder="عنوان بخش درباره (از {brandName} برای نام برند استفاده کنید)"
                 aria-label="عنوان درباره فروشگاه"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <textarea
                 rows={3}
@@ -2140,7 +2140,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('aboutDescription', e.target.value)}
                 placeholder="متن درباره فروشگاه"
                 aria-label="متن درباره فروشگاه"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:col-span-2"
               />
             </div>
           </section>
@@ -2156,7 +2156,7 @@ export function AdminSiteSettingsTab({
                     guideLinks: [...current.guideLinks, { label: '', href: '' }],
                   }))
                 }
-                className="inline-flex items-center gap-1 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[#e4097f] hover:bg-pink-100"
+                className="inline-flex items-center gap-1 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[var(--brand-primary)] hover:bg-pink-100"
               >
                 <Plus className="h-3.5 w-3.5" />
                 افزودن پیوند
@@ -2168,7 +2168,7 @@ export function AdminSiteSettingsTab({
               onChange={(e) => updateFooterSetting('guideTitle', e.target.value)}
               placeholder="عنوان ستون پیوندها"
               aria-label="عنوان ستون پیوندها"
-              className="mb-3 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:max-w-md"
+              className="mb-3 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:max-w-md"
             />
             <div className="space-y-2">
               {footerDraft.guideLinks.map((link, index) => (
@@ -2179,7 +2179,7 @@ export function AdminSiteSettingsTab({
                     onChange={(e) => updateFooterLink(index, 'label', e.target.value)}
                     placeholder="متن پیوند"
                     aria-label={`متن پیوند ${index + 1}`}
-                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                   />
                   <input
                     type="text"
@@ -2188,7 +2188,7 @@ export function AdminSiteSettingsTab({
                     onChange={(e) => updateFooterLink(index, 'href', e.target.value)}
                     placeholder="/shop یا https://example.com"
                     aria-label={`نشانی پیوند ${index + 1}`}
-                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                   />
                   <button
                     type="button"
@@ -2220,7 +2220,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('contactTitle', e.target.value)}
                 placeholder="عنوان بخش تماس"
                 aria-label="عنوان بخش تماس"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2228,7 +2228,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('contactAddress', e.target.value)}
                 placeholder="نشانی و توضیحات تماس"
                 aria-label="نشانی فوتر"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2236,7 +2236,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('supportHours', e.target.value)}
                 placeholder="ساعت پاسخگویی"
                 aria-label="ساعت پاسخگویی"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2244,7 +2244,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('trustTitle', e.target.value)}
                 placeholder="عنوان نماد اعتماد"
                 aria-label="عنوان نماد اعتماد"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2252,7 +2252,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('trustLabel', e.target.value)}
                 placeholder="متن داخل نشان اعتماد"
                 aria-label="متن نشان اعتماد"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <input
                 type="text"
@@ -2260,7 +2260,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('trustDescription', e.target.value)}
                 placeholder="توضیح تکمیلی نشان اعتماد"
                 aria-label="توضیح نشان اعتماد"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <textarea
                 rows={2}
@@ -2268,7 +2268,7 @@ export function AdminSiteSettingsTab({
                 onChange={(e) => updateFooterSetting('copyrightText', e.target.value)}
                 placeholder="متن کپی‌رایت؛ {brandName} با نام برند جایگزین می‌شود"
                 aria-label="متن کپی‌رایت"
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
+                className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:col-span-2"
               />
             </div>
           </section>
@@ -2283,7 +2283,7 @@ export function AdminSiteSettingsTab({
               <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
                   <span>فاصله از بالا</span>
-                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.footerPaddingTop) || 64}px</span>
+                  <span className="font-mono text-[var(--brand-primary)]">{Number(footerDraft.footerPaddingTop) || 64}px</span>
                 </div>
                 <input
                   type="range"
@@ -2292,13 +2292,13 @@ export function AdminSiteSettingsTab({
                   step={4}
                   value={Number(footerDraft.footerPaddingTop) || 64}
                   onChange={(e) => updateFooterSetting('footerPaddingTop', Number(e.target.value))}
-                  className="w-full cursor-pointer accent-[#e4097f]"
+                  className="w-full cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
               <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
                   <span>فاصله از پایین</span>
-                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.footerPaddingBottom) || 40}px</span>
+                  <span className="font-mono text-[var(--brand-primary)]">{Number(footerDraft.footerPaddingBottom) || 40}px</span>
                 </div>
                 <input
                   type="range"
@@ -2307,13 +2307,13 @@ export function AdminSiteSettingsTab({
                   step={4}
                   value={Number(footerDraft.footerPaddingBottom) || 40}
                   onChange={(e) => updateFooterSetting('footerPaddingBottom', Number(e.target.value))}
-                  className="w-full cursor-pointer accent-[#e4097f]"
+                  className="w-full cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
               <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
                   <span>حداقل ارتفاع بخش مشکی</span>
-                  <span className="font-mono text-[#e4097f]">
+                  <span className="font-mono text-[var(--brand-primary)]">
                     {Number(footerDraft.footerMinHeight) > 0 ? `${footerDraft.footerMinHeight}px` : 'خودکار'}
                   </span>
                 </div>
@@ -2324,13 +2324,13 @@ export function AdminSiteSettingsTab({
                   step={10}
                   value={Number(footerDraft.footerMinHeight) || 0}
                   onChange={(e) => updateFooterSetting('footerMinHeight', Number(e.target.value))}
-                  className="w-full cursor-pointer accent-[#e4097f]"
+                  className="w-full cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
               <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
                   <span>ارتفاع لوگو</span>
-                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.logoHeight) || 48}px</span>
+                  <span className="font-mono text-[var(--brand-primary)]">{Number(footerDraft.logoHeight) || 48}px</span>
                 </div>
                 <input
                   type="range"
@@ -2339,7 +2339,7 @@ export function AdminSiteSettingsTab({
                   step={2}
                   value={Number(footerDraft.logoHeight) || 48}
                   onChange={(e) => updateFooterSetting('logoHeight', Number(e.target.value))}
-                  className="w-full cursor-pointer accent-[#e4097f]"
+                  className="w-full cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
             </div>
@@ -2369,7 +2369,7 @@ export function AdminSiteSettingsTab({
                   onChange={(e) => updateFooterSetting('trustLinkUrl', e.target.value)}
                   placeholder="https://trustseal.enamad.ir/?id=..."
                   aria-label="لینک نماد اعتماد"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
               <div>
@@ -2383,7 +2383,7 @@ export function AdminSiteSettingsTab({
                   onChange={(e) => updateFooterSetting('trustHtml', e.target.value)}
                   placeholder={'<a referrerpolicy="origin" target="_blank" href="..."><img src="..." alt="enamad" /></a>'}
                   aria-label="کد HTML نماد اعتماد"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-[11px] outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
             </div>
@@ -2415,7 +2415,7 @@ export function AdminSiteSettingsTab({
                     ],
                   }))
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[#e4097f] hover:bg-pink-100"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-pink-50 px-3 py-2 text-[11px] font-bold text-[var(--brand-primary)] hover:bg-pink-100"
               >
                 <Plus className="h-3.5 w-3.5" />
                 افزودن شبکه اجتماعی
@@ -2470,7 +2470,7 @@ export function AdminSiteSettingsTab({
                       onChange={(event) => updateFooterSocialLink(index, { name: event.target.value })}
                       placeholder="مثلاً اینستاگرام"
                       aria-label={`نام شبکه اجتماعی ${index + 1}`}
-                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                     />
                   </label>
                   <label className="block space-y-1.5">
@@ -2482,7 +2482,7 @@ export function AdminSiteSettingsTab({
                       onChange={(event) => updateFooterSocialLink(index, { url: event.target.value })}
                       placeholder="https://..."
                       aria-label={`لینک شبکه اجتماعی ${index + 1}`}
-                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-left text-xs outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-left text-xs outline-none focus:border-[var(--brand-primary)]"
                     />
                   </label>
                   <label className="block space-y-1.5">
@@ -2524,7 +2524,7 @@ export function AdminSiteSettingsTab({
                         type="checkbox"
                         checked={social.isActive}
                         onChange={(event) => updateFooterSocialLink(index, { isActive: event.target.checked })}
-                        className="h-4 w-4 accent-[#e4097f]"
+                        className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       نمایش
                     </label>
@@ -2566,7 +2566,7 @@ export function AdminSiteSettingsTab({
             <button
               type="submit"
               disabled={savingFooter}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c5076d] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
               {savingFooter ? 'در حال ذخیره...' : 'ذخیره و انتشار فوتر'}
@@ -2579,7 +2579,7 @@ export function AdminSiteSettingsTab({
       {mode === 'videos' && (
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-stone-900">
-          <Video className="h-4 w-4 text-[#e4097f]" />
+          <Video className="h-4 w-4 text-[var(--brand-primary)]" />
           مدیریت ویدیوهای تجربه خریداران (صفحه اول)
         </h3>
         <form noValidate onSubmit={addVideo} className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -2588,21 +2588,21 @@ export function AdminSiteSettingsTab({
             value={vidTitle}
             onChange={(e) => setVidTitle(e.target.value)}
             placeholder="عنوان (مثلاً رضایت خانم احمدی)"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
             value={vidCustomer}
             onChange={(e) => setVidCustomer(e.target.value)}
             placeholder="نام خریدار"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
             value={vidCity}
             onChange={(e) => setVidCity(e.target.value)}
             placeholder="شهر"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
@@ -2610,7 +2610,7 @@ export function AdminSiteSettingsTab({
             value={vidDuration}
             onChange={(e) => setVidDuration(e.target.value)}
             placeholder="00:30"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
@@ -2618,7 +2618,7 @@ export function AdminSiteSettingsTab({
             value={vidUrl}
             onChange={(e) => setVidUrl(e.target.value)}
             placeholder="/videos/testimonial-1.mp4"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <div className="sm:col-span-2 lg:col-span-4">
             <AdminImageField
@@ -2636,7 +2636,7 @@ export function AdminSiteSettingsTab({
             value={vidProductTitle}
             onChange={(e) => setVidProductTitle(e.target.value)}
             placeholder="عنوان محصول مرتبط"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <input
             type="text"
@@ -2644,14 +2644,14 @@ export function AdminSiteSettingsTab({
             value={vidProductSlug}
             onChange={(e) => setVidProductSlug(e.target.value)}
             placeholder="product-slug"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <textarea
             rows={2}
             value={vidQuote}
             onChange={(e) => setVidQuote(e.target.value)}
             placeholder="نظر یا نقل‌قول خریدار"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
+            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:col-span-2 lg:col-span-3"
           />
           <CustomSelect
             value={String(vidRating)}
@@ -2664,7 +2664,7 @@ export function AdminSiteSettingsTab({
           />
           <button
             type="submit"
-            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
           >
             <Plus className="h-4 w-4" /> افزودن ویدیو
           </button>
@@ -2694,7 +2694,7 @@ export function AdminSiteSettingsTab({
                         type="checkbox"
                         checked={v.isActive !== false}
                         onChange={(e) => updateVideo(v, { isActive: e.target.checked })}
-                        className="h-4 w-4 accent-[#e4097f]"
+                        className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       فعال
                     </label>
@@ -2744,21 +2744,21 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('title', e.target.value)}
                       placeholder="عنوان ویدیو"
                       aria-label="عنوان ویدیو"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <input
                       value={editingVideo.customerName || ''}
                       onChange={(e) => updateVideoDraft('customerName', e.target.value)}
                       placeholder="نام خریدار"
                       aria-label="نام خریدار"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <input
                       value={editingVideo.city || ''}
                       onChange={(e) => updateVideoDraft('city', e.target.value)}
                       placeholder="شهر"
                       aria-label="شهر"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <input
                       dir="ltr"
@@ -2766,7 +2766,7 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('duration', e.target.value)}
                       placeholder="مدت ویدیو (مثلاً 00:30)"
                       aria-label="مدت ویدیو"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <input
                       required
@@ -2775,7 +2775,7 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('videoUrl', e.target.value)}
                       placeholder="آدرس فایل ویدیو"
                       aria-label="آدرس فایل ویدیو"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <div className="sm:col-span-2">
                       <AdminImageField
@@ -2793,7 +2793,7 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('productTitle', e.target.value)}
                       placeholder="عنوان محصول مرتبط"
                       aria-label="عنوان محصول مرتبط"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <input
                       dir="ltr"
@@ -2801,7 +2801,7 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('productSlug', e.target.value)}
                       placeholder="شناسه محصول"
                       aria-label="شناسه محصول"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                     <textarea
                       rows={2}
@@ -2809,7 +2809,7 @@ export function AdminSiteSettingsTab({
                       onChange={(e) => updateVideoDraft('quote', e.target.value)}
                       placeholder="نظر یا نقل‌قول خریدار"
                       aria-label="نظر یا نقل‌قول خریدار"
-                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2 lg:col-span-3"
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:col-span-2 lg:col-span-3"
                     />
                     <CustomSelect
                       value={String(editingVideo.rating ?? 5)}
@@ -2826,7 +2826,7 @@ export function AdminSiteSettingsTab({
                         type="checkbox"
                         checked={editingVideo.isActive !== false}
                         onChange={(e) => updateVideoDraft('isActive', e.target.checked)}
-                        className="h-4 w-4 accent-[#e4097f]"
+                        className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       نمایش در سایت
                     </label>
@@ -2843,7 +2843,7 @@ export function AdminSiteSettingsTab({
                     <button
                       type="submit"
                       disabled={savingVideoId === v.id}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <Save className="h-4 w-4" />
                       {savingVideoId === v.id ? 'در حال ذخیره...' : 'ذخیره تغییرات'}

@@ -47,7 +47,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=JSON.parse(localStorage.getItem('charghad_theme')||'null');if(!t||typeof t!=='object')return;var isAdmin=location.pathname.indexOf('/admin')===0;if(isAdmin&&t.applyToAdmin===false)return;var r=document.documentElement.style;if(/^#[0-9a-fA-F]{6}$/.test(t.primary||''))r.setProperty('--brand-primary',t.primary);if(/^#[0-9a-fA-F]{6}$/.test(t.primaryHover||''))r.setProperty('--brand-primary-hover',t.primaryHover);if(/^#[0-9a-fA-F]{6}$/.test(t.secondary||''))r.setProperty('--brand-secondary',t.secondary);if(/^#[0-9a-fA-F]{6}$/.test(t.surface||''))r.setProperty('--surface-bg',t.surface);}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <SiteConfigProvider>
           <AuthProvider>

@@ -113,7 +113,7 @@ const EMPTY_DRAFT: ProductDraft = {
 };
 
 const fieldClass =
-  'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs outline-none transition focus:border-[#e4097f]';
+  'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)]';
 
 function getDraft(product: AdminProductEditorData | null): ProductDraft {
   if (!product) return EMPTY_DRAFT;
@@ -499,7 +499,7 @@ export function ProductEditorModal({
                 <button
                   type="button"
                   onClick={() => updateDraft('specs', [...draft.specs, { label: '', value: '' }])}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-pink-50 hover:text-[#e4097f] hover:ring-pink-200"
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-pink-50 hover:text-[var(--brand-primary)] hover:ring-pink-200"
                 >
                   <Plus className="h-3.5 w-3.5" /> افزودن ویژگی
                 </button>
@@ -518,8 +518,8 @@ export function ProductEditorModal({
                     onClick={() => updateDraft('specs', [...draft.specs, { label: tpl, value: '' }])}
                     className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                       exists
-                        ? 'cursor-default bg-pink-50 text-[#e4097f]/60 ring-1 ring-pink-100'
-                        : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-pink-50 hover:text-[#e4097f] hover:ring-pink-200'
+                        ? 'cursor-default bg-pink-50 text-[var(--brand-primary)]/60 ring-1 ring-pink-100'
+                        : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-pink-50 hover:text-[var(--brand-primary)] hover:ring-pink-200'
                     }`}
                   >
                     {exists ? `✓ ${tpl}` : `+ ${tpl}`}
@@ -609,7 +609,7 @@ export function ProductEditorModal({
               <input type="number" min={0} value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} className={fieldClass} />
             </label>
             <div className="flex items-end">
-              <div className="w-full rounded-xl bg-pink-50 px-3.5 py-2.5 text-xs font-bold text-[#c5076d]">
+              <div className="w-full rounded-xl bg-pink-50 px-3.5 py-2.5 text-xs font-bold text-[var(--brand-primary-hover)]">
                 {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف محاسبه‌شده` : 'بدون تخفیف فعال'}
               </div>
             </div>
@@ -653,11 +653,11 @@ export function ProductEditorModal({
           </div>
           <div className="flex flex-wrap gap-5">
             <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
-              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[#e4097f]" />
+              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
               محصول منتخب
             </label>
             <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
-              <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[#e4097f]" />
+              <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
               نمایش در پیشنهاد شگفت‌انگیز صفحه اول
             </label>
           </div>
@@ -674,7 +674,7 @@ export function ProductEditorModal({
                   <input aria-label="قیمت قبل از تخفیف تنوع" type="number" min={0} value={variant.compareAtPrice} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: e.target.value } : item))} placeholder="قیمت قبلی" className={fieldClass} />
                   <input aria-label="موجودی تنوع" type="number" min={0} value={variant.stock} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} className={fieldClass} />
                   <label className="flex items-center gap-1 text-[10px] text-stone-600">
-                    <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[#e4097f]" />
+                    <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[var(--brand-primary)]" />
                     فعال
                   </label>
                 </div>
@@ -693,7 +693,7 @@ export function ProductEditorModal({
                   {attribute.values.map((value) => {
                     const selected = draft.attributeValueIds.includes(value.id);
                     return (
-                      <button key={value.id} type="button" onClick={() => updateDraft('attributeValueIds', selected ? draft.attributeValueIds.filter((id) => id !== value.id) : [...draft.attributeValueIds, value.id])} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${selected ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white hover:border-[#e4097f]'}`}>
+                      <button key={value.id} type="button" onClick={() => updateDraft('attributeValueIds', selected ? draft.attributeValueIds.filter((id) => id !== value.id) : [...draft.attributeValueIds, value.id])} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${selected ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white hover:border-[var(--brand-primary)]'}`}>
                         {value.label}
                       </button>
                     );
@@ -733,7 +733,7 @@ export function ProductEditorModal({
                   محصولاتی که تیک بزنید در باکس «ست پیشنهادی با این محصول» در صفحه همین محصول نمایش داده می‌شوند. اگر هیچ موردی انتخاب نشود، این بخش مخفی می‌ماند.
                 </p>
               </div>
-              <span className="rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[#c5076d] ring-1 ring-pink-200">
+              <span className="rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200">
                 {selectedSetSlugs.length.toLocaleString('fa-IR')} انتخاب شده
               </span>
             </div>
@@ -764,7 +764,7 @@ export function ProductEditorModal({
                       key={item.id}
                       className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2 transition ${
                         checked
-                          ? 'border-[#e4097f] bg-pink-50/60 ring-1 ring-[#e4097f]/25'
+                          ? 'border-[var(--brand-primary)] bg-pink-50/60 ring-1 ring-[var(--brand-primary)]/25'
                           : 'border-stone-200 bg-white hover:border-stone-300'
                       }`}
                     >
@@ -778,7 +778,7 @@ export function ProductEditorModal({
                               : prev.filter((slug) => slug !== item.slug),
                           );
                         }}
-                        className="h-4 w-4 shrink-0 cursor-pointer accent-[#e4097f]"
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--brand-primary)]"
                       />
                       <img
                         src={thumb}
@@ -832,7 +832,7 @@ export function ProductEditorModal({
 
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>
-          <button type="submit" disabled={saving || uploadingImages} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f] disabled:opacity-50">
+          <button type="submit" disabled={saving || uploadingImages} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50">
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره...' : 'ذخیره کامل محصول'}
           </button>

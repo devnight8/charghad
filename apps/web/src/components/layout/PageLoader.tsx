@@ -208,11 +208,11 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
       >
         <div className="charghad-loading-bar" aria-hidden="true" />
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="animate-pulse bg-gradient-to-l from-[#1c1917] via-[#e4097f] to-[#1c1917] bg-[length:200%_100%] bg-clip-text text-2xl font-black tracking-tight text-transparent sm:text-3xl">
+          <div className="animate-pulse bg-gradient-to-l from-[#1c1917] via-[var(--brand-primary)] to-[#1c1917] bg-[length:200%_100%] bg-clip-text text-2xl font-black tracking-tight text-transparent sm:text-3xl">
             حجاب‌سرای چارقد
           </div>
           <div className="h-1 w-24 overflow-hidden rounded-full bg-pink-100">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-l from-[#e4097f] to-[#f472b6]" />
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-l from-[var(--brand-primary)] to-[#f472b6]" />
           </div>
           <p className="text-xs font-semibold text-stone-500">در حال بارگذاری…</p>
         </div>

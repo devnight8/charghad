@@ -113,7 +113,7 @@ export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange, mu
           void upload(files);
         }}
       />
-      <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#c5076d] disabled:opacity-60">
+      <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-60">
         <Upload aria-hidden="true" className="h-4 w-4" />
         {busy ? 'در حال بارگذاری…' : 'آپلود تصویر جدید'}
       </button>
@@ -248,7 +248,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="جستجوی نام یا Alt…"
-              className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           {!onSelect && <MediaUploadButton apiBase={apiBase} token={token} onUploaded={() => void load(source, search)} />}
@@ -267,7 +267,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
             <input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[#e4097f]"
+              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
           <div className="min-w-[200px] flex-1 space-y-1">
@@ -276,7 +276,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
               value={editAlt}
               onChange={(e) => setEditAlt(e.target.value)}
               placeholder="مثلاً: چادر مشکی مدل بحرینی"
-              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[#e4097f]"
+              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
           <div className="flex items-center gap-1.5">
@@ -348,7 +348,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                           type="button"
                           disabled={selected}
                           onClick={() => onSelect(url)}
-                          className="cursor-pointer rounded-lg bg-[#e4097f] px-2 py-1 text-[10px] font-bold text-white disabled:bg-stone-300"
+                          className="cursor-pointer rounded-lg bg-[var(--brand-primary)] px-2 py-1 text-[10px] font-bold text-white disabled:bg-stone-300"
                         >
                           {selected ? 'انتخاب شد' : selectLabel}
                         </button>

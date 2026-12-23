@@ -95,7 +95,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
             >
               <Printer className="h-4 w-4" />
               چاپ مستقیم
@@ -115,7 +115,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
             <div className="box rounded-xl border-2 border-gray-900 p-5 text-sm">
               <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
                 <div>
-                  <div className="text-base font-black text-[#e4097f]">حجاب‌سرای چارقد</div>
+                  <div className="text-base font-black text-[var(--brand-primary)]">حجاب‌سرای چارقد</div>
                   <div className="muted text-xs text-gray-500">charghadhejab.com | پشتیبانی: ۰۹۱۶۲۹۱۳۵۰۱</div>
                 </div>
                 <div className="text-left">
@@ -156,7 +156,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
             <div className="box rounded-xl border border-gray-200 p-5 text-sm">
               <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
                 <div>
-                  <div className="text-lg font-black text-[#e4097f]">فروشگاه اینترنتی حجاب‌سرای چارقد</div>
+                  <div className="text-lg font-black text-[var(--brand-primary)]">فروشگاه اینترنتی حجاب‌سرای چارقد</div>
                   <div className="muted text-xs text-gray-500">فاکتور فروش رسمی مشتری</div>
                 </div>
                 <div className="text-left text-xs">
@@ -220,7 +220,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                   </div>
                 ) : null}
                 <div>هزینه ارسال: {order.shippingCost ? `${formatPrice(order.shippingCost)} تومان` : 'رایگان'}</div>
-                <div className="mt-1 rounded-lg bg-pink-50 px-3 py-1.5 text-sm font-black text-[#e4097f]">
+                <div className="mt-1 rounded-lg bg-pink-50 px-3 py-1.5 text-sm font-black text-[var(--brand-primary)]">
                   مبلغ قابل پرداخت / پرداخت‌شده: {formatPrice(order.totalAmount)} تومان
                 </div>
               </div>

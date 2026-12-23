@@ -89,7 +89,7 @@ export function ConfirmDialog({
                 className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white shadow-sm transition disabled:opacity-60 ${
                   danger
                     ? 'bg-rose-600 shadow-rose-600/20 hover:bg-rose-700'
-                    : 'bg-[#e4097f] shadow-pink-500/20 hover:bg-[#c5076d]'
+                    : 'bg-[var(--brand-primary)] shadow-pink-500/20 hover:bg-[var(--brand-primary-hover)]'
                 }`}
               >
                 {loading ? 'در حال انجام…' : confirmLabel}

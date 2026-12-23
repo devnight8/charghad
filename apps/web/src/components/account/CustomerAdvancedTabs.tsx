@@ -109,7 +109,7 @@ export function SmartSizeProfileTab({
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] via-[#28221f] to-[#1C1917] p-6 text-white shadow-xl">
-        <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-[#e4097f]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
@@ -140,7 +140,7 @@ export function SmartSizeProfileTab({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-xs font-extrabold text-stone-800">قد شما (سانتی‌متر)</label>
-            <span className="rounded-xl bg-pink-50 px-3 py-1 text-sm font-black text-[#e4097f]">
+            <span className="rounded-xl bg-pink-50 px-3 py-1 text-sm font-black text-[var(--brand-primary)]">
               {heightCm} سانتی‌متر
             </span>
           </div>
@@ -150,7 +150,7 @@ export function SmartSizeProfileTab({
             max={185}
             value={heightCm}
             onChange={(e) => setHeightCm(Number(e.target.value))}
-            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[#e4097f]"
+            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[var(--brand-primary)]"
           />
           <div className="mt-1.5 flex justify-between text-[10px] font-bold text-stone-400">
             <span>۱۴۰ سانت</span>
@@ -176,7 +176,7 @@ export function SmartSizeProfileTab({
                 onClick={() => setFitPreference(opt.id)}
                 className={`rounded-2xl border p-3.5 text-right transition ${
                   fitPreference === opt.id
-                    ? 'border-[#e4097f] bg-pink-50/60 ring-2 ring-[#e4097f]/20'
+                    ? 'border-[var(--brand-primary)] bg-pink-50/60 ring-2 ring-[var(--brand-primary)]/20'
                     : 'border-stone-200 hover:border-stone-300'
                 }`}
               >
@@ -215,7 +215,7 @@ export function SmartSizeProfileTab({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3 text-xs font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3 text-xs font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-50"
         >
           <Ruler className="h-4 w-4" />
           {saving ? 'در حال ذخیره...' : 'ذخیره پروفایل سایز اختصاصی'}
@@ -399,14 +399,14 @@ export function ReturnsAndAlertsTab({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <ArrowRightLeft className="h-4 w-4 text-[#e4097f]" />
+          <ArrowRightLeft className="h-4 w-4 text-[var(--brand-primary)]" />
           درخواست آنلاین تعویض سایز / مرجوعی
         </h3>
         <form noValidate onSubmit={handleSubmitReturn} className="space-y-3">
           <select
             value={orderId}
             onChange={(e) => setOrderId(e.target.value)}
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           >
             <option value="">انتخاب سفارش...</option>
             {orders.map((o) => (
@@ -443,11 +443,11 @@ export function ReturnsAndAlertsTab({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="توضیح کوتاه (مثلاً قد ۱۶۰ کمی کوتاه بود و قصد تعویض با ۱۶۵ دارم)..."
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110"
+            className="w-full rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110"
           >
             ارسال درخواست تعویض / مرجوعی
           </button>
@@ -514,7 +514,7 @@ export function ReturnsAndAlertsTab({
                   />
                   <div>
                     <div className="font-extrabold text-stone-900">{title}</div>
-                    <div className="mt-0.5 text-[11px] font-bold text-[#e4097f]">
+                    <div className="mt-0.5 text-[11px] font-bold text-[var(--brand-primary)]">
                       سایز درخواستی: {a.variantLabel || 'همه سایزها'}
                     </div>
                   </div>
@@ -591,7 +591,7 @@ export function TicketsAndReviewsTab({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <MessageSquare className="h-4 w-4 text-[#e4097f]" />
+          <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" />
           پشتیبانی اختصاصی و تیکت‌ها
         </h3>
         <form noValidate onSubmit={createTicket} className="space-y-2.5">
@@ -600,7 +600,7 @@ export function TicketsAndReviewsTab({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="موضوع تیکت (مثلاً مشاوره سایز عبا لعیا)"
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <div className="grid grid-cols-2 gap-2">
             <select
@@ -630,11 +630,11 @@ export function TicketsAndReviewsTab({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="پیام خود را بنویسید..."
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#1C1917] py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+            className="w-full rounded-xl bg-[#1C1917] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
           >
             ارسال تیکت به پشتیبانی
           </button>
@@ -645,7 +645,7 @@ export function TicketsAndReviewsTab({
             <div key={t.id} className="rounded-2xl border border-stone-100 p-3.5 text-xs">
               <div className="mb-2 flex items-center justify-between font-extrabold">
                 <span>{t.subject}</span>
-                <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] text-[#e4097f]">{t.status}</span>
+                <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] text-[var(--brand-primary)]">{t.status}</span>
               </div>
               <div className="mb-2 max-h-36 space-y-1.5 overflow-y-auto">
                 {t.messages.map((m) => (
@@ -669,7 +669,7 @@ export function TicketsAndReviewsTab({
                     placeholder="ارسال پاسخ..."
                     className="flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
                   />
-                  <button type="button" onClick={() => replyTicket(t.id)} className="rounded-xl bg-[#e4097f] px-3.5 text-white">
+                  <button type="button" onClick={() => replyTicket(t.id)} className="rounded-xl bg-[var(--brand-primary)] px-3.5 text-white">
                     <Send className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -692,14 +692,14 @@ export function TicketsAndReviewsTab({
           reviews.map((r) => (
             <div key={r.id} className="rounded-2xl border border-stone-100 p-4 text-xs">
               <div className="mb-1.5 flex items-center justify-between">
-                <Link href={`/product/${r.product.slug}`} className="font-extrabold text-stone-900 hover:text-[#e4097f]">
+                <Link href={`/product/${r.product.slug}`} className="font-extrabold text-stone-900 hover:text-[var(--brand-primary)]">
                   {r.product.title}
                 </Link>
                 <span className="rounded-lg bg-amber-50 px-2 py-0.5 font-black text-amber-600">★ {r.rating}</span>
               </div>
               <p className="leading-6 text-stone-600">{r.body}</p>
               {r.storeReply && (
-                <div className="mt-2.5 rounded-xl bg-pink-50 p-2.5 text-[11px] font-bold text-[#e4097f]">
+                <div className="mt-2.5 rounded-xl bg-pink-50 p-2.5 text-[11px] font-bold text-[var(--brand-primary)]">
                   پاسخ حجاب‌سرای چارقد: {r.storeReply}
                 </div>
               )}

@@ -184,7 +184,7 @@ export function AdminSepehrPayTab({
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
@@ -203,7 +203,7 @@ export function AdminSepehrPayTab({
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#e4097f] shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] shadow-xs">
                 <CreditCard className="h-5 w-5" />
               </div>
               <div>
@@ -278,7 +278,7 @@ export function AdminSepehrPayTab({
                 placeholder="کد ترمینال سپهر پی"
                 value={sepehr.terminalId}
                 onChange={(e) => setSepehr((p) => ({ ...p, terminalId: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
               <button
                 type="button"
@@ -313,7 +313,7 @@ export function AdminSepehrPayTab({
               type="text"
               value={sepehr.title}
               onChange={(e) => setSepehr((p) => ({ ...p, title: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
 
@@ -338,7 +338,7 @@ export function AdminSepehrPayTab({
               rows={2}
               value={sepehr.description}
               onChange={(e) => setSepehr((p) => ({ ...p, description: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
         </div>
@@ -355,7 +355,7 @@ export function AdminSepehrPayTab({
                 void navigator.clipboard.writeText(callbackUrl);
                 toast.success('آدرس بازگشت کپی شد.');
               }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[#e4097f] hover:text-[#e4097f]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
             >
               <Copy className="h-3.5 w-3.5" />
               کپی
@@ -367,7 +367,7 @@ export function AdminSepehrPayTab({
           <button
             type="submit"
             disabled={savingSepehr}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
             {savingSepehr ? 'در حال ذخیره…' : 'ذخیره تنظیمات سپهر پی'}
@@ -406,7 +406,7 @@ export function AdminSepehrPayTab({
                 onChange={(e) =>
                   setCard((p) => ({ ...p, number: e.target.value.replace(/\D/g, '').slice(0, 16) }))
                 }
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center font-mono text-sm font-bold tracking-widest outline-none focus:border-[#e4097f] focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center font-mono text-sm font-bold tracking-widest outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -419,7 +419,7 @@ export function AdminSepehrPayTab({
                   type="text"
                   value={card.holder}
                   onChange={(e) => setCard((p) => ({ ...p, holder: e.target.value }))}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
               <div>
@@ -431,7 +431,7 @@ export function AdminSepehrPayTab({
                   type="text"
                   value={card.bank}
                   onChange={(e) => setCard((p) => ({ ...p, bank: e.target.value }))}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
             </div>
@@ -462,7 +462,7 @@ export function AdminSepehrPayTab({
           <button
             type="submit"
             disabled={savingCard}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
             {savingCard ? 'در حال ذخیره…' : 'ذخیره تنظیمات کارت‌به‌کارت'}

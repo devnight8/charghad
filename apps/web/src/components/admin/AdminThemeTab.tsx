@@ -1,0 +1,408 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, Palette, RotateCcw, Save } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  applyThemeCssVars,
+  DEFAULT_THEME_SETTINGS,
+  type ThemeSettings,
+} from '@/context/SiteConfigContext';
+
+interface ThemePreset {
+  id: string;
+  name: string;
+  description: string;
+  colors: Omit<ThemeSettings, 'applyToAdmin'>;
+}
+
+const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'charghad-pink',
+    name: 'صورتی چارقد (پیش‌فرض)',
+    description: 'رنگ اصلی و شناخته‌شده برند چارقد',
+    colors: {
+      primary: '#e4097f',
+      primaryHover: '#c5076d',
+      secondary: '#1c1917',
+      surface: '#f7f7f7',
+    },
+  },
+  {
+    id: 'luxury-burgundy',
+    name: 'زرشکی لوکس',
+    description: 'موقر و شیک برای کالکشن مجلسی',
+    colors: {
+      primary: '#9f1239',
+      primaryHover: '#881337',
+      secondary: '#1c1917',
+      surface: '#fafaf9',
+    },
+  },
+  {
+    id: 'emerald-modest',
+    name: 'سبز زمردی',
+    description: 'آرام، اصیل و چشم‌نواز',
+    colors: {
+      primary: '#047857',
+      primaryHover: '#065f46',
+      secondary: '#0f172a',
+      surface: '#f8fafc',
+    },
+  },
+  {
+    id: 'royal-navy',
+    name: 'سرمه‌ای کلاسیک',
+    description: 'حرفه‌ای و رسمی با کنتراست بالا',
+    colors: {
+      primary: '#1d4ed8',
+      primaryHover: '#1e40af',
+      secondary: '#0f172a',
+      surface: '#f8fafc',
+    },
+  },
+  {
+    id: 'imperial-plum',
+    name: 'بنفش سلطنتی',
+    description: 'ترکیب ظریف و مدرن زنانه',
+    colors: {
+      primary: '#7e22ce',
+      primaryHover: '#6b21a8',
+      secondary: '#1f1630',
+      surface: '#faf5ff',
+    },
+  },
+  {
+    id: 'obsidian-gold',
+    name: 'طلایی / مشکی',
+    description: 'سبک بوتیک لوکس و مینیمال',
+    colors: {
+      primary: '#b45309',
+      primaryHover: '#92400e',
+      secondary: '#111827',
+      surface: '#fafaf9',
+    },
+  },
+];
+
+function getRelativeLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return 0;
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function contrastWithWhite(hex: string): number {
+  const l = getRelativeLuminance(hex);
+  return (1.05) / (l + 0.05);
+}
+
+function buildThemeForm(raw?: Partial<ThemeSettings> | null): ThemeSettings {
+  return {
+    primary: raw?.primary && /^#[0-9a-fA-F]{6}$/.test(raw.primary) ? raw.primary : DEFAULT_THEME_SETTINGS.primary,
+    primaryHover: raw?.primaryHover && /^#[0-9a-fA-F]{6}$/.test(raw.primaryHover) ? raw.primaryHover : DEFAULT_THEME_SETTINGS.primaryHover,
+    secondary: raw?.secondary && /^#[0-9a-fA-F]{6}$/.test(raw.secondary) ? raw.secondary : DEFAULT_THEME_SETTINGS.secondary,
+    surface: raw?.surface && /^#[0-9a-fA-F]{6}$/.test(raw.surface) ? raw.surface : DEFAULT_THEME_SETTINGS.surface,
+    applyToAdmin: raw?.applyToAdmin !== false,
+  };
+}
+
+interface AdminThemeTabProps {
+  settings: Record<string, unknown>;
+  apiBase: string;
+  token: string;
+  isAdmin: boolean;
+  onRefresh: () => Promise<void> | void;
+}
+
+export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: AdminThemeTabProps) {
+  const themeJson = JSON.stringify(settings.theme ?? null);
+  const [form, setForm] = useState<ThemeSettings>(() =>
+    buildThemeForm(settings.theme as Partial<ThemeSettings> | undefined),
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const raw = settings.theme as Partial<ThemeSettings> | undefined;
+    if (raw && typeof raw === 'object') {
+      const next = buildThemeForm(raw);
+      setForm(next);
+      applyThemeCssVars(next);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [themeJson]);
+
+  const updateField = <K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      applyThemeCssVars(next);
+      return next;
+    });
+  };
+
+  const applyPreset = (preset: ThemePreset) => {
+    setForm((prev) => {
+      const next: ThemeSettings = {
+        ...preset.colors,
+        applyToAdmin: prev.applyToAdmin,
+      };
+      applyThemeCssVars(next);
+      return next;
+    });
+    toast.info(`پالت «${preset.name}» به‌صورت پیش‌نمایش زنده اعمال شد. برای ثبت دائمی روی ذخیره کلیک کنید.`);
+  };
+
+  const handleReset = () => {
+    const next: ThemeSettings = { ...DEFAULT_THEME_SETTINGS };
+    setForm(next);
+    applyThemeCssVars(next);
+  };
+
+  const handleSave = async () => {
+    if (!isAdmin) {
+      toast.error('فقط مدیر اصلی (ADMIN) مجاز به تغییر رنگ‌بندی سراسری است.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/settings`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ key: 'theme', value: form }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.message || 'ذخیره تنظیمات رنگ‌بندی انجام نشد.');
+        return;
+      }
+      applyThemeCssVars(form);
+      try {
+        localStorage.setItem('charghad_theme', JSON.stringify(form));
+      } catch {
+        // Ignore storage errors
+      }
+      window.dispatchEvent(new Event('site-config:refresh'));
+      toast.success('رنگ‌بندی سراسری ذخیره شد و روی کل سایت اعمال گردید.');
+      await onRefresh();
+    } catch {
+      toast.error('ارتباط با سرور برای ذخیره رنگ‌بندی برقرار نشد.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const primaryContrast = useMemo(() => contrastWithWhite(form.primary), [form.primary]);
+  const lowContrast = primaryContrast < 3.6;
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-stone-100 text-[var(--brand-primary)]">
+              <Palette className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-stone-900">رنگ‌بندی سراسری سایت (Tailwind Theme)</h2>
+              <p className="text-xs text-stone-500">
+                تغییر رنگ <code>Primary</code>، <code>Secondary</code> و پس‌زمینه به‌صورت زنده در کل وب‌سایت اعمال می‌شود.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> بازگشت به پیش‌فرض
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? 'در حال ذخیره...' : 'ذخیره و اعمال سراسری'}
+            </button>
+          </div>
+        </div>
+
+        {/* Presets */}
+        <div className="mb-6">
+          <h3 className="mb-3 text-xs font-extrabold text-stone-700">پالت‌های آماده یک‌کلیک</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {THEME_PRESETS.map((preset) => {
+              const isSelected =
+                form.primary.toLowerCase() === preset.colors.primary.toLowerCase() &&
+                form.secondary.toLowerCase() === preset.colors.secondary.toLowerCase();
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`flex cursor-pointer items-center justify-between rounded-2xl border p-3.5 text-right transition ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-stone-50 ring-2 ring-[var(--brand-primary)]/15'
+                      : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/70'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-900">
+                      {preset.name}
+                      {isSelected && <Check className="h-3.5 w-3.5 text-[var(--brand-primary)]" />}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-stone-500">{preset.description}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center -space-x-1 space-x-reverse">
+                    <span
+                      className="h-6 w-6 rounded-full border-2 border-white shadow-xs"
+                      style={{ backgroundColor: preset.colors.primary }}
+                    />
+                    <span
+                      className="h-6 w-6 rounded-full border-2 border-white shadow-xs"
+                      style={{ backgroundColor: preset.colors.secondary }}
+                    />
+                    <span
+                      className="h-6 w-6 rounded-full border-2 border-white shadow-xs"
+                      style={{ backgroundColor: preset.colors.surface }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Custom Color Pickers */}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { key: 'primary' as const, label: 'رنگ اصلی (Primary)', hint: 'دکمه‌ها، قیمت‌ها و لینک‌های فعال' },
+            { key: 'primaryHover' as const, label: 'هاور رنگ اصلی (Hover)', hint: 'حالت هاور و گرادینت دکمه اصلی' },
+            { key: 'secondary' as const, label: 'رنگ مکمل (Secondary)', hint: 'دکمه‌های تیره و تأکیدهای ثانویه' },
+            { key: 'surface' as const, label: 'پس‌زمینه سطوح (Surface)', hint: 'کادرها و پس‌زمینه‌های ملایم' },
+          ].map((field) => (
+            <div key={field.key} className="rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5">
+              <div className="mb-1 text-xs font-extrabold text-stone-800">{field.label}</div>
+              <div className="mb-2.5 text-[10px] text-stone-500">{field.hint}</div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={form[field.key]}
+                  onChange={(e) => updateField(field.key, e.target.value)}
+                  className="h-10 w-12 shrink-0 cursor-pointer rounded-xl border border-stone-200 bg-white p-1"
+                  aria-label={field.label}
+                />
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={form[field.key]}
+                  onChange={(e) => {
+                    const val = e.target.value.trim();
+                    if (/^#[0-9a-fA-F]{0,6}$/.test(val)) {
+                      setForm((prev) => ({ ...prev, [field.key]: val }));
+                      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                        applyThemeCssVars({ ...form, [field.key]: val });
+                      }
+                    }
+                  }}
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs font-bold uppercase text-stone-800 outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Contrast Warning */}
+        {lowContrast && (
+          <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              کنتراست رنگ اصلی انتخاب‌شده روی متن سفید پایین است ({primaryContrast.toFixed(1)}:1). برای خوانایی بهتر پیشنهاد می‌شود رنگ تیره‌تری انتخاب کنید.
+            </span>
+          </div>
+        )}
+
+        {/* Scope Toggle */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+          <div>
+            <div className="text-xs font-extrabold text-stone-900">دامنه اعمال رنگ‌بندی</div>
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              تعیین کنید رنگ‌های جدید فقط روی ویترین فروشگاه اعمال شوند یا روی پنل مدیریت هم تغییر کنند.
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => updateField('applyToAdmin', true)}
+              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                form.applyToAdmin
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              ویترین + پنل مدیریت
+            </button>
+            <button
+              type="button"
+              onClick={() => updateField('applyToAdmin', false)}
+              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                !form.applyToAdmin
+                  ? 'bg-stone-900 text-white'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              فقط ویترین فروشگاه
+            </button>
+          </div>
+        </div>
+
+        {/* Live Preview */}
+        <div
+          className="rounded-2xl border border-stone-200 p-5"
+          style={{ backgroundColor: form.surface }}
+        >
+          <div className="mb-3 text-[11px] font-bold text-stone-500">پیش‌نمایش زنده عناصر سایت</div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
+              style={{
+                background: `linear-gradient(to left, ${form.primary}, ${form.primaryHover})`,
+              }}
+            >
+              افزودن به سبد خرید
+            </button>
+            <button
+              type="button"
+              className="rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
+              style={{ backgroundColor: form.secondary }}
+            >
+              دکمه مکمل (Secondary)
+            </button>
+            <span
+              className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+              style={{ backgroundColor: form.primary }}
+            >
+              ۲۰٪ تخفیف
+            </span>
+            <span
+              className="text-base font-black"
+              style={{ color: form.primary }}
+            >
+              ۱۱,۲۵۰,۰۰۰ تومان
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -35,7 +35,7 @@ interface ProductRichTextEditorProps {
 }
 
 const toolbarButtonClass =
-  'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 text-stone-600 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#e4097f]';
+  'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 text-stone-600 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--brand-primary)]';
 
 const textColors = ['#292524', '#e4097f', '#dc2626', '#2563eb', '#15803d', '#d97706'];
 const highlightColors = ['#fce7f3', '#fef08a', '#dcfce7', '#dbeafe', '#ffedd5', '#ffffff'];
@@ -247,7 +247,7 @@ export function ProductRichTextEditor({
     .filter(Boolean).length;
 
   return (
-    <div className="overflow-visible rounded-xl border border-stone-200 bg-white focus-within:border-[#e4097f]">
+    <div className="overflow-visible rounded-xl border border-stone-200 bg-white focus-within:border-[var(--brand-primary)]">
       <div
         role="toolbar"
         aria-label="قالب‌بندی توضیحات محصول"
@@ -302,7 +302,7 @@ export function ProductRichTextEditor({
                 saveSelection();
               }
             }}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-pink-200 bg-pink-50 px-2.5 text-xs font-bold text-[#c5076d] transition hover:border-[#e4097f] hover:bg-pink-100"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-pink-200 bg-pink-50 px-2.5 text-xs font-bold text-[var(--brand-primary-hover)] transition hover:border-[var(--brand-primary)] hover:bg-pink-100"
             title="درج جایگاه جدول مشخصات محصول در همین نقطه از متن"
           >
             <Table2 className="h-4 w-4" />
@@ -344,7 +344,7 @@ export function ProductRichTextEditor({
               saveSelection();
             }
           }}
-          className={`${minHeightClass} rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[#c5076d] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc`}
+          className={`${minHeightClass} rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[var(--brand-primary-hover)] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[var(--brand-primary)] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc`}
         />
       </div>
       <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">

@@ -304,9 +304,9 @@ export default function MyAccountPage() {
           <aside className="space-y-4 lg:col-span-3">
             {/* VIP Member Card */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1C1917] via-[#2a2320] to-[#141210] p-5 text-white shadow-xl">
-              <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-[#e4097f]/30 blur-2xl" />
+              <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-[var(--brand-primary)]/30 blur-2xl" />
               <div className="relative flex items-center gap-3.5">
-                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e4097f] to-amber-500 text-lg font-black text-white shadow-lg">
+                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--brand-primary)] to-amber-500 text-lg font-black text-white shadow-lg">
                   {(user.firstName || 'چ')[0]}
                 </div>
                 <div className="min-w-0">
@@ -358,7 +358,7 @@ export default function MyAccountPage() {
                       onClick={() => setActiveTab(t.id)}
                       className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-all ${
                         isActive
-                          ? 'bg-gradient-to-l from-[#e4097f] to-[#c5076d] text-white shadow-md shadow-pink-500/20'
+                          ? 'bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] text-white shadow-md shadow-pink-500/20'
                           : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
                       }`}
                     >
@@ -369,7 +369,7 @@ export default function MyAccountPage() {
                       {t.count ? (
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-pink-50 text-[#e4097f]'
+                            isActive ? 'bg-white/20 text-white' : 'bg-pink-50 text-[var(--brand-primary)]'
                           }`}
                         >
                           {t.count}
@@ -438,7 +438,7 @@ export default function MyAccountPage() {
                         onClick={() => setActiveTab('orders')}
                         className="group rounded-3xl border border-stone-200/80 bg-white p-5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md"
                       >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
                           <ShoppingBag className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">سفارش‌های من</div>
@@ -454,7 +454,7 @@ export default function MyAccountPage() {
                           <Ruler className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">قد پیشنهادی</div>
-                        <div className="mt-1 text-lg font-black text-[#e4097f]">
+                        <div className="mt-1 text-lg font-black text-[var(--brand-primary)]">
                           {user.recommendedSize ? `قد ${user.recommendedSize}` : 'تنظیم کنید'}
                         </div>
                       </button>
@@ -462,7 +462,7 @@ export default function MyAccountPage() {
 
                     {/* Smart Size Banner */}
                     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] to-[#2e2420] p-6 text-white shadow-lg">
-                      <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-[#e4097f]/30 blur-2xl" />
+                      <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-[var(--brand-primary)]/30 blur-2xl" />
                       <div className="relative flex flex-wrap items-center justify-between gap-4">
                         <div>
                           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
@@ -481,7 +481,7 @@ export default function MyAccountPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('size-profile')}
-                          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#e4097f] px-5 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#c5076d]"
+                          className="inline-flex items-center gap-1.5 rounded-2xl bg-[var(--brand-primary)] px-5 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[var(--brand-primary-hover)]"
                         >
                           {user.recommendedSize ? 'ویرایش پروفایل سایز' : 'تنظیم سایز هوشمند'}
                           <ChevronLeft className="h-4 w-4" />
@@ -502,7 +502,7 @@ export default function MyAccountPage() {
                         <p className="mt-1 text-xs text-stone-400">کلکسیون جدید چادر و مانتو عبایی چارقد را ببینید</p>
                         <Link
                           href="/shop"
-                          className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[#e4097f] px-6 py-2.5 text-xs font-bold text-white shadow-md"
+                          className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[var(--brand-primary)] px-6 py-2.5 text-xs font-bold text-white shadow-md"
                         >
                           مشاهده فروشگاه
                           <ChevronLeft className="h-4 w-4" />
@@ -524,7 +524,7 @@ export default function MyAccountPage() {
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="ml-2 text-base font-black text-[#e4097f]">
+                                <span className="ml-2 text-base font-black text-[var(--brand-primary)]">
                                   {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
                                 </span>
                                 {order.status === 'PENDING_PAYMENT' && <a className="rounded-xl bg-brand px-4 py-2 text-xs text-white" href={'/retry?order=' + encodeURIComponent(order.orderNumber)}>ادامه پرداخت</a>}
@@ -538,7 +538,7 @@ export default function MyAccountPage() {
                                 <button
                                   type="button"
                                   onClick={() => setActiveTab('returns')}
-                                  className="rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-bold text-[#e4097f] transition hover:bg-pink-100"
+                                  className="rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-bold text-[var(--brand-primary)] transition hover:bg-pink-100"
                                 >
                                   تعویض سایز / مرجوعی
                                 </button>
@@ -679,7 +679,7 @@ export default function MyAccountPage() {
                         value={addrTitle}
                         onChange={(e) => setAddrTitle(e.target.value)}
                         placeholder="عنوان (منزل / محل کار)"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                       />
                       <input
                         type="text"
@@ -687,14 +687,14 @@ export default function MyAccountPage() {
                         value={addrRecipient}
                         onChange={(e) => setAddrRecipient(e.target.value)}
                         placeholder="نام و نام خانوادگی گیرنده"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                       />
                       <IranLocationSelect
                         province={addrProvince}
                         city={addrCity}
                         onProvinceChange={setAddrProvince}
                         onCityChange={setAddrCity}
-                        selectClassName="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                        selectClassName="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                       />
                       <input
                         type="text"
@@ -704,7 +704,7 @@ export default function MyAccountPage() {
                         value={addrPhone}
                         onChange={(e) => setAddrPhone(e.target.value)}
                         placeholder="شماره تماس گیرنده"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                       />
                       <input
                         type="text"
@@ -715,7 +715,7 @@ export default function MyAccountPage() {
                         value={addrPostal}
                         onChange={(e) => setAddrPostal(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="کد پستی ۱۰ رقمی"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                       />
                       <textarea
                         rows={2}
@@ -723,11 +723,11 @@ export default function MyAccountPage() {
                         value={addrFull}
                         onChange={(e) => setAddrFull(e.target.value)}
                         placeholder="نشانی کامل پستی..."
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:col-span-2"
                       />
                       <button
                         type="submit"
-                        className="rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3 text-xs font-bold text-white shadow-sm sm:col-span-2"
+                        className="rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3 text-xs font-bold text-white shadow-sm sm:col-span-2"
                       >
                         ذخیره آدرس جدید
                       </button>
@@ -738,7 +738,7 @@ export default function MyAccountPage() {
                         <div key={a.id} className="flex items-start justify-between rounded-3xl border border-stone-200/80 bg-white p-5 text-xs shadow-2xs">
                           <div>
                             <div className="flex items-center gap-2 font-extrabold text-stone-900">
-                              <MapPin className="h-3.5 w-3.5 text-[#e4097f]" />
+                              <MapPin className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                               {a.title} — {a.recipientName}
                             </div>
                             <div className="mt-1.5 leading-6 text-stone-600">
@@ -777,7 +777,7 @@ export default function MyAccountPage() {
                             {p.slug ? <Link href={`/product/${p.slug}`} className="hover:text-brand">{p.title}</Link> : p.title}
                           </div>
                           <div className="mt-2.5 flex items-center justify-between">
-                            <span className="text-xs font-black text-[#e4097f]">
+                            <span className="text-xs font-black text-[var(--brand-primary)]">
                               {p.basePrice === undefined ? (wishlistLoadFailed ? 'قیمت در دسترس نیست' : 'محصول در دسترس نیست') : `${formatPrice(p.basePrice)} تومان`}
                             </span>
                             <button
@@ -819,7 +819,7 @@ export default function MyAccountPage() {
                           value={edits?.firstName ?? user.firstName ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, firstName: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
                       </div>
                       <div>
@@ -829,7 +829,7 @@ export default function MyAccountPage() {
                           value={edits?.lastName ?? user.lastName ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, lastName: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -840,14 +840,14 @@ export default function MyAccountPage() {
                           value={edits?.email ?? user.email ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, email: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={savingProfile || !edits}
-                      className="rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
+                      className="rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
                     >
                       {savingProfile ? 'در حال ذخیره…' : 'ذخیره اطلاعات حساب'}
                     </button>

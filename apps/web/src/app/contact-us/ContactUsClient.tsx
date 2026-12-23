@@ -62,7 +62,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
       <div className="store-container max-w-6xl space-y-10">
         {/* Header */}
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-4 py-1.5 text-xs font-bold text-[#e4097f]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-4 py-1.5 text-xs font-bold text-[var(--brand-primary)]">
             <MessageCircle className="h-3.5 w-3.5" /> {content.eyebrow}
           </span>
           <h1 className="mt-3 text-3xl font-black text-[#1C1917]">{content.title}</h1>
@@ -74,15 +74,15 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
         {/* Contact Info Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
               <Phone className="h-5 w-5" />
             </div>
             <h2 className="text-sm font-black text-stone-900">{content.phoneTitle}</h2>
             <div className="mt-2 space-y-1 text-xs font-bold text-stone-600" dir="ltr">
-              <a href={`tel:${BRAND_CONFIG.phonePrimary}`} className="block hover:text-[#e4097f]">
+              <a href={`tel:${BRAND_CONFIG.phonePrimary}`} className="block hover:text-[var(--brand-primary)]">
                 {BRAND_CONFIG.phonePrimary}
               </a>
-              <a href={`tel:${BRAND_CONFIG.phoneSecondary}`} className="block hover:text-[#e4097f]">
+              <a href={`tel:${BRAND_CONFIG.phoneSecondary}`} className="block hover:text-[var(--brand-primary)]">
                 {BRAND_CONFIG.phoneSecondary}
               </a>
             </div>
@@ -118,7 +118,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
             </p>
             <div className="whitespace-pre-line rounded-2xl bg-stone-50 p-4 text-xs leading-7 text-stone-600">
               <b>{content.noteTitle}</b>{' '}{content.note}{' '}
-              <a href="/my-account" className="font-bold text-[#e4097f] underline">
+              <a href="/my-account" className="font-bold text-[var(--brand-primary)] underline">
                 {content.accountLabel}
               </a>{' '}
               {content.noteEnd}
@@ -135,7 +135,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
                   onChange={(e) => setName(e.target.value)}
                   placeholder="مثلاً زهرا محمدی"
                   maxLength={100}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
               <div>
@@ -146,7 +146,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="09123456789"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
               </div>
             </div>
@@ -156,7 +156,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               >
                 <option value="مشاوره انتخاب سایز و پارچه">مشاوره انتخاب سایز و پارچه</option>
                 <option value="پیگیری سفارش">پیگیری سفارش</option>
@@ -173,14 +173,14 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="پیام یا سوال خود را بنویسید..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-7 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               {submitting ? 'در حال ارسال...' : 'ارسال پیام'}

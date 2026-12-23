@@ -145,7 +145,7 @@ export function AdminHomeCategoriesTab({
       <section className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
           <div className="flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#e4097f]" />
+            <LayoutGrid className="h-4 w-4 text-[var(--brand-primary)]" />
             <div>
               <h3 className="text-sm font-black text-stone-900">پیش‌نمایش زنده دسته‌بندی‌های صفحه اصلی</h3>
               <p className="text-[11px] text-stone-500">
@@ -157,7 +157,7 @@ export function AdminHomeCategoriesTab({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-[#e4097f] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#c5076d] disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
             {saving ? 'در حال ذخیره…' : 'ذخیره همه تغییرات'}
@@ -207,7 +207,7 @@ export function AdminHomeCategoriesTab({
             <input
               value={draft.label}
               onChange={(e) => setDraft((p) => ({ ...p, label: e.target.value }))}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -215,7 +215,7 @@ export function AdminHomeCategoriesTab({
             <input
               value={draft.title}
               onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -238,7 +238,7 @@ export function AdminHomeCategoriesTab({
             <input
               value={draft.linkText}
               onChange={(e) => setDraft((p) => ({ ...p, linkText: e.target.value }))}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div className="sm:col-span-2">
@@ -248,7 +248,7 @@ export function AdminHomeCategoriesTab({
               value={draft.linkHref}
               onChange={(e) => setDraft((p) => ({ ...p, linkHref: e.target.value }))}
               placeholder="/shop"
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
         </div>
@@ -277,7 +277,7 @@ export function AdminHomeCategoriesTab({
             <button
               type="button"
               onClick={addItem}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
             >
               <Plus className="h-3.5 w-3.5" />
               افزودن کارت جدید
@@ -303,7 +303,7 @@ export function AdminHomeCategoriesTab({
                     disabled={idx === 0}
                     onClick={() => moveItem(idx, -1)}
                     title="انتقال به بالا"
-                    className="cursor-pointer rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-30"
+                    className="cursor-pointer rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-30"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -312,7 +312,7 @@ export function AdminHomeCategoriesTab({
                     disabled={idx === draft.items.length - 1}
                     onClick={() => moveItem(idx, 1)}
                     title="انتقال به پایین"
-                    className="cursor-pointer rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#e4097f] hover:text-[#e4097f] disabled:opacity-30"
+                    className="cursor-pointer rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-30"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -354,7 +354,7 @@ export function AdminHomeCategoriesTab({
                     <input
                       value={item.title}
                       onChange={(e) => updateItem(item.id, { title: e.target.value })}
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
                     />
                   </div>
                   <div>
@@ -363,7 +363,7 @@ export function AdminHomeCategoriesTab({
                       value={item.subtitle}
                       onChange={(e) => updateItem(item.id, { subtitle: e.target.value })}
                       placeholder="مثلاً: بیش از ۱۲۰ مدل جدید"
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                     />
                   </div>
                   <div>
@@ -373,7 +373,7 @@ export function AdminHomeCategoriesTab({
                       value={item.href}
                       onChange={(e) => updateItem(item.id, { href: e.target.value })}
                       placeholder="/chador"
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                     />
                   </div>
                 </div>

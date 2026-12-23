@@ -91,7 +91,7 @@ export function SeoScoreAnalyzer({
           value={focusKeyword}
           onChange={(e) => setFocusKeyword(e.target.value)}
           placeholder="کلمه کلیدی کانونی برای بررسی دقیق‌تر (اختیاری، مثلاً: چادر عربی کن‌کن)"
-          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
         />
       </div>
 

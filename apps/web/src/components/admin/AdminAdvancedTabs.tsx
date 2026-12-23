@@ -164,7 +164,7 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="جستجو بر اساس نام محصول، سایز یا SKU..."
-            className="w-72 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+            className="w-72 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
           />
           <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
             <input
@@ -181,7 +181,7 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
           type="button"
           onClick={handleSaveBulk}
           disabled={saving || dirtyIds.length === 0}
-          className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d] disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-40"
         >
           <Save className="h-4 w-4" />
           ذخیره گروهی تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length})` : ''}
@@ -223,7 +223,7 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
                           [v.id]: { price: Number(e.target.value), stock: stockVal },
                         }))
                       }
-                      className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 font-bold outline-none focus:border-[#e4097f]"
+                      className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 font-bold outline-none focus:border-[var(--brand-primary)]"
                     />
                   </td>
                   <td className="px-4 py-2.5">
@@ -238,7 +238,7 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
                             [v.id]: { price: priceVal, stock: Math.max(0, Number(e.target.value)) },
                           }))
                         }
-                        className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold outline-none focus:border-[#e4097f] ${
+                        className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold outline-none focus:border-[var(--brand-primary)] ${
                           stockVal <= 3 ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-gray-200'
                         }`}
                       />
@@ -324,7 +324,7 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
           <div key={r.id} className="rounded-2xl border border-gray-200 bg-white p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4 text-[#e4097f]" />
+                <ArrowRightLeft className="h-4 w-4 text-[var(--brand-primary)]" />
                 <span className="text-sm font-extrabold text-gray-900">
                   {r.type === 'EXCHANGE_SIZE' ? 'درخواست تعویض سایز' : 'درخواست مرجوعی و بازگشت وجه'}
                 </span>
@@ -332,7 +332,7 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
                   {r.order?.orderNumber || (r as unknown as { orderNumber?: string }).orderNumber || '—'}
                 </span>
                 {r.requestedSize && (
-                  <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-xs font-bold text-[#e4097f]">
+                  <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-xs font-bold text-[var(--brand-primary)]">
                     سایز درخواستی: {r.requestedSize}
                   </span>
                 )}
@@ -357,14 +357,14 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
                 placeholder="یادداشت مدیر برای مشتری..."
                 value={notes[r.id] ?? r.adminNote ?? ''}
                 onChange={(e) => setNotes((p) => ({ ...p, [r.id]: e.target.value }))}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
               />
               <input
                 type="number"
                 placeholder="مبلغ بازگشت به کیف پول (تومان - اختیاری)"
                 value={refunds[r.id] ?? ''}
                 onChange={(e) => setRefunds((p) => ({ ...p, [r.id]: e.target.value }))}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
               />
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -474,7 +474,7 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
               <div>
                 <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                  <MessageSquare className="h-4 w-4 text-[#e4097f]" />
+                  <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" />
                   {t.subject}
                   <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">
                     {t.category}
@@ -487,7 +487,7 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-[#e4097f]">
+                <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-[var(--brand-primary)]">
                   {t.status}
                 </span>
                 {t.status !== 'CLOSED' && (
@@ -532,12 +532,12 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
                   value={replyText[t.id] || ''}
                   onChange={(e) => setReplyText((p) => ({ ...p, [t.id]: e.target.value }))}
                   placeholder="پاسخ پشتیبانی را بنویسید..."
-                  className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                 />
                 <button
                   type="button"
                   onClick={() => sendReply(t.id)}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+                  className="flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
                 >
                   <Send className="h-3.5 w-3.5" /> ارسال پاسخ
                 </button>
@@ -767,7 +767,7 @@ export function AdminSystemTab({
       {view !== 'system' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-          <ImageIcon className="h-4 w-4 text-[#e4097f]" />
+          <ImageIcon className="h-4 w-4 text-[var(--brand-primary)]" />
           مدیریت بنرهای صفحه اول (CMS)
         </h3>
         <form noValidate onSubmit={addBanner} className="mb-5 space-y-3 rounded-xl bg-gray-50 p-3">
@@ -829,7 +829,7 @@ export function AdminSystemTab({
                 type="checkbox"
                 checked={bannerIsActive}
                 onChange={(e) => setBannerIsActive(e.target.checked)}
-                className="h-4 w-4 accent-[#e4097f]"
+                className="h-4 w-4 accent-[var(--brand-primary)]"
               />
               نمایش در سایت
             </label>
@@ -930,7 +930,7 @@ export function AdminSystemTab({
                     toast.error('وارد کردن بنرهای پیش‌فرض انجام نشد.');
                   }
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#e4097f] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#c5076d]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
               >
                 وارد کردن ۳ بنر پیش‌فرض سایت
               </button>
@@ -971,7 +971,7 @@ export function AdminSystemTab({
                       : <Copy aria-hidden="true" className="h-4 w-4" />}
                   </button>
                   <label className="flex items-center gap-1 text-[10px] text-gray-600">
-                    <input type="checkbox" checked={b.isActive} onChange={() => toggleBanner(b)} className="h-4 w-4 accent-[#e4097f]" />
+                    <input type="checkbox" checked={b.isActive} onChange={() => toggleBanner(b)} className="h-4 w-4 accent-[var(--brand-primary)]" />
                     فعال
                   </label>
                   {canDelete && <button type="button" onClick={() => deleteBanner(b.id)} title="حذف بنر" className="rounded-lg p-2 text-rose-500 hover:bg-rose-50">
@@ -1003,7 +1003,7 @@ export function AdminSystemTab({
       {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-          <Link2 className="h-4 w-4 text-[#e4097f]" />
+          <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
           مدیریت ریدایرکت‌های ۳۰۱ سئو (مهاجرت از وردپرس)
         </h3>
         <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1013,7 +1013,7 @@ export function AdminSystemTab({
             onChange={(e) => setFromPath(e.target.value)}
             placeholder="مسیر قدیم (/product/old)"
             dir="ltr"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
           />
           <input
             type="text"
@@ -1021,11 +1021,11 @@ export function AdminSystemTab({
             onChange={(e) => setToPath(e.target.value)}
             placeholder="مسیر جدید (/product/new)"
             dir="ltr"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#e4097f]"
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
           />
           <button
             type="submit"
-            className="flex items-center justify-center gap-1 rounded-xl bg-[#e4097f] px-3 py-2 text-xs font-bold text-white hover:bg-[#c5076d]"
+            className="flex items-center justify-center gap-1 rounded-xl bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
           >
             <Plus className="h-3.5 w-3.5" /> ثبت ۳۰۱
           </button>
@@ -1053,7 +1053,7 @@ export function AdminSystemTab({
       {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-          <Database className="h-4 w-4 text-[#e4097f]" />
+          <Database className="h-4 w-4 text-[var(--brand-primary)]" />
           مانیتورینگ همگام‌سازی پارسیک حساب
         </h3>
         <div className="max-h-80 space-y-2 overflow-y-auto">

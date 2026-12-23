@@ -67,7 +67,7 @@ function getActionMeta(action?: string) {
 
 function getRoleBadge(role?: string) {
   const r = (role || '').toUpperCase();
-  if (r === 'ADMIN') return 'bg-pink-50 text-[#e4097f] border-pink-200';
+  if (r === 'ADMIN') return 'bg-pink-50 text-[var(--brand-primary)] border-pink-200';
   if (r === 'STAFF') return 'bg-amber-50 text-amber-800 border-amber-200';
   return 'bg-stone-100 text-stone-600 border-stone-200';
 }
@@ -161,7 +161,7 @@ export function AdminAuditLogsTab({
         <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-bold text-stone-500">
             <span>کل رویدادها</span>
-            <History className="h-4 w-4 text-[#e4097f]" />
+            <History className="h-4 w-4 text-[var(--brand-primary)]" />
           </div>
           <div className="mt-2 text-2xl font-black text-stone-900">{stats.total.toLocaleString('fa-IR')}</div>
         </div>
@@ -200,7 +200,7 @@ export function AdminAuditLogsTab({
               setPage(1);
             }}
             placeholder="جستجو بر اساس موبایل، شناسه، عملیات یا جزئیات..."
-            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
         </div>
         <div className="w-44">
@@ -241,13 +241,13 @@ export function AdminAuditLogsTab({
           disabled={refreshing}
           className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#e4097f]' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[var(--brand-primary)]' : ''}`} />
           بروزرسانی
         </button>
         <button
           type="button"
           onClick={exportCsv}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
         >
           <Download className="h-3.5 w-3.5" />
           خروجی CSV

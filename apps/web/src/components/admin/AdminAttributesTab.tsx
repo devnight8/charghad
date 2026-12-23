@@ -27,7 +27,7 @@ const DISPLAY_TYPE_META: Record<
   PILL: {
     label: 'دکمه / سایز (PILL)',
     desc: 'مناسب قدبندی (۱۵۰ تا ۱۷۰) و قواره',
-    icon: <Ruler className="h-3.5 w-3.5 text-[#e4097f]" />,
+    icon: <Ruler className="h-3.5 w-3.5 text-[var(--brand-primary)]" />,
   },
   COLOR_SWATCH: {
     label: 'پالت رنگ (COLOR_SWATCH)',
@@ -152,7 +152,7 @@ export function AdminAttributesTab({
       >
         <div>
           <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
-            <SlidersHorizontal className="h-5 w-5 text-[#e4097f]" />
+            <SlidersHorizontal className="h-5 w-5 text-[var(--brand-primary)]" />
             تعریف ویژگی جدید برای محصولات (قدبندی، رنگ، جنس پارچه، قواره و...)
           </h2>
           <p className="mt-0.5 text-xs text-stone-500">
@@ -168,7 +168,7 @@ export function AdminAttributesTab({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="مثلاً جنس پارچه"
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -179,7 +179,7 @@ export function AdminAttributesTab({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="fabric-type"
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
           <div>
@@ -199,7 +199,7 @@ export function AdminAttributesTab({
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e4097f] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#c5076d] disabled:opacity-50"
+              className="inline-flex h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               {creating ? 'در حال ثبت...' : 'ایجاد ویژگی'}
@@ -304,7 +304,7 @@ export function AdminAttributesTab({
                     }))
                   }
                   placeholder={`افزودن مقدار جدید به ${attr.name}...`}
-                  className="min-w-[140px] flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="min-w-[140px] flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
                 <input
                   type="text"
@@ -317,11 +317,11 @@ export function AdminAttributesTab({
                     }))
                   }
                   placeholder="slug (اختیاری)"
-                  className="w-28 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                  className="w-28 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                 />
                 <button
                   type="submit"
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
                 >
                   <Plus className="h-3.5 w-3.5" /> افزودن
                 </button>

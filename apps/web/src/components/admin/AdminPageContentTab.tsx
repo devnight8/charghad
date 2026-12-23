@@ -16,7 +16,7 @@ interface AdminPageContentTabProps {
 }
 
 const pages = Object.keys(PAGE_CONTENT) as PageContentSlug[];
-const fieldClass = 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-[#e4097f]';
+const fieldClass = 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]';
 
 export function AdminPageContentTab({ initialPage, settings, status, apiBase, token, onSaved }: AdminPageContentTabProps) {
   const [page, setPage] = useState(initialPage ?? 'about-us');
@@ -132,7 +132,7 @@ function PageContentForm({ page, saved, apiBase, token, onSaved }: {
       <button
         type="submit"
         disabled={saving || !Object.keys(changes).length}
-        className="inline-flex items-center gap-2 rounded-xl bg-[#e4097f] px-5 py-3 text-sm font-bold text-white hover:bg-[#c5076d] disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
       >
         <Save aria-hidden="true" className="h-4 w-4" />
         {saving ? 'در حال ذخیره…' : 'ذخیرهٔ متن صفحه'}

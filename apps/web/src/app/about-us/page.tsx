@@ -24,7 +24,7 @@ export default async function AboutUsPage() {
       <StorefrontEditLink kind="page" slug="about-us" />
       {/* Editorial Hero */}
       <section className="relative overflow-hidden bg-gradient-to-bl from-[#1C1917] via-[#2a1f24] to-[#141210] py-16 text-white">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#e4097f]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
         <div className="store-container relative max-w-5xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-4 py-1.5 text-xs font-bold text-amber-300">
             <Award className="h-3.5 w-3.5" /> {content.eyebrow}
@@ -49,7 +49,7 @@ export default async function AboutUsPage() {
             <ul className="space-y-2.5 pt-2 text-xs font-bold text-stone-800 sm:text-sm">
               {content.highlights.split('\n').filter((line) => line.trim()).map((line, index) => (
                 <li key={index} className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#e4097f]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
                   {line}
                 </li>
               ))}
@@ -73,7 +73,7 @@ export default async function AboutUsPage() {
             const Icon = v.icon;
             return (
               <div key={v.title} className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs transition hover:-translate-y-1 hover:shadow-md">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-sm font-black text-stone-900">{content[v.title]}</h3>
@@ -94,7 +94,7 @@ export default async function AboutUsPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/shop"
-              className="rounded-2xl bg-[#e4097f] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#c5076d]"
+              className="rounded-2xl bg-[var(--brand-primary)] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[var(--brand-primary-hover)]"
             >
               {content.shopLabel}
             </Link>

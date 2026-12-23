@@ -398,7 +398,7 @@ export function AdminParsikDataView({
             type="button"
             disabled={loading}
             onClick={() => void load(page, pageSize)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             {hasLoaded ? (
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -449,7 +449,7 @@ export function AdminParsikDataView({
           <button
             type="button"
             onClick={() => void load(1, pageSize)}
-            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e4097f]"
+            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
           >
             <Download className="h-4 w-4" />
             دریافت {pageSize.toLocaleString('fa-IR')} مورد اول
@@ -524,7 +524,7 @@ export function AdminParsikDataView({
                         type="button"
                         disabled={pushingId === orderId || sent || reviewRequired}
                         onClick={() => void pushInvoice(orderId)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#e4097f] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#c5076d] disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[var(--brand-primary)] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
                       >
                         <Send className={`h-3 w-3 ${pushingId === orderId ? 'animate-pulse' : ''}`} />
                         {pushingId === orderId ? 'در حال ارسال…' : sent ? 'ثبت شده' : reviewRequired ? 'بررسی لازم است' : 'ارسال به پارسیک'}
@@ -621,13 +621,13 @@ export function AdminParsikDataView({
                           {groupCode || '—'}
                         </td>
                         <td className="px-4 py-3 font-bold text-stone-900">
-                          {isSubGroup && <span className="ml-1.5 text-[#e4097f]/70">↳</span>}
+                          {isSubGroup && <span className="ml-1.5 text-[var(--brand-primary)]/70">↳</span>}
                           {groupName}
                         </td>
                         <td className="px-4 py-3">
                           <span
                             className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
-                              isSubGroup ? 'bg-pink-50 text-[#e4097f]' : 'bg-stone-100 text-stone-600'
+                              isSubGroup ? 'bg-pink-50 text-[var(--brand-primary)]' : 'bg-stone-100 text-stone-600'
                             }`}
                           >
                             {isSubGroup ? 'زیرگروه' : 'گروه اصلی'}
@@ -662,7 +662,7 @@ export function AdminParsikDataView({
               type="button"
               disabled={page <= 1}
               onClick={() => handlePageChange(page - 1)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" />
               قبلی
@@ -671,7 +671,7 @@ export function AdminParsikDataView({
               type="button"
               disabled={!canNext}
               onClick={() => handlePageChange(page + 1)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               بعدی
               <ChevronLeft className="h-4 w-4" />

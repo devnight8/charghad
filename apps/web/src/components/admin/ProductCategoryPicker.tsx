@@ -81,11 +81,11 @@ export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBa
     return (
       <div key={category.id} className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 has-[:checked]:border-[#e4097f] has-[:checked]:bg-pink-50">
-            <input type="checkbox" checked={selectedIds.includes(category.id)} onChange={(event) => selectCategory(category, event.target.checked)} className="h-4 w-4 accent-[#e4097f]" />
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-pink-50">
+            <input type="checkbox" checked={selectedIds.includes(category.id)} onChange={(event) => selectCategory(category, event.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
             {category.name}
           </label>
-          <button type="button" disabled={saving} onClick={() => setParentId(category.id)} className="text-[11px] font-bold text-[#e4097f] disabled:opacity-50" aria-label={`افزودن زیردسته به ${category.name}`}>
+          <button type="button" disabled={saving} onClick={() => setParentId(category.id)} className="text-[11px] font-bold text-[var(--brand-primary)] disabled:opacity-50" aria-label={`افزودن زیردسته به ${category.name}`}>
             + زیردسته
           </button>
         </div>
@@ -118,7 +118,7 @@ export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBa
           </div>
           <p className="text-[11px] text-stone-500">زیردسته بلافاصله در فروشگاه ذخیره می‌شود؛ برای ثبت ارتباطش با محصول، محصول را نیز ذخیره کنید.</p>
           <div className="flex gap-3">
-            <button type="button" disabled={saving} onClick={createSubcategory} className="rounded-lg bg-[#e4097f] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? 'در حال ذخیره…' : 'ساخت و انتخاب زیردسته'}</button>
+            <button type="button" disabled={saving} onClick={createSubcategory} className="rounded-lg bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? 'در حال ذخیره…' : 'ساخت و انتخاب زیردسته'}</button>
             <button type="button" disabled={saving} onClick={() => { setParentId(''); setName(''); setSlug(''); }} className="text-xs">انصراف</button>
           </div>
         </div>

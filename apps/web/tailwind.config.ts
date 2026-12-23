@@ -10,12 +10,13 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#e4097f',
-          hover: '#cc087d',
-          dark: '#c5076e',
+          DEFAULT: 'var(--brand-primary)',
+          hover: 'var(--brand-primary-hover)',
+          dark: 'var(--brand-primary-hover)',
+          secondary: 'var(--brand-secondary)',
         },
         surface: {
-          DEFAULT: '#f7f7f7',
+          DEFAULT: 'var(--surface-bg)',
           hover: '#efefef',
         },
         footer: {

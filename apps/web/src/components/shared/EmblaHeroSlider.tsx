@@ -123,7 +123,7 @@ export function EmblaHeroSlider() {
 
                   <div className="absolute inset-0 flex items-center p-7 pb-16 sm:p-14">
                     <div className="max-w-xl space-y-4 text-white">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e4097f] px-3.5 py-1 text-xs font-bold shadow-md">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-primary)] px-3.5 py-1 text-xs font-bold shadow-md">
                         <Sparkles className="h-3.5 w-3.5" />
                         {slide.badge}
                       </span>
@@ -136,7 +136,7 @@ export function EmblaHeroSlider() {
                       <div className="flex flex-wrap items-center gap-3 pt-2">
                         <Link
                           href={slide.ctaHref}
-                          className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-black text-[#1C1917] shadow-lg transition hover:bg-[#e4097f] hover:text-white"
+                          className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-black text-[#1C1917] shadow-lg transition hover:bg-[var(--brand-primary)] hover:text-white"
                         >
                           {slide.ctaText}
                           <ArrowLeft className="h-4 w-4" />
@@ -169,7 +169,7 @@ export function EmblaHeroSlider() {
                 aria-label={`اسلاید ${idx + 1}`}
                 className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
                   selectedIndex === idx
-                    ? 'w-10 bg-[#e4097f]'
+                    ? 'w-10 bg-[var(--brand-primary)]'
                     : 'w-2.5 bg-white/50 hover:bg-white/80'
                 }`}
               />
@@ -181,7 +181,7 @@ export function EmblaHeroSlider() {
               type="button"
               onClick={() => emblaApi?.scrollPrev()}
               aria-label="اسلاید قبلی"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-[#e4097f]"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-[var(--brand-primary)]"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -189,7 +189,7 @@ export function EmblaHeroSlider() {
               type="button"
               onClick={() => emblaApi?.scrollNext()}
               aria-label="اسلاید بعدی"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-[#e4097f]"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-[var(--brand-primary)]"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>

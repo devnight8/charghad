@@ -129,6 +129,39 @@ export const DEFAULT_HOME_CATEGORIES: HomeCategoriesSettings = {
   items: [],
 };
 
+export interface ThemeSettings {
+  primary: string;
+  primaryHover: string;
+  secondary: string;
+  surface: string;
+  applyToAdmin: boolean;
+}
+
+export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
+  primary: '#e4097f',
+  primaryHover: '#c5076d',
+  secondary: '#1c1917',
+  surface: '#f7f7f7',
+  applyToAdmin: true,
+};
+
+export function applyThemeCssVars(theme: ThemeSettings) {
+  if (typeof document === 'undefined') return;
+  const isAdmin = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+  const root = document.documentElement.style;
+  if (isAdmin && theme.applyToAdmin === false) {
+    root.setProperty('--brand-primary', DEFAULT_THEME_SETTINGS.primary);
+    root.setProperty('--brand-primary-hover', DEFAULT_THEME_SETTINGS.primaryHover);
+    root.setProperty('--brand-secondary', DEFAULT_THEME_SETTINGS.secondary);
+    root.setProperty('--surface-bg', DEFAULT_THEME_SETTINGS.surface);
+    return;
+  }
+  if (/^#[0-9a-fA-F]{6}$/.test(theme.primary)) root.setProperty('--brand-primary', theme.primary);
+  if (/^#[0-9a-fA-F]{6}$/.test(theme.primaryHover)) root.setProperty('--brand-primary-hover', theme.primaryHover);
+  if (/^#[0-9a-fA-F]{6}$/.test(theme.secondary)) root.setProperty('--brand-secondary', theme.secondary);
+  if (/^#[0-9a-fA-F]{6}$/.test(theme.surface)) root.setProperty('--surface-bg', theme.surface);
+}
+
 export interface LiveBanner {
   id: string;
   placement: 'HERO_SLIDER' | 'PROMO_2COL' | 'PROMO_3COL';
@@ -240,6 +273,7 @@ const SiteConfigContext = createContext<{
   header: LiveHeaderSettings;
   ux: StorefrontUxSettings;
   homeCategories: HomeCategoriesSettings;
+  theme: ThemeSettings;
   productSets: Record<string, string[]>;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
@@ -249,6 +283,7 @@ const SiteConfigContext = createContext<{
   header: DEFAULT_HEADER_SETTINGS,
   ux: DEFAULT_UX_SETTINGS,
   homeCategories: DEFAULT_HOME_CATEGORIES,
+  theme: DEFAULT_THEME_SETTINGS,
   productSets: {},
   videos: [],
   banners: [],
@@ -262,6 +297,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
   const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
   const [homeCategories, setHomeCategories] = useState<HomeCategoriesSettings>(DEFAULT_HOME_CATEGORIES);
+  const [theme, setTheme] = useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
   const [productSets, setProductSets] = useState<Record<string, string[]>>({});
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
@@ -340,6 +376,23 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             });
           }
           setUx(resolveUxSettings(data.settings?.storefrontUx));
+          if (data.settings?.theme && typeof data.settings.theme === 'object' && !Array.isArray(data.settings.theme)) {
+            const rawTheme = data.settings.theme as Partial<ThemeSettings>;
+            const nextTheme: ThemeSettings = {
+              primary: typeof rawTheme.primary === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.primary) ? rawTheme.primary : DEFAULT_THEME_SETTINGS.primary,
+              primaryHover: typeof rawTheme.primaryHover === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.primaryHover) ? rawTheme.primaryHover : DEFAULT_THEME_SETTINGS.primaryHover,
+              secondary: typeof rawTheme.secondary === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.secondary) ? rawTheme.secondary : DEFAULT_THEME_SETTINGS.secondary,
+              surface: typeof rawTheme.surface === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTheme.surface) ? rawTheme.surface : DEFAULT_THEME_SETTINGS.surface,
+              applyToAdmin: rawTheme.applyToAdmin !== false,
+            };
+            setTheme(nextTheme);
+            applyThemeCssVars(nextTheme);
+            try {
+              localStorage.setItem('charghad_theme', JSON.stringify(nextTheme));
+            } catch {
+              // Ignore storage quota errors
+            }
+          }
           if (data.settings?.productSets && typeof data.settings.productSets === 'object' && !Array.isArray(data.settings.productSets)) {
             const rawSets = data.settings.productSets as Record<string, unknown>;
             const cleanSets: Record<string, string[]> = {};
@@ -382,7 +435,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, productSets, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, theme, productSets, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

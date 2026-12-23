@@ -97,7 +97,8 @@
 
 :root {
   --brand-primary: #e4097f;
-  --brand-primary-hover: #cc087d;
+  --brand-primary-hover: #c5076d;
+  --brand-secondary: #1c1917;
   --surface-bg: #f7f7f7;
   --footer-bg: #32373c;
   --ink-heading: #242424;

@@ -116,7 +116,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-200/70 md:grid-cols-2">
         {/* Brand Showcase Side */}
         <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] p-8 text-white">
-          <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[#e4097f]/25 blur-3xl" />
+          <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
               <Crown className="h-3.5 w-3.5" /> باشگاه مشتریان حجاب‌سرای چارقد
@@ -194,7 +194,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                     type="button"
                     onClick={() => setPasswordMode('login')}
                     className={`border-b-2 pb-1 transition ${
-                      passwordMode === 'login' ? 'border-[#e4097f] text-[#e4097f]' : 'border-transparent text-stone-400 hover:text-stone-700'
+                      passwordMode === 'login' ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]' : 'border-transparent text-stone-400 hover:text-stone-700'
                     }`}
                   >
                     ورود به حساب
@@ -203,7 +203,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                     type="button"
                     onClick={() => setPasswordMode('register')}
                     className={`border-b-2 pb-1 transition ${
-                      passwordMode === 'register' ? 'border-[#e4097f] text-[#e4097f]' : 'border-transparent text-stone-400 hover:text-stone-700'
+                      passwordMode === 'register' ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]' : 'border-transparent text-stone-400 hover:text-stone-700'
                     }`}
                   >
                     ثبت‌نام جدید
@@ -220,7 +220,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                       type="text"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
+                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                   </div>
                   <div>
@@ -230,7 +230,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                       type="text"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[#e4097f] focus:bg-white"
+                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
                     />
                   </div>
                 </div>
@@ -246,7 +246,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                   autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-sm font-black tracking-widest outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                 />
               </div>
 
@@ -262,7 +262,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                     autoComplete={passwordMode === 'register' ? 'new-password' : 'current-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                   />
                   <button
                     type="button"
@@ -278,7 +278,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
               <button
                 type="submit"
                 disabled={pending}
-                className="w-full rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+                className="w-full rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
               >
                 {pending
                   ? 'در حال بررسی…'
@@ -299,13 +299,13 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
                   autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                 />
               </div>
               <button
                 type="submit"
                 disabled={pending}
-                className="w-full rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110"
+                className="w-full rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110"
               >
                 {preview ? 'دریافت کد تأیید' : 'دریافت کد تایید پیامکی'}
               </button>
@@ -370,7 +370,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
               <button
                 type="submit"
                 disabled={pending || otpCode.length !== 6}
-                className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition enabled:hover:bg-[#e4097f] disabled:opacity-60"
+                className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition enabled:hover:bg-[var(--brand-primary)] disabled:opacity-60"
               >
                 {status === 'success' ? 'کد تأیید شد' : pending ? 'در حال بررسی…' : 'تأیید و ورود به حساب'}
               </button>

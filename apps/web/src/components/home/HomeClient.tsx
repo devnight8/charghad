@@ -398,7 +398,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
       {/* 8. Upgraded Flash-Deal Special Products Strip */}
       <section className="store-container">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e4097f] via-[#c5076e] to-[#7a0645] p-6 shadow-[0_28px_65px_-20px_rgba(228,9,127,0.45)] md:p-10">
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[var(--brand-primary)] via-[var(--brand-primary-hover)] to-[#7a0645] p-6 shadow-[0_28px_65px_-20px_rgba(228,9,127,0.45)] md:p-10">
             {/* Ambient Glow Orbs */}
             <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
             <div className="pointer-events-none absolute -right-20 -bottom-24 h-72 w-72 rounded-full bg-pink-300/20 blur-3xl" />

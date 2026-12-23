@@ -254,7 +254,7 @@ export function AdminSmsSettingsTab({
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[#e4097f]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
               <MessageSquare className="h-5 w-5" />
             </div>
             <div>
@@ -302,7 +302,7 @@ export function AdminSmsSettingsTab({
                     placeholder="کلید API را یک‌خطی وارد کنید"
                     value={form.apiKey}
                     onChange={(e) => setForm((prev) => ({ ...prev, apiKey: e.target.value }))}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                   />
                   <button
                     type="button"
@@ -330,7 +330,7 @@ export function AdminSmsSettingsTab({
                   placeholder={form.provider === 'ippanel' ? 'v2cy2lrnbkvqndy' : form.provider === 'melipayamak' ? '123456' : 'verify'}
                   value={form.templateOtp}
                   onChange={(e) => setForm((prev) => ({ ...prev, templateOtp: e.target.value }))}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                 />
               </div>
 
@@ -346,7 +346,7 @@ export function AdminSmsSettingsTab({
                     placeholder="+983000505"
                     value={form.sender}
                     onChange={(e) => setForm((prev) => ({ ...prev, sender: e.target.value }))}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                   />
                 </div>
               )}
@@ -363,7 +363,7 @@ export function AdminSmsSettingsTab({
                     placeholder="code"
                     value={form.patternVar}
                     onChange={(e) => setForm((prev) => ({ ...prev, patternVar: e.target.value }))}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[#e4097f] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
                   />
                 </div>
               )}
@@ -385,7 +385,7 @@ export function AdminSmsSettingsTab({
                   onClick={() => setForm((prev) => ({ ...prev, orderSmsMode: 'auto' }))}
                   className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                     form.orderSmsMode === 'auto'
-                      ? 'bg-[#e4097f] text-white shadow-2xs'
+                      ? 'bg-[var(--brand-primary)] text-white shadow-2xs'
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
@@ -451,7 +451,7 @@ export function AdminSmsSettingsTab({
                       ],
                     }))
                   }
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-[#c5076d] transition hover:bg-pink-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-pink-100"
                 >
                   <Plus className="h-3.5 w-3.5" /> افزودن پترن دلخواه
                 </button>
@@ -481,7 +481,7 @@ export function AdminSmsSettingsTab({
                             ),
                           }))
                         }
-                        className="h-4 w-4 accent-[#e4097f]"
+                        className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       <span>{pattern.title || 'پترن بدون عنوان'}</span>
                       {pattern.key && (
@@ -503,7 +503,7 @@ export function AdminSmsSettingsTab({
                             ),
                           }))
                         }
-                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 outline-none focus:border-[#e4097f]"
+                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 outline-none focus:border-[var(--brand-primary)]"
                       >
                         <option value="pattern">ارسال با پترن (سریع)</option>
                         <option value="webservice">ارسال ساده / بدون پترن</option>
@@ -538,7 +538,7 @@ export function AdminSmsSettingsTab({
                             ),
                           }))
                         }
-                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#e4097f]"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[var(--brand-primary)]"
                       />
                     </div>
                     <div>
@@ -556,7 +556,7 @@ export function AdminSmsSettingsTab({
                           }))
                         }
                         placeholder="stock_alert"
-                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                       />
                     </div>
                     <div>
@@ -577,7 +577,7 @@ export function AdminSmsSettingsTab({
                             }))
                           }
                           placeholder={form.sender || '+985000125475'}
-                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                         />
                       ) : (
                         <input
@@ -593,7 +593,7 @@ export function AdminSmsSettingsTab({
                             }))
                           }
                           placeholder="مثلاً x9a8b7c6d5"
-                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                         />
                       )}
                     </div>
@@ -612,7 +612,7 @@ export function AdminSmsSettingsTab({
                           }))
                         }
                         placeholder="product, link"
-                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
                       />
                     </div>
                   </div>
@@ -634,7 +634,7 @@ export function AdminSmsSettingsTab({
                         }))
                       }
                       placeholder="سلام، %product% موجود شد..."
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] text-stone-600 outline-none focus:border-[#e4097f]"
+                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] text-stone-600 outline-none focus:border-[var(--brand-primary)]"
                     />
                   </div>
                 </div>
@@ -646,7 +646,7 @@ export function AdminSmsSettingsTab({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-[#e4097f] to-[#c5076d] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
               {saving ? 'در حال ذخیره…' : 'ذخیره تنظیمات پیامک'}

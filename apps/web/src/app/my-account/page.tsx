@@ -80,6 +80,18 @@ interface LiveOrder {
   }>;
 }
 
+const VALID_ACCOUNT_TABS: AccountTab[] = [
+  'dashboard',
+  'orders',
+  'size-profile',
+  'wallet',
+  'returns',
+  'tickets',
+  'addresses',
+  'wishlist',
+  'profile',
+];
+
 const TIMELINE_STEPS = [
   { key: 'PENDING_PAYMENT', label: 'ثبت سفارش' },
   { key: 'PAID', label: 'تایید پرداخت' },
@@ -108,7 +120,28 @@ export default function MyAccountPage() {
   const { addItem } = useCart();
 
   // Account Tabs & Live Data
-  const [activeTab, setActiveTab] = useState<AccountTab>('dashboard');
+  const [activeTab, setActiveTabState] = useState<AccountTab>('dashboard');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = new URLSearchParams(window.location.search).get('tab');
+    if (raw && VALID_ACCOUNT_TABS.includes(raw as AccountTab)) {
+      setActiveTabState(raw as AccountTab);
+    }
+  }, []);
+
+  const setActiveTab = (tab: AccountTab) => {
+    setActiveTabState(tab);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (tab === 'dashboard') {
+        url.searchParams.delete('tab');
+      } else {
+        url.searchParams.set('tab', tab);
+      }
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
+  };
   const { products: wishlistProducts, loading: wishlistLoading, loadFailed: wishlistLoadFailed, retry: retryWishlist } =
     useWishlistProducts(activeTab === 'wishlist');
   const [liveOrders, setLiveOrders] = useState<LiveOrder[]>([]);

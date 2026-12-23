@@ -460,7 +460,27 @@ export function ReturnsAndAlertsTab({
                 <span>
                   {r.order?.orderNumber || r.orderNumber || 'سفارش'} — {r.type === 'EXCHANGE_SIZE' ? `تعویض به قد ${r.requestedSize || '—'}` : 'مرجوعی'}
                 </span>
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] text-amber-800">{r.status}</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    r.status === 'APPROVED'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : r.status === 'COMPLETED'
+                        ? 'bg-stone-900 text-white'
+                        : r.status === 'REJECTED'
+                          ? 'bg-rose-100 text-rose-700'
+                          : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {r.status === 'APPROVED'
+                    ? 'تأیید شده'
+                    : r.status === 'COMPLETED'
+                      ? 'تکمیل شده'
+                      : r.status === 'REJECTED'
+                        ? 'رد شده'
+                        : r.status === 'PENDING'
+                          ? 'در انتظار بررسی'
+                          : r.status}
+                </span>
               </div>
               <p className="mt-1 text-stone-600">{r.reason}</p>
               {r.adminNote && <p className="mt-1 font-bold text-emerald-700">پاسخ فروشگاه: {r.adminNote}</p>}

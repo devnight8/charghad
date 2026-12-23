@@ -189,7 +189,6 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
       !needle || normalize(cat.name).includes(needle) || matchesLink(item, needle));
     return (
       <div id={panelId} ref={panelRef} className={styles.panel} tabIndex={-1} onPointerEnter={cancelHover}>
-        {layout === 'journal' && <Photo cat={cat} />}
         <div className={styles.info} key={cat.slug}>
           {drillDown && (
             <button type="button" className={styles.back} onClick={() => {
@@ -198,22 +197,49 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
               requestAnimationFrame(() => root.current?.querySelectorAll<HTMLButtonElement>('button[data-category]')[previous]?.focus());
             }}><ArrowRight size={16} /> همه دسته‌ها</button>
           )}
-          {!accordion && <strong>{cat.name}</strong>}
-          <div className={styles.links}>
-            {links.map((item, i) => (
-              <Branch key={item.href + ':' + i + ':' + needle} item={item} mobile={mobile}
-                ancestors={[cat.href]} term={normalize(cat.name).includes(needle) ? '' : needle} onNavigate={onNavigate} />
-            ))}
-          </div>
-          {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={16} /></>, styles.all)}
+          {!accordion && (
+            <div className={styles.panelHeader}>
+              <strong>{cat.name}</strong>
+              {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={15} /></>, styles.all)}
+            </div>
+          )}
+          {links.length > 0 ? (
+            <div className={styles.links}>
+              {links.map((item, i) => (
+                <Branch key={item.href + ':' + i + ':' + needle} item={item} mobile={mobile}
+                  ancestors={[cat.href]} term={normalize(cat.name).includes(needle) ? '' : needle} onNavigate={onNavigate} />
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptySubs}>
+              <p>مشاهده همه مدل‌های موجود در دسته‌بندی <b>{cat.name}</b></p>
+              {link(cat.href, <>رفتن به صفحه {cat.name}<ArrowLeft size={15} /></>, styles.emptyCta)}
+            </div>
+          )}
+          {accordion && link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={16} /></>, styles.all)}
         </div>
+        {!mobile && (
+          <Link href={cat.href} className={styles.featureCard} onClick={onNavigate}>
+            {cat.imageUrl ? (
+              <Photo cat={cat} />
+            ) : (
+              <div className={styles.featureFallback} />
+            )}
+            <div className={styles.featureOverlay}>
+              <span>{cat.name}</span>
+              <small>مشاهده کالکشن <ArrowLeft size={13} /></small>
+            </div>
+          </Link>
+        )}
       </div>
     );
   }
 
   const theme = {
-    '--accent': header.accentColor, '--side': header.megaMenuSideBackgroundColor,
-    '--line': header.borderColor, '--surface': header.megaMenuBackgroundColor,
+    '--accent': 'var(--brand-primary)',
+    '--side': header.megaMenuSideBackgroundColor,
+    '--line': header.borderColor,
+    '--surface': header.megaMenuBackgroundColor,
     '--ink': header.megaMenuTextColor,
   } as CSSProperties;
   const split = Math.ceil(matches.length / 2);

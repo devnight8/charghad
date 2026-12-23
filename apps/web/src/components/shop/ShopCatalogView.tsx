@@ -71,7 +71,6 @@ export function ShopCatalogView({
   const [available, setAvailable] = useState(false);
   const [collapsedAttrGroups, setCollapsedAttrGroups] = useState<Record<string, boolean>>({});
   const [expandedAttrGroups, setExpandedAttrGroups] = useState<Record<string, boolean>>({});
-  const [showLongAttrGroups, setShowLongAttrGroups] = useState<Record<string, boolean>>({});
 
   // Scoped products for computing available filters on the current page (/shop or /[category])
   const scopedProducts = useMemo(() => {
@@ -436,7 +435,6 @@ export function ShopCatalogView({
                 group.displayType === 'COLOR_SWATCH' || /color|رنگ/i.test(group.name + group.slug);
               const isCollapsed = !!collapsedAttrGroups[group.slug];
               const isExpanded = !!expandedAttrGroups[group.slug];
-              const showLong = !!showLongAttrGroups[group.slug];
 
               const toAsciiNum = (s: string) =>
                 Number(
@@ -454,9 +452,7 @@ export function ShopCatalogView({
               const primaryOptions = sortedOptions.filter(
                 (opt) => isColor || opt.label.trim().length <= 42 || opt.slug === activeValue,
               );
-              const descriptiveOptions = sortedOptions.filter(
-                (opt) => !isColor && opt.label.trim().length > 42 && opt.slug !== activeValue,
-              );
+              if (primaryOptions.length === 0) return null;
               const visibleOptions =
                 isExpanded || primaryOptions.length <= 7 ? primaryOptions : primaryOptions.slice(0, 6);
               const hiddenCount = Math.max(0, primaryOptions.length - visibleOptions.length);
@@ -598,61 +594,6 @@ export function ShopCatalogView({
                               ? 'نمایش کمتر'
                               : `نمایش همه (${hiddenCount.toLocaleString('fa-IR')} مورد دیگر)`}
                           </button>
-                        )}
-
-                        {descriptiveOptions.length > 0 && (
-                          <div className="pt-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setShowLongAttrGroups((prev) => ({
-                                  ...prev,
-                                  [group.slug]: !prev[group.slug],
-                                }))
-                              }
-                              className="cursor-pointer text-[10px] font-semibold text-stone-400 transition hover:text-stone-600"
-                            >
-                              {showLong
-                                ? 'مخفی کردن توضیحات طولانی'
-                                : `موارد بیشتر (${descriptiveOptions.length.toLocaleString('fa-IR')})`}
-                            </button>
-                            <div
-                              className={`grid transition-all duration-300 ease-out ${
-                                showLong ? 'mt-1.5 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                              }`}
-                            >
-                              <div className="overflow-hidden">
-                                <div className="space-y-1 pb-0.5">
-                                  {descriptiveOptions.map((opt) => {
-                                    const active = activeValue === opt.slug;
-                                    return (
-                                      <button
-                                        key={opt.slug}
-                                        type="button"
-                                        onClick={() => setAttrFilter(group.slug, opt.slug)}
-                                        aria-pressed={active}
-                                        title={opt.label}
-                                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] leading-5 font-medium transition ${
-                                          active
-                                            ? 'border-brand bg-brand text-white'
-                                            : 'border-stone-200/80 bg-stone-50/70 text-stone-600 hover:border-brand/40 hover:bg-brand/5'
-                                        }`}
-                                      >
-                                        <span className="line-clamp-2 flex-1">{opt.label}</span>
-                                        <span
-                                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                                            active ? 'bg-white/20 text-white' : 'bg-white text-stone-500'
-                                          }`}
-                                        >
-                                          {opt.count.toLocaleString('fa-IR')}
-                                        </span>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
                         )}
                       </div>
                     </div>

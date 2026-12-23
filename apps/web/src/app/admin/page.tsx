@@ -2287,6 +2287,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 </td>
                                 <td className="px-5 py-3.5 text-left">
                                   <div className="inline-flex items-center gap-1.5">
+                                    <a
+                                      href={`/product/${p.slug}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
+                                      title="مشاهده صفحه محصول در تب جدید"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" /> مشاهده
+                                    </a>
                                     <button
                                       type="button"
                                       onClick={() => setEditingProd(p)}

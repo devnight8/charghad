@@ -83,6 +83,33 @@ export interface LiveVideoTestimonial {
   isActive: boolean;
 }
 
+export interface HomeCategoryCard {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  imageUrl: string;
+  isActive: boolean;
+}
+
+export interface HomeCategoriesSettings {
+  label: string;
+  title: string;
+  linkText: string;
+  linkHref: string;
+  columns: 2 | 3 | 4;
+  items: HomeCategoryCard[];
+}
+
+export const DEFAULT_HOME_CATEGORIES: HomeCategoriesSettings = {
+  label: 'دسته‌بندی‌های منتخب',
+  title: 'استایل حجاب خود را انتخاب کنید',
+  linkText: 'مشاهده همه ۱۲ دسته‌بندی',
+  linkHref: '/shop',
+  columns: 4,
+  items: [],
+};
+
 export interface LiveBanner {
   id: string;
   placement: 'HERO_SLIDER' | 'PROMO_2COL' | 'PROMO_3COL';
@@ -175,6 +202,7 @@ const SiteConfigContext = createContext<{
   footer: LiveFooterSettings;
   header: LiveHeaderSettings;
   ux: StorefrontUxSettings;
+  homeCategories: HomeCategoriesSettings;
   videos: LiveVideoTestimonial[];
   banners: LiveBanner[];
 }>({
@@ -182,6 +210,7 @@ const SiteConfigContext = createContext<{
   footer: DEFAULT_FOOTER_SETTINGS,
   header: DEFAULT_HEADER_SETTINGS,
   ux: DEFAULT_UX_SETTINGS,
+  homeCategories: DEFAULT_HOME_CATEGORIES,
   videos: [],
   banners: [],
 });
@@ -193,6 +222,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [footer, setFooter] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
   const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
+  const [homeCategories, setHomeCategories] = useState<HomeCategoriesSettings>(DEFAULT_HOME_CATEGORIES);
   const [videos, setVideos] = useState<LiveVideoTestimonial[]>([]);
   const [banners, setBanners] = useState<LiveBanner[]>([]);
 
@@ -270,6 +300,23 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             });
           }
           setUx(resolveUxSettings(data.settings?.storefrontUx));
+          if (data.settings?.homeCategories && typeof data.settings.homeCategories === 'object') {
+            const hc = data.settings.homeCategories as Partial<HomeCategoriesSettings>;
+            const cols = hc.columns === 2 || hc.columns === 3 || hc.columns === 4 ? hc.columns : 4;
+            setHomeCategories({
+              label: typeof hc.label === 'string' && hc.label.trim() ? hc.label : DEFAULT_HOME_CATEGORIES.label,
+              title: typeof hc.title === 'string' && hc.title.trim() ? hc.title : DEFAULT_HOME_CATEGORIES.title,
+              linkText: typeof hc.linkText === 'string' && hc.linkText.trim() ? hc.linkText : DEFAULT_HOME_CATEGORIES.linkText,
+              linkHref: typeof hc.linkHref === 'string' && hc.linkHref.trim() ? hc.linkHref : DEFAULT_HOME_CATEGORIES.linkHref,
+              columns: cols,
+              items: Array.isArray(hc.items)
+                ? hc.items.filter(
+                    (it): it is HomeCategoryCard =>
+                      Boolean(it) && typeof it === 'object' && typeof (it as HomeCategoryCard).title === 'string',
+                  )
+                : [],
+            });
+          }
         })
         .catch(() => {
           // Keep the last loaded configuration when the API is unavailable.
@@ -285,7 +332,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, ux, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, homeCategories, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

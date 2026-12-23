@@ -88,7 +88,7 @@ const V1_HERO_SLIDES = [
 ];
 
 export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
-  const { banners, ux } = useSiteConfig();
+  const { banners, ux, homeCategories } = useSiteConfig();
   const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
   const [newTab, setNewTab] = useState('all');
   const [tabProducts, setTabProducts] = useState<Record<string, StoreProduct[]>>(() => ({
@@ -198,53 +198,86 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
         </div>
       </section>
 
-      {/* 3. 12-Category Grid (Luxury Square Style with All 12 Categories) */}
-      <section className="store-container space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-bold text-[#A16207]">{content.categoriesLabel}</span>
-            <h2 className="mt-1 text-2xl font-black text-ink-heading">
-              {content.categoriesTitle}
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="flex items-center gap-1 text-xs font-bold text-ink-heading transition hover:text-brand"
-          >
-            <span>{content.categoriesLink}</span>
-            <ChevronLeft className="h-4 w-4" />
-          </Link>
-        </div>
+      {/* 3. Featured Categories Grid (Customizable via Admin > دسته‌بندی‌های صفحه اصلی) */}
+      {(() => {
+        const customActive = homeCategories.items.filter((it) => it.isActive);
+        const cards = customActive.length > 0
+          ? customActive.map((it) => ({
+              key: it.id,
+              href: it.href || '/shop',
+              title: it.title,
+              subtitle: it.subtitle,
+              imageUrl: it.imageUrl,
+            }))
+          : catalog.categories.map((cat) => ({
+              key: cat.slug,
+              href: `/${cat.slug}`,
+              title: cat.name,
+              subtitle: cat.badgeText || '',
+              imageUrl: cat.imageUrl || '',
+            }));
+        const colClass =
+          homeCategories.columns === 2
+            ? 'grid-cols-2 lg:grid-cols-2'
+            : homeCategories.columns === 3
+              ? 'grid-cols-2 lg:grid-cols-3'
+              : 'grid-cols-2 lg:grid-cols-4';
+        const secLabel = customActive.length > 0 ? homeCategories.label : content.categoriesLabel;
+        const secTitle = customActive.length > 0 ? homeCategories.title : content.categoriesTitle;
+        const secLinkText = customActive.length > 0 ? homeCategories.linkText : content.categoriesLink;
+        const secLinkHref = customActive.length > 0 ? homeCategories.linkHref : '/shop';
 
-        <StaggerContainer className="grid grid-cols-2 gap-4 lg:grid-cols-4" staggerDelay={0.04}>
-          {catalog.categories.map((cat) => (
-            <StaggerItem key={cat.slug}>
+        return (
+          <section className="store-container space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="text-xs font-bold text-[#A16207]">{secLabel}</span>
+                <h2 className="mt-1 text-2xl font-black text-ink-heading">
+                  {secTitle}
+                </h2>
+              </div>
               <Link
-                href={`/${cat.slug}`}
-                className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
+                href={secLinkHref || '/shop'}
+                className="flex items-center gap-1 text-xs font-bold text-ink-heading transition hover:text-brand"
               >
-                {cat.imageUrl && <img
-                  src={cat.imageUrl}
-                  alt={cat.name}
-                  className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
-                  loading="lazy"
-                />}
-                <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
-                  <div>
-                    <h3 className="text-sm font-black">{cat.name}</h3>
-                    {cat.badgeText && (
-                      <p className="mt-0.5 text-[10px] text-stone-200">{cat.badgeText}</p>
-                    )}
-                  </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:bg-brand">
-                    <ChevronLeft className="h-4 w-4" />
-                  </span>
-                </div>
+                <span>{secLinkText}</span>
+                <ChevronLeft className="h-4 w-4" />
               </Link>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
-      </section>
+            </div>
+
+            <StaggerContainer className={`grid gap-4 ${colClass}`} staggerDelay={0.04}>
+              {cards.map((card) => (
+                <StaggerItem key={card.key}>
+                  <Link
+                    href={card.href}
+                    className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-stone-200 shadow-sm"
+                  >
+                    {card.imageUrl && (
+                      <img
+                        src={card.imageUrl}
+                        alt={card.title}
+                        className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
+                      <div>
+                        <h3 className="text-sm font-black">{card.title}</h3>
+                        {card.subtitle && (
+                          <p className="mt-0.5 text-[10px] text-stone-200">{card.subtitle}</p>
+                        )}
+                      </div>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:bg-brand">
+                        <ChevronLeft className="h-4 w-4" />
+                      </span>
+                    </div>
+                  </Link>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
+          </section>
+        );
+      })()}
 
       {/* 4. New Products Section with Tabs (چادر / مانتو / روسری) */}
       <section className="store-container">

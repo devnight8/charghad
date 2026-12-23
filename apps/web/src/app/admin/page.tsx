@@ -97,6 +97,7 @@ import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
+import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PageLoader } from '@/components/layout/PageLoader';
@@ -132,6 +133,7 @@ type AdminTab =
   | 'site-settings'
   | 'videos'
   | 'banners'
+  | 'home-categories'
   | 'system';
 
 const ALL_ADMIN_TABS: readonly AdminTab[] = [
@@ -160,6 +162,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'site-settings',
   'videos',
   'banners',
+  'home-categories',
   'system',
 ];
 
@@ -453,6 +456,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'header-settings': 'appearance',
       'footer-settings': 'appearance',
       banners: 'appearance',
+      'home-categories': 'appearance',
       'page-content': 'appearance',
       'magazine-cms': 'content',
       videos: 'content',
@@ -1468,6 +1472,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا مگامنو مگا منو', icon: <Menu className="h-4 w-4" /> },
         { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
+        { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutDashboard className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
     },
@@ -3162,6 +3167,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   </div>
                 )}
 
+                {activeTab === 'home-categories' && token && (
+                  <AdminHomeCategoriesTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    onRefresh={fetchAll}
+                  />
+                )}
                 {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}
                 {(activeTab === 'banners' || activeTab === 'system') && token && (
                   <AdminSystemTab

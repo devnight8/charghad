@@ -158,7 +158,7 @@ export const DEFAULT_FOOTER_SERVICES: LiveFooterServiceItem[] = [
 ];
 
 export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
-  footerLayout: 'atelier',
+  footerLayout: 'classic',
   showBackToTop: true,
   showServiceBar: false,
   showNewsletter: true,

@@ -4,7 +4,6 @@ import React, { useEffect, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
-import type { ProductCategoryOption } from './ProductCategoryPicker';
 
 type TryOnMode = 'overlay' | 'ai';
 type TryOnProvider = 'fal' | 'fashn' | 'replicate';
@@ -43,7 +42,7 @@ function buildForm(raw?: Partial<VirtualTryOnAdminValue> | null): VirtualTryOnAd
 
 interface AdminVirtualTryOnTabProps {
   settings: Record<string, unknown>;
-  categories: ProductCategoryOption[];
+  categories: Array<{ id: string; name: string; slug: string }>;
   apiBase: string;
   token: string;
   isAdmin: boolean;

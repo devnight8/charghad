@@ -2087,8 +2087,13 @@ export function AdminSiteSettingsTab({
                   <span>{label}</span>
                   <input
                     type="color"
-                    value={footerDraft[key]}
-                    onChange={(e) => updateFooterSetting(key, e.target.value)}
+                    value={String(footerDraft[key] || '#ffffff')}
+                    onChange={(e) =>
+                      updateFooterSetting(
+                        key as Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks' | 'serviceItems'>,
+                        e.target.value,
+                      )
+                    }
                     aria-label={label}
                     className="h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0"
                   />

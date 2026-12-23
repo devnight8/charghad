@@ -3,17 +3,70 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Minus, Plus, ShoppingBag, Sparkles, Trash2, Truck, X } from 'lucide-react';
+import { CheckCircle2, Minus, Plus, ShoppingBag, Sparkles, Tag, Trash2, Truck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCart } from '@/context/CartContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { fetchLiveProducts } from '@/lib/api';
 import { formatToman, StoreProduct } from '@/lib/catalog';
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(/\/+$/, '');
+
 export function CartDrawer() {
-  const { items, isDrawerOpen, closeDrawer, subtotal, updateQuantity, removeItem, addItem } = useCart();
+  const {
+    items,
+    isDrawerOpen,
+    closeDrawer,
+    subtotal,
+    updateQuantity,
+    removeItem,
+    addItem,
+    appliedCoupon,
+    setAppliedCoupon,
+  } = useCart();
   const { general, ux } = useSiteConfig();
   const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState('');
+
+  const discountAmount = appliedCoupon ? Math.max(0, Number(appliedCoupon.discountAmount) || 0) : 0;
+  const finalSubtotal = Math.max(0, subtotal - discountAmount);
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError('کد تخفیف را وارد کنید.');
+      return;
+    }
+    setCouponLoading(true);
+    setCouponError('');
+    try {
+      const res = await fetch(`${API_BASE}/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = Array.isArray(data?.message)
+          ? data.message[0]
+          : typeof data?.message === 'string'
+            ? data.message
+            : 'کد تخفیف معتبر نیست.';
+        setCouponError(msg);
+        return;
+      }
+      setAppliedCoupon(data);
+      setCouponInput('');
+      toast.success(`کد تخفیف ${data.code} با موفقیت اعمال شد.`);
+    } catch {
+      setCouponError('ارتباط با سرور برقرار نشد.');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
 
   const freeFrom = general.shipping?.post_pishtaz?.freeFrom ?? 2_000_000;
   const remaining = Math.max(0, freeFrom - subtotal);
@@ -256,11 +309,70 @@ export function CartDrawer() {
             {/* Footer */}
             {items.length > 0 && (
               <div className="space-y-3 border-t border-line-light bg-surface p-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-semibold text-ink-title">جمع جزء:</span>
-                  <span className="text-base font-extrabold text-brand">
-                    {formatToman(subtotal)} تومان
-                  </span>
+                {/* Coupon Code Input */}
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                    <div className="flex min-w-0 items-center gap-1.5 font-bold text-emerald-800">
+                      <Tag className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">کد {appliedCoupon.code}</span>
+                      <span className="shrink-0 text-[11px] text-emerald-700">
+                        (-{formatToman(discountAmount)} تومان)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponError('');
+                      }}
+                      className="cursor-pointer rounded-md p-0.5 text-emerald-700 hover:bg-emerald-100"
+                      aria-label="حذف کد تخفیف"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleApplyCoupon} className="space-y-1">
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value);
+                          if (couponError) setCouponError('');
+                        }}
+                        placeholder="کد تخفیف دارید؟"
+                        className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs outline-none focus:border-brand"
+                      />
+                      <button
+                        type="submit"
+                        disabled={couponLoading}
+                        className="shrink-0 cursor-pointer rounded-lg bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand disabled:opacity-60"
+                      >
+                        {couponLoading ? '…' : 'اعمال'}
+                      </button>
+                    </div>
+                    {couponError && (
+                      <p className="text-[11px] font-bold text-rose-600">{couponError}</p>
+                    )}
+                  </form>
+                )}
+
+                <div className="space-y-1 text-sm">
+                  {discountAmount > 0 && (
+                    <div className="flex items-center justify-between text-xs text-ink-muted">
+                      <span>جمع جزء:</span>
+                      <span>{formatToman(subtotal)} تومان</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-ink-title">
+                      {discountAmount > 0 ? 'مبلغ قابل پرداخت:' : 'جمع جزء:'}
+                    </span>
+                    <span className="text-base font-extrabold text-brand">
+                      {formatToman(finalSubtotal)} تومان
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">

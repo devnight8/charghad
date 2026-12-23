@@ -92,33 +92,72 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
     .map((a) => `${a.attributeName}: ${a.label}`)
     .join(' | ');
   const currentAlertKey = `${product.id}:${selectedVariant?.id || ''}`;
+  const storageKey = `charghad_stock_alerts_${user?.id || 'guest'}`;
   const alertSaved = savedAlertKeys.has(currentAlertKey);
 
+  // Instant restore from localStorage so button never flashes orange on reload
   useEffect(() => {
-    if (!isAuthenticated || !token) {
-      setSavedAlertKeys(new Set());
-      return;
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setSavedAlertKeys((prev) => {
+            const next = new Set(prev);
+            for (const k of parsed) {
+              if (typeof k === 'string' && k) next.add(k);
+            }
+            return next;
+          });
+        }
+      }
+    } catch {
+      // Ignore storage errors
     }
+  }, [storageKey]);
+
+  // Also sync with backend /account/stock-alerts when authenticated
+  useEffect(() => {
+    if (!isAuthenticated || !token) return;
     let cancelled = false;
     fetch(`${API_BASE}/account/stock-alerts`, {
       headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
     })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((rows) => {
-        if (cancelled || !Array.isArray(rows)) return;
-        const next = new Set<string>();
-        for (const item of rows) {
-          if (item && typeof item === 'object' && item.notified !== true) {
-            next.add(`${String(item.productId || '')}:${String(item.variantId || '')}`);
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled || !payload) return;
+        const rows = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : Array.isArray(payload?.items)
+              ? payload.items
+              : [];
+        if (rows.length === 0) return;
+        setSavedAlertKeys((prev) => {
+          const next = new Set(prev);
+          for (const item of rows) {
+            if (item && typeof item === 'object') {
+              const pId = String(item.productId ?? item.product_id ?? '');
+              const vId = String(item.variantId ?? item.variant_id ?? '');
+              if (pId) next.add(`${pId}:${vId}`);
+            }
           }
-        }
-        setSavedAlertKeys(next);
+          try {
+            window.localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, token, product.id]);
+  }, [isAuthenticated, token, product.id, storageKey]);
 
   const [relatedProducts,setRelated] = useState<StoreProduct[]>([]);
   const [complementaryProducts, setComplementary] = useState<StoreProduct[]>([]);
@@ -632,6 +671,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       setSavedAlertKeys((prev) => {
                         const next = new Set(prev);
                         next.add(currentAlertKey);
+                        try {
+                          window.localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
+                        } catch {
+                          // Ignore storage errors
+                        }
                         return next;
                       });
                       toast.success('ثبت شد! به محض موجود شدن این سایز به شما اطلاع می‌دهیم.');

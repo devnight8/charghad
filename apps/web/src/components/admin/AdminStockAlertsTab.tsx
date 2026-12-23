@@ -374,20 +374,20 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                           {stockNow > 0 ? `${stockNow.toLocaleString('fa-IR')} عدد` : 'ناموجود'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 align-middle">
                         {row.notified ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                          <div className="inline-flex flex-col items-center gap-1">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                               <CheckCircle2 className="h-3.5 w-3.5" /> ارسال شده
                             </span>
                             {row.notifiedAt && (
-                              <div className="text-[10px] text-stone-400">
+                              <span className="text-[10px] font-medium text-stone-400">
                                 {new Date(row.notifiedAt).toLocaleDateString('fa-IR')}
-                              </div>
+                              </span>
                             )}
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
                             در انتظار ارسال
                           </span>
                         )}

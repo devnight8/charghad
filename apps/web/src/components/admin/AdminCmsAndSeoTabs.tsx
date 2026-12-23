@@ -26,12 +26,15 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
-import { DEFAULT_FOOTER_SETTINGS } from '@/context/SiteConfigContext';
-import type {
-  FooterLayoutStyle,
-  LiveFooterLink,
-  LiveFooterSettings,
-  LiveFooterSocialLink,
+import { FooterView } from '@/components/layout/FooterView';
+import {
+  DEFAULT_FOOTER_SERVICES,
+  DEFAULT_FOOTER_SETTINGS,
+  type FooterLayoutStyle,
+  type LiveFooterLink,
+  type LiveFooterServiceItem,
+  type LiveFooterSettings,
+  type LiveFooterSocialLink,
 } from '@/context/SiteConfigContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { FOOTER_SOCIAL_ICON_OPTIONS, FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
@@ -1673,122 +1676,12 @@ function AdminFooterLivePreview({
         </div>
       </div>
 
-      <div className="bg-stone-50 p-4 sm:p-5">
-        <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border shadow-sm" dir="rtl">
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4"
-            style={{
-              backgroundColor: settings.contactBarBackgroundColor,
-              color: settings.contactBarTextColor,
-              borderColor: settings.contactBarBorderColor,
-            }}
-          >
-            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
-              <span dir="ltr">{phonePrimary}</span>
-              <span style={{ color: settings.contactBarBorderColor }}>|</span>
-              <span dir="ltr">{phoneSecondary}</span>
-            </div>
-            <a href="/" aria-label={brandName} className="flex items-center">
-              <img
-                src={settings.logoUrl}
-                alt={brandName}
-                style={{ height: `${Math.min(80, Math.max(20, Math.round((Number(settings.logoHeight) || 48) * 0.8)))}px` }}
-                className="w-auto object-contain"
-              />
-            </a>
-            <div className="flex items-center gap-1">
-              {settings.socialLinks
-                .filter((social) => social.isActive && social.url.trim())
-                .map((social) => (
-                  <span
-                    key={social.id}
-                    title={social.name}
-                    className="flex h-8 w-8 items-center justify-center rounded-full"
-                    style={{ color: social.color }}
-                  >
-                    <FooterSocialIcon icon={social.icon} className="h-4 w-4" />
-                  </span>
-                ))}
-            </div>
-          </div>
-
-          <div
-            className="grid gap-6 px-5 sm:grid-cols-2 lg:grid-cols-4"
-            style={{
-              backgroundColor: settings.footerBackgroundColor,
-              color: settings.footerTextColor,
-              paddingTop: `${Math.min(160, Math.max(16, Math.round((Number(settings.footerPaddingTop) || 64) * 0.65)))}px`,
-              paddingBottom: `${Math.min(160, Math.max(16, Math.round((Number(settings.footerPaddingBottom) || 40) * 0.65)))}px`,
-              minHeight: Number(settings.footerMinHeight) > 0 ? `${Math.round(Number(settings.footerMinHeight) * 0.65)}px` : undefined,
-            }}
-          >
-            <div className="space-y-2">
-              <h4 className="text-xs font-black" style={{ color: settings.footerHeadingColor }}>
-                {replaceBrandName(settings.aboutTitle)}
-              </h4>
-              <p className="text-[10px] leading-6">{settings.aboutDescription}</p>
-            </div>
-            <div>
-              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
-                {settings.guideTitle}
-              </h4>
-              <div className="space-y-1.5 text-[10px]">
-                {settings.guideLinks.slice(0, 5).map((link, index) => (
-                  <p key={`${link.label}-${index}`}>{link.label}</p>
-                ))}
-              </div>
-            </div>
-            <div>
-              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
-                {settings.contactTitle}
-              </h4>
-              <div className="space-y-1.5 text-[10px]">
-                <p>{settings.contactAddress}</p>
-                <p dir="ltr">{phonePrimary}</p>
-                <p>{settings.supportHours}</p>
-              </div>
-            </div>
-            <div>
-              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
-                {settings.trustTitle}
-              </h4>
-              {(settings.trustHtml || '').trim() ? (
-                <div className="inline-flex rounded-2xl border border-white/80 bg-white px-3 py-3 text-[9px] font-bold text-stone-700 shadow-sm">
-                  کد HTML اختصاصی نماد فعال است
-                </div>
-              ) : (settings.trustImageUrl || '').trim() ? (
-                <div className="inline-flex h-24 w-24 items-center justify-center rounded-2xl border border-white/80 bg-white p-2 shadow-sm">
-                  <img
-                    src={settings.trustImageUrl}
-                    alt={settings.trustLabel || settings.trustTitle}
-                    className="max-h-20 max-w-20 w-auto object-contain"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="flex flex-col items-center justify-center rounded-xl border p-3 text-center"
-                  style={{
-                    backgroundColor: settings.trustBadgeBackgroundColor,
-                    borderColor: settings.trustBadgeBorderColor,
-                  }}
-                >
-                  <p className="text-[10px] font-bold">{settings.trustLabel}</p>
-                  <p className="mt-1 text-[9px] leading-5">{settings.trustDescription}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div
-            className="px-5 py-3 text-center text-[10px]"
-            style={{
-              backgroundColor: settings.copyrightBackgroundColor,
-              color: settings.copyrightTextColor,
-            }}
-          >
-            {replaceBrandName(settings.copyrightText)}
-          </div>
-        </div>
+      <div className="bg-stone-100/80 p-4 sm:p-5">
+        <FooterView
+          preview
+          general={{ brandName, phonePrimary, phoneSecondary }}
+          footer={settings}
+        />
       </div>
     </section>
   );
@@ -1865,8 +1758,8 @@ export function AdminSiteSettingsTab({
   }, [settings.footer]);
 
   const updateFooterSetting = (
-    key: Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks'>,
-    value: string | number,
+    key: Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks' | 'serviceItems'>,
+    value: string | number | boolean,
   ) => {
     setFooterDraft((current) => ({ ...current, [key]: value }));
   };
@@ -2363,45 +2256,45 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-            {/* Footer 5-Layout Visual Picker */}
+            {/* Footer 5-Layout Visual Picker (Iranian E-Commerce Patterns) */}
             <section className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
               <div className="mb-3">
-                <h3 className="text-sm font-extrabold text-stone-800">انتخاب طرح فوتر (۵ مدل آماده)</h3>
+                <h3 className="text-sm font-extrabold text-stone-800">انتخاب طرح فوتر (۵ مدل پرفروش ایرانی)</h3>
                 <p className="mt-0.5 text-[11px] text-stone-500">
-                  یکی از ۵ طرح حرفه‌ای زیر را انتخاب کنید و سپس دکمه «ذخیره تنظیمات فوتر» را بزنید.
+                  روی هر طرح کلیک کنید تا بلافاصله در پیش‌نمایش زنده بالا ببینید؛ سپس ذخیره کنید.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                 {(
                   [
                     {
-                      id: 'classic' as FooterLayoutStyle,
-                      name: 'کلاسیک شناور',
-                      desc: 'نوار سفید شناور روی بدنه تیره',
+                      id: 'digikala' as FooterLayoutStyle,
+                      name: 'مدل دیجی‌کالا',
+                      desc: 'جامع، ۵ آیکون خدمات، بازگشت به بالا و خبرنامه',
                     },
                     {
-                      id: 'editorial' as FooterLayoutStyle,
-                      name: 'ادیتوریال روشن',
-                      desc: 'مینیمال روشن مناسب بوتیک لوکس',
+                      id: 'digistyle' as FooterLayoutStyle,
+                      name: 'مدل دیجی‌استایل',
+                      desc: 'مد و فشن، مینیمال روشن با نوار خبرنامه',
                     },
                     {
-                      id: 'luxury-dark' as FooterLayoutStyle,
-                      name: 'مشکی لوکس + خدمات',
-                      desc: 'نوار ۴گانه خدمات و بدنه مخملی تیره',
+                      id: 'khanoumi' as FooterLayoutStyle,
+                      name: 'مدل خانومی',
+                      desc: 'زنانه و لطیف با ۴ کارت مزایا و رنگ پاستلی',
                     },
                     {
-                      id: 'bento' as FooterLayoutStyle,
-                      name: 'بنتو کارت مدرن',
-                      desc: 'کارت‌های ماژولار و بسیار خوانا',
+                      id: 'banimo' as FooterLayoutStyle,
+                      name: 'مدل بانیمو',
+                      desc: 'نوار مشاوره تلفنی بالا + بدنه تیره شیک',
                     },
                     {
-                      id: 'magazine' as FooterLayoutStyle,
-                      name: 'مجله‌ای متقارن',
-                      desc: 'لوگو و لینک‌های متمرکز مزونی',
+                      id: 'dark-luxury' as FooterLayoutStyle,
+                      name: 'مزون لوکس تیره',
+                      desc: 'دارک اصیل با لوگو مرکزی و خط تأکید طلایی/برند',
                     },
                   ]
                 ).map((opt) => {
-                  const active = (footerDraft.footerLayout || 'classic') === opt.id;
+                  const active = (footerDraft.footerLayout || 'digikala') === opt.id;
                   return (
                     <button
                       key={opt.id}
@@ -2414,64 +2307,68 @@ export function AdminSiteSettingsTab({
                       }`}
                     >
                       <div className="w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 p-1.5">
-                        {opt.id === 'classic' && (
-                          <div className="space-y-1">
-                            <div className="mx-1 h-2 rounded bg-white shadow-2xs" />
-                            <div className="grid grid-cols-4 gap-1 rounded bg-stone-800 p-1.5">
-                              <div className="h-3 rounded-xs bg-white/25" />
-                              <div className="h-3 rounded-xs bg-white/25" />
-                              <div className="h-3 rounded-xs bg-white/25" />
+                        {opt.id === 'digikala' && (
+                          <div className="space-y-1 rounded bg-white p-1.5">
+                            <div className="flex justify-between">
+                              <div className="h-1.5 w-7 rounded bg-[#e4097f]" />
+                              <div className="h-1.5 w-5 rounded bg-stone-300" />
+                            </div>
+                            <div className="grid grid-cols-5 gap-0.5 border-y border-stone-100 py-1">
+                              {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-2 rounded-xs bg-stone-200" />)}
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <div className="h-2 w-12 rounded-xs bg-stone-200" />
+                              <div className="h-3 w-3 rounded-xs border border-stone-300 bg-white" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'digistyle' && (
+                          <div className="space-y-1 rounded border-t-2 border-stone-900 bg-white p-1.5">
+                            <div className="flex items-center gap-1">
+                              <div className="h-1.5 w-6 rounded bg-stone-800" />
+                              <div className="h-px flex-1 bg-stone-200" />
+                            </div>
+                            <div className="grid grid-cols-4 gap-1">
+                              <div className="h-3 rounded-xs bg-stone-200" />
+                              <div className="h-3 rounded-xs bg-stone-200" />
+                              <div className="h-3 rounded-xs bg-stone-100" />
+                              <div className="h-3 rounded-xs border border-stone-300 bg-white" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'khanoumi' && (
+                          <div className="space-y-1 rounded border-t-2 border-[#e4097f] bg-[#FDF6FA] p-1.5">
+                            <div className="grid grid-cols-4 gap-0.5">
+                              {[0, 1, 2, 3].map((i) => <div key={i} className="h-2 rounded bg-white border border-pink-100" />)}
+                            </div>
+                            <div className="grid grid-cols-3 gap-1">
                               <div className="h-3 rounded-xs bg-white" />
+                              <div className="h-3 rounded-xs bg-white" />
+                              <div className="h-3 rounded-xs bg-white border border-pink-200" />
                             </div>
                           </div>
                         )}
-                        {opt.id === 'editorial' && (
-                          <div className="space-y-1 rounded bg-[#FAFAF9] p-1.5">
-                            <div className="flex justify-between border-b border-stone-200 pb-1">
-                              <div className="h-2 w-8 rounded bg-stone-400" />
-                              <div className="h-2 w-6 rounded bg-stone-800" />
+                        {opt.id === 'banimo' && (
+                          <div className="space-y-0.5 overflow-hidden rounded">
+                            <div className="flex justify-between bg-white px-1 py-0.5">
+                              <div className="h-1.5 w-8 rounded bg-stone-300" />
+                              <div className="h-1.5 w-6 rounded bg-[#e4097f]" />
                             </div>
-                            <div className="grid grid-cols-4 gap-1">
-                              <div className="h-3 rounded-xs bg-stone-200" />
-                              <div className="h-3 rounded-xs bg-stone-200" />
-                              <div className="h-3 rounded-xs bg-stone-200" />
-                              <div className="h-3 rounded-xs bg-white border border-stone-200" />
-                            </div>
-                          </div>
-                        )}
-                        {opt.id === 'luxury-dark' && (
-                          <div className="space-y-1 rounded bg-[#141216] p-1.5">
-                            <div className="grid grid-cols-4 gap-0.5 border-b border-white/10 pb-1">
-                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
-                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
-                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
-                              <div className="h-1.5 rounded-xs bg-[#e4097f]/70" />
-                            </div>
-                            <div className="grid grid-cols-4 gap-1">
-                              <div className="h-3 rounded-xs bg-white/25" />
+                            <div className="grid grid-cols-4 gap-1 bg-stone-800 p-1.5">
+                              <div className="h-3 rounded-xs bg-white/30" />
                               <div className="h-3 rounded-xs bg-white/20" />
                               <div className="h-3 rounded-xs bg-white/20" />
                               <div className="h-3 rounded-xs bg-white" />
                             </div>
                           </div>
                         )}
-                        {opt.id === 'bento' && (
-                          <div className="grid grid-cols-3 gap-1 p-0.5">
-                            <div className="h-5 rounded bg-white shadow-2xs" />
-                            <div className="h-5 rounded bg-white shadow-2xs" />
-                            <div className="h-5 rounded bg-stone-800 p-0.5 flex items-center justify-center">
-                              <div className="h-2.5 w-2.5 rounded-xs bg-white" />
-                            </div>
-                          </div>
-                        )}
-                        {opt.id === 'magazine' && (
-                          <div className="flex flex-col items-center gap-1 rounded bg-stone-800 p-1.5">
+                        {opt.id === 'dark-luxury' && (
+                          <div className="flex flex-col items-center gap-1 rounded border-t-2 border-[#e4097f] bg-[#141216] p-1.5">
                             <div className="h-2 w-8 rounded bg-white" />
-                            <div className="h-1 w-14 rounded bg-white/30" />
-                            <div className="flex w-full justify-between pt-0.5 border-t border-white/15">
-                              <div className="h-2 w-5 rounded-xs bg-white/25" />
-                              <div className="h-2 w-4 rounded-xs bg-white/25" />
-                              <div className="h-2 w-3 rounded-xs bg-white" />
+                            <div className="h-1 w-14 rounded bg-white/25" />
+                            <div className="flex w-full justify-between border-t border-white/15 pt-1">
+                              <div className="h-2 w-6 rounded-xs bg-white/25" />
+                              <div className="h-2.5 w-2.5 rounded-xs bg-white" />
                             </div>
                           </div>
                         )}
@@ -2482,6 +2379,95 @@ export function AdminSiteSettingsTab({
                   );
                 })}
               </div>
+
+              {/* Extra Section Toggles & Newsletter */}
+              <div className="mt-4 grid gap-3 border-t border-stone-200/70 pt-4 sm:grid-cols-3">
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-700">
+                  <span>نمایش دکمه «بازگشت به بالا»</span>
+                  <input
+                    type="checkbox"
+                    checked={footerDraft.showBackToTop !== false}
+                    onChange={(e) => updateFooterSetting('showBackToTop', e.target.checked)}
+                    className="h-4 w-4 accent-[#e4097f]"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-700">
+                  <span>نمایش نوار خدمات / مزایا</span>
+                  <input
+                    type="checkbox"
+                    checked={footerDraft.showServiceBar !== false}
+                    onChange={(e) => updateFooterSetting('showServiceBar', e.target.checked)}
+                    className="h-4 w-4 accent-[#e4097f]"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-700">
+                  <span>نمایش باکس خبرنامه / تخفیف</span>
+                  <input
+                    type="checkbox"
+                    checked={footerDraft.showNewsletter !== false}
+                    onChange={(e) => updateFooterSetting('showNewsletter', e.target.checked)}
+                    className="h-4 w-4 accent-[#e4097f]"
+                  />
+                </label>
+              </div>
+
+              {footerDraft.showNewsletter !== false && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={footerDraft.newsletterTitle || ''}
+                    onChange={(e) => updateFooterSetting('newsletterTitle', e.target.value)}
+                    placeholder="عنوان باکس خبرنامه"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  />
+                  <input
+                    type="text"
+                    value={footerDraft.newsletterPlaceholder || ''}
+                    onChange={(e) => updateFooterSetting('newsletterPlaceholder', e.target.value)}
+                    placeholder="متن داخل فیلد خبرنامه"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#e4097f]"
+                  />
+                </div>
+              )}
+
+              {footerDraft.showServiceBar !== false && (
+                <div className="mt-4 space-y-2 border-t border-stone-200/70 pt-4">
+                  <div className="text-xs font-bold text-stone-700">ویرایش متن آیکون‌های خدمات و مزایا</div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {(Array.isArray(footerDraft.serviceItems) && footerDraft.serviceItems.length > 0
+                      ? footerDraft.serviceItems
+                      : DEFAULT_FOOTER_SERVICES
+                    ).map((srv, idx, arr) => (
+                      <div key={idx} className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-2.5">
+                        <input
+                          type="text"
+                          value={srv.title}
+                          onChange={(e) => {
+                            const next: LiveFooterServiceItem[] = arr.map((it, i) =>
+                              i === idx ? { ...it, title: e.target.value } : it,
+                            );
+                            setFooterDraft((p) => ({ ...p, serviceItems: next }));
+                          }}
+                          placeholder="عنوان مزیت"
+                          className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold outline-none focus:border-[#e4097f]"
+                        />
+                        <input
+                          type="text"
+                          value={srv.subtitle}
+                          onChange={(e) => {
+                            const next: LiveFooterServiceItem[] = arr.map((it, i) =>
+                              i === idx ? { ...it, subtitle: e.target.value } : it,
+                            );
+                            setFooterDraft((p) => ({ ...p, serviceItems: next }));
+                          }}
+                          placeholder="توضیح کوتاه"
+                          className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[10px] outline-none focus:border-[#e4097f]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Footer Spacing & Height Controls */}

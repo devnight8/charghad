@@ -31,10 +31,21 @@ export interface LiveFooterSocialLink {
   isActive: boolean;
 }
 
-export type FooterLayoutStyle = 'classic' | 'editorial' | 'luxury-dark' | 'bento' | 'magazine';
+export type FooterLayoutStyle = 'digikala' | 'digistyle' | 'khanoumi' | 'banimo' | 'dark-luxury' | 'classic' | 'editorial' | 'luxury-dark' | 'bento' | 'magazine';
+
+export interface LiveFooterServiceItem {
+  title: string;
+  subtitle: string;
+}
 
 export interface LiveFooterSettings {
   footerLayout?: FooterLayoutStyle;
+  showBackToTop?: boolean;
+  showServiceBar?: boolean;
+  showNewsletter?: boolean;
+  newsletterTitle?: string;
+  newsletterPlaceholder?: string;
+  serviceItems?: LiveFooterServiceItem[];
   logoUrl: string;
   contactBarBackgroundColor: string;
   contactBarTextColor: string;
@@ -138,8 +149,22 @@ const DEFAULT_GENERAL: LiveGeneralSettings = {
   shipping: shippingSettings(),
 };
 
+export const DEFAULT_FOOTER_SERVICES: LiveFooterServiceItem[] = [
+  { title: 'ارسال سریع سراسری', subtitle: 'بسته‌بندی شیک و مطمئن' },
+  { title: 'پشتیبانی پاسخگو', subtitle: '۷ روز هفته کنار شما' },
+  { title: 'پرداخت امن شاپرک', subtitle: 'درگاه رسمی و مطمئن' },
+  { title: '۷ روز ضمانت تعویض', subtitle: 'تعویض قد بدون دردسر' },
+  { title: 'ضمانت اصالت پارچه', subtitle: 'دوخت مزونی درجه‌یک' },
+];
+
 export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
-  footerLayout: 'classic',
+  footerLayout: 'digikala',
+  showBackToTop: true,
+  showServiceBar: true,
+  showNewsletter: true,
+  newsletterTitle: 'با ثبت ایمیل یا شماره، از جدیدترین کالکشن‌ها و تخفیف‌ها باخبر شوید',
+  newsletterPlaceholder: 'شماره موبایل یا ایمیل شما',
+  serviceItems: DEFAULT_FOOTER_SERVICES,
   logoUrl: '/images/logo.png',
   contactBarBackgroundColor: '#ffffff',
   contactBarTextColor: '#242424',

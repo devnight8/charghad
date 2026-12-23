@@ -100,6 +100,7 @@ interface SmsSettingsValue {
   templateOtp: string;
   sender: string;
   patternVar: string;
+  orderSmsMode: 'auto' | 'manual';
   patterns: SmsPatternItem[];
 }
 
@@ -153,6 +154,7 @@ function buildSmsForm(raw: Partial<SmsSettingsValue>): SmsSettingsValue {
     templateOtp: raw.templateOtp ?? '',
     sender: raw.sender ?? '+983000505',
     patternVar: raw.patternVar ?? 'code',
+    orderSmsMode: (raw.orderSmsMode === 'manual' ? 'manual' : 'auto') as 'auto' | 'manual',
     patterns: initialPatterns,
   };
 }
@@ -210,6 +212,7 @@ export function AdminSmsSettingsTab({
             templateOtp: form.templateOtp.trim(),
             sender: form.sender.trim(),
             patternVar: form.patternVar.trim() || 'code',
+            orderSmsMode: form.orderSmsMode,
             patterns: form.patterns.map((p) => ({
               id: p.id,
               key: p.key.trim(),
@@ -366,6 +369,42 @@ export function AdminSmsSettingsTab({
               )}
             </div>
           )}
+
+          {/* Order Status SMS Mode */}
+          <div className="rounded-2xl border border-pink-100 bg-pink-50/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-stone-900">نحوه ارسال پیامک تغییر وضعیت سفارش</h3>
+                <p className="mt-0.5 text-[11px] text-stone-600">
+                  مشخص کنید با تغییر وضعیت سفارش، پیامک به‌صورت خودکار ارسال شود یا فقط با کلیک دستی شما روی کارت سفارش.
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, orderSmsMode: 'auto' }))}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    form.orderSmsMode === 'auto'
+                      ? 'bg-[#e4097f] text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  ارسال خودکار
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, orderSmsMode: 'manual' }))}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    form.orderSmsMode === 'manual'
+                      ? 'bg-stone-900 text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  ارسال دستی
+                </button>
+              </div>
+            </div>
+          </div>
 
           {/* Multi-pattern manager */}
           <div className="space-y-4 border-t border-stone-100 pt-5">

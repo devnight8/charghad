@@ -36,6 +36,7 @@ import {
   RefreshCw,
   ChevronDown,
   Search,
+  Send,
   Settings,
   ShieldAlert,
   ShoppingBag,
@@ -500,6 +501,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
   }, [activeTab]);
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
+  const [orderSmsLog, setOrderSmsLog] = useState<Record<string, { status: string; statusLabel?: string; sentAt: string }>>({});
+  const [sendingOrderSmsIds, setSendingOrderSmsIds] = useState<Record<string, boolean>>({});
   const [editingOrder, setEditingOrder] = useState<AdminOrder | null>(null);
   const [orderEditForm, setOrderEditForm] = useState({
     status: 'PENDING_PAYMENT',
@@ -777,6 +780,66 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     );
   }
 
+  const decodeSmsReason = (raw?: string | null) => {
+    if (!raw || typeof raw !== 'string') return '';
+    try {
+      const parsed = JSON.parse(raw);
+      return String(parsed?.meta?.message || parsed?.message || parsed?.error || raw).slice(0, 120);
+    } catch {
+      return raw.slice(0, 120);
+    }
+  };
+
+  const loadOrderSmsLog = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders/sms-log`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          setOrderSmsLog(data);
+        }
+      }
+    } catch {
+      // Ignore silent log fetch errors
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (activeTab === 'orders' && token) {
+      void loadOrderSmsLog();
+    }
+  }, [activeTab, token, loadOrderSmsLog]);
+
+  const sendOrderSms = async (orderId: string) => {
+    if (!token || sendingOrderSmsIds[orderId]) return;
+    setSendingOrderSmsIds((prev) => ({ ...prev, [orderId]: true }));
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}/send-sms`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.sent) {
+        toast.success('پیامک وضعیت سفارش با موفقیت ارسال شد.');
+        await loadOrderSmsLog();
+      } else {
+        const reason = decodeSmsReason(data?.error || data?.reason || data?.message);
+        toast.error(reason ? `ارسال پیامک ناموفق بود — ${reason}` : 'ارسال پیامک ناموفق بود.');
+      }
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام ارسال پیامک.');
+    } finally {
+      setSendingOrderSmsIds((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
+    }
+  };
+
   const updateOrderStatus = async (orderId: string, status: string, savedTrackingCode?: string | null) => {
     if (!token || updatingOrderIds[orderId]) return;
     const trackingCode = trackingInputs[orderId]?.trim() || savedTrackingCode?.trim();
@@ -801,7 +864,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         return;
       }
 
-      toast.success(status === 'SHIPPED' ? 'ارسال سفارش و کد رهگیری ثبت شد.' : 'وضعیت سفارش به‌روزرسانی شد.');
+      const updatedData = await res.json().catch(() => ({}));
+      const smsRes = updatedData?.smsResult;
+      const baseMsg = status === 'SHIPPED' ? 'ارسال سفارش و کد رهگیری ثبت شد.' : 'وضعیت سفارش به‌روزرسانی شد.';
+      if (smsRes?.sent) {
+        toast.success(`${baseMsg} پیامک برای مشتری ارسال شد ✓`);
+        await loadOrderSmsLog();
+      } else if (smsRes && !smsRes.sent && !smsRes.skipped) {
+        const reason = decodeSmsReason(smsRes.error || smsRes.reason);
+        toast.warning(reason ? `${baseMsg} (خطای پیامک: ${reason})` : `${baseMsg} (ارسال پیامک ناموفق بود)`);
+      } else {
+        toast.success(baseMsg);
+      }
       await fetchAll();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.');
@@ -2445,9 +2519,31 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 <span className="text-xs text-stone-400">
                                   {new Date(order.createdAt).toLocaleDateString('fa-IR')}
                                 </span>
+                                {orderSmsLog[order.id] && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200"
+                                    title={`ارسال‌شده در ${new Date(orderSmsLog[order.id].sentAt).toLocaleString('fa-IR')}`}
+                                  >
+                                    ✓ پیامک ارسال شد ({new Date(orderSmsLog[order.id].sentAt).toLocaleDateString('fa-IR')})
+                                  </span>
+                                )}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(sendingOrderSmsIds[order.id])}
+                                  onClick={() => void sendOrderSms(order.id)}
+                                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-xs font-bold text-[#c5076d] transition hover:bg-[#e4097f] hover:text-white disabled:opacity-50"
+                                  title="ارسال دستی یا ارسال مجدد پیامک وضعیت این سفارش"
+                                >
+                                  <Send className="h-3.5 w-3.5" />
+                                  {sendingOrderSmsIds[order.id]
+                                    ? 'در حال ارسال...'
+                                    : orderSmsLog[order.id]
+                                      ? 'ارسال مجدد پیامک'
+                                      : 'ارسال پیامک'}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'label' })}
@@ -2486,7 +2582,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   {formatPrice(
                                     order.totalAmount > 0
                                       ? order.totalAmount
-                                      : Math.max(0, (order.subtotal ?? 0) - (order.discountAmount ?? 0) + (order.shippingCost ?? 0)),
+                                      : (() => {
+                                          const itemsTotal = (order.items || []).reduce(
+                                            (sum, item) => sum + (item.totalPrice || (item.unitPrice || 0) * (item.quantity || 1)),
+                                            0,
+                                          );
+                                          const base = (order.subtotal ?? 0) > 0 ? (order.subtotal ?? 0) : itemsTotal;
+                                          return Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
+                                        })(),
                                   )}{' '}
                                   <span className="text-[11px] font-normal">تومان</span>
                                 </span>

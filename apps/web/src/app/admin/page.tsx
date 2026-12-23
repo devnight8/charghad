@@ -2521,64 +2521,66 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 </span>
                                 {orderSmsLog[order.id] && (
                                   <span
-                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200"
-                                    title={`ارسال‌شده در ${new Date(orderSmsLog[order.id].sentAt).toLocaleString('fa-IR')}`}
+                                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200"
+                                    title={`پیامک ارسال‌شده در ${new Date(orderSmsLog[order.id].sentAt).toLocaleString('fa-IR')}`}
                                   >
-                                    ✓ پیامک ارسال شد ({new Date(orderSmsLog[order.id].sentAt).toLocaleDateString('fa-IR')})
+                                    ✓ پیامک
                                   </span>
                                 )}
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
                                 <button
                                   type="button"
                                   disabled={Boolean(sendingOrderSmsIds[order.id])}
                                   onClick={() => void sendOrderSms(order.id)}
-                                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-xs font-bold text-[#c5076d] transition hover:bg-[#e4097f] hover:text-white disabled:opacity-50"
-                                  title="ارسال دستی یا ارسال مجدد پیامک وضعیت این سفارش"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-1.5 text-[11px] font-bold text-[#c5076d] transition hover:bg-[#e4097f] hover:text-white disabled:opacity-50"
+                                  title={orderSmsLog[order.id] ? 'ارسال مجدد پیامک وضعیت این سفارش' : 'ارسال دستی پیامک وضعیت این سفارش'}
                                 >
-                                  <Send className="h-3.5 w-3.5" />
+                                  <Send className="h-3 w-3" />
                                   {sendingOrderSmsIds[order.id]
-                                    ? 'در حال ارسال...'
+                                    ? 'ارسال...'
                                     : orderSmsLog[order.id]
-                                      ? 'ارسال مجدد پیامک'
-                                      : 'ارسال پیامک'}
+                                      ? 'پیامک مجدد'
+                                      : 'پیامک'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'label' })}
-                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f]"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-800 transition hover:border-[#e4097f] hover:bg-pink-50 hover:text-[#e4097f]"
+                                  title="چاپ برچسب پستی"
                                 >
-                                  <Printer className="h-3.5 w-3.5" />
-                                  برچسب پستی
+                                  <Printer className="h-3 w-3" />
+                                  برچسب
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'invoice' })}
-                                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                  title="چاپ فاکتور رسمی"
                                 >
-                                  <FileText className="h-3.5 w-3.5" />
-                                  فاکتور رسمی
+                                  <FileText className="h-3 w-3" />
+                                  فاکتور
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => openOrderEditor(order)}
-                                  className="flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f]"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 transition hover:border-[#e4097f] hover:text-[#e4097f]"
                                 >
-                                  <Edit3 className="h-3.5 w-3.5" />
+                                  <Edit3 className="h-3 w-3" />
                                   ویرایش
                                 </button>
                                 {user?.role === 'ADMIN' && (
                                   <button
                                     type="button"
                                     onClick={() => void handleDeleteOrder(order.id, order.orderNumber)}
-                                    className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <Trash2 className="h-3 w-3" />
                                     حذف
                                   </button>
                                 )}
-                                <span className="mr-2 text-base font-black text-[#e4097f]">
+                                <span className="mr-1 shrink-0 whitespace-nowrap text-sm font-black text-[#e4097f]">
                                   {formatPrice(
                                     order.totalAmount > 0
                                       ? order.totalAmount
@@ -2591,7 +2593,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                           return Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
                                         })(),
                                   )}{' '}
-                                  <span className="text-[11px] font-normal">تومان</span>
+                                  <span className="text-[10px] font-normal">تومان</span>
                                 </span>
                               </div>
                             </div>

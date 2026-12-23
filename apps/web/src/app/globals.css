@@ -20,9 +20,11 @@
     left: 0 !important;
     right: 0 !important;
     margin-inline: auto !important;
-    width: max-content !important;
-    max-width: min(92vw, 680px) !important;
-    white-space: nowrap;
+    width: fit-content !important;
+    max-width: min(92vw, 560px) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    text-align: right;
     pointer-events: auto;
   }
   @media (max-width: 640px) {

@@ -248,7 +248,7 @@ export default function CartPage() {
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <CartReminder/><span className="text-ink-body">جمع کل کالاها</span>
+                  <span className="text-ink-body">جمع کل کالاها</span>
                   <span className="font-bold text-ink-heading">{formatToman(subtotal)} تومان</span>
                 </div>
 
@@ -383,6 +383,10 @@ export default function CartPage() {
               >
                 ثبت سفارش و ادامه تسویه حساب
               </Link>
+
+              <div className="mt-3 flex justify-center border-t border-line-light pt-3">
+                <CartReminder />
+              </div>
             </div>
           </div>
         </div>

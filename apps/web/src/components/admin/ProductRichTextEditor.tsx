@@ -30,6 +30,8 @@ interface ProductRichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   allowSpecsShortcode?: boolean;
+  placeholder?: string;
+  minHeightClass?: string;
 }
 
 const toolbarButtonClass =
@@ -112,7 +114,13 @@ function sanitizePastedHtml(html: string) {
   return output.innerHTML;
 }
 
-export function ProductRichTextEditor({ value, onChange, allowSpecsShortcode = false }: ProductRichTextEditorProps) {
+export function ProductRichTextEditor({
+  value,
+  onChange,
+  allowSpecsShortcode = false,
+  placeholder = 'توضیحات محصول را اینجا بنویسید...',
+  minHeightClass = 'min-h-64',
+}: ProductRichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
@@ -305,7 +313,7 @@ export function ProductRichTextEditor({ value, onChange, allowSpecsShortcode = f
       <div className="relative">
         {!value && (
           <div className="pointer-events-none absolute top-3 right-4 text-sm leading-8 text-stone-400">
-            توضیحات محصول را اینجا بنویسید...
+            {placeholder}
           </div>
         )}
         <div
@@ -336,7 +344,7 @@ export function ProductRichTextEditor({ value, onChange, allowSpecsShortcode = f
               saveSelection();
             }
           }}
-          className="min-h-64 rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[#c5076d] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc"
+          className={`${minHeightClass} rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[#c5076d] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc`}
         />
       </div>
       <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">

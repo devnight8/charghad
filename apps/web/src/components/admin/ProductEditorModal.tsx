@@ -337,10 +337,15 @@ export function ProductEditorModal({
               نامک صفحه محصول *
               <input required dir="ltr" value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value)} className={fieldClass} />
             </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              توضیح کوتاه (نمایش کنار قیمت)
-              <textarea rows={2} value={draft.shortDescription} onChange={(e) => updateDraft('shortDescription', e.target.value)} className={fieldClass} />
-            </label>
+            <div className="space-y-1.5 md:col-span-2">
+              <span className="block text-[11px] font-bold text-stone-600">توضیح کوتاه (نمایش کنار قیمت)</span>
+              <ProductRichTextEditor
+                value={draft.shortDescription}
+                onChange={(shortDescription) => updateDraft('shortDescription', shortDescription)}
+                minHeightClass="min-h-28"
+                placeholder="نکات کلیدی محصول (مثل جنس پارچه، قد، ویژگی خاص)..."
+              />
+            </div>
           </div>
           <h4 className="text-xs font-bold text-stone-700">تصویر اصلی و گالری محصول</h4>
           {canManageMedia && (

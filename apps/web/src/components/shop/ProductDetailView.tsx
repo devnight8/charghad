@@ -110,8 +110,27 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
     fetchLiveProducts({limit: 60}, []).then(items => {
       if (!active) return;
       setRecent(history.flatMap(slug => items.filter(item => item.slug === slug)).slice(0,4));
-      setRelated(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
-        .sort((first,second) => Number(first.categorySlug === product.categorySlug)-Number(second.categorySlug === product.categorySlug)).slice(0,4));
+      setRelated(
+        items
+          .filter((item) => item.slug !== product.slug && item.totalStock > 0)
+          .sort((first, second) => {
+            const firstSameCat = Number(
+              Boolean(product.categorySlug) && first.categorySlug === product.categorySlug,
+            );
+            const secondSameCat = Number(
+              Boolean(product.categorySlug) && second.categorySlug === product.categorySlug,
+            );
+            if (secondSameCat !== firstSameCat) return secondSameCat - firstSameCat;
+            const firstTagOverlap = (first.categorySlugs || []).filter((c) =>
+              (product.categorySlugs || []).includes(c),
+            ).length;
+            const secondTagOverlap = (second.categorySlugs || []).filter((c) =>
+              (product.categorySlugs || []).includes(c),
+            ).length;
+            return secondTagOverlap - firstTagOverlap;
+          })
+          .slice(0, 4),
+      );
       setComplementary(items.filter(item => item.slug !== product.slug && item.totalStock > 0)
         .sort((a, b) => Number(a.categorySlug === product.categorySlug) - Number(b.categorySlug === product.categorySlug))
         .slice(0, 3));
@@ -809,14 +828,16 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         <b>{formatToman(activePrice)} تومان</b>
         <button disabled={activeStock <= 0} onClick={handleAddToCart} className="rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{activeStock > 0 ? 'افزودن به سبد' : 'ناموجود'}</button>
       </div>
-      <section className="mt-12">
-        <h2 className="mb-5 text-xl font-extrabold text-ink-heading">پیشنهاد برای ست کردن</h2>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {relatedProducts.map((item) => (
-            <ProductCard key={item.id} product={item} />
-          ))}
-        </div>
-      </section>
+      {relatedProducts.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-5 text-xl font-extrabold text-ink-heading">محصولات مرتبط</h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Sticky Bottom Add-to-Cart Bar (Desktop) */}
       <div className="fixed right-0 bottom-0 left-0 z-30 hidden border-t border-line-light bg-white/95 py-3 shadow-lg backdrop-blur lg:block">

@@ -111,7 +111,13 @@ export function AdminStockAlertsTab({ apiBase, token }: AdminStockAlertsTabProps
         toast.success(`پیامک موجودشدن برای ${Number(data.sent).toLocaleString('fa-IR')} نفر ارسال شد.`);
       }
       if (data.failed > 0) {
-        toast.error(`ارسال برای ${Number(data.failed).toLocaleString('fa-IR')} مورد ناموفق بود.`);
+        const firstReason = Array.isArray(data.results)
+          ? data.results.find((r: { sent?: boolean; reason?: string }) => !r?.sent && r?.reason)?.reason
+          : undefined;
+        const shortReason = typeof firstReason === 'string' && firstReason.trim()
+          ? ` — ${firstReason.trim().slice(0, 140)}`
+          : '';
+        toast.error(`ارسال برای ${Number(data.failed).toLocaleString('fa-IR')} مورد ناموفق بود${shortReason}`);
       }
       await load();
     } catch {

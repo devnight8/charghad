@@ -49,7 +49,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { user, token, isAuthenticated } = useAuth();
   const { ux, productSets, virtualTryOn } = useSiteConfig();
   const [tryOnOpen, setTryOnOpen] = useState(false);
-  const [alertSaved, setAlertSaved] = useState(false);
+  const [savedAlertKeys, setSavedAlertKeys] = useState<Set<string>>(() => new Set());
 
   // Select first in-stock variant by default
   const firstAvailable = product.variants.find((v) => v.stock > 0) || product.variants[0];
@@ -91,6 +91,34 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const variantLabel = selectedVariant?.attributes
     .map((a) => `${a.attributeName}: ${a.label}`)
     .join(' | ');
+  const currentAlertKey = `${product.id}:${selectedVariant?.id || ''}`;
+  const alertSaved = savedAlertKeys.has(currentAlertKey);
+
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      setSavedAlertKeys(new Set());
+      return;
+    }
+    let cancelled = false;
+    fetch(`${API_BASE}/account/stock-alerts`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        const next = new Set<string>();
+        for (const item of rows) {
+          if (item && typeof item === 'object' && item.notified !== true) {
+            next.add(`${String(item.productId || '')}:${String(item.variantId || '')}`);
+          }
+        }
+        setSavedAlertKeys(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, token, product.id]);
 
   const [relatedProducts,setRelated] = useState<StoreProduct[]>([]);
   const [complementaryProducts, setComplementary] = useState<StoreProduct[]>([]);
@@ -500,7 +528,6 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       onClick={() => {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
-                        setAlertSaved(false);
                       }}
                       className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
                         isSelected
@@ -602,7 +629,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       }),
                     });
                     if (res.ok) {
-                      setAlertSaved(true);
+                      setSavedAlertKeys((prev) => {
+                        const next = new Set(prev);
+                        next.add(currentAlertKey);
+                        return next;
+                      });
                       toast.success('ثبت شد! به محض موجود شدن این سایز به شما اطلاع می‌دهیم.');
                     } else {
                       toast.error('خطا در ثبت اطلاع‌رسانی.');
@@ -1179,9 +1210,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               <button
                 type="button"
                 onClick={() => window.scrollTo({ top: 300, behavior: 'smooth' })}
-                className="shrink-0 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white"
+                className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold text-white ${
+                  alertSaved ? 'bg-emerald-600' : 'bg-amber-600'
+                }`}
               >
-                موجود شد خبرم کن
+                {alertSaved ? 'خبرم‌کن ثبت شد ✓' : 'موجود شد خبرم کن'}
               </button>
             )}
           </div>

@@ -20,6 +20,7 @@ import {
   FileText,
   FolderTree,
   Globe,
+  History,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
@@ -98,6 +99,7 @@ import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
+import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PageLoader } from '@/components/layout/PageLoader';
@@ -134,6 +136,7 @@ type AdminTab =
   | 'videos'
   | 'banners'
   | 'home-categories'
+  | 'audit-logs'
   | 'system';
 
 const ALL_ADMIN_TABS: readonly AdminTab[] = [
@@ -163,6 +166,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'videos',
   'banners',
   'home-categories',
+  'audit-logs',
   'system',
 ];
 
@@ -1502,7 +1506,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
-        { id: 'system', label: 'ریدایرکت‌ها و لاگ سیستم', keywords: '301 گزارش', icon: <Settings className="h-4 w-4" /> },
+        { id: 'system', label: 'ریدایرکت‌ها و خطاهای پارسیک', keywords: '301 seo خطا ارسال مجدد', icon: <Settings className="h-4 w-4" /> },
+        { id: 'audit-logs', label: 'لاگ عملیات مدیران', keywords: 'audit log تاریخچه رویداد گزارش', icon: <History className="h-4 w-4" /> },
       ],
     },
   ];
@@ -3173,6 +3178,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                  />
+                )}
+                {activeTab === 'audit-logs' && (
+                  <AdminAuditLogsTab
+                    logs={auditLogs}
+                    onRefresh={fetchAll}
+                    refreshing={refreshing}
                   />
                 )}
                 {/* 10. SYSTEM: CMS BANNERS, 301 REDIRECTS, PARSIK & AUDIT LOGS */}

@@ -1041,32 +1041,6 @@ export function AdminSystemTab({
       </div>
       )}
 
-      {/* Admin Audit Log */}
-      {view !== 'banners' && (
-      <div className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-          <History className="h-4 w-4 text-[#e4097f]" />
-          لاگ عملیات مدیران (Audit Log)
-        </h3>
-        <div className="max-h-60 space-y-2 overflow-y-auto">
-          {auditLogs.length === 0 ? (
-            <p className="text-xs text-gray-400">هنوز عملیاتی ثبت نشده است.</p>
-          ) : (
-            auditLogs.map((log) => (
-              <div key={log.id} className="rounded-xl border border-gray-100 px-3 py-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-gray-900">{log.actorName}</span>
-                  <span className="text-[10px] text-gray-400">
-                    {new Date(log.createdAt).toLocaleString('fa-IR')}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-gray-600">{log.details}</p>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-      )}
     </div>
   );
 }

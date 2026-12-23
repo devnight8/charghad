@@ -473,6 +473,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'parsik-settings': 'integrations',
       'sepehr-settings': 'integrations',
       system: 'settings',
+      'audit-logs': 'settings',
     };
     const owner = groupByTab[activeTab];
     if (owner) {

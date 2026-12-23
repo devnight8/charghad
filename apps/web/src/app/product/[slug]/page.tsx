@@ -9,6 +9,17 @@ import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 const loadProduct = cache(fetchLiveProductBySlug);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
+function stripHtmlForSeo(input?: string | null): string {
+  if (!input) return '';
+  return input
+    .replace(/<\/(li|p|div|br)[^>]*>/gi, ' • ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s*•\s*•\s*/g, ' • ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[•\s]+|[•\s]+$/g, '')
+    .trim();
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -19,15 +30,16 @@ export async function generateMetadata({
   if (!product) {
     return { title: 'محصول یافت نشد' };
   }
+  const cleanDesc =
+    stripHtmlForSeo(product.seoDescription) ||
+    stripHtmlForSeo(product.shortDescription) ||
+    `خرید اینترنتی ${product.title} با ضمانت اصالت پارچه و دوخت مزونی از حجاب‌سرای چارقد.`;
   return {
     title: product.seoTitle || product.title,
-    description:
-      product.seoDescription ||
-      product.shortDescription ||
-      `خرید اینترنتی ${product.title} با ضمانت اصالت پارچه و دوخت مزونی از حجاب‌سرای چارقد.`,
+    description: cleanDesc,
     openGraph: {
       title: product.seoTitle || product.title,
-      description: product.seoDescription || product.shortDescription || product.title,
+      description: cleanDesc || product.title,
       images: [product.imageUrl],
     },
   };
@@ -52,7 +64,7 @@ export default async function ProductPage({
     '@type': 'Product',
     name: product.title,
     image: product.gallery?.length ? product.gallery : [product.imageUrl],
-    description: product.seoDescription || product.shortDescription || product.title,
+    description: stripHtmlForSeo(product.seoDescription) || stripHtmlForSeo(product.shortDescription) || product.title,
     sku: product.variants?.[0]?.sku || product.slug,
     brand: {
       '@type': 'Brand',

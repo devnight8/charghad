@@ -395,13 +395,21 @@ export function ProductEditorModal({
           {showMedia && <MediaLibrary apiBase={apiBase} token={token} selectedUrls={imageUrls} onSelect={(url) => appendImages([url])} />}
           {imageUrls.length > 0 && (
             <div className="flex flex-wrap gap-2" aria-label="تصاویر انتخاب‌شدهٔ محصول">
-              {imageUrls.map((url, index) => (
+              {imageUrls.map((url, index) => {
+                const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(url);
+                return (
                 <div key={`${index}:${url}`} className="relative w-44 space-y-1 rounded-xl border border-stone-200 p-2 text-center">
-                  <img src={url} alt={draft.imageAlts[url] || (index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`)} className="h-28 w-full rounded-lg object-cover" />
-                  <button type="button" aria-label={`حذف تصویر ${index + 1} محصول`}
+                  {isVideo ? (
+                    <video src={url} muted playsInline controls className="h-28 w-full rounded-lg bg-stone-900 object-cover" />
+                  ) : (
+                    <img src={url} alt={draft.imageAlts[url] || (index === 0 ? 'تصویر اصلی محصول' : `تصویر ${index + 1} محصول`)} className="h-28 w-full rounded-lg object-cover" />
+                  )}
+                  <button type="button" aria-label={`حذف ${isVideo ? 'ویدیو' : `تصویر ${index + 1}`} محصول`}
                     onClick={() => updateDraft('imageUrls', imageUrls.filter((_, position) => position !== index).join('\n'))}
                     className="absolute start-2 top-1 rounded-full bg-white p-1 text-rose-700"><X aria-hidden="true" className="h-4 w-4" /></button>
-                  {index === 0 ? <span className="text-xs font-bold text-pink-800">تصویر اصلی</span> : (
+                  {isVideo ? (
+                    <span className="text-xs font-bold text-indigo-700">ویدیوی محصول</span>
+                  ) : index === 0 ? <span className="text-xs font-bold text-pink-800">تصویر اصلی</span> : (
                     <button type="button" aria-label={`انتخاب تصویر ${index + 1} به عنوان تصویر اصلی`}
                       onClick={() => updateDraft('imageUrls', [url, ...imageUrls.filter((_, position) => position !== index)].join('\n'))}
                       className="text-xs font-bold text-stone-700 hover:text-pink-700">انتخاب به‌عنوان اصلی</button>
@@ -417,9 +425,48 @@ export function ProductEditorModal({
                     />
                   </label>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
+
+          {/* Dedicated Short Video Input */}
+          <div className="space-y-1.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+            <label className="block text-xs font-bold text-indigo-900">
+              ویدیوی کوتاه تن‌خور / جنس پارچه (اختیاری — لینک مستقیم MP4 / WebM)
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="url"
+                dir="ltr"
+                value={imageUrls.find((u) => /\.(mp4|webm|mov)(\?|$)/i.test(u)) || ''}
+                onChange={(e) => {
+                  const nextVid = e.target.value.trim();
+                  const onlyImages = imageUrls.filter((u) => !/\.(mp4|webm|mov)(\?|$)/i.test(u));
+                  updateDraft('imageUrls', (nextVid ? [...onlyImages, nextVid] : onlyImages).join('\n'));
+                }}
+                placeholder="https://example.com/chador-preview.mp4"
+                className={`${fieldClass} flex-1 font-mono`}
+              />
+              {imageUrls.some((u) => /\.(mp4|webm|mov)(\?|$)/i.test(u)) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft(
+                      'imageUrls',
+                      imageUrls.filter((u) => !/\.(mp4|webm|mov)(\?|$)/i.test(u)).join('\n'),
+                    )
+                  }
+                  className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                >
+                  حذف ویدیو
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-indigo-700/80">
+              ویدیو به‌صورت خودکار به‌عنوان اسلاید اختصاصی «▶ ویدیو» در گالری صفحه محصول نمایش داده می‌شود.
+            </p>
+          </div>
           <details className="text-xs text-stone-600">
             <summary className="cursor-pointer">ویرایش آدرس تصویرها</summary>
             <textarea aria-label="آدرس تصاویر محصول" dir="ltr" rows={2} value={draft.imageUrls} onChange={(e) => updateDraft('imageUrls', e.target.value)} className={`${fieldClass} mt-2 font-mono`} />
@@ -818,7 +865,15 @@ export function ProductEditorModal({
           <div className="rounded-xl border border-stone-100 bg-stone-50 p-3">
             <div className="text-[10px] text-stone-500" dir="ltr">charghadhejab.com/product/{draft.slug || 'product-slug'}</div>
             <div className="mt-1 font-bold text-[#1a0dab]">{draft.seoTitle || draft.title || 'عنوان محصول'}</div>
-            <p className="mt-1 text-xs leading-5 text-stone-600">{draft.seoDescription || draft.shortDescription || 'توضیحات صفحه محصول در نتایج جستجو'}</p>
+            <p className="mt-1 text-xs leading-5 text-stone-600">
+              {(draft.seoDescription || draft.shortDescription || '')
+                .replace(/<\/(li|p|div|br)[^>]*>/gi, ' • ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s*•\s*•\s*/g, ' • ')
+                .replace(/\s+/g, ' ')
+                .replace(/^[•\s]+|[•\s]+$/g, '')
+                .trim() || 'توضیحات صفحه محصول در نتایج جستجو'}
+            </p>
           </div>
           <SeoScoreAnalyzer
             entityLabel="محصول"

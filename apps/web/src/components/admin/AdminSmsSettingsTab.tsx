@@ -11,9 +11,11 @@ export interface SmsPatternItem {
   id: string;
   key: string;
   title: string;
+  mode?: 'pattern' | 'webservice';
   code: string;
   variables: string;
   sampleText: string;
+  sender?: string;
   active: boolean;
 }
 
@@ -136,9 +138,11 @@ function buildSmsForm(raw: Partial<SmsSettingsValue>): SmsSettingsValue {
           id: p.id || `tpl_${i}_${Date.now()}`,
           key: p.key || '',
           title: p.title || '',
+          mode: p.mode === 'webservice' ? 'webservice' : 'pattern',
           code: p.code || '',
           variables: p.variables || '',
           sampleText: p.sampleText || '',
+          sender: p.sender || '',
           active: p.active !== false,
         }))
       : DEFAULT_SMS_PATTERNS;
@@ -210,9 +214,11 @@ export function AdminSmsSettingsTab({
               id: p.id,
               key: p.key.trim(),
               title: p.title.trim(),
+              mode: p.mode === 'webservice' ? 'webservice' : 'pattern',
               code: p.code.trim(),
               variables: p.variables.trim(),
               sampleText: p.sampleText.trim(),
+              sender: (p.sender || '').trim(),
               active: p.active,
             })),
           },
@@ -445,19 +451,38 @@ export function AdminSmsSettingsTab({
                         </code>
                       )}
                     </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((prev) => ({
-                          ...prev,
-                          patterns: prev.patterns.filter((_, i) => i !== idx),
-                        }))
-                      }
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50"
-                      title="حذف پترن"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> حذف
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={pattern.mode || 'pattern'}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.map((item, i) =>
+                              i === idx
+                                ? { ...item, mode: e.target.value as 'pattern' | 'webservice' }
+                                : item,
+                            ),
+                          }))
+                        }
+                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 outline-none focus:border-[#e4097f]"
+                      >
+                        <option value="pattern">ارسال با پترن (سریع)</option>
+                        <option value="webservice">ارسال ساده / بدون پترن</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            patterns: prev.patterns.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50"
+                        title="حذف پترن"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> حذف
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -496,22 +521,42 @@ export function AdminSmsSettingsTab({
                       />
                     </div>
                     <div>
-                      <span className="mb-1 block text-[10px] font-bold text-stone-500">کد پترن (Pattern Code)</span>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        value={pattern.code}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            patterns: prev.patterns.map((item, i) =>
-                              i === idx ? { ...item, code: e.target.value } : item,
-                            ),
-                          }))
-                        }
-                        placeholder="مثلاً x9a8b7c6d5"
-                        className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
-                      />
+                      <span className="mb-1 block text-[10px] font-bold text-stone-500">
+                        {pattern.mode === 'webservice' ? 'شماره خط اختصاصی (اختیاری)' : 'کد پترن (Pattern Code)'}
+                      </span>
+                      {pattern.mode === 'webservice' ? (
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={pattern.sender || ''}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              patterns: prev.patterns.map((item, i) =>
+                                i === idx ? { ...item, sender: e.target.value } : item,
+                              ),
+                            }))
+                          }
+                          placeholder={form.sender || '+985000125475'}
+                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={pattern.code}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              patterns: prev.patterns.map((item, i) =>
+                                i === idx ? { ...item, code: e.target.value } : item,
+                              ),
+                            }))
+                          }
+                          placeholder="مثلاً x9a8b7c6d5"
+                          className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#e4097f]"
+                        />
+                      )}
                     </div>
                     <div>
                       <span className="mb-1 block text-[10px] font-bold text-stone-500">نام متغیرها (با کاما)</span>
@@ -533,7 +578,11 @@ export function AdminSmsSettingsTab({
                     </div>
                   </div>
                   <div className="mt-2.5">
-                    <span className="mb-1 block text-[10px] font-bold text-stone-500">متن نمونه برای ثبت در پنل پیامک</span>
+                    <span className="mb-1 block text-[10px] font-bold text-stone-500">
+                      {pattern.mode === 'webservice'
+                        ? 'متن پیامک ارسالی (از متغیرهایی مثل %product% و %link% استفاده کنید)'
+                        : 'متن نمونه برای ثبت در پنل پیامک'}
+                    </span>
                     <input
                       type="text"
                       value={pattern.sampleText}

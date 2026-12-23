@@ -524,9 +524,26 @@ export default function MyAccountPage() {
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="ml-2 text-base font-black text-[var(--brand-primary)]">
-                                  {formatPrice(order.totalAmount)} <span className="text-[11px] font-normal">تومان</span>
-                                </span>
+                                {(() => {
+                                  const itemsSum = order.items.reduce(
+                                    (sum, it) => sum + (it.totalPrice > 0 ? it.totalPrice : it.unitPrice * it.quantity),
+                                    0,
+                                  );
+                                  const displayTotal = order.totalAmount > 0 ? order.totalAmount : itemsSum;
+                                  const paidByWallet = order.totalAmount === 0 && itemsSum > 0;
+                                  return (
+                                    <>
+                                      {paidByWallet && (
+                                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                                          پرداخت‌شده با کیف پول
+                                        </span>
+                                      )}
+                                      <span className="ml-2 text-base font-black text-[var(--brand-primary)] tabular-nums">
+                                        {formatPrice(displayTotal)} <span className="text-[11px] font-normal">تومان</span>
+                                      </span>
+                                    </>
+                                  );
+                                })()}
                                 {order.status === 'PENDING_PAYMENT' && <a className="rounded-xl bg-brand px-4 py-2 text-xs text-white" href={'/retry?order=' + encodeURIComponent(order.orderNumber)}>ادامه پرداخت</a>}
                                 <button
                                   type="button"

@@ -20,6 +20,7 @@ import {
   Redo2,
   RemoveFormatting,
   Strikethrough,
+  Table2,
   Underline,
   Undo2,
   Unlink,
@@ -28,6 +29,7 @@ import {
 interface ProductRichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
+  allowSpecsShortcode?: boolean;
 }
 
 const toolbarButtonClass =
@@ -110,7 +112,7 @@ function sanitizePastedHtml(html: string) {
   return output.innerHTML;
 }
 
-export function ProductRichTextEditor({ value, onChange }: ProductRichTextEditorProps) {
+export function ProductRichTextEditor({ value, onChange, allowSpecsShortcode = false }: ProductRichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
@@ -280,6 +282,25 @@ export function ProductRichTextEditor({ value, onChange }: ProductRichTextEditor
         {button('افزودن پیوند', Link2, insertLink)}
         {button('حذف پیوند', Unlink, () => runCommand('unlink'))}
         {button('پاک‌کردن قالب‌بندی', RemoveFormatting, () => runCommand('removeFormat'))}
+        {allowSpecsShortcode && (
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              restoreSelection();
+              document.execCommand('insertHTML', false, '<p>[جدول-مشخصات]</p>');
+              if (editorRef.current) {
+                onChange(editorRef.current.innerHTML);
+                saveSelection();
+              }
+            }}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-pink-200 bg-pink-50 px-2.5 text-xs font-bold text-[#c5076d] transition hover:border-[#e4097f] hover:bg-pink-100"
+            title="درج جایگاه جدول مشخصات محصول در همین نقطه از متن"
+          >
+            <Table2 className="h-4 w-4" />
+            <span>درج جدول مشخصات</span>
+          </button>
+        )}
       </div>
       <div className="relative">
         {!value && (
@@ -315,7 +336,7 @@ export function ProductRichTextEditor({ value, onChange }: ProductRichTextEditor
               saveSelection();
             }
           }}
-          className="min-h-64 rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc [&_a]:text-[#c5076d] [&_a]:underline"
+          className="min-h-64 rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[#c5076d] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[#e4097f] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc"
         />
       </div>
       <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">

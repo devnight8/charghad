@@ -1,7 +1,7 @@
 'use client';
 
 import { fetchLiveProducts } from '@/lib/api';
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -655,29 +655,56 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
             {activeTab === 'specs' && specsCard}
 
-            {activeTab === 'description' && (
-              <div className="space-y-8">
-                {product.description ? (
-                  <article
-                    className="product-seo-content max-w-4xl"
-                    dangerouslySetInnerHTML={{
-                      __html: sanitizeHtml(product.description),
-                    }}
-                  />
-                ) : product.shortDescription ? (
-                  <div
-                    className="product-seo-content max-w-4xl [&_li]:mb-1.5 [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
-                    dangerouslySetInnerHTML={{
-                      __html: sanitizeHtml(product.shortDescription, {
-                        allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
-                        allowedAttributes: {},
-                      }),
-                    }}
-                  />
-                ) : null}
-                {specsCard && <div className="max-w-4xl">{specsCard}</div>}
-              </div>
-            )}
+            {activeTab === 'description' && (() => {
+              const rawDescription = product.description || '';
+              const shortcodeRegex = /(?:<p[^>]*>\s*)?\[(?:جدول-مشخصات|specs)\](?:\s*<\/p>)?/i;
+              const hasShortcode = shortcodeRegex.test(rawDescription);
+
+              if (rawDescription && hasShortcode) {
+                const parts = rawDescription.split(shortcodeRegex);
+                return (
+                  <div className="max-w-4xl space-y-6">
+                    {parts.map((chunk, idx) => (
+                      <Fragment key={idx}>
+                        {chunk.trim() ? (
+                          <article
+                            className="product-seo-content max-w-4xl"
+                            dangerouslySetInnerHTML={{
+                              __html: sanitizeHtml(chunk),
+                            }}
+                          />
+                        ) : null}
+                        {idx < parts.length - 1 && specsCard ? specsCard : null}
+                      </Fragment>
+                    ))}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-8">
+                  {product.description ? (
+                    <article
+                      className="product-seo-content max-w-4xl"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(product.description),
+                      }}
+                    />
+                  ) : product.shortDescription ? (
+                    <div
+                      className="product-seo-content max-w-4xl [&_li]:mb-1.5 [&_ul]:list-disc [&_ul]:pr-5 [&_ul]:marker:text-brand"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(product.shortDescription, {
+                          allowedTags: ['p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'span'],
+                          allowedAttributes: {},
+                        }),
+                      }}
+                    />
+                  ) : null}
+                  {specsCard && <div className="max-w-4xl">{specsCard}</div>}
+                </div>
+              );
+            })()}
 
         {activeTab === 'reviews' && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

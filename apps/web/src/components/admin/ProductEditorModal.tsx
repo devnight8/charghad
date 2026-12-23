@@ -394,6 +394,7 @@ export function ProductEditorModal({
             <ProductRichTextEditor
               value={draft.description}
               onChange={(description) => updateDraft('description', description)}
+              allowSpecsShortcode
             />
           </div>
           <div className="space-y-3 rounded-xl border border-stone-200/80 bg-stone-50/60 p-3.5">
@@ -403,6 +404,11 @@ export function ProductEditorModal({
                 <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-500 ring-1 ring-stone-200">
                   {draft.specs.length.toLocaleString('fa-IR')} مورد
                 </span>
+                {/\[(?:جدول-مشخصات|specs)\]/i.test(draft.description) && (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    ✓ فراخوانی‌شده وسط متن
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {/<table[\s>]/i.test(draft.description) && (
@@ -438,9 +444,11 @@ export function ProductEditorModal({
                         if (prev && /^H[2-4]$/.test(prev.tagName) && /جدول مشخصات|مشخصات محصول/i.test(prev.textContent || '')) {
                           prev.remove();
                         }
-                        table.remove();
+                        const placeholder = doc.createElement('p');
+                        placeholder.textContent = '[جدول-مشخصات]';
+                        table.replaceWith(placeholder);
                         updateDraft('description', doc.body.innerHTML.trim());
-                        toast.success(`${extracted.length.toLocaleString('fa-IR')} ویژگی از جدول توضیحات استخراج شد.`);
+                        toast.success(`${extracted.length.toLocaleString('fa-IR')} ویژگی منتقل شد و کد [جدول-مشخصات] دقیقاً در همان جای متن قرار گرفت.`);
                       } catch {
                         toast.error('خطا در خواندن جدول توضیحات.');
                       }

@@ -2338,7 +2338,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <AdminStockAlertsTab
                     apiBase={API_BASE}
                     token={token}
-                    smsPatterns={((settings?.sms as { patterns?: SmsPatternItem[] } | undefined)?.patterns) || []}
+                    smsPatterns={((siteSettings?.sms as { patterns?: SmsPatternItem[] } | undefined)?.patterns) || []}
                   />
                 )}
 

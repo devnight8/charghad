@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Phone, MapPin, ShieldCheck } from 'lucide-react';
+import { Clock, Phone, MapPin, ShieldCheck } from 'lucide-react';
 import { SITE_ASSETS } from '@/lib/catalog';
 import type {
   LiveFooterLink,
@@ -208,7 +208,12 @@ export function FooterView({
                 <Phone className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
                 <span dir="ltr">{general.phonePrimary}</span>
               </li>
-              {footer.supportHours && <li>{footer.supportHours}</li>}
+              {footer.supportHours && (
+                <li className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
+                  <span>{footer.supportHours}</span>
+                </li>
+              )}
             </ul>
           </div>
 

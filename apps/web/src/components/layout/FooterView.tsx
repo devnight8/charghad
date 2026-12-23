@@ -106,23 +106,34 @@ export function FooterView({
             </Link>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-1">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {footer.socialLinks
               .filter((social) => social.isActive && social.url.trim())
-              .map((social) =>
-                preview ? (
+              .map((social) => {
+                const bg = (social.bgColor || footer.socialIconBgColor || '#000000').trim();
+                const fg = (footer.socialIconColor || '#ffffff').trim();
+                const radiusCls =
+                  footer.socialIconRadius === 'circle'
+                    ? 'rounded-full'
+                    : footer.socialIconRadius === 'square'
+                      ? 'rounded-none'
+                      : 'rounded-lg';
+                const tileStyle = { backgroundColor: bg, color: fg };
+                const tileCls = `flex h-10 w-10 items-center justify-center ${radiusCls} shadow-xs transition hover:-translate-y-0.5 hover:opacity-90`;
+
+                return preview ? (
                   <span
                     key={social.id}
                     title={social.name}
-                    style={{ color: social.color }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full"
+                    style={tileStyle}
+                    className={tileCls}
                   >
                     <FooterSocialIcon
                       icon={social.icon}
                       name={social.name}
                       url={social.url}
                       customIconUrl={social.customIconUrl}
-                      className="h-[18px] w-[18px]"
+                      className="h-5 w-5"
                     />
                   </span>
                 ) : (
@@ -133,19 +144,19 @@ export function FooterView({
                     rel="noopener noreferrer"
                     title={social.name}
                     aria-label={social.name}
-                    style={{ color: social.color }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 hover:opacity-75"
+                    style={tileStyle}
+                    className={tileCls}
                   >
                     <FooterSocialIcon
                       icon={social.icon}
                       name={social.name}
                       url={social.url}
                       customIconUrl={social.customIconUrl}
-                      className="h-[18px] w-[18px]"
+                      className="h-5 w-5"
                     />
                   </a>
-                ),
-              )}
+                );
+              })}
           </div>
         </div>
       </div>

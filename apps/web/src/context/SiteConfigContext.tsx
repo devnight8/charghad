@@ -29,6 +29,7 @@ export interface LiveFooterSocialLink {
   icon: string;
   customIconUrl?: string;
   color: string;
+  bgColor?: string;
   isActive: boolean;
 }
 
@@ -76,6 +77,9 @@ export interface LiveFooterSettings {
   footerPaddingBottom?: number;
   footerMinHeight?: number;
   logoHeight?: number;
+  socialIconBgColor?: string;
+  socialIconColor?: string;
+  socialIconRadius?: 'square' | 'rounded' | 'circle';
   copyrightText: string;
   socialLinks: LiveFooterSocialLink[];
   whatsappUrl: string;
@@ -201,6 +205,9 @@ export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
   footerPaddingBottom: 40,
   footerMinHeight: 0,
   logoHeight: 48,
+  socialIconBgColor: '#000000',
+  socialIconColor: '#ffffff',
+  socialIconRadius: 'rounded',
   copyrightText: 'تمامی حقوق مادی و معنوی این وب‌سایت متعلق به {brandName} می‌باشد.',
   socialLinks: [
     { id: 'instagram', name: 'اینستاگرام', url: 'https://instagram.com/charghadhejab', icon: 'Instagram', color: '#E1306C', isActive: true },

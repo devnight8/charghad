@@ -2422,6 +2422,40 @@ export function AdminSiteSettingsTab({
               </button>
             </div>
 
+            <div className="mb-3 grid gap-3 rounded-xl border border-stone-200 bg-white p-3 sm:grid-cols-3">
+              <label className="flex items-center justify-between gap-2 text-xs font-bold text-stone-700">
+                <span>پس‌زمینه پیش‌فرض آیکن‌ها</span>
+                <input
+                  type="color"
+                  value={/^#[0-9a-f]{6}$/i.test(String(footerDraft.socialIconBgColor || '')) ? String(footerDraft.socialIconBgColor) : '#000000'}
+                  onChange={(e) => updateFooterSetting('socialIconBgColor', e.target.value)}
+                  className="h-8 w-12 cursor-pointer rounded border border-stone-200 bg-transparent p-0.5"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-2 text-xs font-bold text-stone-700">
+                <span>رنگ پیش‌فرض آیکن‌ها</span>
+                <input
+                  type="color"
+                  value={/^#[0-9a-f]{6}$/i.test(String(footerDraft.socialIconColor || '')) ? String(footerDraft.socialIconColor) : '#ffffff'}
+                  onChange={(e) => updateFooterSetting('socialIconColor', e.target.value)}
+                  className="h-8 w-12 cursor-pointer rounded border border-stone-200 bg-transparent p-0.5"
+                />
+              </label>
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-stone-700">
+                <span>شکل باکس آیکن</span>
+                <CustomSelect
+                  value={footerDraft.socialIconRadius || 'rounded'}
+                  onChange={(val) => updateFooterSetting('socialIconRadius', val)}
+                  className="w-32"
+                  buttonClassName="rounded-xl py-1.5 text-xs"
+                  options={[
+                    { value: 'rounded', label: 'مربع گرد' },
+                    { value: 'circle', label: 'دایره' },
+                    { value: 'square', label: 'مربع تیز' },
+                  ]}
+                />
+              </div>
+            </div>
             <div className="space-y-3">
               {footerDraft.socialLinks.map((social, index) => (
                 <div
@@ -2475,12 +2509,12 @@ export function AdminSiteSettingsTab({
                     </span>
                   </label>
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] font-bold text-stone-600">رنگ آیکن</span>
+                    <span className="text-[11px] font-bold text-stone-600">پس‌زمینه اختصاصی</span>
                     <input
                       type="color"
-                      value={/^#[0-9a-f]{6}$/i.test(social.color) ? social.color : '#e4097f'}
-                      onChange={(event) => updateFooterSocialLink(index, { color: event.target.value })}
-                      aria-label={`رنگ شبکه اجتماعی ${index + 1}`}
+                      value={/^#[0-9a-f]{6}$/i.test(social.bgColor || '') ? String(social.bgColor) : (footerDraft.socialIconBgColor || '#000000')}
+                      onChange={(event) => updateFooterSocialLink(index, { bgColor: event.target.value })}
+                      aria-label={`رنگ پس‌زمینه شبکه اجتماعی ${index + 1}`}
                       className="h-9 w-full cursor-pointer rounded-lg border border-stone-200 bg-white p-1"
                     />
                   </label>

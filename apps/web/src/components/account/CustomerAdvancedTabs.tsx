@@ -380,7 +380,8 @@ export function ReturnsAndAlertsTab({
       setReason('');
       onRefresh();
     } else {
-      toast.error('خطا در ثبت درخواست.');
+      const data = await res.json().catch(() => ({}));
+      toast.error(typeof data.message === 'string' && data.message.trim() ? data.message : 'خطا در ثبت درخواست.');
     }
   };
 

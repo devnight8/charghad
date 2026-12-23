@@ -134,11 +134,7 @@ export function Footer() {
             </h3>
             {((footer as unknown as { trustHtml?: string }).trustHtml || '').trim() ? (
               <div
-                style={{
-                  backgroundColor: footer.trustBadgeBackgroundColor,
-                  borderColor: footer.trustBadgeBorderColor,
-                }}
-                className="flex min-h-28 w-full max-w-56 flex-wrap items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs"
+                className="inline-flex min-h-28 min-w-28 max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl border border-white/80 bg-white p-3 text-center text-xs shadow-lg shadow-black/20"
                 dangerouslySetInnerHTML={{
                   __html: (footer as unknown as { trustHtml?: string }).trustHtml || '',
                 }}
@@ -148,16 +144,12 @@ export function Footer() {
                 href={((footer as unknown as { trustLinkUrl?: string }).trustLinkUrl || '#').trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  backgroundColor: footer.trustBadgeBackgroundColor,
-                  borderColor: footer.trustBadgeBorderColor,
-                }}
-                className="flex min-h-28 w-full max-w-56 items-center justify-center rounded-xl border p-3 transition hover:opacity-90"
+                className="inline-flex h-32 w-32 items-center justify-center rounded-2xl border border-white/80 bg-white p-3 shadow-lg shadow-black/20 transition hover:scale-[1.03] hover:shadow-xl"
               >
                 <img
                   src={(footer as unknown as { trustImageUrl?: string }).trustImageUrl}
                   alt={footer.trustLabel || footer.trustTitle}
-                  className="max-h-24 w-auto object-contain"
+                  className="max-h-26 max-w-26 w-auto object-contain"
                 />
               </a>
             ) : (

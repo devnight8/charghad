@@ -1747,31 +1747,33 @@ function AdminFooterLivePreview({
                 <p>{settings.supportHours}</p>
               </div>
             </div>
-            <div
-              className="flex flex-col items-center justify-center rounded-xl border p-3 text-center"
-              style={{
-                backgroundColor: settings.trustBadgeBackgroundColor,
-                borderColor: settings.trustBadgeBorderColor,
-              }}
-            >
-              <h4 className="mb-1.5 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+            <div>
+              <h4 className="mb-2 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
                 {settings.trustTitle}
               </h4>
               {(settings.trustHtml || '').trim() ? (
-                <div className="rounded-lg bg-white/10 px-2.5 py-2 text-[9px] font-bold">
+                <div className="inline-flex rounded-2xl border border-white/80 bg-white px-3 py-3 text-[9px] font-bold text-stone-700 shadow-sm">
                   کد HTML اختصاصی نماد فعال است
                 </div>
               ) : (settings.trustImageUrl || '').trim() ? (
-                <img
-                  src={settings.trustImageUrl}
-                  alt={settings.trustLabel || settings.trustTitle}
-                  className="max-h-16 w-auto object-contain"
-                />
+                <div className="inline-flex h-24 w-24 items-center justify-center rounded-2xl border border-white/80 bg-white p-2 shadow-sm">
+                  <img
+                    src={settings.trustImageUrl}
+                    alt={settings.trustLabel || settings.trustTitle}
+                    className="max-h-20 max-w-20 w-auto object-contain"
+                  />
+                </div>
               ) : (
-                <>
-                  <p className="mt-1 text-[10px] font-bold">{settings.trustLabel}</p>
+                <div
+                  className="flex flex-col items-center justify-center rounded-xl border p-3 text-center"
+                  style={{
+                    backgroundColor: settings.trustBadgeBackgroundColor,
+                    borderColor: settings.trustBadgeBorderColor,
+                  }}
+                >
+                  <p className="text-[10px] font-bold">{settings.trustLabel}</p>
                   <p className="mt-1 text-[9px] leading-5">{settings.trustDescription}</p>
-                </>
+                </div>
               )}
             </div>
           </div>

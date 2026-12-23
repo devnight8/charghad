@@ -114,9 +114,19 @@ export function AdminStockAlertsTab({ apiBase, token }: AdminStockAlertsTabProps
         const firstReason = Array.isArray(data.results)
           ? data.results.find((r: { sent?: boolean; reason?: string }) => !r?.sent && r?.reason)?.reason
           : undefined;
-        const shortReason = typeof firstReason === 'string' && firstReason.trim()
-          ? ` — ${firstReason.trim().slice(0, 140)}`
-          : '';
+        let parsedReason = '';
+        if (typeof firstReason === 'string' && firstReason.trim()) {
+          const raw = firstReason.trim();
+          try {
+            const obj = JSON.parse(raw);
+            parsedReason = String(
+              obj?.meta?.message || obj?.message || obj?.error || raw,
+            );
+          } catch {
+            parsedReason = raw;
+          }
+        }
+        const shortReason = parsedReason ? ` — ${parsedReason.slice(0, 140)}` : '';
         toast.error(`ارسال برای ${Number(data.failed).toLocaleString('fa-IR')} مورد ناموفق بود${shortReason}`);
       }
       await load();

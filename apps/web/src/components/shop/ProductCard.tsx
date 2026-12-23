@@ -143,19 +143,25 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         {/* Price */}
         <div className="mt-auto pt-3">
           {product.totalStock > 0 ? (
-            <div className="flex items-baseline justify-between gap-2">
-              {product.compareAtPrice ? (
-                <span className="text-xs text-stone-400 line-through">
-                  {formatToman(product.compareAtPrice)}
+            (selectedVariant?.price ?? product.basePrice) > 0 ? (
+              <div className="flex items-baseline justify-between gap-2">
+                {product.compareAtPrice ? (
+                  <span className="text-xs text-stone-400 line-through">
+                    {formatToman(product.compareAtPrice)}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <span className="text-sm font-black text-[#1C1917]">
+                  {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
+                  <span className="text-[11px] font-normal text-stone-500">تومان</span>
                 </span>
-              ) : (
-                <span />
-              )}
-              <span className="text-sm font-black text-[#1C1917]">
-                {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
-                <span className="text-[11px] font-normal text-stone-500">تومان</span>
+              </div>
+            ) : (
+              <span className="inline-flex rounded-lg bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
+                استعلام قیمت
               </span>
-            </div>
+            )
           ) : (
             <span className="text-sm font-bold text-ink-muted">ناموجود</span>
           )}

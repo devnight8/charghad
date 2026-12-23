@@ -74,9 +74,9 @@ export default async function ProductPage({
       '@type': 'Offer',
       url: `${SITE_URL}/product/${product.slug}`,
       priceCurrency: 'IRR',
-      price: product.basePrice * 10,
+      ...(product.basePrice > 0 ? { price: product.basePrice * 10 } : {}),
       availability:
-        product.totalStock > 0
+        product.totalStock > 0 && product.basePrice > 0
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
     },

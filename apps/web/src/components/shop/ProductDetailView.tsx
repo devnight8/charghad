@@ -220,6 +220,10 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
   const handleAddToCart = () => {
     if (activeStock <= 0) return;
+    if (activePrice <= 0) {
+      toast.info('قیمت این محصول هنوز نهایی نشده است. لطفاً برای استعلام با پشتیبانی تماس بگیرید.');
+      return;
+    }
     addItem({
       productId: product.id,
       slug: product.slug,
@@ -464,12 +468,24 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
           {/* Price Box */}
           <div className="flex items-baseline gap-3">
-            <span className="text-2xl font-extrabold text-brand">
-              {formatToman(activePrice)} <span className="text-sm font-medium">تومان</span>
-            </span>
-            {activeComparePrice && activeComparePrice > activePrice && (
-              <span className="text-base text-ink-muted line-through">
-                {formatToman(activeComparePrice)} تومان
+            {activePrice > 0 ? (
+              <>
+                <span className="text-2xl font-extrabold text-brand">
+                  {formatToman(activePrice)} <span className="text-sm font-medium">تومان</span>
+                </span>
+                {activeComparePrice && activeComparePrice > activePrice && (
+                  <span className="text-base text-ink-muted line-through">
+                    {formatToman(activeComparePrice)} تومان
+                  </span>
+                )}
+              </>
+            ) : activeStock > 0 ? (
+              <span className="inline-flex items-center rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-sm font-extrabold text-amber-800">
+                تماس برای استعلام قیمت
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-100 px-3.5 py-1.5 text-sm font-extrabold text-stone-500">
+                ناموجود
               </span>
             )}
           </div>
@@ -636,7 +652,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               </button>
             </div>
 
-            {activeStock > 0 ? (
+            {activeStock > 0 && activePrice > 0 ? (
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -645,6 +661,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 <ShoppingBag className="h-5 w-5" />
                 <span>افزودن به سبد خرید</span>
               </button>
+            ) : activeStock > 0 && activePrice <= 0 ? (
+              <Link
+                href="/contact-us"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-8 text-sm font-bold text-amber-800 shadow-sm transition hover:bg-amber-100"
+              >
+                <span>استعلام قیمت / تماس با پشتیبانی</span>
+              </Link>
             ) : (
               <button
                 type="button"
@@ -966,16 +989,16 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
 
           <div className="flex items-center gap-5">
-            <div className="flex items-center gap-1.5 text-xs text-green-700">
+            <div className={`flex items-center gap-1.5 text-xs ${activeStock > 0 && activePrice > 0 ? 'text-green-700' : 'text-stone-500'}`}>
               <Truck className="h-4 w-4" />
-              <span>آماده ارسال</span>
+              <span>{activeStock > 0 && activePrice > 0 ? 'آماده ارسال' : activeStock > 0 ? 'استعلام قیمت' : 'ناموجود'}</span>
             </div>
-            <span className="text-base font-extrabold text-brand">
-              {formatToman(activePrice)} تومان
+            <span className={`text-base font-extrabold ${activePrice > 0 ? 'text-brand' : 'text-stone-500'}`}>
+              {activePrice > 0 ? `${formatToman(activePrice)} تومان` : activeStock > 0 ? 'تماس بگیرید' : 'ناموجود'}
             </span>
             <button
               type="button"
-              disabled={activeStock <= 0}
+              disabled={activeStock <= 0 || activePrice <= 0}
               onClick={handleAddToCart}
               className="rounded-lg bg-brand px-6 py-2.5 text-xs font-bold text-white transition hover:bg-brand-hover disabled:bg-gray-300"
             >
@@ -1238,10 +1261,14 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             <div className="min-w-0">
               <div className="truncate text-[11px] text-stone-500">{variantLabel || product.title}</div>
               <div className="text-sm font-black text-[#1C1917]">
-                {activeStock > 0 ? `${formatToman(activePrice)} تومان` : 'ناموجود'}
+                {activeStock > 0
+                  ? activePrice > 0
+                    ? `${formatToman(activePrice)} تومان`
+                    : 'استعلام قیمت'
+                  : 'ناموجود'}
               </div>
             </div>
-            {activeStock > 0 ? (
+            {activeStock > 0 && activePrice > 0 ? (
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -1250,6 +1277,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 <ShoppingBag className="h-4 w-4" />
                 <span>افزودن به سبد</span>
               </button>
+            ) : activeStock > 0 && activePrice <= 0 ? (
+              <Link
+                href="/contact-us"
+                className="shrink-0 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white"
+              >
+                استعلام قیمت
+              </Link>
             ) : (
               <button
                 type="button"

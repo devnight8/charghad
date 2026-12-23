@@ -2348,7 +2348,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   </div>
                                 </td>
                                 <td className="px-5 py-3.5 font-black text-stone-900">
-                                  {formatPrice(p.basePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                  {p.basePrice <= 0 ? (
+                                    <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200/70">
+                                      قیمت صفر
+                                    </span>
+                                  ) : (
+                                    <>
+                                      {formatPrice(p.basePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                    </>
+                                  )}
                                   {p.compareAtPrice && p.compareAtPrice > p.basePrice && (
                                     <div className="mt-1 text-[10px] font-normal text-rose-500">
                                       قبل تخفیف: <del>{formatPrice(p.compareAtPrice)}</del>

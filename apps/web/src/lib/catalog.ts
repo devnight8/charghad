@@ -22,7 +22,7 @@ export const SITE_ASSETS = {
       title: 'حجاب سرای چارقد',
       subtitle: 'ترکیبی از کیفیت، اصالت و زیبایی ماندگار؛ انتخابی شایسته برای بانویی که خاص می‌پسندد.',
       ctaText: 'مشاهده محصولات',
-      ctaHref: '/abaya-manto',
+      ctaHref: '/abaya-manteau',
       imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/photo_۲۰۲۶-۱۱-۲۸_۱۳-۰۵-۳۹.jpg',
     },
   ],
@@ -30,7 +30,7 @@ export const SITE_ASSETS = {
     {
       title: 'کالکشن ویژه عبا و چادر مجلسی',
       subtitle: 'دوخت مزونی با پارچه‌های کرپ و کن‌کن ژاپنی',
-      href: '/abaya-manto',
+      href: '/abaya-manteau',
       imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/abaya-manteau-1.webp',
     },
     {
@@ -43,12 +43,12 @@ export const SITE_ASSETS = {
   promoRow2: [
     {
       title: 'چادرهای عقد و عروسی',
-      href: '/wedding-chador',
+      href: '/wedding',
       imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/wedding.webp',
     },
     {
       title: 'استایل و ست‌های حجاب',
-      href: '/hijab-style',
+      href: '/women-style',
       imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/women-style.webp',
     },
     {

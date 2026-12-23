@@ -2,6 +2,15 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: '/abaya-manto', destination: '/abaya-manteau', permanent: true },
+      { source: '/wedding-chador', destination: '/wedding', permanent: true },
+      { source: '/hijab-style', destination: '/women-style', permanent: true },
+      { source: '/mag/chador-size-guide', destination: '/mag/black-chador-models-size-guide', permanent: true },
+      { source: '/mag/wedding-hijab-trends-1405', destination: '/mag/best-black-chador-fabric', permanent: true },
+    ];
+  },
   async rewrites() {
     const apiOrigin = process.env.PREVIEW_API_ORIGIN;
     if (!apiOrigin && process.env.NODE_ENV === 'development') {

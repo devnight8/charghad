@@ -29,7 +29,7 @@ const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
     subtitle:
       'پارچه کرپ ژرژت و ندا اصل، مشکی پرکلاغی و کار دست ظریف مچ برای وقار درخشنده شما.',
     ctaText: 'مشاهده عباهای جده',
-    ctaHref: '/abaya-manto',
+    ctaHref: '/abaya-manteau',
     secondaryText: 'فروشگاه کامل',
     secondaryHref: '/shop',
     image: '/images/mag/jeddah-abaya-styling.webp',
@@ -43,7 +43,7 @@ const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
     ctaText: 'خرید چادر مشکی',
     ctaHref: '/chador',
     secondaryText: 'راهنمای انتخاب قد',
-    secondaryHref: '/mag/chador-size-guide',
+    secondaryHref: '/mag/black-chador-models-size-guide',
     image: '/images/mag/chador-size-guide.webp',
   },
   {
@@ -53,9 +53,9 @@ const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
     subtitle:
       'ترکیب لطافت ابریشمی و مرواریددوزی دست‌دوز؛ انتخاب اول عروس‌خانم‌های خوش‌سلیقه.',
     ctaText: 'دیدن کالکشن عقد',
-    ctaHref: '/wedding-chador',
+    ctaHref: '/wedding',
     secondaryText: 'ترندهای عقد ۱۴۰۵',
-    secondaryHref: '/mag/wedding-hijab-trends-1405',
+    secondaryHref: '/mag/best-black-chador-fabric',
     image: '/images/mag/wedding-hijab-trends.jpg',
   },
 ];

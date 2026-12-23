@@ -1,18 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  ArrowUp,
-  ChevronLeft,
-  Clock,
-  Headphones,
-  MapPin,
-  Phone,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-} from 'lucide-react';
+import { ArrowUp, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { SITE_ASSETS } from '@/lib/catalog';
 import {
   DEFAULT_FOOTER_SERVICES,
@@ -23,55 +12,39 @@ import {
 } from '@/context/SiteConfigContext';
 import { FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
 
-const SERVICE_ICONS = [Truck, Headphones, ShieldCheck, RefreshCw, Sparkles];
+type MinimalLayout = 'atelier' | 'obsidian' | 'split' | 'floating' | 'centered';
 
-function resolveLayout(raw?: FooterLayoutStyle): 'digikala' | 'digistyle' | 'khanoumi' | 'banimo' | 'dark-luxury' {
-  if (raw === 'digistyle' || raw === 'editorial') return 'digistyle';
-  if (raw === 'khanoumi' || raw === 'bento') return 'khanoumi';
-  if (raw === 'banimo' || raw === 'classic') return 'banimo';
-  if (raw === 'dark-luxury' || raw === 'luxury-dark' || raw === 'magazine') return 'dark-luxury';
-  return 'digikala';
+function resolveLayout(raw?: FooterLayoutStyle | string): MinimalLayout {
+  if (raw === 'obsidian' || raw === 'dark-luxury' || raw === 'luxury-dark' || raw === 'banimo') return 'obsidian';
+  if (raw === 'split' || raw === 'digistyle' || raw === 'editorial') return 'split';
+  if (raw === 'floating' || raw === 'bento' || raw === 'khanoumi' || raw === 'classic') return 'floating';
+  if (raw === 'centered' || raw === 'magazine') return 'centered';
+  return 'atelier';
 }
 
-function FooterLinkEl({
-  link,
-  preview,
-  className = 'transition hover:opacity-75',
-}: {
-  link: LiveFooterLink;
-  preview?: boolean;
-  className?: string;
-}) {
+function FLink({ link, preview, className }: { link: LiveFooterLink; preview?: boolean; className?: string }) {
   if (preview) return <span className={className}>{link.label}</span>;
   if (link.href.startsWith('/')) return <Link href={link.href} className={className}>{link.label}</Link>;
   return <a href={link.href} target="_blank" rel="noreferrer" className={className}>{link.label}</a>;
 }
 
-function TrustSealCard({
-  footer,
-  preview,
-  size = 'md',
-}: {
-  footer: LiveFooterSettings;
-  preview?: boolean;
-  size?: 'sm' | 'md';
-}) {
+function TrustSeal({ footer, preview, dark = false }: { footer: LiveFooterSettings; preview?: boolean; dark?: boolean }) {
   const html = (footer.trustHtml || '').trim();
   const img = (footer.trustImageUrl || '').trim();
   const href = (footer.trustLinkUrl || '#').trim();
-  const boxCls = size === 'sm' ? 'h-24 w-24 p-2' : 'h-28 w-28 p-2.5';
+  const sizeCls = preview ? 'h-20 w-20 p-2' : 'h-26 w-26 p-2.5';
 
   if (html) {
     if (preview) {
       return (
-        <div className={`inline-flex ${boxCls} items-center justify-center rounded-2xl border border-stone-200 bg-white text-center text-[10px] font-bold text-stone-600 shadow-sm`}>
-          کد HTML نماد اعتماد
+        <div className={`inline-flex ${sizeCls} items-center justify-center rounded-2xl border border-stone-200 bg-white text-center text-[10px] font-bold text-stone-600`}>
+          کد اینماد
         </div>
       );
     }
     return (
       <div
-        className="inline-flex min-h-28 min-w-28 max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-stone-200/80 bg-white p-2.5 text-center text-xs shadow-md"
+        className="inline-flex min-h-24 min-w-24 max-w-full items-center justify-center rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-sm"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -79,25 +52,17 @@ function TrustSealCard({
 
   if (img) {
     const inner = (
-      <img
-        src={img}
-        alt={footer.trustLabel || footer.trustTitle}
-        className="max-h-full max-w-full object-contain"
-      />
+      <img src={img} alt={footer.trustLabel || footer.trustTitle} className="max-h-full max-w-full object-contain" />
     );
     if (preview) {
-      return (
-        <div className={`inline-flex ${boxCls} items-center justify-center rounded-2xl border border-stone-200 bg-white shadow-sm`}>
-          {inner}
-        </div>
-      );
+      return <div className={`inline-flex ${sizeCls} items-center justify-center rounded-2xl border border-stone-200 bg-white`}>{inner}</div>;
     }
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`inline-flex ${boxCls} items-center justify-center rounded-2xl border border-stone-200 bg-white shadow-md transition hover:scale-[1.03] hover:shadow-lg`}
+        className={`inline-flex ${sizeCls} items-center justify-center rounded-2xl border border-stone-200/90 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md`}
       >
         {inner}
       </a>
@@ -105,9 +70,13 @@ function TrustSealCard({
   }
 
   return (
-    <div className={`inline-flex ${boxCls} flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white text-center text-[10px] text-stone-600 shadow-sm`}>
-      <ShieldCheck className="mb-1 h-7 w-7" style={{ color: footer.accentColor }} />
-      <span className="font-bold leading-4 text-stone-800">{footer.trustLabel || 'نماد اعتماد'}</span>
+    <div
+      className={`inline-flex ${sizeCls} flex-col items-center justify-center rounded-2xl border text-center text-[10px] ${
+        dark ? 'border-white/15 bg-white/5 text-stone-200' : 'border-stone-200 bg-stone-50 text-stone-600'
+      }`}
+    >
+      <ShieldCheck className="mb-1 h-6 w-6" style={{ color: footer.accentColor || '#e4097f' }} />
+      <span className="font-bold leading-4">{footer.trustLabel || 'نماد اعتماد'}</span>
     </div>
   );
 }
@@ -115,33 +84,23 @@ function TrustSealCard({
 function SocialRow({
   footer,
   preview,
-  style = 'circle',
+  dark = false,
 }: {
   footer: LiveFooterSettings;
   preview?: boolean;
-  style?: 'circle' | 'dark-circle' | 'plain' | 'soft';
+  dark?: boolean;
 }) {
   const active = footer.socialLinks.filter((s) => s.isActive && s.url.trim());
-  const cls =
-    style === 'dark-circle'
-      ? 'flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:bg-white/20'
-      : style === 'soft'
-        ? 'flex h-10 w-10 items-center justify-center rounded-2xl border border-pink-100 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:shadow-sm'
-        : style === 'circle'
-          ? 'flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white transition hover:border-stone-400'
-          : 'flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5';
+  const cls = dark
+    ? 'flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-stone-300 transition hover:border-white/40 hover:text-white'
+    : 'flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-[#e4097f] hover:text-[#e4097f]';
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {active.map((social) =>
         preview ? (
-          <span
-            key={social.id}
-            title={social.name}
-            style={style === 'dark-circle' ? undefined : { color: social.color }}
-            className={cls}
-          >
-            <FooterSocialIcon icon={social.icon} className="h-[17px] w-[17px]" />
+          <span key={social.id} title={social.name} className={cls}>
+            <FooterSocialIcon icon={social.icon} className="h-4 w-4" />
           </span>
         ) : (
           <a
@@ -151,10 +110,9 @@ function SocialRow({
             rel="noopener noreferrer"
             title={social.name}
             aria-label={social.name}
-            style={style === 'dark-circle' ? undefined : { color: social.color }}
             className={cls}
           >
-            <FooterSocialIcon icon={social.icon} className="h-[17px] w-[17px]" />
+            <FooterSocialIcon icon={social.icon} className="h-4 w-4" />
           </a>
         ),
       )}
@@ -162,50 +120,23 @@ function SocialRow({
   );
 }
 
-function BackToTopBtn({ preview, dark = false }: { preview?: boolean; dark?: boolean }) {
-  const cls = dark
-    ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/10'
-    : 'inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-600 transition hover:border-stone-400 hover:text-stone-900';
+function TopBtn({ preview, dark = false }: { preview?: boolean; dark?: boolean }) {
   return (
     <button
       type="button"
       onClick={() => {
         if (!preview && typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
-      className={cls}
+      aria-label="بازگشت به بالا"
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition ${
+        dark
+          ? 'border-white/15 text-stone-300 hover:border-white/40 hover:text-white'
+          : 'border-stone-200 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-900'
+      }`}
     >
-      <span>بازگشت به بالا</span>
+      <span>بالا</span>
       <ArrowUp className="h-3.5 w-3.5" />
     </button>
-  );
-}
-
-function NewsletterBox({ footer, dark = false }: { footer: LiveFooterSettings; dark?: boolean }) {
-  const title = footer.newsletterTitle || 'از جدیدترین کالکشن‌ها و تخفیف‌ها باخبر شوید';
-  const placeholder = footer.newsletterPlaceholder || 'شماره موبایل یا ایمیل شما';
-  return (
-    <div className="space-y-2.5">
-      <p className={`text-xs font-bold leading-6 ${dark ? 'text-stone-200' : 'text-stone-700'}`}>{title}</p>
-      <div className="flex gap-2">
-        <input
-          type="text"
-          readOnly
-          placeholder={placeholder}
-          className={`min-w-0 flex-1 rounded-xl px-3 py-2.5 text-xs outline-none ${
-            dark
-              ? 'border border-white/15 bg-white/10 text-white placeholder:text-stone-400'
-              : 'border border-stone-200 bg-stone-100 text-stone-800 placeholder:text-stone-400'
-          }`}
-        />
-        <button
-          type="button"
-          style={{ backgroundColor: footer.accentColor }}
-          className="shrink-0 cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-110"
-        >
-          ثبت
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -219,496 +150,295 @@ export function FooterView({
   preview?: boolean;
 }) {
   const layout = resolveLayout(footer.footerLayout);
+  const accent = footer.accentColor || '#e4097f';
   const brandText = (t: string) => t.split('{brandName}').join(general.brandName);
-  const logoH = Math.min(96, Math.max(24, Number(footer.logoHeight) || 44));
-  const padT = Math.min(180, Math.max(20, Number(footer.footerPaddingTop) || 48));
-  const padB = Math.min(180, Math.max(20, Number(footer.footerPaddingBottom) || 36));
-  const minH = Number(footer.footerMinHeight) > 0 ? Math.min(550, Number(footer.footerMinHeight)) : undefined;
+  const logoH = Math.min(84, Math.max(24, Number(footer.logoHeight) || 40));
+  const padT = Math.min(160, Math.max(24, Number(footer.footerPaddingTop) || 56));
+  const padB = Math.min(160, Math.max(20, Number(footer.footerPaddingBottom) || 40));
+  const minH = Number(footer.footerMinHeight) > 0 ? Math.min(500, Number(footer.footerMinHeight)) : undefined;
+  const scale = preview ? 0.6 : 1;
   const showBack = footer.showBackToTop !== false;
-  const showServices = footer.showServiceBar !== false;
-  const showNews = footer.showNewsletter !== false;
+  const showServices = footer.showServiceBar === true;
   const services =
     Array.isArray(footer.serviceItems) && footer.serviceItems.length > 0
-      ? footer.serviceItems
-      : DEFAULT_FOOTER_SERVICES;
+      ? footer.serviceItems.slice(0, 4)
+      : DEFAULT_FOOTER_SERVICES.slice(0, 4);
 
-  const containerCls = preview ? 'mx-auto w-full px-5' : 'store-container';
-  const wrapCls = preview ? 'w-full overflow-hidden rounded-xl border border-stone-200' : 'mt-16 pb-14 lg:pb-0';
+  const innerPadStyle = {
+    paddingTop: `${Math.round(padT * scale)}px`,
+    paddingBottom: `${Math.round(padB * scale)}px`,
+    minHeight: minH ? `${Math.round(minH * scale)}px` : undefined,
+  };
+  const wrapCls = preview ? 'w-full overflow-hidden rounded-2xl border border-stone-200/80' : 'mt-20 pb-14 lg:pb-0';
+  const containerCls = preview ? 'mx-auto w-full px-6' : 'store-container';
 
-  // 1. Digikala Style (Comprehensive Iranian Marketplace)
-  if (layout === 'digikala') {
+  // Optional understated hairline service row
+  const serviceRow = (dark: boolean) =>
+    showServices ? (
+      <div
+        className={`mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-6 text-xs font-semibold ${
+          dark ? 'border-white/10 text-stone-300' : 'border-stone-200/80 text-stone-600'
+        }`}
+      >
+        {services.map((s, i) => (
+          <span key={`${s.title}-${i}`} className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
+            <span>{s.title}</span>
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  // 1. ATELIER — Calm Warm Alabaster Editorial (Signature Charghad Minimal)
+  if (layout === 'atelier') {
     return (
-      <footer className={`${wrapCls} border-t border-stone-200 bg-white text-stone-700`} dir="rtl">
-        <div
-          className={containerCls}
-          style={{
-            paddingTop: `${preview ? Math.round(padT * 0.65) : padT}px`,
-            paddingBottom: `${preview ? Math.round(padB * 0.65) : padB}px`,
-            minHeight: minH ? `${preview ? Math.round(minH * 0.65) : minH}px` : undefined,
-          }}
-        >
-          {/* Logo & Back to top */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <img
-              src={footer.logoUrl || SITE_ASSETS.logoUrl}
-              alt={general.brandName}
-              style={{ height: `${preview ? Math.round(logoH * 0.85) : logoH}px` }}
-              className="w-auto object-contain"
-            />
-            {showBack && <BackToTopBtn preview={preview} />}
-          </div>
-
-          {/* Support line */}
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-stone-600">
-            <span className="font-bold">تلفن پشتیبانی: <bdi dir="ltr" className="font-mono text-stone-900">{general.phonePrimary}</bdi></span>
-            <span className="text-stone-300">|</span>
-            <span><bdi dir="ltr" className="font-mono">{general.phoneSecondary}</bdi></span>
-            {footer.supportHours && (
-              <>
-                <span className="text-stone-300">|</span>
-                <span>{footer.supportHours}</span>
-              </>
-            )}
-          </div>
-
-          {/* 5 Service Pillars */}
-          {showServices && (
-            <div className="mt-8 grid grid-cols-2 gap-4 border-y border-stone-100 py-7 sm:grid-cols-3 lg:grid-cols-5">
-              {services.slice(0, 5).map((item, idx) => {
-                const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
-                return (
-                  <div key={`${item.title}-${idx}`} className="flex flex-col items-center gap-2 text-center">
-                    <div
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl bg-stone-50"
-                      style={{ color: footer.accentColor }}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="text-xs font-extrabold text-stone-800">{item.title}</span>
-                    {item.subtitle && <span className="text-[10px] text-stone-500">{item.subtitle}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Columns + Newsletter */}
-          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <h3 className="mb-3.5 text-sm font-black text-stone-900">{footer.guideTitle}</h3>
-              <ul className="space-y-2.5 text-xs text-stone-600">
-                {footer.guideLinks.map((link, i) => (
-                  <li key={`${link.href}-${i}`}>
-                    <FooterLinkEl link={link} preview={preview} className="transition hover:text-[#e4097f]" />
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="mb-3.5 text-sm font-black text-stone-900">{footer.contactTitle}</h3>
-              <ul className="space-y-2.5 text-xs leading-6 text-stone-600">
-                <li className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                  <span>{footer.contactAddress}</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                  <span dir="ltr" className="font-mono font-bold text-stone-800">{general.phonePrimary}</span>
-                </li>
-              </ul>
-            </div>
-            <div className="space-y-4 lg:col-span-2">
-              <div>
-                <h3 className="mb-3 text-sm font-black text-stone-900">همراه ما باشید!</h3>
-                <SocialRow footer={footer} preview={preview} style="circle" />
-              </div>
-              {showNews && <NewsletterBox footer={footer} />}
-            </div>
-          </div>
-
-          {/* About + Trust Seal */}
-          <div className="mt-8 flex flex-col items-start justify-between gap-6 border-t border-stone-100 pt-7 md:flex-row md:items-center">
-            <div className="max-w-2xl">
-              <h3 className="text-sm font-black text-stone-900">{brandText(footer.aboutTitle)}</h3>
-              <p className="mt-2 text-xs leading-7 text-stone-500">{footer.aboutDescription}</p>
-            </div>
-            <div className="shrink-0">
-              <TrustSealCard footer={footer} preview={preview} size={preview ? 'sm' : 'md'} />
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-stone-100 bg-stone-50 px-4 py-3.5 text-center text-[11px] font-semibold text-stone-500">
-          {brandText(footer.copyrightText)}
-        </div>
-      </footer>
-    );
-  }
-
-  // 2. Digistyle Style (Light Fashion Editorial)
-  if (layout === 'digistyle') {
-    return (
-      <footer className={`${wrapCls} border-t-2 border-stone-900 bg-white text-stone-700`} dir="rtl">
-        <div
-          className={containerCls}
-          style={{
-            paddingTop: `${preview ? Math.round(padT * 0.65) : padT}px`,
-            paddingBottom: `${preview ? Math.round(padB * 0.65) : padB}px`,
-            minHeight: minH ? `${preview ? Math.round(minH * 0.65) : minH}px` : undefined,
-          }}
-        >
-          <div className="flex items-center gap-5">
-            <img
-              src={footer.logoUrl || SITE_ASSETS.logoUrl}
-              alt={general.brandName}
-              style={{ height: `${preview ? Math.round(logoH * 0.85) : logoH}px` }}
-              className="w-auto object-contain"
-            />
-            <div className="h-px flex-1 bg-stone-200" />
-            <SocialRow footer={footer} preview={preview} style="plain" />
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <h3 className="mb-3 text-xs font-black text-stone-900">{footer.guideTitle}</h3>
-              <ul className="space-y-2 text-xs text-stone-600">
-                {footer.guideLinks.map((link, i) => (
-                  <li key={`${link.href}-${i}`}>
-                    <FooterLinkEl link={link} preview={preview} className="transition hover:text-stone-950" />
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="mb-3 text-xs font-black text-stone-900">{footer.contactTitle}</h3>
-              <p className="text-xs leading-6 text-stone-600">{footer.contactAddress}</p>
-              <p className="mt-2 font-mono text-sm font-black text-stone-900" dir="ltr">{general.phonePrimary}</p>
-              {footer.supportHours && <p className="mt-1 text-[11px] text-stone-500">{footer.supportHours}</p>}
-            </div>
-            <div>
-              {showNews ? (
-                <NewsletterBox footer={footer} />
-              ) : (
-                <>
-                  <h3 className="mb-3 text-xs font-black text-stone-900">{brandText(footer.aboutTitle)}</h3>
-                  <p className="text-xs leading-6 text-stone-500">{footer.aboutDescription}</p>
-                </>
-              )}
-            </div>
-            <div className="flex flex-col items-start lg:items-end">
-              <h3 className="mb-3 text-xs font-black text-stone-900">{footer.trustTitle}</h3>
-              <TrustSealCard footer={footer} preview={preview} size={preview ? 'sm' : 'md'} />
-            </div>
-          </div>
-
-          {showServices && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 pt-5 text-[11px] font-bold text-stone-600">
-              {services.slice(0, 4).map((item, idx) => {
-                const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
-                return (
-                  <span key={`${item.title}-${idx}`} className="inline-flex items-center gap-2">
-                    <Icon className="h-4 w-4" style={{ color: footer.accentColor }} />
-                    {item.title}
-                  </span>
-                );
-              })}
-              {showBack && <BackToTopBtn preview={preview} />}
-            </div>
-          )}
-        </div>
-        <div className="border-t border-stone-200 px-4 py-3.5 text-center text-[11px] text-stone-500">
-          {brandText(footer.copyrightText)}
-        </div>
-      </footer>
-    );
-  }
-
-  // 3. Khanoumi Style (Soft Feminine Modern Store)
-  if (layout === 'khanoumi') {
-    return (
-      <footer className={`${wrapCls} bg-[#FDF6FA] text-stone-700`} dir="rtl">
-        <div
-          className="h-1 w-full"
-          style={{ background: `linear-gradient(to left, ${footer.accentColor}, #f472b6, ${footer.accentColor})` }}
-        />
-        <div
-          className={containerCls}
-          style={{
-            paddingTop: `${preview ? Math.round(padT * 0.65) : padT}px`,
-            paddingBottom: `${preview ? Math.round(padB * 0.65) : padB}px`,
-            minHeight: minH ? `${preview ? Math.round(minH * 0.65) : minH}px` : undefined,
-          }}
-        >
-          {showServices && (
-            <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {services.slice(0, 4).map((item, idx) => {
-                const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
-                return (
-                  <div
-                    key={`${item.title}-${idx}`}
-                    className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-white p-3.5 shadow-2xs"
-                  >
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-50"
-                      style={{ color: footer.accentColor }}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-black text-stone-900">{item.title}</div>
-                      {item.subtitle && <div className="truncate text-[10px] text-stone-500">{item.subtitle}</div>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
-            <div className="space-y-3 lg:col-span-4">
+      <footer className={`${wrapCls} border-t border-stone-200/90 bg-[#FAFAF9] text-stone-600`} dir="rtl">
+        <div className={containerCls} style={innerPadStyle}>
+          {serviceRow(false)}
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
               <img
                 src={footer.logoUrl || SITE_ASSETS.logoUrl}
                 alt={general.brandName}
-                style={{ height: `${preview ? Math.round(logoH * 0.85) : logoH}px` }}
+                style={{ height: `${Math.round(logoH * (preview ? 0.85 : 1))}px` }}
                 className="w-auto object-contain"
               />
-              <p className="text-xs leading-7 text-stone-600">{footer.aboutDescription}</p>
-              <SocialRow footer={footer} preview={preview} style="soft" />
+              <p className="max-w-sm text-[13px] leading-7 text-stone-500">{footer.aboutDescription}</p>
             </div>
-
             <div className="lg:col-span-2">
-              <h3 className="mb-3 text-sm font-black text-stone-900">{footer.guideTitle}</h3>
-              <ul className="space-y-2 text-xs text-stone-600">
+              <h3 className="mb-3.5 text-xs font-black text-stone-900">{footer.guideTitle}</h3>
+              <ul className="space-y-2.5 text-[13px]">
                 {footer.guideLinks.map((link, i) => (
                   <li key={`${link.href}-${i}`}>
-                    <FooterLinkEl link={link} preview={preview} className="inline-flex items-center gap-1 transition hover:text-[#e4097f]" />
+                    <FLink link={link} preview={preview} className="text-stone-500 transition hover:text-stone-900" />
                   </li>
                 ))}
               </ul>
             </div>
-
-            <div className="lg:col-span-3">
-              <div className="rounded-2xl border border-pink-100 bg-white p-4">
-                <h3 className="text-xs font-black text-stone-900">{footer.contactTitle}</h3>
-                <p className="mt-2 font-mono text-base font-black" style={{ color: footer.accentColor }} dir="ltr">
-                  {general.phonePrimary}
-                </p>
-                <p className="mt-1.5 text-[11px] leading-5 text-stone-500">{footer.contactAddress}</p>
-                {footer.supportHours && (
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-bold text-stone-700">
-                    <Clock className="h-3 w-3" style={{ color: footer.accentColor }} />
-                    {footer.supportHours}
-                  </div>
-                )}
-              </div>
+            <div className="space-y-2.5 lg:col-span-3">
+              <h3 className="mb-3.5 text-xs font-black text-stone-900">{footer.contactTitle}</h3>
+              <p className="font-mono text-sm font-black text-stone-900" dir="ltr">{general.phonePrimary}</p>
+              <p className="text-[12px] leading-6 text-stone-500">{footer.contactAddress}</p>
+              {footer.supportHours && <p className="text-[11px] text-stone-400">{footer.supportHours}</p>}
             </div>
-
-            <div className="flex flex-col items-start lg:col-span-3 lg:items-end">
-              <h3 className="mb-3 text-xs font-black text-stone-900">{footer.trustTitle}</h3>
-              <TrustSealCard footer={footer} preview={preview} size={preview ? 'sm' : 'md'} />
+            <div className="flex items-start lg:col-span-2 lg:justify-end">
+              <TrustSeal footer={footer} preview={preview} />
             </div>
           </div>
-        </div>
 
-        <div
-          style={{ backgroundColor: footer.copyrightBackgroundColor, color: footer.copyrightTextColor }}
-          className="px-4 py-3 text-center text-[11px] font-bold"
-        >
-          {brandText(footer.copyrightText)}
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-stone-200/80 pt-6">
+            <SocialRow footer={footer} preview={preview} />
+            <p className="text-[11px] text-stone-400">{brandText(footer.copyrightText)}</p>
+            {showBack && <TopBtn preview={preview} />}
+          </div>
         </div>
       </footer>
     );
   }
 
-  // 4. Banimo Style (Clean Dark Store + Top Phone CTA Bar)
-  if (layout === 'banimo') {
+  // 2. OBSIDIAN — Refined Dark Charcoal Luxury
+  if (layout === 'obsidian') {
     return (
-      <footer className={wrapCls} dir="rtl">
-        <div
-          style={{
-            backgroundColor: footer.contactBarBackgroundColor,
-            color: footer.contactBarTextColor,
-            borderColor: footer.contactBarBorderColor,
-          }}
-          className="border-t border-b"
-        >
-          <div className={`${containerCls} flex flex-wrap items-center justify-between gap-4 py-4`}>
-            <div className="flex items-center gap-3">
-              <div
-                className="flex h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: `${footer.accentColor}1A`, color: footer.accentColor }}
-              >
-                <Headphones className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xs font-black">نیاز به مشاوره انتخاب سایز یا مدل دارید؟</div>
-                <div className="text-[11px] opacity-70">{footer.supportHours || 'پاسخگویی سریع همه روزه'}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span dir="ltr" className="font-mono text-base font-black">{general.phonePrimary}</span>
-              {showBack && <BackToTopBtn preview={preview} />}
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: footer.footerBackgroundColor,
-            color: footer.footerTextColor,
-            paddingTop: `${preview ? Math.round(padT * 0.65) : padT}px`,
-            paddingBottom: `${preview ? Math.round(padB * 0.65) : padB}px`,
-            minHeight: minH ? `${preview ? Math.round(minH * 0.65) : minH}px` : undefined,
-          }}
-        >
-          <div className={`${containerCls} grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4`}>
-            <div className="space-y-4">
-              <div className="inline-flex rounded-xl bg-white px-3 py-2">
+      <footer
+        className={`${wrapCls} text-stone-300`}
+        style={{ backgroundColor: footer.footerBackgroundColor || '#1C1917' }}
+        dir="rtl"
+      >
+        <div className={containerCls} style={innerPadStyle}>
+          {serviceRow(true)}
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
+              <div className="inline-flex rounded-xl bg-white px-3.5 py-2">
                 <img
                   src={footer.logoUrl || SITE_ASSETS.logoUrl}
                   alt={general.brandName}
-                  style={{ height: `${Math.min(54, preview ? Math.round(logoH * 0.8) : logoH)}px` }}
+                  style={{ height: `${Math.min(50, Math.round(logoH * (preview ? 0.8 : 1)))}px` }}
                   className="w-auto object-contain"
                 />
               </div>
-              <p className="text-xs leading-7 opacity-85">{footer.aboutDescription}</p>
-              <SocialRow footer={footer} preview={preview} style="dark-circle" />
+              <p className="max-w-sm text-[13px] leading-7 text-stone-400">{footer.aboutDescription}</p>
             </div>
-
-            <div>
-              <h3 className="mb-3.5 text-sm font-black" style={{ color: footer.footerHeadingColor }}>
+            <div className="lg:col-span-2">
+              <h3 className="mb-3.5 flex items-center gap-2 text-xs font-black text-white">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
                 {footer.guideTitle}
               </h3>
-              <ul className="space-y-2.5 text-xs">
+              <ul className="space-y-2.5 text-[13px]">
                 {footer.guideLinks.map((link, i) => (
                   <li key={`${link.href}-${i}`}>
-                    <FooterLinkEl
-                      link={link}
-                      preview={preview}
-                      className="inline-flex items-center gap-1 opacity-85 transition hover:opacity-100"
-                    />
+                    <FLink link={link} preview={preview} className="text-stone-400 transition hover:text-white" />
                   </li>
                 ))}
               </ul>
             </div>
-
-            <div>
-              <h3 className="mb-3.5 text-sm font-black" style={{ color: footer.footerHeadingColor }}>
+            <div className="space-y-2.5 lg:col-span-3">
+              <h3 className="mb-3.5 flex items-center gap-2 text-xs font-black text-white">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
                 {footer.contactTitle}
               </h3>
-              <ul className="space-y-3 text-xs opacity-90">
-                <li className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                  <span>{footer.contactAddress}</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                  <span dir="ltr" className="font-mono font-bold">{general.phoneSecondary}</span>
-                </li>
-              </ul>
-              {showNews && <div className="mt-4"><NewsletterBox footer={footer} dark /></div>}
+              <p className="font-mono text-sm font-black text-white" dir="ltr">{general.phonePrimary}</p>
+              <p className="text-[12px] leading-6 text-stone-400">{footer.contactAddress}</p>
+              {footer.supportHours && <p className="text-[11px] text-stone-500">{footer.supportHours}</p>}
             </div>
-
-            <div className="flex flex-col items-start lg:items-end">
-              <h3 className="mb-3.5 text-sm font-black" style={{ color: footer.footerHeadingColor }}>
-                {footer.trustTitle}
-              </h3>
-              <TrustSealCard footer={footer} preview={preview} size={preview ? 'sm' : 'md'} />
+            <div className="flex items-start lg:col-span-2 lg:justify-end">
+              <TrustSeal footer={footer} preview={preview} dark />
             </div>
           </div>
-        </div>
 
-        <div
-          style={{ backgroundColor: footer.copyrightBackgroundColor, color: footer.copyrightTextColor }}
-          className="px-4 py-3 text-center text-[11px] font-bold"
-        >
-          {brandText(footer.copyrightText)}
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+            <SocialRow footer={footer} preview={preview} dark />
+            <p className="text-[11px] text-stone-500">{brandText(footer.copyrightText)}</p>
+            {showBack && <TopBtn preview={preview} dark />}
+          </div>
         </div>
       </footer>
     );
   }
 
-  // 5. Dark Luxury Atelier (Refined Obsidian + Subtle Gold/Accent Line)
-  return (
-    <footer className={wrapCls} dir="rtl">
-      <div
-        style={{
-          backgroundColor: footer.footerBackgroundColor,
-          color: footer.footerTextColor,
-          borderTopColor: footer.accentColor,
-        }}
-        className="border-t-2"
-      >
-        <div
-          className={containerCls}
-          style={{
-            paddingTop: `${preview ? Math.round(padT * 0.65) : padT}px`,
-            paddingBottom: `${preview ? Math.round(padB * 0.65) : padB}px`,
-            minHeight: minH ? `${preview ? Math.round(minH * 0.65) : minH}px` : undefined,
-          }}
-        >
-          <div className="flex flex-col items-center gap-4 text-center">
-            <div className="inline-flex rounded-2xl bg-white px-5 py-2.5 shadow-lg shadow-black/20">
+  // 3. SPLIT — Architectural Pure White Two-Column
+  if (layout === 'split') {
+    return (
+      <footer className={`${wrapCls} border-t border-stone-200 bg-white text-stone-600`} dir="rtl">
+        <div className={containerCls} style={innerPadStyle}>
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-5 lg:border-l lg:border-stone-200/80 lg:pl-10">
               <img
                 src={footer.logoUrl || SITE_ASSETS.logoUrl}
                 alt={general.brandName}
-                style={{ height: `${preview ? Math.round(logoH * 0.85) : logoH}px` }}
+                style={{ height: `${Math.round(logoH * (preview ? 0.85 : 1))}px` }}
                 className="w-auto object-contain"
               />
+              <p className="max-w-sm text-[13px] leading-7 text-stone-500">{footer.aboutDescription}</p>
+              <a
+                href={preview ? undefined : `tel:${general.phonePrimary}`}
+                dir="ltr"
+                className="inline-flex items-center gap-2 font-mono text-lg font-black text-stone-900"
+              >
+                <Phone className="h-4 w-4" style={{ color: accent }} />
+                {general.phonePrimary}
+              </a>
+              <SocialRow footer={footer} preview={preview} />
             </div>
-            <p className="max-w-lg text-xs leading-7 opacity-85">{footer.aboutDescription}</p>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold">
-              {footer.guideLinks.map((link, i) => (
-                <FooterLinkEl
-                  key={`${link.href}-${i}`}
-                  link={link}
-                  preview={preview}
-                  className="inline-flex items-center gap-1 opacity-90 transition hover:opacity-100"
-                />
-              ))}
-            </div>
-          </div>
 
-          {showServices && (
-            <div className="my-7 grid grid-cols-2 gap-3 border-y border-white/10 py-5 lg:grid-cols-4">
-              {services.slice(0, 4).map((item, idx) => {
-                const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
-                return (
-                  <div key={`${item.title}-${idx}`} className="flex items-center justify-center gap-2.5 text-center">
-                    <Icon className="h-4 w-4 shrink-0" style={{ color: footer.accentColor }} />
-                    <span className="text-xs font-bold" style={{ color: footer.footerHeadingColor }}>{item.title}</span>
+            <div className="flex flex-col justify-between gap-8 lg:col-span-7">
+              <div className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-stone-100 pb-6 text-[13px] font-bold">
+                {footer.guideLinks.map((link, i) => (
+                  <FLink
+                    key={`${link.href}-${i}`}
+                    link={link}
+                    preview={preview}
+                    className="text-stone-700 transition hover:text-[#e4097f]"
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-6">
+                <div className="space-y-1.5 text-[12px] text-stone-500">
+                  <div className="flex items-center gap-1.5 font-bold text-stone-800">
+                    <MapPin className="h-3.5 w-3.5" style={{ color: accent }} />
+                    {footer.contactAddress}
                   </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
-            <div className="text-center md:text-right">
-              <div className="text-xs font-black" style={{ color: footer.footerHeadingColor }}>{footer.contactTitle}</div>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs md:justify-start">
-                <span dir="ltr" className="font-mono font-bold">{general.phonePrimary}</span>
-                <span className="opacity-30">|</span>
-                <span className="opacity-80">{footer.contactAddress}</span>
+                  {footer.supportHours && <p>{footer.supportHours}</p>}
+                  <p className="pt-2 text-[11px] text-stone-400">{brandText(footer.copyrightText)}</p>
+                </div>
+                <TrustSeal footer={footer} preview={preview} />
               </div>
-              <div className="mt-3 flex justify-center md:justify-start">
-                <SocialRow footer={footer} preview={preview} style="dark-circle" />
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-3 md:items-end">
-              <TrustSealCard footer={footer} preview={preview} size={preview ? 'sm' : 'md'} />
-              {showBack && <BackToTopBtn preview={preview} dark />}
             </div>
           </div>
         </div>
-      </div>
+      </footer>
+    );
+  }
 
-      <div
-        style={{ backgroundColor: footer.copyrightBackgroundColor, color: footer.copyrightTextColor }}
-        className="flex flex-wrap items-center justify-center gap-2 px-4 py-3 text-center text-[11px] font-bold"
-      >
-        <span>{brandText(footer.copyrightText)}</span>
-        <ChevronLeft className="h-3 w-3 opacity-50" />
+  // 4. FLOATING — Single Elevated White Card on Soft Stone
+  if (layout === 'floating') {
+    return (
+      <footer className={`${wrapCls} bg-[#F5F5F4] ${preview ? 'p-4' : 'py-12'}`} dir="rtl">
+        <div className={containerCls}>
+          <div
+            className="rounded-[28px] border border-stone-200/80 bg-white px-6 shadow-sm sm:px-10"
+            style={innerPadStyle}
+          >
+            {serviceRow(false)}
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
+              <div className="space-y-3.5 lg:col-span-4">
+                <img
+                  src={footer.logoUrl || SITE_ASSETS.logoUrl}
+                  alt={general.brandName}
+                  style={{ height: `${Math.round(logoH * (preview ? 0.85 : 1))}px` }}
+                  className="w-auto object-contain"
+                />
+                <p className="text-[12px] leading-7 text-stone-500">{footer.aboutDescription}</p>
+                <SocialRow footer={footer} preview={preview} />
+              </div>
+              <div className="lg:col-span-3">
+                <h3 className="mb-3 text-xs font-black text-stone-900">{footer.guideTitle}</h3>
+                <ul className="space-y-2 text-[13px] text-stone-500">
+                  {footer.guideLinks.map((link, i) => (
+                    <li key={`${link.href}-${i}`}>
+                      <FLink link={link} preview={preview} className="transition hover:text-stone-900" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-2 lg:col-span-3">
+                <h3 className="mb-3 text-xs font-black text-stone-900">{footer.contactTitle}</h3>
+                <p className="font-mono text-sm font-black text-stone-900" dir="ltr">{general.phonePrimary}</p>
+                <p className="text-[12px] leading-6 text-stone-500">{footer.contactAddress}</p>
+                {footer.supportHours && <p className="text-[11px] text-stone-400">{footer.supportHours}</p>}
+              </div>
+              <div className="flex items-start lg:col-span-2 lg:justify-end">
+                <TrustSeal footer={footer} preview={preview} />
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] text-stone-500">
+            <span>{brandText(footer.copyrightText)}</span>
+            {showBack && <TopBtn preview={preview} />}
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  // 5. CENTERED — Minimalist Maison Composition
+  return (
+    <footer className={`${wrapCls} border-t border-stone-200 bg-white text-stone-600`} dir="rtl">
+      <div className={containerCls} style={innerPadStyle}>
+        <div className="flex flex-col items-center text-center">
+          <img
+            src={footer.logoUrl || SITE_ASSETS.logoUrl}
+            alt={general.brandName}
+            style={{ height: `${Math.round(logoH * (preview ? 0.9 : 1))}px` }}
+            className="w-auto object-contain"
+          />
+          <p className="mt-4 max-w-md text-[13px] leading-7 text-stone-500">{footer.aboutDescription}</p>
+
+          <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] font-bold text-stone-700">
+            {footer.guideLinks.map((link, i) => (
+              <FLink
+                key={`${link.href}-${i}`}
+                link={link}
+                preview={preview}
+                className="transition hover:text-[#e4097f]"
+              />
+            ))}
+          </nav>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-stone-500">
+            <span dir="ltr" className="font-mono font-bold text-stone-800">{general.phonePrimary}</span>
+            <span className="h-1 w-1 rounded-full" style={{ backgroundColor: accent }} />
+            <span>{footer.contactAddress}</span>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-5">
+            <SocialRow footer={footer} preview={preview} />
+            <TrustSeal footer={footer} preview={preview} />
+          </div>
+
+          <div className="mt-8 h-px w-24 bg-stone-200" />
+          <p className="mt-4 text-[11px] text-stone-400">{brandText(footer.copyrightText)}</p>
+        </div>
       </div>
     </footer>
   );

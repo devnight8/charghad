@@ -1664,25 +1664,36 @@ function AdminFooterLivePreview({
   phonePrimary: string;
   phoneSecondary: string;
 }) {
-  const replaceBrandName = (text: string) => text.split('{brandName}').join(brandName);
+  const [open, setOpen] = useState(true);
 
   return (
-    <section className="sticky top-24 z-20 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg">
-      <div className="flex items-center gap-2 border-b border-stone-100 px-5 py-4">
-        <Eye className="h-4 w-4 text-pink-600" />
-        <div>
-          <h3 className="text-sm font-black text-stone-800">پیش‌نمایش زنده فوتر</h3>
-          <p className="mt-0.5 text-xs text-stone-500">تغییر متن‌ها و رنگ‌ها را پیش از ذخیره مشاهده کنید.</p>
+    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <Eye className="h-4 w-4 text-pink-600" />
+          <div>
+            <h3 className="text-sm font-black text-stone-800">پیش‌نمایش زنده فوتر</h3>
+            <p className="mt-0.5 text-[11px] text-stone-500">با تغییر طرح، متن یا رنگ بلافاصله به‌روزرسانی می‌شود.</p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="cursor-pointer rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-[11px] font-bold text-stone-600 transition hover:border-stone-300 hover:bg-stone-100"
+        >
+          {open ? 'جمع کردن' : 'نمایش پیش‌نمایش'}
+        </button>
       </div>
 
-      <div className="bg-stone-100/80 p-4 sm:p-5">
-        <FooterView
-          preview
-          general={{ brandName, phonePrimary, phoneSecondary }}
-          footer={settings}
-        />
-      </div>
+      {open && (
+        <div className="bg-stone-100/70 p-4 sm:p-5">
+          <FooterView
+            preview
+            general={{ brandName, phonePrimary, phoneSecondary }}
+            footer={settings}
+          />
+        </div>
+      )}
     </section>
   );
 }
@@ -2264,42 +2275,42 @@ export function AdminSiteSettingsTab({
             {/* Footer 5-Layout Visual Picker (Iranian E-Commerce Patterns) */}
             <section className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
               <div className="mb-3">
-                <h3 className="text-sm font-extrabold text-stone-800">انتخاب طرح فوتر (۵ مدل پرفروش ایرانی)</h3>
+                <h3 className="text-sm font-extrabold text-stone-800">انتخاب طرح فوتر (۵ مدل مینیمال و شیک)</h3>
                 <p className="mt-0.5 text-[11px] text-stone-500">
-                  روی هر طرح کلیک کنید تا بلافاصله در پیش‌نمایش زنده بالا ببینید؛ سپس ذخیره کنید.
+                  روی هر طرح کلیک کنید تا بلافاصله در پیش‌نمایش زنده بالا ببینید؛ سپس دکمه ذخیره را بزنید.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                 {(
                   [
                     {
-                      id: 'digikala' as FooterLayoutStyle,
-                      name: 'مدل دیجی‌کالا',
-                      desc: 'جامع، ۵ آیکون خدمات، بازگشت به بالا و خبرنامه',
+                      id: 'atelier' as FooterLayoutStyle,
+                      name: 'آتلیه روشن',
+                      desc: 'آرام، مینیمال و دلباز هماهنگ با سایت',
                     },
                     {
-                      id: 'digistyle' as FooterLayoutStyle,
-                      name: 'مدل دیجی‌استایل',
-                      desc: 'مد و فشن، مینیمال روشن با نوار خبرنامه',
+                      id: 'obsidian' as FooterLayoutStyle,
+                      name: 'ابسیدین مینیمال',
+                      desc: 'ذغالی شیک و تمیز با نشانگر رنگی ظریف',
                     },
                     {
-                      id: 'khanoumi' as FooterLayoutStyle,
-                      name: 'مدل خانومی',
-                      desc: 'زنانه و لطیف با ۴ کارت مزایا و رنگ پاستلی',
+                      id: 'split' as FooterLayoutStyle,
+                      name: 'دو‌ستونه مدرن',
+                      desc: 'معماری تمیز و خلوت روی سفید خالص',
                     },
                     {
-                      id: 'banimo' as FooterLayoutStyle,
-                      name: 'مدل بانیمو',
-                      desc: 'نوار مشاوره تلفنی بالا + بدنه تیره شیک',
+                      id: 'floating' as FooterLayoutStyle,
+                      name: 'کارت شناور',
+                      desc: 'یک کارت سفید گرد و لوکس روی زمینه سنگی',
                     },
                     {
-                      id: 'dark-luxury' as FooterLayoutStyle,
-                      name: 'مزون لوکس تیره',
-                      desc: 'دارک اصیل با لوگو مرکزی و خط تأکید طلایی/برند',
+                      id: 'centered' as FooterLayoutStyle,
+                      name: 'متمرکز مزونی',
+                      desc: 'چیدمان مرکزی شیک مناسب برند پوشاک',
                     },
                   ]
                 ).map((opt) => {
-                  const active = (footerDraft.footerLayout || 'digikala') === opt.id;
+                  const active = (footerDraft.footerLayout || 'atelier') === opt.id;
                   return (
                     <button
                       key={opt.id}
@@ -2312,68 +2323,58 @@ export function AdminSiteSettingsTab({
                       }`}
                     >
                       <div className="w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 p-1.5">
-                        {opt.id === 'digikala' && (
-                          <div className="space-y-1 rounded bg-white p-1.5">
-                            <div className="flex justify-between">
-                              <div className="h-1.5 w-7 rounded bg-[#e4097f]" />
-                              <div className="h-1.5 w-5 rounded bg-stone-300" />
-                            </div>
-                            <div className="grid grid-cols-5 gap-0.5 border-y border-stone-100 py-1">
-                              {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-2 rounded-xs bg-stone-200" />)}
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <div className="h-2 w-12 rounded-xs bg-stone-200" />
-                              <div className="h-3 w-3 rounded-xs border border-stone-300 bg-white" />
-                            </div>
-                          </div>
-                        )}
-                        {opt.id === 'digistyle' && (
-                          <div className="space-y-1 rounded border-t-2 border-stone-900 bg-white p-1.5">
-                            <div className="flex items-center gap-1">
-                              <div className="h-1.5 w-6 rounded bg-stone-800" />
-                              <div className="h-px flex-1 bg-stone-200" />
-                            </div>
+                        {opt.id === 'atelier' && (
+                          <div className="space-y-1.5 rounded bg-[#FAFAF9] p-1.5">
                             <div className="grid grid-cols-4 gap-1">
+                              <div className="h-3 rounded-xs bg-stone-300" />
                               <div className="h-3 rounded-xs bg-stone-200" />
                               <div className="h-3 rounded-xs bg-stone-200" />
-                              <div className="h-3 rounded-xs bg-stone-100" />
                               <div className="h-3 rounded-xs border border-stone-300 bg-white" />
                             </div>
+                            <div className="h-1 w-full rounded bg-stone-200" />
                           </div>
                         )}
-                        {opt.id === 'khanoumi' && (
-                          <div className="space-y-1 rounded border-t-2 border-[#e4097f] bg-[#FDF6FA] p-1.5">
-                            <div className="grid grid-cols-4 gap-0.5">
-                              {[0, 1, 2, 3].map((i) => <div key={i} className="h-2 rounded bg-white border border-pink-100" />)}
+                        {opt.id === 'obsidian' && (
+                          <div className="space-y-1.5 rounded bg-[#1C1917] p-1.5">
+                            <div className="grid grid-cols-4 gap-1">
+                              <div className="h-3 rounded-xs bg-white/80" />
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white/25" />
+                              <div className="h-3 rounded-xs bg-white" />
                             </div>
-                            <div className="grid grid-cols-3 gap-1">
-                              <div className="h-3 rounded-xs bg-white" />
-                              <div className="h-3 rounded-xs bg-white" />
-                              <div className="h-3 rounded-xs bg-white border border-pink-200" />
+                            <div className="h-1 w-full rounded bg-white/15" />
+                          </div>
+                        )}
+                        {opt.id === 'split' && (
+                          <div className="grid grid-cols-2 gap-1.5 rounded bg-white p-1.5">
+                            <div className="space-y-1 border-l border-stone-200 pl-1">
+                              <div className="h-1.5 w-7 rounded bg-stone-800" />
+                              <div className="h-1 w-9 rounded bg-stone-200" />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="h-1 w-full rounded bg-stone-200" />
+                              <div className="h-2.5 w-2.5 rounded-xs border border-stone-300 bg-stone-50" />
                             </div>
                           </div>
                         )}
-                        {opt.id === 'banimo' && (
-                          <div className="space-y-0.5 overflow-hidden rounded">
-                            <div className="flex justify-between bg-white px-1 py-0.5">
-                              <div className="h-1.5 w-8 rounded bg-stone-300" />
-                              <div className="h-1.5 w-6 rounded bg-[#e4097f]" />
-                            </div>
-                            <div className="grid grid-cols-4 gap-1 bg-stone-800 p-1.5">
-                              <div className="h-3 rounded-xs bg-white/30" />
-                              <div className="h-3 rounded-xs bg-white/20" />
-                              <div className="h-3 rounded-xs bg-white/20" />
-                              <div className="h-3 rounded-xs bg-white" />
+                        {opt.id === 'floating' && (
+                          <div className="rounded bg-stone-200/80 p-1.5">
+                            <div className="grid grid-cols-4 gap-1 rounded-md bg-white p-1.5 shadow-2xs">
+                              <div className="h-2.5 rounded-xs bg-stone-300" />
+                              <div className="h-2.5 rounded-xs bg-stone-200" />
+                              <div className="h-2.5 rounded-xs bg-stone-200" />
+                              <div className="h-2.5 rounded-xs border border-stone-300 bg-stone-50" />
                             </div>
                           </div>
                         )}
-                        {opt.id === 'dark-luxury' && (
-                          <div className="flex flex-col items-center gap-1 rounded border-t-2 border-[#e4097f] bg-[#141216] p-1.5">
-                            <div className="h-2 w-8 rounded bg-white" />
-                            <div className="h-1 w-14 rounded bg-white/25" />
-                            <div className="flex w-full justify-between border-t border-white/15 pt-1">
-                              <div className="h-2 w-6 rounded-xs bg-white/25" />
-                              <div className="h-2.5 w-2.5 rounded-xs bg-white" />
+                        {opt.id === 'centered' && (
+                          <div className="flex flex-col items-center gap-1 rounded bg-white p-1.5">
+                            <div className="h-1.5 w-8 rounded bg-stone-800" />
+                            <div className="h-1 w-14 rounded bg-stone-200" />
+                            <div className="flex gap-1">
+                              <div className="h-2 w-2 rounded-full bg-stone-200" />
+                              <div className="h-2 w-2 rounded-full bg-stone-200" />
+                              <div className="h-2 w-2 rounded-xs border border-stone-300 bg-white" />
                             </div>
                           </div>
                         )}

@@ -31,7 +31,7 @@ export interface LiveFooterSocialLink {
   isActive: boolean;
 }
 
-export type FooterLayoutStyle = 'digikala' | 'digistyle' | 'khanoumi' | 'banimo' | 'dark-luxury' | 'classic' | 'editorial' | 'luxury-dark' | 'bento' | 'magazine';
+export type FooterLayoutStyle = 'atelier' | 'obsidian' | 'split' | 'floating' | 'centered' | 'digikala' | 'digistyle' | 'khanoumi' | 'banimo' | 'dark-luxury' | 'classic' | 'editorial' | 'luxury-dark' | 'bento' | 'magazine';
 
 export interface LiveFooterServiceItem {
   title: string;
@@ -158,9 +158,9 @@ export const DEFAULT_FOOTER_SERVICES: LiveFooterServiceItem[] = [
 ];
 
 export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
-  footerLayout: 'digikala',
+  footerLayout: 'atelier',
   showBackToTop: true,
-  showServiceBar: true,
+  showServiceBar: false,
   showNewsletter: true,
   newsletterTitle: 'با ثبت ایمیل یا شماره، از جدیدترین کالکشن‌ها و تخفیف‌ها باخبر شوید',
   newsletterPlaceholder: 'شماره موبایل یا ایمیل شما',

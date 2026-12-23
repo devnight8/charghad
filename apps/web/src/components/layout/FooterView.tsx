@@ -117,7 +117,13 @@ export function FooterView({
                     style={{ color: social.color }}
                     className="flex h-9 w-9 items-center justify-center rounded-full"
                   >
-                    <FooterSocialIcon icon={social.icon} className="h-[18px] w-[18px]" />
+                    <FooterSocialIcon
+                      icon={social.icon}
+                      name={social.name}
+                      url={social.url}
+                      customIconUrl={social.customIconUrl}
+                      className="h-[18px] w-[18px]"
+                    />
                   </span>
                 ) : (
                   <a
@@ -130,7 +136,13 @@ export function FooterView({
                     style={{ color: social.color }}
                     className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 hover:opacity-75"
                   >
-                    <FooterSocialIcon icon={social.icon} className="h-[18px] w-[18px]" />
+                    <FooterSocialIcon
+                      icon={social.icon}
+                      name={social.name}
+                      url={social.url}
+                      customIconUrl={social.customIconUrl}
+                      className="h-[18px] w-[18px]"
+                    />
                   </a>
                 ),
               )}

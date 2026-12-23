@@ -27,6 +27,7 @@ export interface LiveFooterSocialLink {
   name: string;
   url: string;
   icon: string;
+  customIconUrl?: string;
   color: string;
   isActive: boolean;
 }

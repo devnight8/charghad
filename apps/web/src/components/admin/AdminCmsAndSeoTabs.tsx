@@ -2453,7 +2453,13 @@ export function AdminSiteSettingsTab({
                   <label className="block space-y-1.5">
                     <span className="text-[11px] font-bold text-stone-600">آیکن</span>
                     <span className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2">
-                      <FooterSocialIcon icon={social.icon} className="h-4 w-4 shrink-0 text-stone-500" />
+                      <FooterSocialIcon
+                        icon={social.icon}
+                        name={social.name}
+                        url={social.url}
+                        customIconUrl={social.customIconUrl}
+                        className="h-4 w-4 shrink-0 text-stone-600"
+                      />
                       <CustomSelect
                         value={social.icon}
                         onChange={(val) => updateFooterSocialLink(index, { icon: val })}
@@ -2500,6 +2506,16 @@ export function AdminSiteSettingsTab({
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-5">
+                    <AdminImageField
+                      label="آیکن سفارشی (SVG / PNG — اختیاری؛ اگر خالی باشد آیکن برند خودکار نمایش داده می‌شود)"
+                      value={social.customIconUrl || ''}
+                      apiBase={apiBase}
+                      token={token}
+                      onChange={(url) => updateFooterSocialLink(index, { customIconUrl: url })}
+                      onBusyChange={() => {}}
+                    />
                   </div>
                 </div>
               ))}

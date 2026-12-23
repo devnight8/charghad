@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, Ruler, Search, Sparkles, X } from 'lucide-react';
 import type { HeaderMegaCategory as Category, LiveHeaderSettings, MenuDevice, MegaMenuLink } from '@/lib/header-config';
 import { fetchMenuChildren } from '@/lib/api';
 import { menuLinks } from './useMegaCategories';
@@ -287,8 +287,18 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
         </div>
       )}
       <div className={styles.tools}>
-        {link(header.sizeHelperHref.replace(/^\/#/, homeHref + '#'), header.sizeHelperLabel, styles.tool, 'size')}
-        {link(header.specialOfferHref, header.specialOfferLabel, styles.tool, 'offer')}
+        {link(
+          header.sizeHelperHref.replace(/^\/#/, homeHref + '#'),
+          <><Ruler size={14} />{header.sizeHelperLabel}</>,
+          `${styles.tool} ${styles.toolSize}`,
+          'size',
+        )}
+        {link(
+          header.specialOfferHref,
+          <><Sparkles size={14} />{header.specialOfferLabel}</>,
+          `${styles.tool} ${styles.toolOffer}`,
+          'offer',
+        )}
       </div>
     </nav>
   );

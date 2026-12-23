@@ -202,16 +202,25 @@
 }
 .panelHeader {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
+  gap: 12px;
+  width: 100%;
+  padding-bottom: 9px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .panelHeader strong {
   font-size: 15px;
+  font-weight: 900;
+}
+.panelHeader .all {
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
 }
 .menu[data-device=desktop] .links {
   display: flex;
@@ -243,11 +252,21 @@
   background: var(--accent);
   opacity: .8;
 }
+.menu[data-device=desktop] .links > .branch > .branchRow .sub {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
 .menu[data-device=desktop] .descendants .sub {
-  min-height: 26px;
-  font-size: 12px;
+  min-height: 25px;
+  font-size: 11.5px;
+  font-weight: 500;
   padding-inline-start: 0;
-  opacity: .85;
+  opacity: .78;
+}
+.menu[data-device=desktop] .descendants .sub:hover {
+  opacity: 1;
+  color: var(--accent);
 }
 .emptySubs {
   display: flex;
@@ -352,6 +371,25 @@
   border-color: var(--accent);
   color: var(--accent);
   text-decoration: none;
+}
+.menu[data-device=desktop] .toolSize {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.menu[data-device=desktop] .toolSize svg {
+  color: var(--accent);
+}
+.menu[data-device=desktop] .toolOffer {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  color: var(--accent);
+  font-weight: 800;
+}
+.menu[data-device=desktop] .toolOffer:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

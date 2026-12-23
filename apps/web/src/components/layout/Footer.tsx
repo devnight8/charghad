@@ -51,7 +51,8 @@ export function Footer() {
             <img
               src={footer.logoUrl || SITE_ASSETS.logoUrl}
               alt={general.brandName}
-              className="h-12 w-auto object-contain"
+              style={{ height: `${Math.min(120, Math.max(24, Number(footer.logoHeight) || 48))}px` }}
+              className="w-auto object-contain"
             />
           </Link>
 
@@ -80,8 +81,10 @@ export function Footer() {
         style={{
           backgroundColor: footer.footerBackgroundColor,
           color: footer.footerTextColor,
+          paddingTop: `${Math.min(200, Math.max(16, Number(footer.footerPaddingTop) || 64))}px`,
+          paddingBottom: `${Math.min(200, Math.max(16, Number(footer.footerPaddingBottom) || 40))}px`,
+          minHeight: Number(footer.footerMinHeight) > 0 ? `${Math.min(600, Number(footer.footerMinHeight))}px` : undefined,
         }}
-        className="pt-16 pb-10"
       >
         <div className="store-container grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: About */}

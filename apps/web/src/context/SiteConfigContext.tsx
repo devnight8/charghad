@@ -54,6 +54,13 @@ export interface LiveFooterSettings {
   trustTitle: string;
   trustLabel: string;
   trustDescription: string;
+  trustImageUrl?: string;
+  trustLinkUrl?: string;
+  trustHtml?: string;
+  footerPaddingTop?: number;
+  footerPaddingBottom?: number;
+  footerMinHeight?: number;
+  logoHeight?: number;
   copyrightText: string;
   socialLinks: LiveFooterSocialLink[];
   whatsappUrl: string;
@@ -130,6 +137,13 @@ export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
   trustTitle: 'اعتماد شما افتخار ماست',
   trustLabel: 'نماد اعتماد الکترونیکی',
   trustDescription: 'پرداخت امن شاپرک و ضمانت تعویض سایز',
+  trustImageUrl: '',
+  trustLinkUrl: '',
+  trustHtml: '',
+  footerPaddingTop: 64,
+  footerPaddingBottom: 40,
+  footerMinHeight: 0,
+  logoHeight: 48,
   copyrightText: 'تمامی حقوق مادی و معنوی این وب‌سایت متعلق به {brandName} می‌باشد.',
   socialLinks: [
     { id: 'instagram', name: 'اینستاگرام', url: 'https://instagram.com/charghadhejab', icon: 'Instagram', color: '#E1306C', isActive: true },

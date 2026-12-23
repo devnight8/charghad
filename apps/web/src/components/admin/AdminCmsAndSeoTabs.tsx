@@ -1688,7 +1688,12 @@ function AdminFooterLivePreview({
               <span dir="ltr">{phoneSecondary}</span>
             </div>
             <a href="/" aria-label={brandName} className="flex items-center">
-              <img src={settings.logoUrl} alt={brandName} className="h-10 w-auto object-contain" />
+              <img
+                src={settings.logoUrl}
+                alt={brandName}
+                style={{ height: `${Math.min(80, Math.max(20, Math.round((Number(settings.logoHeight) || 48) * 0.8)))}px` }}
+                className="w-auto object-contain"
+              />
             </a>
             <div className="flex items-center gap-1">
               {settings.socialLinks
@@ -1707,8 +1712,14 @@ function AdminFooterLivePreview({
           </div>
 
           <div
-            className="grid gap-6 p-5 sm:grid-cols-2 lg:grid-cols-4"
-            style={{ backgroundColor: settings.footerBackgroundColor, color: settings.footerTextColor }}
+            className="grid gap-6 px-5 sm:grid-cols-2 lg:grid-cols-4"
+            style={{
+              backgroundColor: settings.footerBackgroundColor,
+              color: settings.footerTextColor,
+              paddingTop: `${Math.min(160, Math.max(16, Math.round((Number(settings.footerPaddingTop) || 64) * 0.65)))}px`,
+              paddingBottom: `${Math.min(160, Math.max(16, Math.round((Number(settings.footerPaddingBottom) || 40) * 0.65)))}px`,
+              minHeight: Number(settings.footerMinHeight) > 0 ? `${Math.round(Number(settings.footerMinHeight) * 0.65)}px` : undefined,
+            }}
           >
             <div className="space-y-2">
               <h4 className="text-xs font-black" style={{ color: settings.footerHeadingColor }}>
@@ -1737,17 +1748,31 @@ function AdminFooterLivePreview({
               </div>
             </div>
             <div
-              className="rounded-xl border p-3 text-center"
+              className="flex flex-col items-center justify-center rounded-xl border p-3 text-center"
               style={{
                 backgroundColor: settings.trustBadgeBackgroundColor,
                 borderColor: settings.trustBadgeBorderColor,
               }}
             >
-              <h4 className="text-xs font-black" style={{ color: settings.footerHeadingColor }}>
+              <h4 className="mb-1.5 text-xs font-black" style={{ color: settings.footerHeadingColor }}>
                 {settings.trustTitle}
               </h4>
-              <p className="mt-2 text-[10px] font-bold">{settings.trustLabel}</p>
-              <p className="mt-1 text-[9px] leading-5">{settings.trustDescription}</p>
+              {(settings.trustHtml || '').trim() ? (
+                <div className="rounded-lg bg-white/10 px-2.5 py-2 text-[9px] font-bold">
+                  کد HTML اختصاصی نماد فعال است
+                </div>
+              ) : (settings.trustImageUrl || '').trim() ? (
+                <img
+                  src={settings.trustImageUrl}
+                  alt={settings.trustLabel || settings.trustTitle}
+                  className="max-h-16 w-auto object-contain"
+                />
+              ) : (
+                <>
+                  <p className="mt-1 text-[10px] font-bold">{settings.trustLabel}</p>
+                  <p className="mt-1 text-[9px] leading-5">{settings.trustDescription}</p>
+                </>
+              )}
             </div>
           </div>
 
@@ -1838,7 +1863,7 @@ export function AdminSiteSettingsTab({
 
   const updateFooterSetting = (
     key: Exclude<keyof LiveFooterSettings, 'guideLinks' | 'socialLinks'>,
-    value: string,
+    value: string | number,
   ) => {
     setFooterDraft((current) => ({ ...current, [key]: value }));
   };
@@ -2332,6 +2357,122 @@ export function AdminSiteSettingsTab({
                 aria-label="متن کپی‌رایت"
                 className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white sm:col-span-2"
               />
+            </div>
+          </section>
+
+          {/* Footer Spacing & Height Controls */}
+          <section className="border-t border-stone-100 pt-4">
+            <h3 className="text-sm font-extrabold text-stone-800">ارتفاع و فاصله‌گذاری بخش مشکی فوتر</h3>
+            <p className="mt-1 text-[11px] text-stone-500">
+              ارتفاع بخش مشکی و اندازه لوگو را مستقیماً تنظیم و در پیش‌نمایش زنده بالا ببینید.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>فاصله از بالا</span>
+                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.footerPaddingTop) || 64}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={24}
+                  max={180}
+                  step={4}
+                  value={Number(footerDraft.footerPaddingTop) || 64}
+                  onChange={(e) => updateFooterSetting('footerPaddingTop', Number(e.target.value))}
+                  className="w-full cursor-pointer accent-[#e4097f]"
+                />
+              </div>
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>فاصله از پایین</span>
+                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.footerPaddingBottom) || 40}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={16}
+                  max={180}
+                  step={4}
+                  value={Number(footerDraft.footerPaddingBottom) || 40}
+                  onChange={(e) => updateFooterSetting('footerPaddingBottom', Number(e.target.value))}
+                  className="w-full cursor-pointer accent-[#e4097f]"
+                />
+              </div>
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>حداقل ارتفاع بخش مشکی</span>
+                  <span className="font-mono text-[#e4097f]">
+                    {Number(footerDraft.footerMinHeight) > 0 ? `${footerDraft.footerMinHeight}px` : 'خودکار'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={480}
+                  step={10}
+                  value={Number(footerDraft.footerMinHeight) || 0}
+                  onChange={(e) => updateFooterSetting('footerMinHeight', Number(e.target.value))}
+                  className="w-full cursor-pointer accent-[#e4097f]"
+                />
+              </div>
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>ارتفاع لوگو</span>
+                  <span className="font-mono text-[#e4097f]">{Number(footerDraft.logoHeight) || 48}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={28}
+                  max={96}
+                  step={2}
+                  value={Number(footerDraft.logoHeight) || 48}
+                  onChange={(e) => updateFooterSetting('logoHeight', Number(e.target.value))}
+                  className="w-full cursor-pointer accent-[#e4097f]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Trust Badge Image / Link / HTML Embed */}
+          <section className="border-t border-stone-100 pt-4">
+            <h3 className="text-sm font-extrabold text-stone-800">تصویر یا کد HTML نماد اعتماد (اینماد / ساماندهی)</h3>
+            <p className="mt-1 text-[11px] text-stone-500">
+              اولویت نمایش در فوتر: <strong className="text-stone-700">کد HTML اختصاصی</strong> ←{' '}
+              <strong className="text-stone-700">تصویر نماد</strong> ← <strong className="text-stone-700">باکس پیش‌فرض</strong>.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="space-y-3">
+                <AdminImageField
+                  label="تصویر نماد اعتماد"
+                  value={footerDraft.trustImageUrl || ''}
+                  apiBase={apiBase}
+                  token={token}
+                  onChange={(url) => updateFooterSetting('trustImageUrl', url)}
+                  onBusyChange={() => {}}
+                />
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={footerDraft.trustLinkUrl || ''}
+                  onChange={(e) => updateFooterSetting('trustLinkUrl', e.target.value)}
+                  placeholder="https://trustseal.enamad.ir/?id=..."
+                  aria-label="لینک نماد اعتماد"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                  کد HTML اختصاصی نماد (اختیاری — برای کد رسمی اینماد)
+                </label>
+                <textarea
+                  rows={5}
+                  dir="ltr"
+                  value={footerDraft.trustHtml || ''}
+                  onChange={(e) => updateFooterSetting('trustHtml', e.target.value)}
+                  placeholder={'<a referrerpolicy="origin" target="_blank" href="..."><img src="..." alt="enamad" /></a>'}
+                  aria-label="کد HTML نماد اعتماد"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-[11px] outline-none focus:border-[#e4097f] focus:bg-white"
+                />
+              </div>
             </div>
           </section>
 

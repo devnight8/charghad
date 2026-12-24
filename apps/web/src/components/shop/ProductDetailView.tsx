@@ -783,8 +783,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 </div>
               ) : <span />}
               {ux.showOrderTrackingLink && (
-                <Link href="/track-order" className="shrink-0 whitespace-nowrap font-bold text-emerald-700 underline-offset-4 hover:underline">
-                  پیگیری سفارش
+                <Link
+                  href="/track-order"
+                  className="shrink-0 self-end whitespace-nowrap rounded-lg bg-white/85 px-2.5 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200/80 transition hover:bg-white hover:text-emerald-900 sm:self-auto"
+                >
+                  پیگیری سفارش ←
                 </Link>
               )}
             </div>

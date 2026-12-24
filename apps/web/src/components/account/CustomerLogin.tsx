@@ -10,7 +10,7 @@ import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
 const managerPhone = '09169925621';
 
-export function CustomerLogin({ checkout = false, managerOnly = false }: { checkout?: boolean; managerOnly?: boolean }) {
+export function CustomerLogin({ checkout = false, managerOnly = false, modal = false }: { checkout?: boolean; managerOnly?: boolean; modal?: boolean }) {
   const { sendOtp, verifyOtp, loginWithPassword, registerWithPassword, sendPreviewOtp, verifyPreviewOtp } = useAuth();
   const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('otp');
   const [passwordMode, setPasswordMode] = useState<'login' | 'register'>('login');
@@ -111,9 +111,8 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
     }
   };
 
-  return (
-    <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-14">
-      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-200/70 md:grid-cols-2">
+  const card = (
+    <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-950/25 md:grid-cols-2">
         {/* Brand Showcase Side */}
         <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] p-8 text-white">
           <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
@@ -386,6 +385,13 @@ export function CustomerLogin({ checkout = false, managerOnly = false }: { check
           )}
         </div>
       </div>
+  );
+
+  if (modal) return card;
+
+  return (
+    <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-14">
+      {card}
     </div>
   );
 }

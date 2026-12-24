@@ -69,13 +69,11 @@ export default function CheckoutPage() {
               href="/cart"
               aria-label="بازگشت به سبد خرید"
               title="بازگشت به سبد خرید"
-              className="absolute left-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-600 shadow-md backdrop-blur transition hover:bg-stone-100 hover:text-stone-900 sm:left-6 sm:top-6"
+              className="absolute left-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-600 shadow-md backdrop-blur transition hover:bg-stone-100 hover:text-stone-900"
             >
               <X className="h-4 w-4" />
             </Link>
-            <div className="[&>div]:!py-0 [&>div]:!px-0 [&>div>div]:shadow-2xl [&>div>div]:shadow-stone-950/35">
-              <CustomerLogin checkout />
-            </div>
+            <CustomerLogin checkout modal />
           </div>
         </div>
       </div>

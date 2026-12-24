@@ -61,10 +61,10 @@ export function ShareProductButton({ title, slug }: { title: string; slug: strin
         onClick={handleMainClick}
         aria-expanded={open}
         aria-label="اشتراک‌گذاری محصول"
-        className="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
+        className="flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand sm:h-auto sm:w-auto sm:rounded-md sm:px-3 sm:py-1.5"
       >
-        <Share2 className="h-3.5 w-3.5" />
-        <span>اشتراک‌گذاری</span>
+        <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+        <span className="hidden sm:inline">اشتراک‌گذاری</span>
       </button>
 
       {open && (

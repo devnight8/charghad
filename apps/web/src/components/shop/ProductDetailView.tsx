@@ -465,7 +465,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         <div className="space-y-6 lg:col-span-7">
           <div className="border-b border-line-light pb-5">
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-2xl font-extrabold leading-snug text-ink-heading">{product.title}</h1>
+              <h1 className="text-xl font-extrabold leading-snug text-ink-heading sm:text-2xl">{product.title}</h1>
               <div className="shrink-0 pt-0.5">
                 <ShareProductButton title={product.title} slug={product.slug} />
               </div>
@@ -534,9 +534,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
           {/* Smart Size Profile Recommendation Banner */}
           {user?.recommendedSize && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-pink-100 bg-pink-50/70 px-4 py-2.5 text-xs">
-              <div className="flex items-center gap-2 font-bold text-ink-heading">
-                <Sparkles className="h-4 w-4 text-brand" />
+            <div className="flex flex-col items-start gap-1.5 rounded-xl border border-pink-100 bg-pink-50/70 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+              <div className="flex items-start gap-2 font-bold text-ink-heading sm:items-center">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand sm:mt-0" />
                 <span>
                   سایز پیشنهادی بر اساس پروفایل قد شما ({user.heightCm} سانتی‌متر):{' '}
                   <b className="text-brand">قد {user.recommendedSize}</b>
@@ -632,7 +632,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                             ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
                             : 'border-black bg-black text-white shadow-sm'
                           : outOfStock
-                            ? 'border-dashed border-stone-300 bg-stone-50/70 text-stone-400 line-through opacity-60 hover:border-amber-400 hover:opacity-100'
+                            ? 'border-dashed border-stone-300 bg-stone-50 text-stone-500 line-through opacity-80 hover:border-amber-400 hover:opacity-100'
                             : isRecommended
                               ? 'border-brand bg-pink-50/50 text-brand ring-1 ring-brand/30'
                               : 'border-line bg-white text-ink-heading hover:border-brand'

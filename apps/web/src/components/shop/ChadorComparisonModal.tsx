@@ -109,23 +109,18 @@ export function ChadorComparisonModal({
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 bg-gradient-to-l from-pink-50/70 via-white to-white px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-6 py-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-base font-black text-[#1C1917]">مقایسه سریع مدل‌های چادر و عبا</h3>
-                </div>
-                <p className="mt-1 text-xs text-stone-500">مناسبت خود را انتخاب کنید تا بهترین مدل و پارچه را سریع‌تر پیدا کنید</p>
+                <h3 className="text-base font-black text-[#1C1917]">مقایسه سریع مدل‌های چادر و عبا</h3>
+                <p className="mt-0.5 text-xs text-stone-500">در یک نگاه تفاوت آستین، پوشش و پارچه هر مدل را ببینید</p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="بستن مقایسه مدل‌ها"
-                className="cursor-pointer rounded-full border border-stone-200 bg-white p-1.5 text-stone-500 transition hover:border-stone-300 hover:text-stone-900"
+                className="cursor-pointer rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-900"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
 
               <div className="flex w-full flex-wrap items-center gap-1.5 pt-1">
@@ -138,8 +133,8 @@ export function ChadorComparisonModal({
                       onClick={() => setOccasionFilter(f.id)}
                       className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                         active
-                          ? 'bg-brand text-white shadow-sm shadow-pink-500/20'
-                          : 'bg-stone-100 text-stone-600 hover:bg-stone-200/80 hover:text-stone-900'
+                          ? 'bg-brand text-white'
+                          : 'bg-stone-100/90 text-stone-600 hover:bg-stone-200/80 hover:text-stone-900'
                       }`}
                     >
                       {f.label}
@@ -149,56 +144,88 @@ export function ChadorComparisonModal({
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto bg-stone-50/50 p-4 sm:p-5">
+            <div className="flex-1 overflow-auto bg-white px-5 py-3 sm:px-6">
               {filteredModels.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-200 bg-white p-8 text-center text-xs text-stone-500">
+                <div className="py-10 text-center text-xs text-stone-500">
                   مدلی برای این فیلتر یافت نشد.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                  {filteredModels.map((m) => (
-                    <div
-                      key={m.name}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs transition hover:border-pink-200 hover:shadow-md"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
+                <>
+                  {/* Mobile: ultra-clean hairline list (zero nested boxes) */}
+                  <div className="divide-y divide-stone-100 md:hidden">
+                    {filteredModels.map((m) => (
+                      <div key={m.name} className="space-y-1.5 py-4 text-xs">
+                        <div className="flex items-center justify-between gap-2">
                           <h4 className="text-sm font-black text-[#1C1917]">{m.name}</h4>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-bold text-brand ring-1 ring-pink-100">
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] font-bold text-brand">
                             {m.occasion}
                           </span>
                         </div>
-
-                        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                          <div className="rounded-xl bg-stone-50/90 p-2.5">
-                            <span className="block text-[10px] font-bold text-stone-400">نوع آستین</span>
-                            <span className="mt-0.5 block leading-5 font-semibold text-stone-700">{m.sleeve}</span>
-                          </div>
-                          <div className="rounded-xl bg-stone-50/90 p-2.5">
-                            <span className="block text-[10px] font-bold text-stone-400">میزان پوشش</span>
-                            <span className="mt-0.5 block leading-5 font-semibold text-stone-700">{m.coverage}</span>
-                          </div>
-                          <div className="rounded-xl bg-stone-50/90 p-2.5 sm:col-span-2">
-                            <span className="block text-[10px] font-bold text-stone-400">پارچه پیشنهادی و ریزش</span>
-                            <span className="mt-0.5 block font-bold text-stone-800">{m.fabric}</span>
-                            <span className="mt-0.5 block text-[11px] leading-5 text-stone-500">{m.drape}</span>
-                          </div>
+                        <p className="leading-6 text-stone-600">
+                          <span className="font-bold text-stone-800">آستین: </span>{m.sleeve}
+                        </p>
+                        <p className="leading-6 text-stone-600">
+                          <span className="font-bold text-stone-800">پوشش: </span>{m.coverage}
+                        </p>
+                        <p className="leading-6 text-stone-600">
+                          <span className="font-bold text-stone-800">پارچه: </span>{m.fabric} — {m.drape}
+                        </p>
+                        <div className="pt-1">
+                          <Link
+                            href={getSearchHref(m.name)}
+                            onClick={onClose}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline"
+                          >
+                            <span>مشاهده محصولات</span>
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                          </Link>
                         </div>
                       </div>
+                    ))}
+                  </div>
 
-                      <div className="flex justify-end border-t border-stone-100 pt-2.5">
-                        <Link
-                          href={getSearchHref(m.name)}
-                          onClick={onClose}
-                          className="inline-flex items-center gap-1 rounded-xl bg-brand/10 px-3 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-white"
-                        >
-                          <span>مشاهده این مدل</span>
-                          <ArrowLeft className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  {/* Desktop: clean single-surface comparison table */}
+                  <table className="hidden w-full border-collapse text-right text-xs md:table">
+                    <thead>
+                      <tr className="border-b border-stone-200 text-[11px] text-stone-500">
+                        <th className="py-3 pl-3 font-bold">مدل</th>
+                        <th className="px-3 py-3 font-bold">نوع آستین</th>
+                        <th className="px-3 py-3 font-bold">میزان پوشش</th>
+                        <th className="px-3 py-3 font-bold">مناسبت</th>
+                        <th className="px-3 py-3 font-bold">پارچه و ریزش</th>
+                        <th className="py-3 pr-3 text-left font-bold" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {filteredModels.map((m) => (
+                        <tr key={m.name} className="transition hover:bg-pink-50/30">
+                          <td className="whitespace-nowrap py-4 pl-3 font-black text-[#1C1917]">{m.name}</td>
+                          <td className="px-3 py-4 leading-5 text-stone-600">{m.sleeve}</td>
+                          <td className="px-3 py-4 leading-5 text-stone-600">{m.coverage}</td>
+                          <td className="px-3 py-4">
+                            <span className="inline-block whitespace-nowrap rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-bold text-brand">
+                              {m.occasion}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4 leading-5">
+                            <div className="font-semibold text-stone-800">{m.fabric}</div>
+                            <div className="text-[11px] text-stone-400">{m.drape}</div>
+                          </td>
+                          <td className="whitespace-nowrap py-4 pr-3 text-left">
+                            <Link
+                              href={getSearchHref(m.name)}
+                              onClick={onClose}
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-brand transition hover:bg-pink-50"
+                            >
+                              <span>مشاهده</span>
+                              <ArrowLeft className="h-3 w-3" />
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               )}
             </div>
           </motion.div>

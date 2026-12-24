@@ -504,12 +504,23 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
     try {
       const url = new URL(window.location.href);
-      if (url.searchParams.get('tab') !== activeTab) {
-        if (activeTab === 'overview') {
+      let changed = false;
+      for (const kind of Object.keys(EDIT_QUERY) as EditKind[]) {
+        if (EDIT_TAB[kind] !== activeTab && url.searchParams.has(EDIT_QUERY[kind])) {
+          url.searchParams.delete(EDIT_QUERY[kind]);
+          changed = true;
+        }
+      }
+      const desiredTab = activeTab === 'overview' ? null : activeTab;
+      if (url.searchParams.get('tab') !== desiredTab) {
+        if (desiredTab === null) {
           url.searchParams.delete('tab');
         } else {
-          url.searchParams.set('tab', activeTab);
+          url.searchParams.set('tab', desiredTab);
         }
+        changed = true;
+      }
+      if (changed) {
         window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       }
     } catch {

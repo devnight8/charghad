@@ -87,6 +87,8 @@ interface VariantDraft {
   compareAtPrice: string;
   stock: string;
   isActive: boolean;
+  attributeValueIds?: string[];
+  isNew?: boolean;
 }
 
 const EMPTY_DRAFT: ProductDraft = {
@@ -127,7 +129,10 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
     basePrice: String(product.basePrice),
     compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : '',
     totalStock: String(product.totalStock),
-    productType: product.productType || ((product as unknown as { type?: string }).type === 'VARIABLE' ? 'VARIABLE' : 'SIMPLE'),
+    productType:
+      product.variants && product.variants.length > 0
+        ? 'VARIABLE'
+        : product.productType || ((product as unknown as { type?: string }).type === 'VARIABLE' ? 'VARIABLE' : 'SIMPLE'),
     status: product.status,
     isFeatured: product.isFeatured,
     isSpecialOffer: product.isSpecialOffer,
@@ -154,6 +159,8 @@ function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[
       compareAtPrice: variant.compareAtPrice ? String(variant.compareAtPrice) : '',
       stock: String(variant.stock),
       isActive: variant.isActive,
+      attributeValueIds: variant.attributes.map(({ attributeValue }) => attributeValue.id),
+      isNew: false,
     })) || []
   );
 }
@@ -210,13 +217,68 @@ export function ProductEditorModal({
       .filter((group) => group.values.length);
     if (!groups.length) return [];
 
-    return groups.reduce<Array<Array<{ id: string }>>>(
+    return groups.reduce<Array<Array<{ id: string; label: string; attrName: string }>>>(
       (combinations, group) =>
         combinations.flatMap((combination) =>
-          group.values.map((value) => [...combination, { id: value.id }]),
+          group.values.map((value) => [
+            ...combination,
+            { id: value.id, label: value.label, attrName: group.attribute.name },
+          ]),
         ),
       [[]],
     );
+  };
+
+  const pendingCombinationsCount = useMemo(() => {
+    const groups = attributes
+      .map((attribute) => ({
+        values: attribute.values.filter((value) => draft.attributeValueIds.includes(value.id)),
+      }))
+      .filter((group) => group.values.length);
+    if (!groups.length) return 0;
+    return groups.reduce((acc, g) => acc * g.values.length, 1);
+  }, [attributes, draft.attributeValueIds]);
+
+  const handleGenerateVariants = () => {
+    const combos = makeVariantCombinations();
+    if (!combos.length) {
+      toast.error('ابتدا حداقل یک مقدار ویژگی (مثلاً قدبندی یا رنگ) را انتخاب کنید.');
+      return;
+    }
+    const existingKeys = new Set(
+      variants.map((v) => [...(v.attributeValueIds ?? [])].sort().join('|')),
+    );
+    const baseSkuPrefix = (draft.sku.trim() || draft.slug.trim() || 'SKU').toUpperCase();
+    const defaultPrice = String(Math.max(0, Number(draft.basePrice) || 0));
+    const defaultCompare = draft.compareAtPrice.trim();
+    const defaultStock = String(Math.max(0, Number(draft.totalStock) || 0));
+    const created: VariantDraft[] = [];
+    let nextIndex = variants.length + 1;
+
+    for (const combo of combos) {
+      const key = combo.map((c) => c.id).sort().join('|');
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      created.push({
+        id: `new-${Date.now()}-${nextIndex}`,
+        sku: `${baseSkuPrefix}-${nextIndex}`,
+        label: combo.map((c) => `${c.attrName}: ${c.label}`).join(' / '),
+        price: defaultPrice,
+        compareAtPrice: defaultCompare,
+        stock: defaultStock,
+        isActive: true,
+        attributeValueIds: combo.map((c) => c.id),
+        isNew: true,
+      });
+      nextIndex += 1;
+    }
+
+    if (!created.length) {
+      toast.info('همه این ترکیب‌ها قبلاً در لیست تنوع‌ها وجود دارند.');
+      return;
+    }
+    setVariants((current) => [...current, ...created]);
+    toast.success(`${created.length.toLocaleString('fa-IR')} تنوع جدید به لیست اضافه شد. پس از بررسی قیمت و موجودی، محصول را ذخیره کنید.`);
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -233,7 +295,10 @@ export function ProductEditorModal({
       .map((spec) => ({ label: spec.label.trim(), value: spec.value.trim() }))
       .filter((spec) => spec.label && spec.value);
     const compareAtPrice = draft.compareAtPrice.trim() ? Number(draft.compareAtPrice) : null;
-    const variantCombinations = product ? [] : makeVariantCombinations();
+    const isVariable = draft.productType === 'VARIABLE';
+    const existingVariants = variants.filter((v) => !v.isNew);
+    const unsavedNewVariants = variants.filter((v) => v.isNew);
+    const autoVariantCombinations = !product && isVariable && !unsavedNewVariants.length ? makeVariantCombinations() : [];
     const sharedPayload = {
       title: draft.title.trim(),
       slug: draft.slug.trim(),
@@ -245,7 +310,10 @@ export function ProductEditorModal({
       basePrice,
       compareAtPrice,
       totalStock: Math.max(0, Number(draft.totalStock) || 0),
-      productType: variantCombinations.length ? 'VARIABLE' : draft.productType,
+      productType:
+        isVariable || existingVariants.length > 0 || unsavedNewVariants.length > 0 || autoVariantCombinations.length > 0
+          ? 'VARIABLE'
+          : 'SIMPLE',
       status: draft.status,
       isFeatured: draft.isFeatured,
       isSpecialOffer: draft.isSpecialOffer,
@@ -259,27 +327,50 @@ export function ProductEditorModal({
       })),
     };
 
-    if (!product && variantCombinations.length) {
-      Object.assign(sharedPayload, {
-        variants: variantCombinations.map((combination, index) => ({
-          sku: `${(draft.sku.trim() || draft.slug).toUpperCase()}-${index + 1}`,
-          price: basePrice,
-          compareAtPrice,
-          stock: Math.max(0, Number(draft.totalStock) || 0),
-          attributeValueIds: combination.map((value) => value.id),
-        })),
-      });
+    if (!product && isVariable) {
+      if (unsavedNewVariants.length) {
+        Object.assign(sharedPayload, {
+          variants: unsavedNewVariants.map((variant, index) => ({
+            sku: variant.sku.trim() || `${(draft.sku.trim() || draft.slug).toUpperCase()}-${index + 1}`,
+            price: Math.max(0, Number(variant.price) || basePrice),
+            compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
+            stock: Math.max(0, Number(variant.stock) || 0),
+            attributeValueIds: variant.attributeValueIds ?? [],
+          })),
+        });
+      } else if (autoVariantCombinations.length) {
+        Object.assign(sharedPayload, {
+          variants: autoVariantCombinations.map((combination, index) => ({
+            sku: `${(draft.sku.trim() || draft.slug).toUpperCase()}-${index + 1}`,
+            price: basePrice,
+            compareAtPrice,
+            stock: Math.max(0, Number(draft.totalStock) || 0),
+            attributeValueIds: combination.map((value) => value.id),
+          })),
+        });
+      }
     }
 
     if (product) {
       Object.assign(sharedPayload, {
-        variantUpdates: variants.map((variant) => ({
+        variantUpdates: existingVariants.map((variant) => ({
           id: variant.id,
           price: Math.max(0, Number(variant.price) || 0),
           compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
           stock: Math.max(0, Number(variant.stock) || 0),
           isActive: variant.isActive,
         })),
+        ...(unsavedNewVariants.length
+          ? {
+              newVariants: unsavedNewVariants.map((variant, index) => ({
+                sku: variant.sku.trim() || `${(draft.sku.trim() || draft.slug).toUpperCase()}-${existingVariants.length + index + 1}`,
+                price: Math.max(0, Number(variant.price) || basePrice),
+                compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
+                stock: Math.max(0, Number(variant.stock) || 0),
+                attributeValueIds: variant.attributeValueIds ?? [],
+              })),
+            }
+          : {}),
       });
     }
 
@@ -675,7 +766,9 @@ export function ProductEditorModal({
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">موجودی ساده / برای هر تنوع</label>
+              <label className="text-[11px] font-bold text-stone-600">
+                {draft.productType === 'VARIABLE' ? 'موجودی پیش‌فرض تنوع‌های جدید' : 'موجودی محصول ساده'}
+              </label>
               <input type="number" min={0} dir="ltr" value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
             </div>
 
@@ -735,68 +828,173 @@ export function ProductEditorModal({
               <span>نمایش در پیشنهاد شگفت‌انگیز صفحه اول</span>
             </label>
           </div>
-          {product?.variants && product.variants.length > 0 && (
-            <div className="space-y-2 border-t border-stone-100 pt-3">
-              <h4 className="text-xs font-extrabold text-stone-700">قیمت و موجودی هر تنوع (قیمت صفحه محصول از تنوع انتخاب‌شده می‌آید)</h4>
-              {variants.map((variant, index) => (
-                <div key={variant.id} className="grid items-center gap-2 rounded-xl bg-stone-50 p-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-                  <div className="min-w-0">
-                    <div className="truncate text-[11px] font-bold">{variant.label}</div>
-                    <div dir="ltr" className="truncate font-mono text-[10px] text-stone-400">{variant.sku}</div>
-                  </div>
-                  <input aria-label="قیمت تنوع" type="number" min={0} value={variant.price} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} className={fieldClass} />
-                  <input aria-label="قیمت قبل از تخفیف تنوع" type="number" min={0} value={variant.compareAtPrice} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: e.target.value } : item))} placeholder="قیمت قبلی" className={fieldClass} />
-                  <input aria-label="موجودی تنوع" type="number" min={0} value={variant.stock} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} className={fieldClass} />
-                  <label className="flex items-center gap-1 text-[10px] text-stone-600">
-                    <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[var(--brand-primary)]" />
-                    فعال
-                  </label>
-                </div>
-              ))}
+          {draft.productType === 'SIMPLE' && variants.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-6 text-amber-800">
+              <span>
+                این محصول دارای <strong>{variants.length.toLocaleString('fa-IR')}</strong> تنوع ثبت‌شده است. برای حفظ SKUهای پارسیک، تنوع‌های قبلی به‌صورت خودکار حذف نمی‌شوند.
+              </span>
+              <button
+                type="button"
+                onClick={() => updateDraft('productType', 'VARIABLE')}
+                className="cursor-pointer rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
+              >
+                بازگشت به حالت دارای تنوع
+              </button>
             </div>
           )}
         </section>
 
-        {!product && (
-          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-            <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی و ویژگی‌های قابل انتخاب محصول</h3>
-            {attributes.map((attribute) => (
-              <div key={attribute.id} className="space-y-2 rounded-xl bg-stone-50 p-3">
-                <div className="text-xs font-bold text-stone-600">{attribute.name}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {attribute.values.map((value) => {
-                    const selected = draft.attributeValueIds.includes(value.id);
-                    return (
-                      <button key={value.id} type="button" onClick={() => updateDraft('attributeValueIds', selected ? draft.attributeValueIds.filter((id) => id !== value.id) : [...draft.attributeValueIds, value.id])} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${selected ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white hover:border-[var(--brand-primary)]'}`}>
-                        {value.label}
-                      </button>
-                    );
-                  })}
-                </div>
+        {draft.productType === 'VARIABLE' && (
+          <section className="space-y-4 rounded-2xl border border-pink-200/80 bg-pink-50/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-stone-800">ویژگی‌ها و تنوع‌های محصول</h3>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  مقادیر ویژگی (مثلاً قدبندی یا رنگ) را انتخاب کرده و دکمه تولید تنوع‌ها را بزنید. SKU تنوع‌های قبلی پارسیک حفظ می‌شود.
+                </p>
               </div>
-            ))}
-            <ProductCategoryPicker
-              categories={categories}
-              selectedIds={draft.categoryIds}
-              onChange={(ids) => updateDraft('categoryIds', ids)}
-              apiBase={apiBase}
-              token={token}
-            />
+              <button
+                type="button"
+                onClick={handleGenerateVariants}
+                disabled={pendingCombinationsCount === 0}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {pendingCombinationsCount > 0
+                  ? `تولید تنوع‌ها (${pendingCombinationsCount.toLocaleString('fa-IR')} ترکیب)`
+                  : 'تولید تنوع‌ها'}
+              </button>
+            </div>
+
+            {attributes.length > 0 ? (
+              <div className="grid gap-2.5 md:grid-cols-2">
+                {attributes.map((attribute) => (
+                  <div key={attribute.id} className="space-y-2 rounded-xl border border-stone-200/80 bg-white p-3">
+                    <div className="text-xs font-bold text-stone-700">{attribute.name}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {attribute.values.map((value) => {
+                        const selected = draft.attributeValueIds.includes(value.id);
+                        return (
+                          <button
+                            key={value.id}
+                            type="button"
+                            onClick={() =>
+                              updateDraft(
+                                'attributeValueIds',
+                                selected
+                                  ? draft.attributeValueIds.filter((id) => id !== value.id)
+                                  : [...draft.attributeValueIds, value.id],
+                              )
+                            }
+                            className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                              selected
+                                ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                                : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)]'
+                            }`}
+                          >
+                            {value.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-stone-200 bg-white px-4 py-3 text-xs text-stone-500">
+                هنوز ویژگی قابل انتخابی تعریف نشده است. از تب «ویژگی‌های محصول» مقادیری مثل قدبندی یا رنگ اضافه کنید.
+              </div>
+            )}
+
+            {variants.length > 0 ? (
+              <div className="space-y-2 border-t border-pink-200/60 pt-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold text-stone-700">
+                    لیست تنوع‌ها ({variants.length.toLocaleString('fa-IR')} مورد — قیمت صفحه محصول از تنوع انتخاب‌شده می‌آید)
+                  </h4>
+                </div>
+                <div className="hidden grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] gap-2 px-2 text-[10px] font-bold text-stone-500 sm:grid">
+                  <span>تنوع / SKU</span>
+                  <span>قیمت (تومان)</span>
+                  <span>قیمت قبلی</span>
+                  <span>موجودی</span>
+                  <span>وضعیت</span>
+                </div>
+                {variants.map((variant, index) => (
+                  <div
+                    key={variant.id}
+                    className={`grid items-center gap-2 rounded-xl border p-2 sm:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] ${
+                      variant.isNew ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200/80 bg-white'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[11px] font-bold text-stone-800">{variant.label}</span>
+                        {variant.isNew && (
+                          <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+                            جدید
+                          </span>
+                        )}
+                      </div>
+                      {variant.isNew ? (
+                        <input
+                          dir="ltr"
+                          aria-label="SKU تنوع جدید"
+                          value={variant.sku}
+                          onChange={(e) =>
+                            setVariants((current) =>
+                              current.map((item, i) => (i === index ? { ...item, sku: e.target.value } : item)),
+                            )
+                          }
+                          placeholder="SKU"
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-left font-mono text-[10px] outline-none focus:border-[var(--brand-primary)]"
+                        />
+                      ) : (
+                        <div dir="ltr" className="truncate font-mono text-[10px] text-stone-400">
+                          {variant.sku}
+                        </div>
+                      )}
+                    </div>
+                    <input aria-label="قیمت تنوع" type="number" min={0} dir="ltr" value={variant.price} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} className={`${fieldClass} text-left font-mono`} />
+                    <input aria-label="قیمت قبل از تخفیف تنوع" type="number" min={0} dir="ltr" value={variant.compareAtPrice} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: e.target.value } : item))} placeholder="اختیاری" className={`${fieldClass} text-left font-mono`} />
+                    <input aria-label="موجودی تنوع" type="number" min={0} dir="ltr" value={variant.stock} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} className={`${fieldClass} text-left font-mono`} />
+                    <div className="flex items-center gap-2">
+                      <label className="flex items-center gap-1 text-[10px] text-stone-600">
+                        <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[var(--brand-primary)]" />
+                        فعال
+                      </label>
+                      {variant.isNew && (
+                        <button
+                          type="button"
+                          aria-label="حذف تنوع جدید"
+                          onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
+                          className="cursor-pointer rounded-lg p-1 text-rose-500 transition hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-pink-200 bg-white/80 px-4 py-3 text-center text-xs text-stone-500">
+                مقادیر ویژگی‌های مورد نظر را انتخاب کنید و روی «تولید تنوع‌ها» بزنید تا لیست تنوع‌ها اینجا ساخته شود.
+              </div>
+            )}
           </section>
         )}
 
-        {Boolean(product) && (
-          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-            <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
-            <ProductCategoryPicker
-              categories={categories}
-              selectedIds={draft.categoryIds}
-              onChange={(ids) => updateDraft('categoryIds', ids)}
-              apiBase={apiBase}
-              token={token}
-            />
-          </section>
-        )}
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
+          <ProductCategoryPicker
+            categories={categories}
+            selectedIds={draft.categoryIds}
+            onChange={(ids) => updateDraft('categoryIds', ids)}
+            apiBase={apiBase}
+            token={token}
+          />
+        </section>
 
         {allProducts.length > 0 && (
           <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">

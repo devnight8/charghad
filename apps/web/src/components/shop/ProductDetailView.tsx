@@ -75,6 +75,8 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [reviewBody, setReviewBody] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewRecommended, setReviewRecommended] = useState(true);
+  const relatedSliderRef = useRef<HTMLDivElement>(null);
+  const relatedDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
 
   const baseGalleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
   const galleryImages =
@@ -1038,10 +1040,57 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       </div>
       {relatedProducts.length > 0 && (
         <section className="mt-12">
-          <h2 className="mb-5 text-xl font-extrabold text-ink-heading">محصولات مرتبط</h2>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold text-ink-heading">محصولات مرتبط</h2>
+            {relatedProducts.length > 2 && (
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <button
+                  type="button"
+                  aria-label="محصول قبلی"
+                  onClick={() => {
+                    const el = relatedSliderRef.current;
+                    if (!el) return;
+                    el.scrollBy({ left: el.clientWidth * 0.9, behavior: 'smooth' });
+                  }}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-2xs transition active:scale-95 hover:border-brand/40 hover:text-brand"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="محصول بعدی"
+                  onClick={() => {
+                    const el = relatedSliderRef.current;
+                    if (!el) return;
+                    el.scrollBy({ left: -el.clientWidth * 0.9, behavior: 'smooth' });
+                  }}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-2xs transition active:scale-95 hover:border-brand/40 hover:text-brand"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+          <div
+            ref={relatedSliderRef}
+            onPointerDown={(e) => {
+              const el = relatedSliderRef.current;
+              if (!el || e.pointerType === 'touch') return;
+              relatedDragRef.current = { active: true, startX: e.clientX, scrollLeft: el.scrollLeft };
+            }}
+            onPointerMove={(e) => {
+              const el = relatedSliderRef.current;
+              if (!el || !relatedDragRef.current.active) return;
+              el.scrollLeft = relatedDragRef.current.scrollLeft - (e.clientX - relatedDragRef.current.startX);
+            }}
+            onPointerUp={() => { relatedDragRef.current.active = false; }}
+            onPointerLeave={() => { relatedDragRef.current.active = false; }}
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
+          >
             {relatedProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <div key={item.id} className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(33.333%-8px)] lg:w-auto lg:shrink">
+                <ProductCard product={item} />
+              </div>
             ))}
           </div>
         </section>

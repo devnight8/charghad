@@ -1002,6 +1002,28 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     fetchAll();
   };
 
+  const bulkDeleteReviews = async (deleteAll = false) => {
+    if (!token) return;
+    if (!deleteAll && selectedReviewIds.size === 0) return;
+    const msg = deleteAll
+      ? `آیا از حذف دائمی همه ${reviews.length.toLocaleString('fa-IR')} نظر مطمئن هستید؟ این عملیات قابل بازگشت نیست.`
+      : `آیا از حذف دائمی ${selectedReviewIds.size.toLocaleString('fa-IR')} نظر انتخاب‌شده مطمئن هستید؟`;
+    if (!window.confirm(msg)) return;
+    const res = await fetch(`${API_BASE}/reviews/bulk-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(deleteAll ? { deleteAll: true } : { ids: Array.from(selectedReviewIds) }),
+    });
+    if (!res.ok) {
+      toast.error('حذف گروهی نظرات انجام نشد');
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    toast.success(`${Number(data.deleted ?? 0).toLocaleString('fa-IR')} نظر حذف شد`);
+    setSelectedReviewIds(new Set());
+    fetchAll();
+  };
+
   const filteredReviews = reviews
     .filter((review) => reviewStatusFilter === 'ALL' || review.status === reviewStatusFilter)
     .filter((review) => reviewRatingFilter === 'ALL' || review.rating === Number(reviewRatingFilter))
@@ -3079,6 +3101,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         </div>
                       ))}
                     </div>
+                    {reviews.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => bulkDeleteReviews(true)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-600 hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>حذف همه نظرات ({reviews.length.toLocaleString('fa-IR')})</span>
+                        </button>
+                      </div>
+                    )}
 
                     <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs">
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
@@ -3155,7 +3189,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           {selectedReviewIds.size.toLocaleString('fa-IR')} نظر انتخاب‌شده
                         </span>
                         <button type="button" onClick={() => bulkModerateReviews('APPROVED')} className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white">تایید گروهی</button>
-                        <button type="button" onClick={() => bulkModerateReviews('REJECTED')} className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white">رد گروهی</button>
+                        <button type="button" onClick={() => bulkModerateReviews('REJECTED')} className="rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white">رد گروهی</button>
+                        <button type="button" onClick={() => bulkDeleteReviews(false)} className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white">حذف انتخاب‌شده‌ها</button>
                         <button type="button" onClick={() => setSelectedReviewIds(new Set())} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold">لغو انتخاب</button>
                       </div>
                     )}

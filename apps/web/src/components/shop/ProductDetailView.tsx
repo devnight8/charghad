@@ -268,8 +268,12 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
     toast.success('رای شما با موفقیت ثبت شد');
   };
 
-  const handleSubmitReview = (e: React.FormEvent) => {
+  const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated || !token) {
+      toast.info('برای ثبت دیدگاه، ابتدا وارد حساب کاربری خود شوید.');
+      return;
+    }
     if (!reviewBody.trim()) {
       toast.error('لطفاً متن دیدگاه خود را وارد کنید');
       return;
@@ -278,29 +282,39 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       toast.warning('متن دیدگاه باید حداقل ۵ کاراکتر باشد');
       return;
     }
-    const newItem: ProductReviewItem = {
-      id: `rev-${Date.now()}`,
-      authorName: reviewAuthor.trim() || 'کاربر مهمان چارقد',
-      rating: reviewRating,
-      title: reviewTitle.trim() || null,
-      body: reviewBody.trim(),
-      isRecommended: reviewRecommended,
-      isVerifiedBuyer: false,
-      helpfulYes: 0,
-      helpfulNo: 0,
-      createdAt: 'هم‌اکنون',
-    };
-    setReviews((prev) => [newItem, ...prev]);
-    setReviewAuthor('');
-    setReviewTitle('');
-    setReviewBody('');
-    setReviewRating(5);
-    setReviewRecommended(true);
-    setReviewModalOpen(false);
-    setActiveTab('reviews');
-    toast.success('دیدگاه شما با موفقیت ثبت شد!', {
-      description: 'ممنون از همراهی و ثبت تجربه ارزشمند شما.',
-    });
+    try {
+      const res = await fetch(`${API_BASE}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          productId: Number(product.id) || product.id,
+          authorName: reviewAuthor.trim() || undefined,
+          title: reviewTitle.trim() || null,
+          body: reviewBody.trim(),
+          rating: reviewRating,
+          isRecommended: reviewRecommended,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(typeof data?.message === 'string' ? data.message : 'ثبت دیدگاه انجام نشد.');
+        return;
+      }
+      setReviewAuthor('');
+      setReviewTitle('');
+      setReviewBody('');
+      setReviewRating(5);
+      setReviewRecommended(true);
+      setReviewModalOpen(false);
+      toast.success('دیدگاه شما ثبت شد!', {
+        description: 'پس از بررسی و تأیید مدیر در صفحه محصول نمایش داده می‌شود.',
+      });
+    } catch {
+      toast.error('خطا در ارتباط با سرور برای ثبت دیدگاه.');
+    }
   };
 
   return (

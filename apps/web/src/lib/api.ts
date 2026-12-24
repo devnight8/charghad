@@ -30,6 +30,18 @@ interface ApiProductRaw {
   images?: { url: string; isPrimary?: boolean; alt?: string | null }[];
   categories?: { isPrimary?: boolean; category: { slug: string; name: string } }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
+  reviews?: {
+    id: string;
+    authorName: string;
+    rating: number;
+    title?: string | null;
+    body: string;
+    isRecommended: boolean;
+    isVerifiedBuyer: boolean;
+    helpfulYes: number;
+    helpfulNo: number;
+    createdAt: string;
+  }[];
   variants?: {
     id: string;
     sku: string;
@@ -86,7 +98,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     sizeGuideRows: Array.isArray(raw.sizeGuide?.tableJson)
       ? raw.sizeGuide.tableJson
       : fallbackMatch?.sizeGuideRows,
-    reviews: fallbackMatch?.reviews,
+    reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
     variants:
       raw.variants?.map((v) => ({
         id: v.id,

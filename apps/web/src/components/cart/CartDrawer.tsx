@@ -17,6 +17,7 @@ export function CartDrawer() {
     items,
     isDrawerOpen,
     closeDrawer,
+    cancelAutoClose,
     subtotal,
     updateQuantity,
     removeItem,
@@ -122,6 +123,9 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            onPointerDown={cancelAutoClose}
+            onMouseEnter={cancelAutoClose}
+            onFocusCapture={cancelAutoClose}
             className="fixed top-0 bottom-0 left-0 z-10 flex w-full max-w-sm flex-col bg-white shadow-2xl"
           >
             {/* Header */}

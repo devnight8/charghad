@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface CartDrawerItem {
@@ -35,6 +35,7 @@ interface CartContextValue {
   setAppliedCoupon: (coupon: AppliedCartCoupon | null) => void;
   openDrawer: () => void;
   closeDrawer: () => void;
+  cancelAutoClose: () => void;
   addItem: (item: Omit<CartDrawerItem, 'key'>) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
@@ -48,6 +49,16 @@ const COUPON_STORAGE_KEY = 'charghad_cart_coupon_v1';
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartDrawerItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelAutoClose = useCallback(() => {
+    if (autoCloseTimerRef.current) {
+      clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => cancelAutoClose(), [cancelAutoClose]);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCartCoupon | null>(null);
   const [storageLoaded, setStorageLoaded] = useState(false);
 
@@ -100,7 +111,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...incoming, key }];
     });
+    cancelAutoClose();
     setIsDrawerOpen(true);
+    autoCloseTimerRef.current = setTimeout(() => {
+      setIsDrawerOpen(false);
+      autoCloseTimerRef.current = null;
+    }, 4000);
     toast.success(`«${incoming.title}» به سبد خرید اضافه شد`, {
       description: incoming.variantLabel || undefined,
     });
@@ -146,8 +162,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotal,
         appliedCoupon,
         setAppliedCoupon,
-        openDrawer: () => setIsDrawerOpen(true),
-        closeDrawer: () => setIsDrawerOpen(false),
+        openDrawer: () => {
+          cancelAutoClose();
+          setIsDrawerOpen(true);
+        },
+        closeDrawer: () => {
+          cancelAutoClose();
+          setIsDrawerOpen(false);
+        },
+        cancelAutoClose,
         addItem,
         updateQuantity,
         removeItem,

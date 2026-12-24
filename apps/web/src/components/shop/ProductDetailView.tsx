@@ -437,14 +437,28 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}
         <div className="space-y-6 lg:col-span-7">
           <div className="border-b border-line-light pb-5">
-            <h1 className="text-2xl font-extrabold text-ink-heading">{product.title}</h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-extrabold leading-snug text-ink-heading">{product.title}</h1>
+              <div className="shrink-0 pt-0.5">
+                <ShareProductButton title={product.title} slug={product.slug} />
+              </div>
+            </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
-              <div className="flex items-center gap-1 text-star">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('reviews');
+                  document.getElementById('product-reviews-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="flex cursor-pointer items-center gap-1 text-star transition hover:opacity-80"
+              >
                 <Star className="h-4 w-4 fill-current" />
                 <span className="font-bold text-ink-heading">{product.ratingAvg.toLocaleString('fa-IR')}</span>
-                <span className="text-ink-muted">({product.ratingCount.toLocaleString('fa-IR')} دیدگاه)</span>
-              </div>
+                <span className="text-ink-muted underline-offset-4 hover:underline">
+                  ({product.ratingCount.toLocaleString('fa-IR')} دیدگاه)
+                </span>
+              </button>
               <span className="text-line">|</span>
               <span className="text-ink-muted">
                 دسته‌بندی:{' '}
@@ -548,7 +562,6 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       <span>مقایسه مدل‌ها</span>
                     </button>
                   )}
-                  <ShareProductButton title={product.title} slug={product.slug} />
                   {product.sizeGuideRows && (
                     <button
                       type="button"
@@ -592,7 +605,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                             ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
                             : 'border-black bg-black text-white shadow-sm'
                           : outOfStock
-                            ? 'border-line-light bg-surface text-ink-muted line-through opacity-75 hover:border-amber-400'
+                            ? 'border-dashed border-stone-300 bg-stone-50/70 text-stone-400 line-through opacity-60 hover:border-amber-400 hover:opacity-100'
                             : isRecommended
                               ? 'border-brand bg-pink-50/50 text-brand ring-1 ring-brand/30'
                               : 'border-line bg-white text-ink-heading hover:border-brand'
@@ -627,6 +640,14 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* Low-Stock Urgency Indicator (real DB stock only) */}
+          {activeStock > 0 && activeStock <= 5 && activePrice > 0 && (
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-700">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
+              <span>تنها {activeStock.toLocaleString('fa-IR')} عدد از این سایز در انبار باقی‌مانده است</span>
             </div>
           )}
 
@@ -862,7 +883,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             })()}
 
         {activeTab === 'reviews' && (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div id="product-reviews-anchor" className="grid scroll-mt-28 grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Digikala-style Summary Card */}
             <div className="rounded-xl bg-surface p-5 lg:col-span-4">
               <div className="flex items-baseline gap-2">

@@ -310,36 +310,43 @@ export function ShopCatalogView({
       </nav>
 
       {/* Page Header & Subcategories Strip */}
-      <div className="mb-6 rounded-2xl bg-surface p-6">
-        <h1 className="text-2xl font-extrabold text-ink-heading">
-          {category ? (category.seoH1?.trim() || category.name) : initialSearch ? `نتایج جستجو برای «${initialSearch}»` : 'فروشگاه حجاب‌سرای چارقد'}
-        </h1>
-        {category?.badgeText && (
-          <p className="mt-1 text-xs font-medium text-brand">{category.badgeText}</p>
-        )}
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {(category ? category.children ?? [] : FALLBACK_CATEGORIES.slice(0, 7)).map(
-            (sub) => (
-              <Link
-                key={sub.slug}
-                href={`/${sub.slug}`}
-                className="rounded-pill border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-title transition hover:border-brand hover:bg-brand hover:text-white"
-              >
-                {sub.name}
-              </Link>
-            ),
-          )}
+      <div className="mb-5 rounded-2xl bg-surface p-4 sm:mb-6 sm:p-6">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-extrabold text-ink-heading sm:text-2xl">
+              {category ? (category.seoH1?.trim() || category.name) : initialSearch ? `نتایج جستجو برای «${initialSearch}»` : 'فروشگاه حجاب‌سرای چارقد'}
+            </h1>
+            {category?.badgeText && (
+              <p className="mt-0.5 text-xs font-medium text-brand">{category.badgeText}</p>
+            )}
+          </div>
           {ux.showModelComparison && (
             <button
               type="button"
               onClick={() => setComparisonOpen(true)}
-              className="cursor-pointer rounded-pill border border-brand/30 bg-pink-50 px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+              className="shrink-0 cursor-pointer whitespace-nowrap rounded-pill border border-brand/30 bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-white sm:px-4 sm:text-xs"
             >
-              مقایسه مدل‌های چادر و عبا
+              <span className="sm:hidden">مقایسه مدل‌ها</span>
+              <span className="hidden sm:inline">مقایسه مدل‌های چادر و عبا</span>
             </button>
           )}
         </div>
+
+        {(category ? (category.children ?? []).length > 0 : true) && (
+          <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {(category ? category.children ?? [] : FALLBACK_CATEGORIES.slice(0, 7)).map(
+              (sub) => (
+                <Link
+                  key={sub.slug}
+                  href={`/${sub.slug}`}
+                  className="shrink-0 whitespace-nowrap rounded-pill border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-title transition hover:border-brand hover:bg-brand hover:text-white sm:px-4"
+                >
+                  {sub.name}
+                </Link>
+              ),
+            )}
+          </div>
+        )}
       </div>
 
       <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />

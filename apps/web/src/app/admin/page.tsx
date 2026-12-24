@@ -2476,45 +2476,65 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5 text-left">
-                                  <div className="inline-flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      disabled={syncingParsikId === p.id}
-                                      onClick={() => void handleSyncSingleProductParsik(p.id, p.title)}
-                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
-                                      title="به‌روزرسانی قیمت و موجودی از پارسیک"
-                                      aria-label={`به‌روزرسانی ${p.title} از پارسیک`}
-                                    >
-                                      <RefreshCw className={`h-3.5 w-3.5 ${syncingParsikId === p.id ? 'animate-spin' : ''}`} />
-                                    </button>
-                                    <a
-                                      href={`/product/${p.slug}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
-                                      title="مشاهده صفحه محصول"
-                                      aria-label={`مشاهده ${p.title}`}
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5" />
-                                    </a>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingProd(p)}
-                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
-                                      title="ویرایش محصول"
-                                      aria-label={`ویرایش ${p.title}`}
-                                    >
-                                      <Edit3 className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleDeleteProduct(p.id, p.title)}
-                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white"
-                                      title="حذف محصول"
-                                      aria-label={`حذف ${p.title}`}
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <div className="group/tip relative">
+                                      <button
+                                        type="button"
+                                        disabled={syncingParsikId === p.id}
+                                        onClick={() => void handleSyncSingleProductParsik(p.id, p.title)}
+                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                                        aria-label={`به‌روزرسانی ${p.title} از پارسیک`}
+                                      >
+                                        <RefreshCw className={`h-3.5 w-3.5 ${syncingParsikId === p.id ? 'animate-spin' : ''}`} />
+                                      </button>
+                                      <span className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg bg-stone-900 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-all duration-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
+                                        سینک با پارسیک
+                                        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-stone-900" />
+                                      </span>
+                                    </div>
+                                    <div className="group/tip relative">
+                                      <a
+                                        href={`/product/${p.slug}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
+                                        aria-label={`مشاهده ${p.title}`}
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                      <span className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg bg-stone-900 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-all duration-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
+                                        مشاهده در سایت
+                                        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-stone-900" />
+                                      </span>
+                                    </div>
+                                    <div className="group/tip relative">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingProd(p)}
+                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                                        aria-label={`ویرایش ${p.title}`}
+                                      >
+                                        <Edit3 className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg bg-stone-900 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-all duration-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
+                                        ویرایش محصول
+                                        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-stone-900" />
+                                      </span>
+                                    </div>
+                                    <div className="group/tip relative">
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDeleteProduct(p.id, p.title)}
+                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                                        aria-label={`حذف ${p.title}`}
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg bg-rose-700 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-all duration-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
+                                        حذف محصول
+                                        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-rose-700" />
+                                      </span>
+                                    </div>
                                   </div>
                                 </td>
                               </tr>

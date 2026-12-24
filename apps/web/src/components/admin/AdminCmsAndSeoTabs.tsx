@@ -1737,7 +1737,7 @@ export function AdminSiteSettingsTab({
     setUploadingFavicon(true);
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('image', file);
       fd.append('alt', 'فاوآیکون سایت');
       fd.append('title', 'فاوآیکون');
       const res = await fetch(`${apiBase}/media`, {

@@ -40,7 +40,7 @@ export interface AdminProductEditorData {
     compareAtPrice?: number | null;
     stock: number;
     isActive: boolean;
-    attributes: Array<{ attributeValue: { label: string; attribute: { name: string } } }>;
+    attributes: Array<{ attributeValue: { id?: string; label: string; attribute: { name: string } } }>;
   }>;
 }
 
@@ -159,7 +159,9 @@ function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[
       compareAtPrice: variant.compareAtPrice ? String(variant.compareAtPrice) : '',
       stock: String(variant.stock),
       isActive: variant.isActive,
-      attributeValueIds: variant.attributes.map(({ attributeValue }) => attributeValue.id),
+      attributeValueIds: variant.attributes
+        .map(({ attributeValue }) => attributeValue.id)
+        .filter((id): id is string => Boolean(id)),
       isNew: false,
     })) || []
   );

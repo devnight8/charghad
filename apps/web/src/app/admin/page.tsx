@@ -2305,20 +2305,34 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 2. PRODUCTS & SEO */}
                 {activeTab === 'products' && (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          value={productSearch}
-                          onChange={(e) => setProductSearch(e.target.value)}
-                          placeholder="جستجو در محصولات بر اساس عنوان یا نامک..."
-                          className="w-full max-w-xs rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
-                        />
-                        <div className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 p-1 text-[11px] font-bold">
+                    <div className="flex flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative w-full sm:w-64 xl:w-72">
+                          <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+                          <input
+                            type="text"
+                            value={productSearch}
+                            onChange={(e) => setProductSearch(e.target.value)}
+                            placeholder="جستجو بر اساس عنوان یا نامک..."
+                            className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50/80 pr-9 pl-8 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-[var(--brand-primary)]/10"
+                          />
+                          {productSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setProductSearch('')}
+                              aria-label="پاک کردن جستجو"
+                              className="absolute left-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold">
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('all')}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
                               productQuickFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                             }`}
                           >
@@ -2327,7 +2341,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('zero-price')}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
                               productQuickFilter === 'zero-price' ? 'bg-rose-600 text-white shadow-2xs' : 'text-rose-600 hover:bg-rose-50'
                             }`}
                           >
@@ -2336,7 +2350,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('out-of-stock')}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 transition ${
+                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
                               productQuickFilter === 'out-of-stock' ? 'bg-amber-600 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
                             }`}
                           >
@@ -2344,9 +2358,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </button>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+                        <span className="inline-flex h-9 items-center rounded-xl bg-stone-50 px-3 text-[11px] font-bold text-stone-500">
+                          نمایش {filteredProducts.length.toLocaleString('fa-IR')} محصول
+                        </span>
                         <label
-                          className={`flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 ${
+                          className={`inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-xs font-bold text-stone-700 transition hover:bg-stone-100 ${
                             filteredProducts.length === 0 ? 'pointer-events-none opacity-45' : 'cursor-pointer'
                           }`}
                         >
@@ -2359,21 +2377,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             }
                             className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
                           />
-                          <span>انتخاب همه ({selectedProductIds.length.toLocaleString('fa-IR')})</span>
+                          <span>انتخاب همه{selectedProductIds.length > 0 ? ` (${selectedProductIds.length.toLocaleString('fa-IR')})` : ''}</span>
                         </label>
                         {selectedProductIds.length > 0 && (
                           <button
                             type="button"
                             onClick={handleBulkDeleteProducts}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>حذف گروهی ({selectedProductIds.length.toLocaleString('fa-IR')})</span>
                           </button>
                         )}
-                        <span className="text-xs font-bold text-stone-500">
-                          نمایش {filteredProducts.length.toLocaleString('fa-IR')} محصول
-                        </span>
                       </div>
                     </div>
 

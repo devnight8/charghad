@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns2, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -188,6 +188,26 @@ export function ProductEditorModal({
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [showMedia, setShowMedia] = useState(false);
+  const [editorLayout, setEditorLayout] = useState<'wide' | 'split'>('wide');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('charghad_product_editor_layout_v1');
+      if (saved === 'wide' || saved === 'split') setEditorLayout(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const changeEditorLayout = (mode: 'wide' | 'split') => {
+    setEditorLayout(mode);
+    try {
+      window.localStorage.setItem('charghad_product_editor_layout_v1', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const isSplit = editorLayout === 'split';
 
   useEffect(() => {
     setDraft(getDraft(product));
@@ -433,25 +453,53 @@ export function ProductEditorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 backdrop-blur-xs sm:p-4">
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="max-h-[94vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-[#FAFAF9] p-4 shadow-2xl sm:p-6"
+        className={`max-h-[96vh] w-[96vw] space-y-5 overflow-y-auto rounded-3xl bg-[#FAFAF9] p-4 shadow-2xl transition-[max-width] duration-200 sm:p-6 ${
+          isSplit ? 'max-w-[1440px]' : 'max-w-7xl'
+        }`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-[#FAFAF9] pb-3">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-[#FAFAF9]/95 pb-3 backdrop-blur-xs">
           <div>
             <h2 className="text-base font-black text-stone-900">
               {product ? 'مدیریت کامل محصول' : 'افزودن محصول جدید'}
             </h2>
             <p className="mt-1 text-[11px] text-stone-500">محتوا، قیمت‌گذاری، موجودی، ویژگی‌ها و بهینه‌سازی برای موتورهای جستجو</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-stone-200" aria-label="بستن">
-            <X className="h-5 w-5 text-stone-500" />
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 sm:inline-flex" role="group" aria-label="چیدمان فرم محصول">
+              <button
+                type="button"
+                onClick={() => changeEditorLayout('wide')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  !isSplit ? 'bg-stone-900 text-white shadow-xs' : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                تمام‌عرض
+              </button>
+              <button
+                type="button"
+                onClick={() => changeEditorLayout('split')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  isSplit ? 'bg-stone-900 text-white shadow-xs' : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                دوستونه
+              </button>
+            </div>
+            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg p-2 hover:bg-stone-200" aria-label="بستن">
+              <X className="h-5 w-5 text-stone-500" />
+            </button>
+          </div>
         </div>
 
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <div className={isSplit ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'flex flex-col gap-5'}>
+          <div className={isSplit ? 'min-w-0 space-y-5' : 'contents'}>
+        <section className="order-1 space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
           <h3 className="text-sm font-extrabold text-stone-800">اطلاعات اصلی و محتوای صفحه محصول</h3>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1 text-[11px] font-bold text-stone-600">
@@ -737,117 +785,8 @@ export function ProductEditorModal({
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-stone-800">قیمت‌گذاری، تخفیف و موجودی</h3>
-            {Number(draft.basePrice) > 0 && (
-              <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-600">
-                قیمت نهایی: {Number(draft.basePrice).toLocaleString('fa-IR')} تومان
-              </span>
-            )}
-          </div>
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">قیمت فروش (تومان) *</label>
-              <input required type="number" min={0} dir="ltr" value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">قیمت قبل از تخفیف (تومان)</label>
-              <input type="number" min={0} dir="ltr" value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-bold text-stone-600">وضعیت تخفیف</span>
-              <div
-                className={`flex h-10 w-full items-center justify-center rounded-xl border px-3 text-xs font-bold ${
-                  discountPercent
-                    ? 'border-pink-200 bg-pink-50 text-[var(--brand-primary-hover)]'
-                    : 'border-stone-200 bg-stone-50 text-stone-500'
-                }`}
-              >
-                {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف فعال` : 'بدون تخفیف فعال'}
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">
-                {draft.productType === 'VARIABLE' ? 'موجودی پیش‌فرض تنوع‌های جدید' : 'موجودی محصول ساده'}
-              </label>
-              <input type="number" min={0} dir="ltr" value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">نوع محصول</label>
-              <CustomSelect
-                value={draft.productType}
-                onChange={(val) => updateDraft('productType', val as ProductDraft['productType'])}
-                buttonClassName="h-10 rounded-xl py-2 text-xs"
-                options={[
-                  { value: 'SIMPLE', label: 'ساده' },
-                  { value: 'VARIABLE', label: 'دارای تنوع' },
-                ]}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">وضعیت انتشار</label>
-              <CustomSelect
-                value={draft.status}
-                onChange={(val) => updateDraft('status', val as ProductDraft['status'])}
-                buttonClassName="h-10 rounded-xl py-2 text-xs"
-                options={[
-                  { value: 'DRAFT', label: 'پیش‌نویس' },
-                  { value: 'PUBLISHED', label: 'منتشرشده' },
-                  { value: 'ARCHIVED', label: 'بایگانی' },
-                ]}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">SKU محصول</label>
-              <input dir="ltr" value={draft.sku} onChange={(e) => updateDraft('sku', e.target.value)} placeholder="CH-001" className={`${fieldClass} h-10 text-left font-mono`} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-stone-600">کد حسابداری / انبار</label>
-              <input dir="ltr" value={draft.accountingCode} onChange={(e) => updateDraft('accountingCode', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2.5 border-t border-stone-100 pt-3">
-            <label
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                draft.isFeatured
-                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
-                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
-              <span>محصول منتخب</span>
-            </label>
-            <label
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                draft.isSpecialOffer
-                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
-                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
-              <span>نمایش در پیشنهاد شگفت‌انگیز صفحه اول</span>
-            </label>
-          </div>
-          {draft.productType === 'SIMPLE' && variants.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-6 text-amber-800">
-              <span>
-                این محصول دارای <strong>{variants.length.toLocaleString('fa-IR')}</strong> تنوع ثبت‌شده است. برای حفظ SKUهای پارسیک، تنوع‌های قبلی به‌صورت خودکار حذف نمی‌شوند.
-              </span>
-              <button
-                type="button"
-                onClick={() => updateDraft('productType', 'VARIABLE')}
-                className="cursor-pointer rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
-              >
-                بازگشت به حالت دارای تنوع
-              </button>
-            </div>
-          )}
-        </section>
-
         {draft.productType === 'VARIABLE' && (
-          <section className="space-y-4 rounded-2xl border border-pink-200/80 bg-pink-50/20 p-4">
+          <section className="order-3 space-y-4 rounded-2xl border border-pink-200/80 bg-pink-50/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-stone-800">ویژگی‌ها و تنوع‌های محصول</h3>
@@ -987,19 +926,8 @@ export function ProductEditorModal({
           </section>
         )}
 
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
-          <ProductCategoryPicker
-            categories={categories}
-            selectedIds={draft.categoryIds}
-            onChange={(ids) => updateDraft('categoryIds', ids)}
-            apiBase={apiBase}
-            token={token}
-          />
-        </section>
-
         {allProducts.length > 0 && (
-          <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <section className="order-5 space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-stone-800">ست پیشنهادی با این محصول</h3>
@@ -1072,7 +1000,129 @@ export function ProductEditorModal({
           </section>
         )}
 
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          </div>
+          <div className={isSplit ? 'min-w-0 space-y-5 lg:sticky lg:top-20' : 'contents'}>
+        <section className="order-2 space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-stone-800">قیمت‌گذاری، تخفیف و موجودی</h3>
+            {Number(draft.basePrice) > 0 && (
+              <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-600">
+                قیمت نهایی: {Number(draft.basePrice).toLocaleString('fa-IR')} تومان
+              </span>
+            )}
+          </div>
+          <div className={`grid gap-3.5 sm:grid-cols-2 ${isSplit ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">قیمت فروش (تومان) *</label>
+              <input required type="number" min={0} dir="ltr" value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">قیمت قبل از تخفیف (تومان)</label>
+              <input type="number" min={0} dir="ltr" value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-bold text-stone-600">وضعیت تخفیف</span>
+              <div
+                className={`flex h-10 w-full items-center justify-center rounded-xl border px-3 text-xs font-bold ${
+                  discountPercent
+                    ? 'border-pink-200 bg-pink-50 text-[var(--brand-primary-hover)]'
+                    : 'border-stone-200 bg-stone-50 text-stone-500'
+                }`}
+              >
+                {discountPercent ? `${discountPercent.toLocaleString('fa-IR')}٪ تخفیف فعال` : 'بدون تخفیف فعال'}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">
+                {draft.productType === 'VARIABLE' ? 'موجودی پیش‌فرض تنوع‌های جدید' : 'موجودی محصول ساده'}
+              </label>
+              <input type="number" min={0} dir="ltr" value={draft.totalStock} onChange={(e) => updateDraft('totalStock', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">نوع محصول</label>
+              <CustomSelect
+                value={draft.productType}
+                onChange={(val) => updateDraft('productType', val as ProductDraft['productType'])}
+                buttonClassName="h-10 rounded-xl py-2 text-xs"
+                options={[
+                  { value: 'SIMPLE', label: 'ساده' },
+                  { value: 'VARIABLE', label: 'دارای تنوع' },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">وضعیت انتشار</label>
+              <CustomSelect
+                value={draft.status}
+                onChange={(val) => updateDraft('status', val as ProductDraft['status'])}
+                buttonClassName="h-10 rounded-xl py-2 text-xs"
+                options={[
+                  { value: 'DRAFT', label: 'پیش‌نویس' },
+                  { value: 'PUBLISHED', label: 'منتشرشده' },
+                  { value: 'ARCHIVED', label: 'بایگانی' },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">SKU محصول</label>
+              <input dir="ltr" value={draft.sku} onChange={(e) => updateDraft('sku', e.target.value)} placeholder="CH-001" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-stone-600">کد حسابداری / انبار</label>
+              <input dir="ltr" value={draft.accountingCode} onChange={(e) => updateDraft('accountingCode', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2.5 border-t border-stone-100 pt-3">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                draft.isFeatured
+                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
+                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => updateDraft('isFeatured', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
+              <span>محصول منتخب</span>
+            </label>
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                draft.isSpecialOffer
+                  ? 'border-pink-200 bg-pink-50/80 text-[var(--brand-primary-hover)]'
+                  : 'border-stone-200 bg-stone-50/60 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              <input type="checkbox" checked={draft.isSpecialOffer} onChange={(e) => updateDraft('isSpecialOffer', e.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
+              <span>نمایش در پیشنهاد شگفت‌انگیز صفحه اول</span>
+            </label>
+          </div>
+          {draft.productType === 'SIMPLE' && variants.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-6 text-amber-800">
+              <span>
+                این محصول دارای <strong>{variants.length.toLocaleString('fa-IR')}</strong> تنوع ثبت‌شده است. برای حفظ SKUهای پارسیک، تنوع‌های قبلی به‌صورت خودکار حذف نمی‌شوند.
+              </span>
+              <button
+                type="button"
+                onClick={() => updateDraft('productType', 'VARIABLE')}
+                className="cursor-pointer rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
+              >
+                بازگشت به حالت دارای تنوع
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="order-4 space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-extrabold text-stone-800">دسته‌بندی‌های محصول</h3>
+          <ProductCategoryPicker
+            categories={categories}
+            selectedIds={draft.categoryIds}
+            onChange={(ids) => updateDraft('categoryIds', ids)}
+            apiBase={apiBase}
+            token={token}
+          />
+        </section>
+
+        <section className="order-6 space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-extrabold text-stone-800">بهینه‌سازی موتور جستجو (SEO)</h3>
@@ -1111,6 +1161,9 @@ export function ProductEditorModal({
             minWords={ux.seoMinProductWords}
           />
         </section>
+
+          </div>
+        </div>
 
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>

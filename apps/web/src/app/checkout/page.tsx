@@ -554,12 +554,12 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
             <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[11px] font-black text-brand">
                     ۱
                   </span>
                   <span>انتخاب آدرس تحویل سفارش</span>
                 </h2>
-                <Link href="/my-account" className="text-xs font-bold text-stone-500 transition hover:text-stone-900">
+                <Link href="/my-account" className="text-xs font-bold text-stone-500 transition hover:text-brand">
                   مدیریت آدرس‌ها
                 </Link>
               </div>
@@ -574,7 +574,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       onClick={() => setSelectedAddressId(addr.id)}
                       className={`cursor-pointer rounded-xl border p-4 text-right transition ${
                         active
-                          ? 'border-stone-900 bg-stone-50/80 shadow-2xs'
+                          ? 'border-brand/70 bg-pink-50/25 shadow-2xs'
                           : 'border-stone-200 bg-white hover:border-stone-300'
                       }`}
                     >
@@ -593,7 +593,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                   <button
                     type="button"
                     onClick={() => setShowAddressForm(true)}
-                    className="flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/40 px-4 py-4 text-xs font-bold text-stone-600 transition hover:border-stone-500 hover:bg-stone-50 hover:text-stone-900"
+                    className="flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/40 px-4 py-4 text-xs font-bold text-stone-600 transition hover:border-brand/50 hover:bg-pink-50/20 hover:text-brand"
                   >
                     <span className="text-lg font-medium leading-none">+</span>
                     <span>افزودن آدرس جدید</span>
@@ -668,7 +668,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
             {/* 2. Shipping Method */}
             <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
               <h2 className="mb-4 flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[11px] font-black text-brand">
                   ۲
                 </span>
                 <span>شیوه ارسال</span>
@@ -708,12 +708,12 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                         onClick={() => setShippingMethod(id)}
                         className={`cursor-pointer rounded-xl border p-4 text-right transition ${
                           active
-                            ? 'border-stone-900 bg-stone-50/80 shadow-2xs'
+                            ? 'border-brand/70 bg-pink-50/25 shadow-2xs'
                             : 'border-stone-200 bg-white hover:border-stone-300'
                         }`}
                       >
                         <span className="block text-sm font-extrabold text-stone-900">{rule.title}</span>
-                        <span className="mt-1 block text-xs font-medium text-stone-600">
+                        <span className="mt-1 block text-xs font-semibold text-emerald-700">
                           {rule.collect ? 'پس‌کرایه (پرداخت هنگام تحویل)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
                         </span>
                         {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 && (
@@ -732,7 +732,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
             {/* 3. Payment Gateway */}
             <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
               <h2 className="mb-4 flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[11px] font-black text-brand">
                   ۳
                 </span>
                 <span>انتخاب روش پرداخت</span>
@@ -741,23 +741,23 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
               {walletAvailable > 0 && gateway !== 'sandbox' && (
                 <label className={`mb-4 flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
                   useWallet
-                    ? 'border-emerald-400 bg-emerald-50/60'
-                    : 'border-stone-200 bg-stone-50/60 hover:border-stone-300'
+                    ? 'border-emerald-400 bg-emerald-50/80'
+                    : 'border-emerald-200/80 bg-emerald-50/40 hover:border-emerald-300'
                 }`}>
                   <div className="flex items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={useWallet}
                       onChange={(e) => setUseWallet(e.target.checked)}
-                      className="h-4 w-4 shrink-0 cursor-pointer accent-stone-900"
+                      className="h-4 w-4 shrink-0 cursor-pointer accent-emerald-600"
                     />
-                    <Wallet className={`h-4 w-4 shrink-0 ${useWallet ? 'text-emerald-600' : 'text-stone-500'}`} />
-                    <span className="text-xs font-extrabold text-stone-900">
+                    <Wallet className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span className="text-xs font-extrabold text-emerald-950">
                       استفاده از موجودی کیف پول چارقد
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-stone-600">
+                    <span className="rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200/70">
                       موجودی: {formatToman(walletAvailable)} تومان
                     </span>
                     {useWallet && (
@@ -809,7 +809,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                           }}
                           className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
                             active
-                              ? 'border-stone-900 bg-stone-50/80 shadow-2xs'
+                              ? 'border-brand/70 bg-pink-50/25 shadow-2xs'
                               : 'border-stone-200 bg-white hover:border-stone-300'
                           }`}
                         >

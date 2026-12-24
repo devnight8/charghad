@@ -1,9 +1,21 @@
 import type { MetadataRoute } from 'next';
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '@/lib/catalog';
+import { FALLBACK_CATEGORIES } from '@/lib/catalog';
+import { fetchLiveCategoryTree, fetchLiveProducts, type LiveCategoryNode } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
+
+function flattenCategories(nodes: LiveCategoryNode[]): string[] {
+  const out: string[] = [];
+  for (const n of nodes) {
+    if (n.slug) out.push(n.slug);
+    if (Array.isArray(n.children) && n.children.length > 0) {
+      out.push(...flattenCategories(n.children));
+    }
+  }
+  return out;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isSiteNoIndex(await fetchSiteSeo())) return [];
@@ -19,14 +31,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/refund-returns`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = FALLBACK_CATEGORIES.map((cat) => ({
-    url: `${SITE_URL}/${cat.slug}`,
+  const liveTree = await fetchLiveCategoryTree().catch(() => null);
+  const categorySlugs = Array.from(
+    new Set(
+      liveTree && liveTree.length > 0
+        ? flattenCategories(liveTree)
+        : FALLBACK_CATEGORIES.map((c) => c.slug),
+    ),
+  );
+  const categoryRoutes: MetadataRoute.Sitemap = categorySlugs.map((slug) => ({
+    url: `${SITE_URL}/${slug}`,
     lastModified: now,
     changeFrequency: 'daily',
     priority: 0.85,
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = FALLBACK_PRODUCTS.map((prod) => ({
+  const liveProducts = await fetchLiveProducts({ limit: 500 }, []).catch(() => []);
+  const productRoutes: MetadataRoute.Sitemap = liveProducts.map((prod) => ({
     url: `${SITE_URL}/product/${prod.slug}`,
     lastModified: now,
     changeFrequency: 'weekly',

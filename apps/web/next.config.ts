@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
       { source: '/hijab-style', destination: '/women-style', permanent: true },
       { source: '/mag/chador-size-guide', destination: '/mag/black-chador-models-size-guide', permanent: true },
       { source: '/mag/wedding-hijab-trends-1405', destination: '/mag/best-black-chador-fabric', permanent: true },
+      // Legacy WooCommerce / WordPress redirects (preserve Google SEO equity)
+      { source: '/product-category/:slug', destination: '/:slug', permanent: true },
+      { source: '/product-category/:parent/:slug', destination: '/:slug', permanent: true },
+      { source: '/cart-2', destination: '/cart', permanent: true },
+      { source: '/checkout-2', destination: '/checkout', permanent: true },
+      { source: '/my-account-2', destination: '/my-account', permanent: true },
+      { source: '/blog/:slug', destination: '/mag/:slug', permanent: true },
     ];
   },
   async rewrites() {

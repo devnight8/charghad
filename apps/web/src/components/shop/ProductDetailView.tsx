@@ -29,6 +29,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCard } from './ProductCard';
+import { ShareProductButton } from './ShareProductButton';
 import { ChadorComparisonModal, QuickSizeAssistantModal } from './ChadorComparisonModal';
 import { VirtualTryOnModal } from './VirtualTryOnModal';
 import { CompleteTheLook } from './CompleteTheLook';
@@ -547,6 +548,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                       <span>مقایسه مدل‌ها</span>
                     </button>
                   )}
+                  <ShareProductButton title={product.title} slug={product.slug} />
                   {product.sizeGuideRows && (
                     <button
                       type="button"

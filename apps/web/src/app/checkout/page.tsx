@@ -338,14 +338,28 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     e.preventDefault();
     const cleanPhone = normalizeDigits(addrPhone.trim()).replace(/\D/g, '');
     const cleanPostal = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
-    if (
-      !addrRecipient.trim() ||
-      !/^09\d{9}$/.test(cleanPhone) ||
-      !addrProvince.trim() ||
-      !addrCity.trim() ||
-      !addrFull.trim()
-    ) {
-      toast.error('تمام فیلدهای آدرس و اطلاعات گیرنده را به‌درستی وارد کنید');
+    if (!addrTitle.trim()) {
+      toast.error('لطفاً عنوان آدرس (مثلاً منزل یا محل کار) را وارد کنید.');
+      return;
+    }
+    if (!addrRecipient.trim()) {
+      toast.error('لطفاً نام و نام خانوادگی گیرنده را وارد کنید.');
+      return;
+    }
+    if (!/^09\d{9}$/.test(cleanPhone)) {
+      toast.error('شماره تماس گیرنده باید ۱۱ رقم باشد و با 09 شروع شود.');
+      return;
+    }
+    if (!addrProvince.trim() || !addrCity.trim()) {
+      toast.error('لطفاً استان و شهر را انتخاب کنید.');
+      return;
+    }
+    if (!cleanPostal) {
+      toast.error('لطفاً کد پستی ۱۰ رقمی را وارد کنید.');
+      return;
+    }
+    if (!addrFull.trim()) {
+      toast.error('لطفاً نشانی کامل را وارد کنید.');
       return;
     }
     const postalValid = ux.strictPostalCodeValidation
@@ -603,6 +617,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
               {showAddressForm && (
                 <form
+                  noValidate
                   onSubmit={handleSaveAddress}
                   className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-4 sm:grid-cols-2"
                 >

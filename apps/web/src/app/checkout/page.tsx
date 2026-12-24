@@ -64,15 +64,18 @@ export default function CheckoutPage() {
           aria-modal="true"
           aria-label="ورود یا ثبت‌نام برای تکمیل خرید"
         >
-          <div className="relative my-auto w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-2 shadow-2xl">
+          <div className="relative my-auto w-full max-w-4xl">
             <Link
               href="/cart"
               aria-label="بازگشت به سبد خرید"
-              className="absolute left-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+              title="بازگشت به سبد خرید"
+              className="absolute left-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-600 shadow-md backdrop-blur transition hover:bg-stone-100 hover:text-stone-900 sm:left-6 sm:top-6"
             >
               <X className="h-4 w-4" />
             </Link>
-            <CustomerLogin checkout />
+            <div className="[&>div]:!py-0 [&>div]:!px-0 [&>div>div]:shadow-2xl [&>div>div]:shadow-stone-950/35">
+              <CustomerLogin checkout />
+            </div>
           </div>
         </div>
       </div>

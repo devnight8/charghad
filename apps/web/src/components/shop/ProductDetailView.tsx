@@ -931,59 +931,126 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             {/* Review Cards */}
             <div className="space-y-4 lg:col-span-8">
               {reviews.length === 0 ? (
-                <p className="text-sm text-ink-muted">هنوز دیدگاهی ثبت نشده است. اولین نفر باشید!</p>
+                <div className="rounded-2xl border border-dashed border-stone-200 bg-stone-50/50 p-10 text-center">
+                  <Star className="mx-auto h-7 w-7 text-stone-300" />
+                  <p className="mt-2 text-sm font-bold text-stone-600">هنوز دیدگاهی ثبت نشده است</p>
+                  <p className="mt-1 text-xs text-stone-400">اولین نفری باشید که تجربه خرید خود را با دیگران به اشتراک می‌گذارد.</p>
+                </div>
               ) : (
-                reviews.map((rev) => (
-                  <div key={rev.id} className="rounded-xl border border-line-light p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-ink-heading">{rev.authorName}</span>
-                        {rev.isVerifiedBuyer && (
-                          <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
-                            خریدار
-                          </span>
+                reviews.map((rev) => {
+                  const formattedDate = (() => {
+                    if (!rev.createdAt) return '';
+                    const d = new Date(rev.createdAt);
+                    if (Number.isNaN(d.getTime())) return rev.createdAt;
+                    return new Intl.DateTimeFormat('fa-IR', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    }).format(d);
+                  })();
+                  const initials = (rev.authorName || 'ک').trim().charAt(0);
+                  return (
+                    <article
+                      key={rev.id}
+                      className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-2xs transition hover:border-stone-300"
+                    >
+                      {/* Header: Avatar + Author + Badges + Date */}
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-50 text-sm font-black text-brand ring-1 ring-pink-100">
+                            {initials}
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-extrabold text-stone-900">{rev.authorName}</span>
+                              {rev.isVerifiedBuyer && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  خریدار واقعی
+                                </span>
+                              )}
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  rev.isRecommended
+                                    ? 'bg-emerald-50/70 text-emerald-700'
+                                    : 'bg-rose-50/70 text-rose-700'
+                                }`}
+                              >
+                                {rev.isRecommended ? 'پیشنهاد می‌کنم' : 'پیشنهاد نمی‌کنم'}
+                              </span>
+                            </div>
+                            {/* Per-review Star Rating */}
+                            <div className="mt-1 flex items-center gap-0.5 text-amber-400" aria-label={`امتیاز ${rev.rating} از ۵`}>
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  className={`h-3.5 w-3.5 ${n <= rev.rating ? 'fill-current' : 'text-stone-200'}`}
+                                />
+                              ))}
+                              <span className="mr-1.5 text-[11px] font-bold text-stone-500">
+                                {rev.rating.toLocaleString('fa-IR')} از ۵
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {formattedDate && (
+                          <time className="text-[11px] font-medium text-stone-400">{formattedDate}</time>
                         )}
                       </div>
-                      <span className="text-xs text-ink-muted">{rev.createdAt}</span>
-                    </div>
 
-                    {rev.title && (
-                      <h4 className="mt-2 text-sm font-bold text-ink-heading">{rev.title}</h4>
-                    )}
-                    <p className="mt-1.5 text-sm leading-7 text-ink-body">{rev.body}</p>
-
-                    {rev.storeReply && (
-                      <div className="mt-3 rounded-lg border-r-4 border-brand bg-surface p-3 text-xs leading-6 text-ink-title">
-                        <strong className="text-brand">پاسخ فروشگاه: </strong>
-                        {rev.storeReply}
+                      {/* Review Content */}
+                      <div className="mt-4">
+                        {rev.title && (
+                          <h4 className="text-sm font-extrabold text-stone-900">{rev.title}</h4>
+                        )}
+                        <p className="mt-1.5 text-sm leading-7 text-stone-600">{rev.body}</p>
                       </div>
-                    )}
 
-                    <div className="mt-3 flex items-center justify-end gap-3 text-xs text-ink-muted">
-                      <span>آیا این دیدگاه مفید بود؟</span>
-                      <button
-                        type="button"
-                        onClick={() => handleVote(rev.id, 'yes')}
-                        className={`flex cursor-pointer items-center gap-1 transition ${
-                          votedIds[rev.id] === 'yes' ? 'font-bold text-green-600' : 'hover:text-green-600'
-                        }`}
-                      >
-                        <ThumbsUp className="h-3.5 w-3.5" />
-                        <span>بله ({rev.helpfulYes.toLocaleString('fa-IR')})</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleVote(rev.id, 'no')}
-                        className={`flex cursor-pointer items-center gap-1 transition ${
-                          votedIds[rev.id] === 'no' ? 'font-bold text-red-600' : 'hover:text-red-600'
-                        }`}
-                      >
-                        <ThumbsDown className="h-3.5 w-3.5" />
-                        <span>خیر ({rev.helpfulNo.toLocaleString('fa-IR')})</span>
-                      </button>
-                    </div>
-                  </div>
-                ))
+                      {/* Official Store Reply */}
+                      {rev.storeReply && (
+                        <div className="mt-4 rounded-2xl border border-pink-100 bg-pink-50/40 p-3.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-brand">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>پاسخ رسمی حجاب‌سرای چارقد</span>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-6 text-stone-700">{rev.storeReply}</p>
+                        </div>
+                      )}
+
+                      {/* Helpful Vote Actions */}
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                        <span className="text-[11px] font-medium text-stone-400">آیا این دیدگاه برایتان مفید بود؟</span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleVote(rev.id, 'yes')}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                              votedIds[rev.id] === 'yes'
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                : 'border-stone-200 bg-white text-stone-600 hover:border-emerald-300 hover:text-emerald-700'
+                            }`}
+                          >
+                            <ThumbsUp className="h-3.5 w-3.5" />
+                            <span>بله ({rev.helpfulYes.toLocaleString('fa-IR')})</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleVote(rev.id, 'no')}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                              votedIds[rev.id] === 'no'
+                                ? 'border-rose-300 bg-rose-50 text-rose-700'
+                                : 'border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-700'
+                            }`}
+                          >
+                            <ThumbsDown className="h-3.5 w-3.5" />
+                            <span>خیر ({rev.helpfulNo.toLocaleString('fa-IR')})</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
               )}
             </div>
           </div>

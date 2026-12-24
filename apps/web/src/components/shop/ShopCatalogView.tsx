@@ -345,33 +345,47 @@ export function ShopCatalogView({
       <ChadorComparisonModal open={comparisonOpen} onClose={() => setComparisonOpen(false)} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Product filters (Desktop Sidebar + Mobile Bottom Sheet) */}
-        {filtersOpen && (
-          <div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
-            onClick={() => setFiltersOpen(false)}
-          />
-        )}
+        {/* Product filters (Desktop Sidebar + Animated Mobile Bottom Sheet) */}
+        <div
+          aria-hidden={!filtersOpen}
+          className={`fixed inset-0 z-40 bg-black/45 backdrop-blur-xs transition-opacity duration-300 lg:hidden ${
+            filtersOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+          onClick={() => setFiltersOpen(false)}
+        />
         <aside
-          className={`${
-            filtersOpen
-              ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none'
-              : 'hidden'
-          } space-y-5 lg:block lg:col-span-3`}
+          className={`fixed inset-x-0 bottom-0 z-50 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 shadow-2xl transition-transform duration-300 ease-out [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:z-auto lg:block lg:col-span-3 lg:max-h-none lg:translate-y-0 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:transition-none space-y-4 ${
+            filtersOpen ? 'translate-y-0' : 'pointer-events-none translate-y-full lg:pointer-events-auto'
+          }`}
         >
-          <div className="mb-2 flex items-center justify-between lg:hidden">
-            <span className="text-sm font-black text-ink-heading">فیلتر محصولات</span>
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(false)}
-              aria-label="بستن فیلترها"
-              className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-stone-200 lg:hidden" />
+          <div className="mb-1 flex items-center justify-between border-b border-line-light pb-3 lg:hidden">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-brand" />
+              <span className="text-sm font-black text-ink-heading">فیلتر محصولات</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={resetFilters}
+                disabled={activeFilterCount === 0}
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted transition hover:text-brand disabled:opacity-40"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>پاک‌کردن</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="بستن فیلترها"
+                className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
-          <div className="rounded-2xl border border-line-light bg-white p-4 shadow-[0_8px_28px_rgba(30,24,24,0.035)] sm:p-5">
-            <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="lg:rounded-2xl lg:border lg:border-line-light lg:bg-white lg:p-5 lg:shadow-[0_8px_28px_rgba(30,24,24,0.035)]">
+            <div className="mb-5 hidden items-center justify-between gap-3 lg:flex">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/8 text-brand">
                   <SlidersHorizontal className="h-4 w-4" />
@@ -633,7 +647,7 @@ export function ShopCatalogView({
               <div className="flex min-w-0 items-center gap-3">
                 <span className="text-xs font-semibold text-ink-muted">مرتب‌سازی:</span>
                 <div
-                  className="flex max-w-full items-center gap-1 overflow-x-auto"
+                  className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   role="group"
                   aria-label="مرتب‌سازی محصولات"
                 >

@@ -498,9 +498,9 @@ export function V2Header() {
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="flex w-[370px] max-w-[93vw] flex-col p-3.5 shadow-2xl"
-              style={{ backgroundColor: header.backgroundColor, color: header.textColor }}
+              transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 flex w-[340px] max-w-[88vw] flex-col bg-white p-3.5 shadow-2xl will-change-transform"
+              style={{ backgroundColor: header.backgroundColor || '#ffffff', color: header.textColor }}
             >
               <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
                 <Link href="/" onClick={() => setMobileOpen(false)} aria-label={general.brandName}>
@@ -540,7 +540,7 @@ export function V2Header() {
                 </button>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {mobileTab === 'menu' ? (
                   <nav className="flex flex-col gap-1">
                     {header.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (

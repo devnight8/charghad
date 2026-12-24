@@ -196,7 +196,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             whileTap={{ scale: 0.96 }}
             type="button"
             onClick={handleQuickAdd}
-            className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition ${
+            className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-2.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
               justAdded
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#1C1917] text-white hover:bg-brand'
@@ -204,13 +204,15 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           >
             {justAdded ? (
               <>
-                <Check className="h-3.5 w-3.5" />
-                <span>به سبد خرید اضافه شد</span>
+                <Check className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">اضافه شد</span>
+                <span className="hidden sm:inline">به سبد خرید اضافه شد</span>
               </>
             ) : (
               <>
-                <Plus className="h-3.5 w-3.5" />
-                <span>افزودن سریع به سبد خرید</span>
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">افزودن به سبد</span>
+                <span className="hidden sm:inline">افزودن سریع به سبد خرید</span>
               </>
             )}
           </motion.button>

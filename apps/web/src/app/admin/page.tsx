@@ -2476,40 +2476,44 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5 text-left">
-                                  <div className="inline-flex items-center gap-1.5">
+                                  <div className="inline-flex items-center gap-1">
                                     <button
                                       type="button"
                                       disabled={syncingParsikId === p.id}
                                       onClick={() => void handleSyncSingleProductParsik(p.id, p.title)}
-                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
-                                      title="دریافت لحظه‌ای قیمت و موجودی این محصول از پارسیک"
+                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                                      title="به‌روزرسانی قیمت و موجودی از پارسیک"
+                                      aria-label={`به‌روزرسانی ${p.title} از پارسیک`}
                                     >
                                       <RefreshCw className={`h-3.5 w-3.5 ${syncingParsikId === p.id ? 'animate-spin' : ''}`} />
-                                      <span>{syncingParsikId === p.id ? 'در حال آپدیت...' : 'پارسیک'}</span>
                                     </button>
                                     <a
                                       href={`/product/${p.slug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
-                                      title="مشاهده صفحه محصول در تب جدید"
+                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
+                                      title="مشاهده صفحه محصول"
+                                      aria-label={`مشاهده ${p.title}`}
                                     >
-                                      <ExternalLink className="h-3.5 w-3.5" /> مشاهده
+                                      <ExternalLink className="h-3.5 w-3.5" />
                                     </a>
                                     <button
                                       type="button"
                                       onClick={() => setEditingProd(p)}
-                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                                      title="ویرایش محصول"
+                                      aria-label={`ویرایش ${p.title}`}
                                     >
-                                      <Edit3 className="h-3.5 w-3.5" /> ویرایش
+                                      <Edit3 className="h-3.5 w-3.5" />
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => void handleDeleteProduct(p.id, p.title)}
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white"
                                       title="حذف محصول"
+                                      aria-label={`حذف ${p.title}`}
                                     >
-                                      <Trash2 className="h-3.5 w-3.5" /> حذف
+                                      <Trash2 className="h-3.5 w-3.5" />
                                     </button>
                                   </div>
                                 </td>

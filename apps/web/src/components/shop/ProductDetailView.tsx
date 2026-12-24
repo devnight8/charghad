@@ -79,6 +79,14 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const relatedDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
   const recentSliderRef = useRef<HTMLDivElement>(null);
   const recentDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowMobileStickyBar(window.scrollY > 480);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const baseGalleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
   const galleryImages =
@@ -323,7 +331,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   };
 
   return (
-    <div className="store-container py-6 pb-24">
+    <div className="store-container py-6 pb-32 lg:pb-24">
       {/* Breadcrumb */}
       <nav className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <Link href="/" className="hover:text-brand">خانه</Link>
@@ -400,7 +408,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   type="button"
                   aria-label="تصاویر قبلی"
                   onClick={() => thumbRailRef.current?.scrollBy({ left: 180, behavior: 'smooth' })}
-                  className="absolute top-1/2 right-1.5 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
+                  className="hidden sm:flex absolute top-1/2 right-1.5 z-10 h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -444,7 +452,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   type="button"
                   aria-label="تصاویر بعدی"
                   onClick={() => thumbRailRef.current?.scrollBy({ left: -180, behavior: 'smooth' })}
-                  className="absolute top-1/2 left-1.5 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
+                  className="hidden sm:flex absolute top-1/2 left-1.5 z-10 h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-700 shadow-md backdrop-blur-xs transition hover:border-brand hover:text-brand"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -543,8 +551,8 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           {/* Variants Selector (Matches Charghad pills with inline stock & color swatches) */}
           {product.variants.length > 0 && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-ink-heading">
+              <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <span className="whitespace-nowrap text-sm font-bold text-ink-heading">
                   انتخاب گزینه:{' '}
                   <span className="font-semibold text-brand">{variantLabel}</span>
                 </span>
@@ -830,14 +838,14 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         ) : null;
 
         return (
-          <section className="mt-12 rounded-2xl border border-line-light bg-white p-6">
-            <div className="mb-6 flex flex-wrap gap-2 border-b border-line-light pb-3">
+          <section className="mt-12 rounded-2xl border border-line-light bg-white p-4 sm:p-6">
+            <div className="mb-6 flex flex-nowrap gap-2 overflow-x-auto border-b border-line-light pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`rounded-pill px-5 py-2 text-sm font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-pill px-4 py-2 text-xs font-bold transition sm:px-5 sm:text-sm ${
                     activeTab === tab.id
                       ? 'bg-brand text-white'
                       : 'bg-surface text-ink-title hover:bg-surface-hover'
@@ -1089,10 +1097,6 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
         </section>
       )}
-      <div className="fixed inset-x-0 bottom-16 z-20 flex items-center justify-between border-t bg-white p-3 lg:hidden">
-        <b>{formatToman(activePrice)} تومان</b>
-        <button disabled={activeStock <= 0} onClick={handleAddToCart} className="rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{activeStock > 0 ? 'افزودن به سبد' : 'ناموجود'}</button>
-      </div>
       {relatedProducts.length > 0 && (
         <section className="mt-12">
           <div className="mb-5 flex items-center justify-between gap-3">
@@ -1432,9 +1436,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         }}
       />
 
-      {/* Sticky Mobile Buy Bar */}
+      {/* Sticky Mobile Buy Bar (appears above bottom nav only after scrolling past hero) */}
       {ux.showStickyBuyBar && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden">
+        <div
+          className={`fixed inset-x-0 bottom-[60px] z-30 border-t border-stone-200 bg-white/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-300 lg:hidden ${
+            showMobileStickyBar ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'
+          }`}
+        >
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="truncate text-[11px] text-stone-500">{variantLabel || product.title}</div>

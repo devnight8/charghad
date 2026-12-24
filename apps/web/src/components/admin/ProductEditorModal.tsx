@@ -117,6 +117,18 @@ const EMPTY_DRAFT: ProductDraft = {
 const fieldClass =
   'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)]';
 
+function normalizeDigits(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\D/g, '');
+}
+
+function formatPriceInput(value: string): string {
+  const digits = normalizeDigits(value);
+  return digits ? Number(digits).toLocaleString('en-US') : '';
+}
+
 function getDraft(product: AdminProductEditorData | null): ProductDraft {
   if (!product) return EMPTY_DRAFT;
   return {
@@ -896,9 +908,9 @@ export function ProductEditorModal({
                         </div>
                       )}
                     </div>
-                    <input aria-label="قیمت تنوع" type="number" min={0} dir="ltr" value={variant.price} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} className={`${fieldClass} text-left font-mono`} />
-                    <input aria-label="قیمت قبل از تخفیف تنوع" type="number" min={0} dir="ltr" value={variant.compareAtPrice} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: e.target.value } : item))} placeholder="اختیاری" className={`${fieldClass} text-left font-mono`} />
-                    <input aria-label="موجودی تنوع" type="number" min={0} dir="ltr" value={variant.stock} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} className={`${fieldClass} text-left font-mono`} />
+                    <input aria-label="قیمت تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.price)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, price: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
+                    <input aria-label="قیمت قبل از تخفیف تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.compareAtPrice)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: clean } : item)); }} placeholder="اختیاری" className={`${fieldClass} text-left font-mono placeholder:text-right placeholder:font-sans`} />
+                    <input aria-label="موجودی تنوع" type="text" inputMode="numeric" dir="ltr" value={variant.stock} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
                     <div className="flex items-center gap-2">
                       <label className="flex items-center gap-1 text-[10px] text-stone-600">
                         <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[var(--brand-primary)]" />
@@ -1014,11 +1026,11 @@ export function ProductEditorModal({
           <div className={`grid gap-3.5 sm:grid-cols-2 ${isSplit ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-stone-600">قیمت فروش (تومان) *</label>
-              <input required type="number" min={0} dir="ltr" value={draft.basePrice} onChange={(e) => updateDraft('basePrice', e.target.value)} className={`${fieldClass} h-10 text-left font-mono`} />
+              <input required type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(draft.basePrice)} onChange={(e) => updateDraft('basePrice', normalizeDigits(e.target.value))} placeholder="مثلاً 1,250,000" className={`${fieldClass} h-10 text-left font-mono placeholder:text-right placeholder:font-sans`} />
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-stone-600">قیمت قبل از تخفیف (تومان)</label>
-              <input type="number" min={0} dir="ltr" value={draft.compareAtPrice} onChange={(e) => updateDraft('compareAtPrice', e.target.value)} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono`} />
+              <input type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(draft.compareAtPrice)} onChange={(e) => updateDraft('compareAtPrice', normalizeDigits(e.target.value))} placeholder="اختیاری" className={`${fieldClass} h-10 text-left font-mono placeholder:text-right placeholder:font-sans`} />
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-[11px] font-bold text-stone-600">وضعیت تخفیف</span>

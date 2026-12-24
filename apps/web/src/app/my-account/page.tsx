@@ -204,11 +204,21 @@ export default function MyAccountPage() {
   }, [user]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && user) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const redirectTo = params.get('redirect') || '';
+        if (redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
+          window.location.replace(redirectTo);
+          return;
+        }
+      } catch {
+        // ignore URL parsing errors
+      }
       refreshProfile();
       loadAccountData();
     }
-  }, [isAuthenticated, loadAccountData]);
+  }, [isAuthenticated, user, loadAccountData, refreshProfile]);
 
   if (isLoading) return <p className="p-10 text-center" role="status">در حال بررسی ورود…</p>;
   if (!isAuthenticated || !user) return <CustomerLogin />;

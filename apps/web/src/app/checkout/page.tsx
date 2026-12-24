@@ -29,12 +29,57 @@ import { formatToman } from '@/lib/catalog';
 type CheckoutQuote = { subtotal: number; discountAmount: number; shipping: ShippingSettings; walletBalance: number };
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { isLoading, isAuthenticated, token } = useAuth();
+  const { ux } = useSiteConfig();
+  const needsLogin = !isLoading && (!isAuthenticated || !token || token.startsWith('dev-jwt-'));
+  const isRedirectMode = ux.checkoutAuthMode === 'redirect';
+
+  useEffect(() => {
+    if (needsLogin && isRedirectMode) {
+      router.replace('/my-account?redirect=/checkout');
+    }
+  }, [needsLogin, isRedirectMode, router]);
 
   if (isLoading) return <p className="p-10 text-center" role="status">در حال بررسی ورود…</p>;
-  if (!isAuthenticated || !token || token.startsWith('dev-jwt-')) return <CustomerLogin checkout />;
 
-  return <CheckoutAccount key={token} token={token} />;
+  if (needsLogin) {
+    if (isRedirectMode) {
+      return (
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-10 text-center" role="status">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-stone-200 border-t-[var(--brand-primary)]" />
+          <p className="text-sm font-bold text-stone-700">در حال انتقال به صفحه ورود و ثبت‌نام…</p>
+          <Link href="/my-account?redirect=/checkout" className="text-xs font-bold text-[var(--brand-primary)] underline">
+            اگر منتقل نشدید اینجا کلیک کنید
+          </Link>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-[70vh] bg-stone-50/70">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-stone-900/55 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ورود یا ثبت‌نام برای تکمیل خرید"
+        >
+          <div className="relative my-auto w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-2 shadow-2xl">
+            <Link
+              href="/cart"
+              aria-label="بازگشت به سبد خرید"
+              className="absolute left-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+            >
+              <X className="h-4 w-4" />
+            </Link>
+            <CustomerLogin checkout />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <CheckoutAccount key={token} token={token!} />;
 }
 
 function CheckoutAccount({ token }: { token: string }) {

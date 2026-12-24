@@ -397,6 +397,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
   const [productQuickFilter, setProductQuickFilter] = useState<'all' | 'zero-price' | 'out-of-stock'>('all');
+  const [syncingParsikId, setSyncingParsikId] = useState<string | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerRoleFilter, setCustomerRoleFilter] = useState<'ALL' | 'CUSTOMER' | 'STAFF' | 'ADMIN'>('ALL');
   const [customerOrderFilter, setCustomerOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
@@ -1210,6 +1211,28 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         }
       },
     });
+  };
+
+  const handleSyncSingleProductParsik = async (productId: string, title: string) => {
+    if (!token || syncingParsikId) return;
+    setSyncingParsikId(productId);
+    try {
+      const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}/parsik-sync`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        toast.success(data.message || `«${title}» از پارسیک به‌روزرسانی شد.`);
+        await fetchAll();
+      } else {
+        toast.error(typeof data?.message === 'string' ? data.message : 'همگام‌سازی این محصول از پارسیک ناموفق بود.');
+      }
+    } catch {
+      toast.error('خطا در ارتباط با سرور برای همگام‌سازی پارسیک.');
+    } finally {
+      setSyncingParsikId(null);
+    }
   };
 
   const handleBulkDeleteProducts = () => {
@@ -2454,6 +2477,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 </td>
                                 <td className="px-5 py-3.5 text-left">
                                   <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={syncingParsikId === p.id}
+                                      onClick={() => void handleSyncSingleProductParsik(p.id, p.title)}
+                                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                                      title="دریافت لحظه‌ای قیمت و موجودی این محصول از پارسیک"
+                                    >
+                                      <RefreshCw className={`h-3.5 w-3.5 ${syncingParsikId === p.id ? 'animate-spin' : ''}`} />
+                                      <span>{syncingParsikId === p.id ? 'در حال آپدیت...' : 'پارسیک'}</span>
+                                    </button>
                                     <a
                                       href={`/product/${p.slug}`}
                                       target="_blank"

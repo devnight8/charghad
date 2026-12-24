@@ -600,17 +600,16 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                     </button>
                   );
                 })}
+                {!showAddressForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddressForm(true)}
+                    className="flex min-h-[104px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-brand/50 px-4 py-3 text-xs font-bold text-brand transition hover:bg-pink-50"
+                  >
+                    + افزودن آدرس جدید
+                  </button>
+                )}
               </div>
-
-              {!showAddressForm && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddressForm(true)}
-                  className="mt-3 w-full rounded-xl border border-dashed border-brand/50 py-3 text-xs font-bold text-brand hover:bg-pink-50"
-                >
-                  + افزودن آدرس جدید
-                </button>
-              )}
 
               {showAddressForm && (
                 <form

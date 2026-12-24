@@ -157,11 +157,6 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [sandbox, setSandbox] = useState<{ authority: string; amount: number; orderNumber: string } | null>(null);
-  const [openStep, setOpenStep] = useState<1 | 2 | 3>(1);
-  const layoutStyle = ux.checkoutLayoutStyle || 'digikala';
-  const isDigikala = layoutStyle === 'digikala';
-  const isSidebarBar = layoutStyle === 'sidebar-bar';
-  const isAccordion = layoutStyle === 'accordion';
 
   useEffect(() => {
     fetch(`${API_BASE}/payments/options`, { cache: 'no-store' })
@@ -568,391 +563,266 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className={isDigikala ? 'divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200/90 bg-white lg:col-span-8' : 'space-y-4 lg:col-span-8'}>
+          <div className="space-y-6 lg:col-span-8">
             {/* 1. Address Selection */}
-            <div className={isDigikala ? 'p-5' : 'rounded-2xl border border-stone-200/80 bg-white p-5'}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
-                    ۱
-                  </span>
-                  <span>انتخاب آدرس تحویل سفارش</span>
+            <div className="rounded-2xl border border-line-light bg-white p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-ink-heading">
+                  <MapPin className="h-5 w-5 text-brand" />
+                  <span>۱. انتخاب آدرس تحویل سفارش</span>
                 </h2>
-                <div className="flex items-center gap-3">
-                  {isAccordion && openStep !== 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setOpenStep(1)}
-                      className="cursor-pointer rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:bg-stone-50"
-                    >
-                      تغییر
-                    </button>
-                  )}
-                  <Link href="/my-account" className="text-xs font-bold text-stone-500 transition hover:text-stone-900">
-                    مدیریت آدرس‌ها
-                  </Link>
-                </div>
+                <Link href="/my-account" className="text-xs font-bold text-brand hover:underline">
+                  مدیریت آدرس‌ها
+                </Link>
               </div>
 
-              {isAccordion && openStep !== 1 ? (() => {
-                const chosen = addresses.find((a) => a.id === (selectedAddressId || addresses[0]?.id)) || addresses[0];
-                return chosen ? (
-                  <p className="mt-2.5 truncate pr-8 text-xs text-stone-600">
-                    <b className="text-stone-900">{chosen.title}:</b> {chosen.province}، {chosen.city} — {chosen.fullAddress}
-                  </p>
-                ) : (
-                  <p className="mt-2.5 pr-8 text-xs text-amber-700">هنوز آدرسی انتخاب نشده است.</p>
-                );
-              })() : (
-                <div className="mt-4">
-                  <div className={isDigikala ? 'divide-y divide-stone-100 border-t border-stone-100' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
-                    {addresses.map((addr) => {
-                      const active = (selectedAddressId || addresses[0]?.id) === addr.id;
-                      const cardCls = isDigikala
-                        ? `flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-right transition ${active ? 'bg-stone-50/70 px-3 -mx-3 rounded-xl' : 'hover:bg-stone-50/40'}`
-                        : isSidebarBar
-                          ? `cursor-pointer rounded-xl border p-4 text-right transition ${active ? 'border-stone-200 border-r-4 border-r-brand bg-pink-50/15' : 'border-stone-200 bg-white hover:border-stone-300'}`
-                          : `cursor-pointer rounded-xl border p-4 text-right transition ${active ? 'border-brand/60 bg-pink-50/20' : 'border-stone-200 bg-white hover:border-stone-300'}`;
-                      return (
-                        <button
-                          key={addr.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAddressId(addr.id);
-                            if (isAccordion) setOpenStep(2);
-                          }}
-                          className={cardCls}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-extrabold text-stone-900">{addr.title}</p>
-                            <p className="mt-1 text-xs leading-6 text-stone-600">
-                              {addr.province}، {addr.city} — {addr.fullAddress}
-                            </p>
-                            <p className="mt-1 text-[11px] text-stone-400">
-                              {addr.recipientName} | <span dir="ltr">{addr.postalCode}</span>
-                            </p>
-                          </div>
-                          {active && (
-                            <span className="shrink-0 rounded-full bg-stone-900 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                              انتخاب شده
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-
-                    {!showAddressForm && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAddressForm(true)}
-                        className={
-                          isDigikala
-                            ? 'flex w-full cursor-pointer items-center justify-center gap-1.5 py-3 text-xs font-bold text-stone-600 transition hover:text-stone-900'
-                            : 'flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/40 px-4 py-4 text-xs font-bold text-stone-600 transition hover:border-stone-500 hover:bg-stone-50 hover:text-stone-900'
-                        }
-                      >
-                        <span className="text-base font-medium leading-none">+</span>
-                        <span>افزودن آدرس جدید</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {showAddressForm && (
-                    <form
-                      noValidate
-                      onSubmit={handleSaveAddress}
-                      className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-4 sm:grid-cols-2"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {addresses.map((addr) => {
+                  const active = (selectedAddressId || addresses[0]?.id) === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => setSelectedAddressId(addr.id)}
+                      className={`cursor-pointer rounded-xl border p-4 text-right transition ${
+                        active
+                          ? 'border-2 border-brand bg-pink-50/30'
+                          : 'border-line-light bg-surface hover:border-brand/40'
+                      }`}
                     >
-                      <input
-                        required
-                        value={addrTitle}
-                        onChange={(e) => setAddrTitle(e.target.value)}
-                        placeholder="عنوان آدرس (منزل / محل کار)"
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900"
-                      />
-                      <input
-                        required
-                        value={addrRecipient}
-                        onChange={(e) => setAddrRecipient(e.target.value)}
-                        placeholder="نام و نام خانوادگی گیرنده"
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900"
-                      />
-                      <input
-                        required
-                        dir="ltr"
-                        inputMode="tel"
-                        maxLength={11}
-                        value={addrPhone}
-                        onChange={(e) => setAddrPhone(e.target.value)}
-                        placeholder="شماره تماس گیرنده"
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900"
-                      />
-                      <IranLocationSelect
-                        province={addrProvince}
-                        city={addrCity}
-                        onProvinceChange={setAddrProvince}
-                        onCityChange={setAddrCity}
-                        selectClassName="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900"
-                      />
-                      <input
-                        required
-                        dir="ltr"
-                        inputMode="numeric"
-                        maxLength={10}
-                        value={addrPostal}
-                        onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
-                        placeholder="کد پستی ۱۰ رقمی (بدون خط تیره)"
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900"
-                      />
-                      <textarea
-                        required
-                        rows={3}
-                        value={addrFull}
-                        onChange={(e) => setAddrFull(e.target.value)}
-                        placeholder="نشانی کامل: خیابان، کوچه، پلاک، واحد"
-                        className="resize-none rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-stone-900 sm:col-span-2"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-stone-900 py-3 text-xs font-bold text-white transition hover:bg-stone-800 sm:col-span-2"
-                      >
-                        ذخیره آدرس و استفاده برای این سفارش
-                      </button>
-                    </form>
-                  )}
-                </div>
+                      <p className="text-sm font-extrabold text-ink-heading">{addr.title}</p>
+                      <p className="mt-1 text-xs leading-6 text-ink-body">
+                        {addr.province}، {addr.city} — {addr.fullAddress}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-ink-muted">
+                        {addr.recipientName} | {addr.postalCode}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!showAddressForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddressForm(true)}
+                  className="mt-3 w-full rounded-xl border border-dashed border-brand/50 py-3 text-xs font-bold text-brand hover:bg-pink-50"
+                >
+                  + افزودن آدرس جدید
+                </button>
+              )}
+
+              {showAddressForm && (
+                <form
+                  noValidate
+                  onSubmit={handleSaveAddress}
+                  className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-line-light bg-surface/40 p-4 sm:grid-cols-2"
+                >
+                  <input
+                    required
+                    value={addrTitle}
+                    onChange={(e) => setAddrTitle(e.target.value)}
+                    placeholder="عنوان آدرس (منزل / محل کار)"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    value={addrRecipient}
+                    onChange={(e) => setAddrRecipient(e.target.value)}
+                    placeholder="نام و نام خانوادگی گیرنده"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    dir="ltr"
+                    inputMode="tel"
+                    maxLength={11}
+                    value={addrPhone}
+                    onChange={(e) => setAddrPhone(e.target.value)}
+                    placeholder="شماره تماس گیرنده"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <IranLocationSelect
+                    province={addrProvince}
+                    city={addrCity}
+                    onProvinceChange={setAddrProvince}
+                    onCityChange={setAddrCity}
+                    selectClassName="w-full rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <input
+                    required
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={addrPostal}
+                    onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
+                    placeholder="کد پستی ۱۰ رقمی (بدون خط تیره)"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                  <textarea
+                    required
+                    rows={3}
+                    value={addrFull}
+                    onChange={(e) => setAddrFull(e.target.value)}
+                    placeholder="نشانی کامل: خیابان، کوچه، پلاک، واحد"
+                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand sm:col-span-2"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-brand py-3 text-xs font-bold text-white hover:bg-brand-hover sm:col-span-2"
+                  >
+                    ذخیره آدرس و استفاده برای این سفارش
+                  </button>
+                </form>
               )}
             </div>
 
             {/* 2. Shipping Method */}
-            <div className={isDigikala ? 'p-5' : 'rounded-2xl border border-stone-200/80 bg-white p-5'}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
-                    ۲
-                  </span>
-                  <span>شیوه ارسال</span>
-                </h2>
-                {isAccordion && openStep !== 2 && (
+            <div className="rounded-2xl border border-line-light bg-white p-5">
+              <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink-heading">
+                <Truck className="h-5 w-5 text-brand" />
+                <span>۲. شیوه ارسال</span>
+              </h2>
+              {!quote && !quoteError ? (
+                <div className="grid gap-3 sm:grid-cols-2" aria-label="در حال بارگذاری شیوه‌های ارسال">
+                  <div className="h-24 animate-pulse rounded-xl border border-line-light bg-stone-100/80" />
+                  <div className="h-24 animate-pulse rounded-xl border border-line-light bg-stone-100/80" />
+                </div>
+              ) : quoteError ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+                  <span>{quoteError}</span>
                   <button
                     type="button"
-                    onClick={() => setOpenStep(2)}
-                    className="cursor-pointer rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:bg-stone-50"
+                    onClick={() => setQuoteAttempt((prev) => prev + 1)}
+                    className="cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-amber-900 shadow-2xs ring-1 ring-amber-200 transition hover:bg-amber-100"
                   >
-                    تغییر
+                    تلاش مجدد
                   </button>
-                )}
-              </div>
-
-              {isAccordion && openStep !== 2 ? (
-                <p className="mt-2.5 pr-8 text-xs text-stone-600">
-                  {quote?.shipping[shippingMethod]?.title || 'انتخاب نشده'}
-                </p>
+                </div>
+              ) : methods.length === 0 ? (
+                <div className="rounded-xl border border-line-light bg-surface p-4 text-xs text-ink-muted">
+                  در حال حاضر هیچ شیوه ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
+                </div>
               ) : (
-                <div className="mt-4">
-                  {!quote && !quoteError ? (
-                    <div className="grid gap-3 sm:grid-cols-2" aria-label="در حال بارگذاری شیوه‌های ارسال">
-                      <div className="h-20 animate-pulse rounded-xl border border-stone-200 bg-stone-100/80" />
-                      <div className="h-20 animate-pulse rounded-xl border border-stone-200 bg-stone-100/80" />
-                    </div>
-                  ) : quoteError ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
-                      <span>{quoteError}</span>
-                      <button
-                        type="button"
-                        onClick={() => setQuoteAttempt((prev) => prev + 1)}
-                        className="cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-amber-900 shadow-2xs ring-1 ring-amber-200 transition hover:bg-amber-100"
-                      >
-                        تلاش مجدد
+                <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
+                  {methods.map(id => {
+                    const rule = quote!.shipping[id];
+                    const fee = shippingFee(rule, quote!.subtotal - quote!.discountAmount);
+                    const active = shippingMethod === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={active} disabled={submitting}
+                        onClick={() => setShippingMethod(id)}
+                        className={`rounded-xl border p-4 text-right transition ${active ? 'border-brand bg-pink-50/30 ring-1 ring-brand' : 'border-line-light bg-surface'}`}>
+                        <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
+                        <span className="mt-1 block text-xs leading-6 text-emerald-700">
+                          {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
+                        </span>
+                        {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
+                          <span className="block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
+                        {rule.description && <span className="block text-xs leading-6 text-ink-muted">{rule.description}</span>}
                       </button>
-                    </div>
-                  ) : methods.length === 0 ? (
-                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-500">
-                      در حال حاضر هیچ شیوه ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
-                    </div>
-                  ) : (
-                    <div className={isDigikala ? 'divide-y divide-stone-100 border-t border-stone-100' : methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
-                      {methods.map(id => {
-                        const rule = quote!.shipping[id];
-                        const fee = shippingFee(rule, quote!.subtotal - quote!.discountAmount);
-                        const active = shippingMethod === id;
-                        const cls = isDigikala
-                          ? `flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-right transition ${active ? 'bg-stone-50/70 px-3 -mx-3 rounded-xl' : 'hover:bg-stone-50/40'}`
-                          : isSidebarBar
-                            ? `cursor-pointer rounded-xl border p-4 text-right transition ${active ? 'border-stone-200 border-r-4 border-r-brand bg-pink-50/15' : 'border-stone-200 bg-white hover:border-stone-300'}`
-                            : `cursor-pointer rounded-xl border p-4 text-right transition ${active ? 'border-brand/60 bg-pink-50/20' : 'border-stone-200 bg-white hover:border-stone-300'}`;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            aria-pressed={active}
-                            disabled={submitting}
-                            onClick={() => {
-                              setShippingMethod(id);
-                              if (isAccordion) setOpenStep(3);
-                            }}
-                            className={cls}
-                          >
-                            <div>
-                              <span className="block text-sm font-extrabold text-stone-900">{rule.title}</span>
-                              <span className="mt-1 block text-xs font-medium text-stone-600">
-                                {rule.collect ? 'پس‌کرایه (پرداخت هنگام تحویل)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
-                              </span>
-                              {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 && (
-                                <span className="mt-0.5 block text-[11px] text-stone-400">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>
-                              )}
-                              {rule.description && (
-                                <span className="mt-0.5 block text-[11px] text-stone-400">{rule.description}</span>
-                              )}
-                            </div>
-                            {active && (
-                              <span className="shrink-0 rounded-full bg-stone-900 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                                انتخاب شده
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                    );
+                  })}
                 </div>
               )}
             </div>
 
             {/* 3. Payment Gateway */}
-            <div className={isDigikala ? 'p-5' : 'rounded-2xl border border-stone-200/80 bg-white p-5'}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2.5 text-sm font-extrabold text-stone-900">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-black text-stone-700">
-                    ۳
-                  </span>
-                  <span>انتخاب روش پرداخت</span>
-                </h2>
-                {isAccordion && openStep !== 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setOpenStep(3)}
-                    className="cursor-pointer rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:bg-stone-50"
-                  >
-                    تغییر
-                  </button>
-                )}
-              </div>
-
-              {isAccordion && openStep !== 3 ? (
-                <p className="mt-2.5 pr-8 text-xs text-stone-600">
-                  {gateway === 'sepehr' ? sepehrTitle : gateway === 'card' ? 'کارت به کارت' : gateway === 'sandbox' ? 'درگاه تستی' : 'انتخاب نشده'}
-                  {useWallet ? ' + کیف پول' : ''}
-                </p>
-              ) : (
-                <div className="mt-4">
-                  {/* Optional Wallet Balance Payment Toggle */}
-                  {walletAvailable > 0 && gateway !== 'sandbox' && (
-                    <label className={`mb-4 flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
-                      useWallet
-                        ? 'border-emerald-400 bg-emerald-50/75'
-                        : 'border-stone-200 bg-stone-50/60 hover:border-stone-300'
-                    }`}>
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={useWallet}
-                          onChange={(e) => setUseWallet(e.target.checked)}
-                          className="h-4 w-4 shrink-0 cursor-pointer accent-emerald-600"
-                        />
-                        <Wallet className={`h-4 w-4 shrink-0 ${useWallet ? 'text-emerald-600' : 'text-stone-500'}`} />
-                        <span className="text-xs font-extrabold text-stone-900">
-                          استفاده از موجودی کیف پول چارقد
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold text-stone-700 ring-1 ring-stone-200">
-                          موجودی: {formatToman(walletAvailable)} تومان
-                        </span>
-                        {useWallet && (
-                          <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                            -{formatToman(walletDeduction)} تومان
-                          </span>
-                        )}
-                      </div>
-                    </label>
-                  )}
-
-                  {(() => {
-                    const availableGateways = [
-                      ...(sepehrEnabled ? [{ id: 'sepehr', label: sepehrTitle, sub: sepehrDesc }] : []),
-                      ...(cardEnabled ? [{ id: 'card', label: 'کارت به کارت', sub: 'واریز و ثبت کد پیگیری برای تأیید فروشگاه' }] : []),
-                      ...(showSandbox ? [{ id: 'sandbox', label: 'درگاه پرداخت تستی', sub: 'موفق یا ناموفق، بدون کسر وجه' }] : []),
-                    ];
-
-                    if (!optionsLoaded) {
-                      return (
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
-                          <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
-                        </div>
-                      );
-                    }
-
-                    if (availableGateways.length === 0) {
-                      return (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-800">
-                          در حال حاضر هیچ درگاه پرداختی فعال نیست. لطفاً از پنل مدیریت → درگاه‌های پرداخت یک روش پرداخت را فعال کنید.
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div className={isDigikala ? 'divide-y divide-stone-100 border-t border-stone-100' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
-                        {availableGateways.map((gw) => {
-                          const active = gateway === gw.id;
-                          const cls = isDigikala
-                            ? `flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-right transition ${active ? 'bg-stone-50/70 px-3 -mx-3 rounded-xl' : 'hover:bg-stone-50/40'}`
-                            : isSidebarBar
-                              ? `cursor-pointer rounded-xl border p-3.5 text-right transition ${active ? 'border-stone-200 border-r-4 border-r-brand bg-pink-50/15' : 'border-stone-200 bg-white hover:border-stone-300'}`
-                              : `cursor-pointer rounded-xl border p-3.5 text-right transition ${active ? 'border-brand/60 bg-pink-50/20' : 'border-stone-200 bg-white hover:border-stone-300'}`;
-                          return (
-                            <button
-                              key={gw.id}
-                              type="button"
-                              disabled={submitting}
-                              aria-pressed={active}
-                              onClick={() => {
-                                if (gw.id === 'sandbox') setUseWallet(false);
-                                setGateway(gw.id as typeof gateway);
-                              }}
-                              className={cls}
-                            >
-                              <div>
-                                <p className="text-xs font-extrabold text-stone-900">{gw.label}</p>
-                                <p className="mt-0.5 text-[11px] text-stone-500">{gw.sub}</p>
-                              </div>
-                              {active && (
-                                <span className="shrink-0 rounded-full bg-stone-900 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                                  انتخاب شده
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
-
-                  <div className="mt-5">
-                    <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                      توضیحات سفارش (اختیاری)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="اگر نکته‌ای درباره زمان تحویل یا بسته‌بندی دارید بنویسید..."
-                      className="w-full resize-none rounded-xl border border-stone-200 bg-stone-50/50 p-3 text-xs transition placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
+            <div className="rounded-2xl border border-line-light bg-white p-5">
+              <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink-heading">
+                <CreditCard className="h-5 w-5 text-brand" />
+                <span>۳. انتخاب درگاه پرداخت اینترنتی</span>
+              </h2>
+              {/* Optional Wallet Balance Payment Toggle */}
+              {walletAvailable > 0 && gateway !== 'sandbox' && (
+                <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={useWallet}
+                      onChange={(e) => setUseWallet(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-600"
                     />
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                        <Wallet className="h-4 w-4 text-emerald-600" />
+                        استفاده از موجودی کیف پول چارقد
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-emerald-700">
+                        موجودی قابل استفاده: <b>{formatToman(walletAvailable)} تومان</b>
+                      </p>
+                    </div>
                   </div>
-                </div>
+                  {useWallet && (
+                    <span className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white">
+                      -{formatToman(walletDeduction)} تومان
+                    </span>
+                  )}
+                </label>
               )}
+
+              {(() => {
+                const availableGateways = [
+                  ...(sepehrEnabled ? [{ id: 'sepehr', label: sepehrTitle, sub: sepehrDesc }] : []),
+                  ...(cardEnabled ? [{ id: 'card', label: 'کارت به کارت', sub: 'واریز و ثبت کد پیگیری برای تأیید فروشگاه' }] : []),
+                  ...(showSandbox ? [{ id: 'sandbox', label: 'درگاه پرداخت تستی', sub: 'موفق یا ناموفق، بدون کسر وجه' }] : []),
+                ];
+
+                if (!optionsLoaded) {
+                  return (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
+                      <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
+                    </div>
+                  );
+                }
+
+                if (availableGateways.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-800">
+                      در حال حاضر هیچ درگاه پرداختی فعال نیست. لطفاً از پنل مدیریت → درگاه‌های پرداخت یک روش پرداخت را فعال کنید.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {availableGateways.map((gw) => (
+                      <button
+                        key={gw.id}
+                        type="button"
+                        disabled={submitting}
+                        aria-pressed={gateway === gw.id}
+                        onClick={() => {
+                          if (gw.id === 'sandbox') setUseWallet(false);
+                          setGateway(gw.id as typeof gateway);
+                        }}
+                        className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
+                          gateway === gw.id
+                            ? 'border-2 border-brand bg-pink-50/30'
+                            : 'border-line-light bg-surface'
+                        }`}
+                      >
+                        <p className="text-xs font-extrabold text-ink-heading">{gw.label}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">{gw.sub}</p>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+
+              <div className="mt-4">
+                <label className="mb-1.5 block text-xs font-bold text-ink-heading">
+                  توضیحات سفارش (اختیاری)
+                </label>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="اگر نکته‌ای درباره زمان تحویل یا بسته‌بندی دارید بنویسید..."
+                  className="w-full rounded-xl border border-line bg-surface p-3 text-xs focus:border-brand focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 

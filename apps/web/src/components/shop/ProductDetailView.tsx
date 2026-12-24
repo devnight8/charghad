@@ -602,7 +602,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
                 {[...product.variants]
                   .sort((a, b) => {
                     const labelA = a.attributes.map((x) => x.label).join(' ');
@@ -626,7 +626,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
-                      className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-bold transition sm:flex-row sm:gap-2 sm:px-3.5 ${
                         isSelected
                           ? outOfStock
                             ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
@@ -679,28 +679,30 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           )}
 
           {/* Quantity Stepper + Add to Cart CTA */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <div className="flex h-12 items-center rounded-lg border border-line bg-white">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-full w-10 items-center justify-center text-ink-heading hover:text-brand"
-                aria-label="کاهش تعداد"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-10 text-center text-sm font-bold text-ink-heading">
-                {quantity.toLocaleString('fa-IR')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(activeStock || 1, q + 1))}
-                className="flex h-full w-10 items-center justify-center text-ink-heading hover:text-brand"
-                aria-label="افزایش تعداد"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+          <div className="flex items-center gap-2.5 pt-2 sm:gap-3">
+            {activeStock > 0 && activePrice > 0 && (
+              <div className="flex h-12 shrink-0 items-center rounded-lg border border-line bg-white">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="flex h-full w-9 items-center justify-center text-ink-heading hover:text-brand sm:w-10"
+                  aria-label="کاهش تعداد"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="w-8 text-center text-sm font-bold text-ink-heading sm:w-10">
+                  {quantity.toLocaleString('fa-IR')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(activeStock || 1, q + 1))}
+                  className="flex h-full w-9 items-center justify-center text-ink-heading hover:text-brand sm:w-10"
+                  aria-label="افزایش تعداد"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            )}
 
             {activeStock > 0 && activePrice > 0 ? (
               <button
@@ -759,13 +761,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     toast.error('ارتباط با سرور برقرار نشد.');
                   }
                 }}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-amber-600 px-8 text-sm font-bold text-white shadow-sm transition hover:bg-amber-700 disabled:bg-emerald-600"
+                className="flex h-12 w-full flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-amber-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-amber-700 disabled:bg-emerald-600 sm:px-8 sm:text-sm"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                 <span>
                   {alertSaved
                     ? 'درخواست اطلاع‌رسانی موجودی ثبت شد ✓'
-                    : 'این سایز ناموجود است — موجود شد خبرم کن'}
+                    : 'ناموجود — موجود شد خبرم کن'}
                 </span>
               </button>
             )}
@@ -773,15 +775,15 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
           {/* Delivery Estimate & Order Tracking Bar */}
           {(ux.showDeliveryEstimate || ux.showOrderTrackingLink) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs">
+            <div className="flex flex-col items-start gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
               {ux.showDeliveryEstimate ? (
-                <div className="flex items-center gap-2 font-bold text-emerald-900">
-                  <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
+                <div className="flex items-start gap-2 font-bold text-emerald-900 sm:items-center">
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 sm:mt-0" />
                   <span>{ux.deliveryEstimateText}</span>
                 </div>
               ) : <span />}
               {ux.showOrderTrackingLink && (
-                <Link href="/track-order" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
+                <Link href="/track-order" className="shrink-0 whitespace-nowrap font-bold text-emerald-700 underline-offset-4 hover:underline">
                   پیگیری سفارش
                 </Link>
               )}

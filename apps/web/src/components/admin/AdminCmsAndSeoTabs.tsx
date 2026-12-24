@@ -1720,7 +1720,45 @@ export function AdminSiteSettingsTab({
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
   const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || '09162913501'));
   const [phoneSecondary, setPhoneSecondary] = useState(String(gen.phoneSecondary || '06132221234'));
+  const [faviconUrl, setFaviconUrl] = useState(String(gen.faviconUrl || ''));
+  const [uploadingFavicon, setUploadingFavicon] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const g = (settings.general || {}) as Record<string, string | number>;
+    if (Object.keys(g).length === 0) return;
+    if (typeof g.brandName === 'string') setBrandName(g.brandName);
+    if (typeof g.phonePrimary === 'string') setPhonePrimary(g.phonePrimary);
+    if (typeof g.phoneSecondary === 'string') setPhoneSecondary(g.phoneSecondary);
+    if (typeof g.faviconUrl === 'string') setFaviconUrl(g.faviconUrl);
+  }, [settings.general]);
+
+  const handleUploadFavicon = async (file: File) => {
+    setUploadingFavicon(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('alt', 'فاوآیکون سایت');
+      fd.append('title', 'فاوآیکون');
+      const res = await fetch(`${apiBase}/media`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token },
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      const uploadedUrl = data?.url || data?.data?.url;
+      if (!res.ok || !uploadedUrl) {
+        toast.error(data?.message || 'آپلود فاوآیکون ناموفق بود.');
+        return;
+      }
+      setFaviconUrl(String(uploadedUrl));
+      toast.success('فاوآیکون آپلود شد — برای اعمال روی سایت، دکمه ذخیره را بزنید.');
+    } catch {
+      toast.error('خطا در ارتباط با سرور برای آپلود فاوآیکون.');
+    } finally {
+      setUploadingFavicon(false);
+    }
+  };
 
   // Videos
   const [vidTitle, setVidTitle] = useState('');
@@ -1850,6 +1888,7 @@ export function AdminSiteSettingsTab({
             brandName,
             phonePrimary,
             phoneSecondary,
+            faviconUrl: faviconUrl.trim(),
           },
         }),
       });
@@ -2050,6 +2089,61 @@ export function AdminSiteSettingsTab({
               onChange={(e) => setPhoneSecondary(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-4 md:col-span-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label className="block text-xs font-extrabold text-stone-800">فاوآیکون سایت (آیکن تب مرورگر)</label>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  تصویر مربعی با پس‌زمینه شفاف (PNG، SVG، ICO یا WebP — پیشنهادی: ۶۴×۶۴ یا ۵۱۲×۵۱۲ پیکسل).
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-1.5 shadow-2xs">
+                {faviconUrl.trim() ? (
+                  <img
+                    src={faviconUrl.trim()}
+                    alt="پیش‌نمایش فاوآیکون"
+                    className="h-4 w-4 rounded-sm object-contain"
+                  />
+                ) : (
+                  <span className="h-4 w-4 rounded-sm bg-pink-100 ring-1 ring-pink-200" />
+                )}
+                <span className="text-[11px] font-bold text-stone-700">{brandName || 'حجاب‌سرای چارقد'}</span>
+                <span className="text-[10px] text-stone-400">پیش‌نمایش تب</span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="text"
+                dir="ltr"
+                value={faviconUrl}
+                onChange={(e) => setFaviconUrl(e.target.value)}
+                placeholder="https://... یا /api/v1/media/..."
+                className="flex-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
+              />
+              <label className={`inline-flex cursor-pointer items-center justify-center rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-stone-800 ${uploadingFavicon ? 'pointer-events-none opacity-60' : ''}`}>
+                <span>{uploadingFavicon ? 'در حال آپلود...' : 'آپلود تصویر'}</span>
+                <input
+                  type="file"
+                  accept=".ico,.png,.svg,.webp,image/png,image/svg+xml,image/webp,image/x-icon"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleUploadFavicon(f);
+                    e.currentTarget.value = '';
+                  }}
+                />
+              </label>
+              {faviconUrl.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setFaviconUrl('')}
+                  className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-bold text-stone-600 transition hover:bg-rose-50 hover:text-rose-600"
+                >
+                  حذف
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex items-center rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-xs leading-6 text-pink-800 md:col-span-2">
             شبکه‌های اجتماعی را از بخش «فوتر و پانوشت» اضافه و مدیریت کنید.

@@ -20,6 +20,12 @@ export async function fetchSiteSeo(): Promise<SiteSeoSettings> {
   return (settings?.seo as SiteSeoSettings) ?? {};
 }
 
+export async function fetchSiteFavicon(): Promise<string> {
+  const settings = await fetchSiteSettings();
+  const raw = settings?.general?.faviconUrl;
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : '';
+}
+
 export function isSiteNoIndex(seo: SiteSeoSettings): boolean {
   return process.env.NEXT_PUBLIC_PREVIEW === 'true' || seo.siteWideNoIndex === true;
 }

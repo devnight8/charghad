@@ -14,6 +14,7 @@ export interface LiveGeneralSettings {
   telegram: string;
   eitaa: string;
   rubika: string;
+  faviconUrl?: string;
   shipping: ShippingSettings;
 }
 
@@ -462,9 +463,23 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
             telegram: g.telegram || DEFAULT_GENERAL.telegram,
             eitaa: g.eitaa || DEFAULT_GENERAL.eitaa,
             rubika: g.rubika || DEFAULT_GENERAL.rubika,
+            faviconUrl: typeof g.faviconUrl === 'string' ? g.faviconUrl.trim() : '',
             shipping: shippingSettings(data.settings?.shipping, g),
           };
           setGeneral(nextGeneral);
+
+          if (nextGeneral.faviconUrl && typeof document !== 'undefined') {
+            const url = nextGeneral.faviconUrl;
+            (['icon', 'shortcut icon', 'apple-touch-icon'] as const).forEach((rel) => {
+              let link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+              if (!link) {
+                link = document.createElement('link');
+                link.rel = rel;
+                document.head.appendChild(link);
+              }
+              link.href = url;
+            });
+          }
 
           const f = (data.settings?.footer || {}) as Partial<LiveFooterSettings>;
           const legacySocialUrls: Record<string, string> = {

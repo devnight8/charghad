@@ -5,7 +5,7 @@ import { CartProvider } from '@/context/CartContext';
 import { SiteConfigProvider } from '@/context/SiteConfigContext';
 import { StoreShell } from '@/components/layout/StoreShell';
 import { BRAND_CONFIG } from '@charghad/shared';
-import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
+import { fetchSiteFavicon, fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
 
 export async function generateMetadata(): Promise<Metadata> {
   let siteTitle = `${BRAND_CONFIG.name} | فروشگاه تخصصی چادر، عبا، شال و روسری`;
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let ogImage = '/images/mag/chador-size-guide.webp';
   let gscCode = '';
 
-  const seo = await fetchSiteSeo();
+  const [seo, faviconUrl] = await Promise.all([fetchSiteSeo(), fetchSiteFavicon()]);
   if (seo.siteTitle) siteTitle = seo.siteTitle;
   if (seo.titleTemplate) titleTemplate = seo.titleTemplate;
   if (seo.metaDescription) description = seo.metaDescription;
@@ -29,6 +29,15 @@ export async function generateMetadata(): Promise<Metadata> {
       template: titleTemplate,
     },
     description,
+    ...(faviconUrl
+      ? {
+          icons: {
+            icon: faviconUrl,
+            shortcut: faviconUrl,
+            apple: faviconUrl,
+          },
+        }
+      : {}),
     ...(isSiteNoIndex(seo) ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: siteTitle,

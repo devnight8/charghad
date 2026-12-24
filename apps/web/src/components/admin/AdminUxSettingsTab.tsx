@@ -225,6 +225,59 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Prop
         </div>
       </section>
 
+      {/* Checkout Layout Style */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="mb-4">
+          <h3 className="text-sm font-black text-stone-900">چیدمان و استایل صفحه تسویه‌حساب</h3>
+          <p className="mt-0.5 text-xs text-stone-500">
+            یکی از ۳ سبک نمایش مراحل آدرس، ارسال و پرداخت را انتخاب کنید (پیش‌فرض: ردیفی مشابه دیجی‌کالا / خانومی).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {([
+            {
+              id: 'digikala' as const,
+              title: 'ردیفی و یکدست (دیجی‌کالا / خانومی)',
+              desc: 'سطح تمیز و بدون کارت‌های تو در تو؛ گزینه‌ها با خط نازک جدا می‌شوند و گزینه فعال یک بج ظریف «انتخاب شده» دارد.',
+            },
+            {
+              id: 'sidebar-bar' as const,
+              title: 'کارت سفید + نوار سمت راست',
+              desc: 'کارت‌های سفید مینیمال که گزینه فعال فقط یک نوار عمودی ظریف برند در سمت راستش دارد.',
+            },
+            {
+              id: 'accordion' as const,
+              title: 'آکاردئونی (مرحله‌ای)',
+              desc: 'هر مرحله بعد از انتخاب بسته و به‌صورت خلاصه یک‌خطی با دکمه «تغییر» نمایش داده می‌شود تا صفحه کوتاه و مرتب بماند.',
+            },
+          ]).map((opt) => {
+            const active = form.checkoutLayoutStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, checkoutLayoutStyle: opt.id }))}
+                className={`flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 text-right transition ${
+                  active
+                    ? 'border-[var(--brand-primary)] bg-pink-50/40 ring-2 ring-pink-500/15'
+                    : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-stone-900">{opt.title}</span>
+                  {active && (
+                    <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] leading-relaxed text-stone-500">{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Loading Style Selector */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <div className="mb-4">

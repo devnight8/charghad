@@ -16,10 +16,12 @@ export interface HomeProductTab {
 
 export type LoadingStyle = 'bar' | 'brand' | 'skeleton';
 export type CheckoutAuthMode = 'modal' | 'redirect';
+export type CheckoutLayoutStyle = 'digikala' | 'sidebar-bar' | 'accordion';
 
 export interface StorefrontUxSettings {
   loadingStyle: LoadingStyle;
   checkoutAuthMode: CheckoutAuthMode;
+  checkoutLayoutStyle: CheckoutLayoutStyle;
   homeProductTabs: HomeProductTab[];
   homeProductsEmptyText: string;
   popularSearchTerms: string[];
@@ -102,6 +104,7 @@ export const DEFAULT_CHADOR_MODELS: ChadorModelRow[] = [
 export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   loadingStyle: 'bar',
   checkoutAuthMode: 'modal',
+  checkoutLayoutStyle: 'digikala',
   homeProductTabs: [
     { id: 'all', label: 'همه جدیدها', categorySlug: '', enabled: true },
     { id: 'chador', label: 'چادر', categorySlug: 'chador', enabled: true },
@@ -176,6 +179,10 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
         : DEFAULT_UX_SETTINGS.loadingStyle,
     checkoutAuthMode:
       src.checkoutAuthMode === 'redirect' ? 'redirect' : 'modal',
+    checkoutLayoutStyle:
+      src.checkoutLayoutStyle === 'sidebar-bar' || src.checkoutLayoutStyle === 'accordion'
+        ? src.checkoutLayoutStyle
+        : 'digikala',
     homeProductTabs: homeProductTabs.length > 0 ? homeProductTabs : DEFAULT_UX_SETTINGS.homeProductTabs,
     homeProductsEmptyText:
       typeof src.homeProductsEmptyText === 'string' && src.homeProductsEmptyText.trim()

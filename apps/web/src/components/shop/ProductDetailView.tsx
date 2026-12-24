@@ -1017,37 +1017,6 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                           <p className="mt-1.5 text-xs leading-6 text-stone-700">{rev.storeReply}</p>
                         </div>
                       )}
-
-                      {/* Helpful Vote Actions */}
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
-                        <span className="text-[11px] font-medium text-stone-400">آیا این دیدگاه برایتان مفید بود؟</span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleVote(rev.id, 'yes')}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
-                              votedIds[rev.id] === 'yes'
-                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                                : 'border-stone-200 bg-white text-stone-600 hover:border-emerald-300 hover:text-emerald-700'
-                            }`}
-                          >
-                            <ThumbsUp className="h-3.5 w-3.5" />
-                            <span>بله ({rev.helpfulYes.toLocaleString('fa-IR')})</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleVote(rev.id, 'no')}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
-                              votedIds[rev.id] === 'no'
-                                ? 'border-rose-300 bg-rose-50 text-rose-700'
-                                : 'border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-700'
-                            }`}
-                          >
-                            <ThumbsDown className="h-3.5 w-3.5" />
-                            <span>خیر ({rev.helpfulNo.toLocaleString('fa-IR')})</span>
-                          </button>
-                        </div>
-                      </div>
                     </article>
                   );
                 })

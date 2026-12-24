@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -91,6 +91,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
   const { banners, ux, homeCategories } = useSiteConfig();
   const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
   const [newTab, setNewTab] = useState('all');
+  const offersSliderRef = useRef<HTMLDivElement>(null);
+  const offersDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const [activeOfferSlide, setActiveOfferSlide] = useState(0);
   const [tabProducts, setTabProducts] = useState<Record<string, StoreProduct[]>>(() => ({
     all: catalog.latest.all,
     chador: catalog.latest.chador,
@@ -506,10 +509,86 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
             </div>
 
-            <div className="relative grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {specialProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            <div className="relative">
+              {specialProducts.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="محصول قبلی"
+                    onClick={() => {
+                      const el = offersSliderRef.current;
+                      if (!el) return;
+                      const step = el.clientWidth;
+                      el.scrollBy({ left: step, behavior: 'smooth' });
+                    }}
+                    className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/95 text-brand shadow-lg backdrop-blur transition active:scale-95 sm:hidden"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="محصول بعدی"
+                    onClick={() => {
+                      const el = offersSliderRef.current;
+                      if (!el) return;
+                      const step = el.clientWidth;
+                      el.scrollBy({ left: -step, behavior: 'smooth' });
+                    }}
+                    className="absolute left-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/95 text-brand shadow-lg backdrop-blur transition active:scale-95 sm:hidden"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+
+              <div
+                ref={offersSliderRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (el.clientWidth <= 0) return;
+                  const idx = Math.round(Math.abs(el.scrollLeft) / el.clientWidth);
+                  setActiveOfferSlide(Math.max(0, Math.min(specialProducts.length - 1, idx)));
+                }}
+                onPointerDown={(e) => {
+                  const el = offersSliderRef.current;
+                  if (!el || e.pointerType === 'touch') return;
+                  offersDragRef.current = { active: true, startX: e.clientX, scrollLeft: el.scrollLeft };
+                }}
+                onPointerMove={(e) => {
+                  const el = offersSliderRef.current;
+                  if (!el || !offersDragRef.current.active) return;
+                  el.scrollLeft = offersDragRef.current.scrollLeft - (e.clientX - offersDragRef.current.startX);
+                }}
+                onPointerUp={() => { offersDragRef.current.active = false; }}
+                onPointerLeave={() => { offersDragRef.current.active = false; }}
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
+              >
+                {specialProducts.map((product) => (
+                  <div key={product.id} className="w-full shrink-0 snap-center sm:w-auto sm:shrink">
+                    <ProductCard product={product} />
+                  </div>
+                ))}
+              </div>
+
+              {specialProducts.length > 1 && (
+                <div className="mt-3 flex items-center justify-center gap-1.5 sm:hidden">
+                  {specialProducts.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-label={`رفتن به محصول ${idx + 1}`}
+                      onClick={() => {
+                        const el = offersSliderRef.current;
+                        if (!el) return;
+                        el.scrollTo({ left: -idx * el.clientWidth, behavior: 'smooth' });
+                      }}
+                      className={`h-1.5 cursor-pointer rounded-full transition-all ${
+                        activeOfferSlide === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/45'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </Reveal>

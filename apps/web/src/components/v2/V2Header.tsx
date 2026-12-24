@@ -485,85 +485,84 @@ export function V2Header() {
         )}
       </AnimatePresence>
 
-      {/* 5. Animated Mobile Drawer (2 Tabs: منو / دسته‌بندی‌ها) */}
-      <AnimatePresence>
-        {mobileOpen && header.showMobileMenu && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex lg:hidden"
+      {/* 5. Animated Mobile Drawer (2 Tabs: منو / دسته‌بندی‌ها) — always mounted on GPU layer to prevent white flash */}
+      {header.showMobileMenu && (
+        <>
+          <div
+            aria-hidden={!mobileOpen}
+            onClick={() => setMobileOpen(false)}
+            className={`fixed inset-0 z-[70] bg-black/45 transition-opacity duration-300 lg:hidden ${
+              mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          />
+          <aside
+            aria-hidden={!mobileOpen}
+            className={`fixed inset-y-0 right-0 z-[80] flex w-[340px] max-w-[88vw] flex-col bg-white p-3.5 shadow-2xl transition-transform duration-300 ease-out will-change-transform lg:hidden ${
+              mobileOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
+            }`}
+            style={{ backgroundColor: header.backgroundColor || '#ffffff', color: header.textColor }}
           >
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 flex w-[340px] max-w-[88vw] flex-col bg-white p-3.5 shadow-2xl will-change-transform"
-              style={{ backgroundColor: header.backgroundColor || '#ffffff', color: header.textColor }}
-            >
-              <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
-                <Link href="/" onClick={() => setMobileOpen(false)} aria-label={general.brandName}>
-                  <img src={header.logoUrl} alt={general.brandName} className="h-8 w-auto" />
-                </Link>
-                <button
-                  type="button"
-                  aria-label="بستن منو"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <X className="h-5 w-5 opacity-70" />
-                </button>
-              </div>
+            <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
+              <Link href="/" onClick={() => setMobileOpen(false)} aria-label={general.brandName}>
+                <img src={header.logoUrl} alt={general.brandName} className="h-8 w-auto" />
+              </Link>
+              <button
+                type="button"
+                aria-label="بستن منو"
+                onClick={() => setMobileOpen(false)}
+                className="cursor-pointer rounded-full p-1 hover:bg-black/5"
+              >
+                <X className="h-5 w-5 opacity-70" />
+              </button>
+            </div>
 
-              <div className="mb-3 grid grid-cols-2 rounded-xl p-1 text-center text-xs font-bold" style={{ backgroundColor: header.navBackgroundColor }}>
-                <button
-                  type="button"
-                  onClick={() => setMobileTab('categories')}
-                  className="rounded-lg py-2 transition"
-                  style={{
-                    backgroundColor: mobileTab === 'categories' ? header.backgroundColor : 'transparent',
-                    color: mobileTab === 'categories' ? header.accentColor : header.textColor,
-                  }}
-                >
-                  {header.mobileCategoriesTabLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileTab('menu')}
-                  className="rounded-lg py-2 transition"
-                  style={{
-                    backgroundColor: mobileTab === 'menu' ? header.backgroundColor : 'transparent',
-                    color: mobileTab === 'menu' ? header.accentColor : header.textColor,
-                  }}
-                >
-                  {header.mobileMenuTabLabel}
-                </button>
-              </div>
+            <div className="mb-3 grid grid-cols-2 rounded-xl p-1 text-center text-xs font-bold" style={{ backgroundColor: header.navBackgroundColor }}>
+              <button
+                type="button"
+                onClick={() => setMobileTab('categories')}
+                className="rounded-lg py-2 transition"
+                style={{
+                  backgroundColor: mobileTab === 'categories' ? header.backgroundColor : 'transparent',
+                  color: mobileTab === 'categories' ? header.accentColor : header.textColor,
+                }}
+              >
+                {header.mobileCategoriesTabLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab('menu')}
+                className="rounded-lg py-2 transition"
+                style={{
+                  backgroundColor: mobileTab === 'menu' ? header.backgroundColor : 'transparent',
+                  color: mobileTab === 'menu' ? header.accentColor : header.textColor,
+                }}
+              >
+                {header.mobileMenuTabLabel}
+              </button>
+            </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {mobileTab === 'menu' ? (
-                  <nav className="flex flex-col gap-1">
-                    {header.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="rounded-xl px-3.5 py-3 text-sm font-bold hover:bg-black/5"
-                        style={{ color: header.textColor }}
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </nav>
-                ) : (
-                  <MegaMenu device="mobile" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMobileOpen(false)} />
-                )}
-              </div>
-            </motion.div>
-            <div className="flex-1 bg-black/45" onClick={() => setMobileOpen(false)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {mobileTab === 'menu' ? (
+                <nav className="flex flex-col gap-1">
+                  {header.navItems.filter((item) => item.isActive && !item.hasMegaMenu).map((item) => (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl px-3.5 py-3 text-sm font-bold hover:bg-black/5"
+                      style={{ color: header.textColor }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+              ) : (
+                <MegaMenu device="mobile" header={header} categories={megaCategories} homeHref={homeHref} onNavigate={() => setMobileOpen(false)} />
+              )}
+            </div>
+          </aside>
+        </>
+      )}
     </>
   );
 }

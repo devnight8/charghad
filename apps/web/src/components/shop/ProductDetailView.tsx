@@ -287,6 +287,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
@@ -300,7 +301,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(typeof data?.message === 'string' ? data.message : 'ثبت دیدگاه انجام نشد.');
+        toast.error(typeof data?.message === 'string' ? data.message : `ثبت دیدگاه انجام نشد (${res.status}).`);
         return;
       }
       setReviewAuthor('');

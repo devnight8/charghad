@@ -77,6 +77,8 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [reviewRecommended, setReviewRecommended] = useState(true);
   const relatedSliderRef = useRef<HTMLDivElement>(null);
   const relatedDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const recentSliderRef = useRef<HTMLDivElement>(null);
+  const recentDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
 
   const baseGalleryImages = product.gallery?.length ? product.gallery : [product.imageUrl];
   const galleryImages =
@@ -1030,10 +1032,63 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         );
       })()}
 
-      {recent.length > 0 && <section className="mt-12">
-        <h2 className="mb-5 text-xl font-extrabold">اخیراً دیده‌اید</h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recent.map(item => <ProductCard product={item} key={item.id}/>)}</div>
-      </section>}
+      {recent.length > 0 && (
+        <section className="mt-12">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold text-ink-heading">اخیراً دیده‌اید</h2>
+            {recent.length > 2 && (
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <button
+                  type="button"
+                  aria-label="محصول قبلی"
+                  onClick={() => {
+                    const el = recentSliderRef.current;
+                    if (!el) return;
+                    el.scrollBy({ left: el.clientWidth * 0.9, behavior: 'smooth' });
+                  }}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-2xs transition active:scale-95 hover:border-brand/40 hover:text-brand"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="محصول بعدی"
+                  onClick={() => {
+                    const el = recentSliderRef.current;
+                    if (!el) return;
+                    el.scrollBy({ left: -el.clientWidth * 0.9, behavior: 'smooth' });
+                  }}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-2xs transition active:scale-95 hover:border-brand/40 hover:text-brand"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+          <div
+            ref={recentSliderRef}
+            onPointerDown={(e) => {
+              const el = recentSliderRef.current;
+              if (!el || e.pointerType === 'touch') return;
+              recentDragRef.current = { active: true, startX: e.clientX, scrollLeft: el.scrollLeft };
+            }}
+            onPointerMove={(e) => {
+              const el = recentSliderRef.current;
+              if (!el || !recentDragRef.current.active) return;
+              el.scrollLeft = recentDragRef.current.scrollLeft - (e.clientX - recentDragRef.current.startX);
+            }}
+            onPointerUp={() => { recentDragRef.current.active = false; }}
+            onPointerLeave={() => { recentDragRef.current.active = false; }}
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
+          >
+            {recent.map((item) => (
+              <div key={item.id} className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(33.333%-8px)] lg:w-auto lg:shrink">
+                <ProductCard product={item} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="fixed inset-x-0 bottom-16 z-20 flex items-center justify-between border-t bg-white p-3 lg:hidden">
         <b>{formatToman(activePrice)} تومان</b>
         <button disabled={activeStock <= 0} onClick={handleAddToCart} className="rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{activeStock > 0 ? 'افزودن به سبد' : 'ناموجود'}</button>

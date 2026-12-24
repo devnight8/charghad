@@ -844,21 +844,25 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
         return (
           <section className="mt-12 rounded-2xl border border-line-light bg-white p-4 sm:p-6">
-            <div className="mb-6 flex flex-nowrap gap-2 overflow-x-auto border-b border-line-light pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`shrink-0 whitespace-nowrap rounded-pill px-4 py-2 text-xs font-bold transition sm:px-5 sm:text-sm ${
-                    activeTab === tab.id
-                      ? 'bg-brand text-white'
-                      : 'bg-surface text-ink-title hover:bg-surface-hover'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="mb-6 grid grid-cols-3 gap-1.5 border-b border-line-light pb-3 sm:flex sm:flex-wrap sm:gap-2">
+              {tabs.map((tab) => {
+                const shortLabel = tab.label.replace(' محصول', '').replace(' کاربران', '');
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                    className={`cursor-pointer whitespace-nowrap rounded-pill px-2 py-2 text-center text-xs font-bold transition sm:px-5 sm:text-sm ${
+                      activeTab === tab.id
+                        ? 'bg-brand text-white'
+                        : 'bg-surface text-ink-title hover:bg-surface-hover'
+                    }`}
+                  >
+                    <span className="sm:hidden">{shortLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {activeTab === 'specs' && specsCard}

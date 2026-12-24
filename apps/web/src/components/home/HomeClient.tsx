@@ -510,7 +510,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             </div>
 
             <div className="relative">
-              {specialProducts.length > 1 && (
+              {specialProducts.length > 2 && (
                 <>
                   <button
                     type="button"
@@ -518,7 +518,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     onClick={() => {
                       const el = offersSliderRef.current;
                       if (!el) return;
-                      const step = el.clientWidth;
+                      const step = el.clientWidth * 0.9;
                       el.scrollBy({ left: step, behavior: 'smooth' });
                     }}
                     className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/95 text-brand shadow-lg backdrop-blur transition active:scale-95 sm:hidden"
@@ -531,7 +531,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     onClick={() => {
                       const el = offersSliderRef.current;
                       if (!el) return;
-                      const step = el.clientWidth;
+                      const step = el.clientWidth * 0.9;
                       el.scrollBy({ left: -step, behavior: 'smooth' });
                     }}
                     className="absolute left-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/95 text-brand shadow-lg backdrop-blur transition active:scale-95 sm:hidden"
@@ -564,13 +564,18 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
               >
                 {specialProducts.map((product) => (
-                  <div key={product.id} className="w-full shrink-0 snap-center sm:w-auto sm:shrink">
+                  <div
+                    key={product.id}
+                    className={`${
+                      specialProducts.length === 1 ? 'w-full' : 'w-[calc(50%-6px)]'
+                    } shrink-0 snap-start sm:w-auto sm:shrink`}
+                  >
                     <ProductCard product={product} />
                   </div>
                 ))}
               </div>
 
-              {specialProducts.length > 1 && (
+              {specialProducts.length > 2 && (
                 <div className="mt-3 flex items-center justify-center gap-1.5 sm:hidden">
                   {specialProducts.map((p, idx) => (
                     <button

@@ -2392,12 +2392,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
-                      <div className="overflow-x-auto">
+                    <div className="overflow-visible rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
+                      <div className="overflow-x-auto lg:overflow-x-visible">
                         <table className="w-full text-right text-xs">
                           <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                             <tr>
-                              <th className="w-10 px-4 py-3.5">
+                              <th className="w-9 px-3 py-3">
                                 <input
                                   type="checkbox"
                                   aria-label="انتخاب همه محصولات"
@@ -2409,18 +2409,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   className="h-3.5 w-3.5 cursor-pointer accent-[var(--brand-primary)]"
                                 />
                               </th>
-                              <th className="px-5 py-3.5">محصول</th>
-                              <th className="px-5 py-3.5">قیمت پایه</th>
-                              <th className="px-5 py-3.5">موجودی کل</th>
-                              <th className="px-5 py-3.5">انتشار</th>
-                              <th className="px-5 py-3.5">وضعیت سئو</th>
-                              <th className="px-5 py-3.5 text-left">عملیات</th>
+                              <th className="px-3 py-3">محصول</th>
+                              <th className="whitespace-nowrap px-2.5 py-3">قیمت پایه</th>
+                              <th className="whitespace-nowrap px-2.5 py-3">موجودی</th>
+                              <th className="whitespace-nowrap px-2.5 py-3">انتشار</th>
+                              <th className="whitespace-nowrap px-2.5 py-3">وضعیت سئو</th>
+                              <th className="whitespace-nowrap px-3 py-3 text-left">عملیات</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-stone-100">
                             {filteredProducts.map((p) => (
                               <tr key={p.id} className="transition hover:bg-pink-50/25">
-                                <td className="px-4 py-3.5">
+                                <td className="px-3 py-2.5">
                                   <input
                                     type="checkbox"
                                     aria-label={`انتخاب ${p.title}`}
@@ -2430,23 +2430,23 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                         e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
                                       )
                                     }
-                                    className="h-4 w-4 cursor-pointer accent-[var(--brand-primary)]"
+                                    className="h-3.5 w-3.5 cursor-pointer accent-[var(--brand-primary)]"
                                   />
                                 </td>
-                                <td className="px-5 py-3.5">
-                                  <div className="flex items-center gap-3">
+                                <td className="max-w-[260px] px-3 py-2.5">
+                                  <div className="flex min-w-0 items-center gap-2.5">
                                     <img
                                       src={p.images?.[0]?.url || '/images/products/laya-2.webp'}
                                       alt={p.title}
-                                      className="h-14 w-10 rounded-xl border border-stone-100 object-cover shadow-2xs"
+                                      className="h-12 w-9 shrink-0 rounded-lg border border-stone-100 object-cover shadow-2xs"
                                     />
-                                    <div>
-                                      <div className="font-extrabold text-stone-900">{p.title}</div>
-                                      <div className="mt-0.5 font-mono text-[10px] text-stone-400">/{p.slug}</div>
+                                    <div className="min-w-0">
+                                      <div className="truncate font-extrabold text-stone-900" title={p.title}>{p.title}</div>
+                                      <div className="mt-0.5 truncate font-mono text-[10px] text-stone-400" title={`/${p.slug}`}>/{p.slug}</div>
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-5 py-3.5 font-black text-stone-900">
+                                <td className="whitespace-nowrap px-2.5 py-2.5 font-black text-stone-900">
                                   {p.basePrice <= 0 ? (
                                     <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200/70">
                                       قیمت صفر
@@ -2457,15 +2457,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     </>
                                   )}
                                   {p.compareAtPrice && p.compareAtPrice > p.basePrice && (
-                                    <div className="mt-1 text-[10px] font-normal text-rose-500">
-                                      قبل تخفیف: <del>{formatPrice(p.compareAtPrice)}</del>
-                                      {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪ تخفیف` : ''}
+                                    <div className="mt-0.5 text-[10px] font-normal text-rose-500">
+                                      قبل: <del>{formatPrice(p.compareAtPrice)}</del>
+                                      {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪` : ''}
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-5 py-3.5">
+                                <td className="whitespace-nowrap px-2.5 py-2.5">
                                   <span
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                                       p.totalStock <= 3 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
                                     }`}
                                   >
@@ -2473,8 +2473,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     {p.totalStock} عدد
                                   </span>
                                 </td>
-                                <td className="px-5 py-3.5">
-                                  <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                                <td className="whitespace-nowrap px-2.5 py-2.5">
+                                  <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
                                     p.status === 'PUBLISHED'
                                       ? 'bg-emerald-50 text-emerald-700'
                                       : p.status === 'DRAFT'
@@ -2483,14 +2483,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   }`}>
                                     {p.status === 'PUBLISHED' ? 'منتشرشده' : p.status === 'DRAFT' ? 'پیش‌نویس' : 'بایگانی'}
                                   </span>
-                                  {p.isFeatured && <div className="mt-1 text-[10px] font-bold text-[var(--brand-primary)]">محصول منتخب</div>}
+                                  {p.isFeatured && <div className="mt-0.5 text-[10px] font-bold text-[var(--brand-primary)]">محصول منتخب</div>}
                                 </td>
-                                <td className="px-5 py-3.5">
-                                  <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${p.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
-                                    {p.seoTitle ? 'سئو بهینه شده ✓' : 'پیش‌فرض'}
+                                <td className="whitespace-nowrap px-2.5 py-2.5">
+                                  <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${p.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
+                                    {p.seoTitle ? 'بهینه ✓' : 'پیش‌فرض'}
                                   </span>
                                 </td>
-                                <td className="px-5 py-3.5 text-left">
+                                <td className="whitespace-nowrap px-3 py-2.5 text-left">
                                   <div className="inline-flex items-center gap-1.5">
                                     <div className="group/tip relative">
                                       <button

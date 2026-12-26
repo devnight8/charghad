@@ -746,22 +746,62 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                   onSubmit={handleSaveAddress}
                   className="mt-4 grid grid-cols-1 items-start gap-3.5 rounded-xl border border-line-light bg-surface/40 p-4 sm:grid-cols-2"
                 >
-                  <label className="block space-y-1">
-                    <span className="block text-xs font-bold text-ink-heading">عنوان آدرس</span>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <label htmlFor="checkout-addr-title" className="text-xs font-bold text-ink-heading">
+                        عنوان آدرس <span className="font-normal text-ink-muted">(کوتاه)</span>
+                      </label>
+                      <div className="flex items-center gap-1">
+                        {['منزل', 'محل کار', 'سایر'].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setAddrTitle(preset)}
+                            className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                              addrTitle.trim() === preset
+                                ? 'bg-brand text-white'
+                                : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-brand/40'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <input
+                      id="checkout-addr-title"
                       required
+                      maxLength={60}
                       value={addrTitle}
                       onChange={(e) => setAddrTitle(e.target.value)}
                       onBlur={() => markAddrTouched('title')}
-                      placeholder="منزل / محل کار"
-                      className={`h-10 w-full rounded-xl border bg-white px-3 text-xs outline-none focus:border-brand ${
+                      placeholder="مثلاً: منزل یا محل کار"
+                      className={`h-10 w-full rounded-xl border bg-white px-3 text-xs font-medium text-stone-900 outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-brand ${
                         addrTouched.title && addrErrors.title ? 'border-rose-400' : 'border-line-light'
                       }`}
                     />
+                    {(/خیابان|کوچه|پلاک|بلوار|میدان|واحد|طبقه|فاز/.test(addrTitle) ||
+                      addrTitle.trim().split(/\s+/).filter(Boolean).length >= 4) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-900">
+                        <span>به نظر می‌رسد نشانی کامل را اینجا نوشته‌اید.</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const moved = addrTitle.trim();
+                            setAddrFull((prev) => (prev.trim() ? `${prev.trim()} ${moved}` : moved));
+                            setAddrTitle('منزل');
+                            markAddrTouched('full');
+                          }}
+                          className="cursor-pointer whitespace-nowrap rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700"
+                        >
+                          انتقال به نشانی کامل
+                        </button>
+                      </div>
+                    )}
                     {addrTouched.title && addrErrors.title && (
                       <p className="text-[10px] font-bold text-rose-600">{addrErrors.title}</p>
                     )}
-                  </label>
+                  </div>
                   <label className="block space-y-1">
                     <span className="block text-xs font-bold text-ink-heading">نام و نام خانوادگی گیرنده</span>
                     <input

@@ -754,17 +754,56 @@ export default function MyAccountPage() {
                       onSubmit={handleAddAddress}
                       className="grid grid-cols-1 items-start gap-3.5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs sm:grid-cols-2 sm:p-6"
                     >
-                      <label className="block space-y-1">
-                        <span className="block text-xs font-bold text-stone-800">عنوان آدرس</span>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <label htmlFor="account-addr-title" className="text-xs font-bold text-stone-800">
+                            عنوان آدرس <span className="font-normal text-stone-400">(کوتاه)</span>
+                          </label>
+                          <div className="flex items-center gap-1">
+                            {['منزل', 'محل کار', 'سایر'].map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => setAddrTitle(preset)}
+                                className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                                  addrTitle.trim() === preset
+                                    ? 'bg-[var(--brand-primary)] text-white'
+                                    : 'bg-stone-100 text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]'
+                                }`}
+                              >
+                                {preset}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                         <input
+                          id="account-addr-title"
                           type="text"
                           required
+                          maxLength={60}
                           value={addrTitle}
                           onChange={(e) => setAddrTitle(e.target.value)}
-                          placeholder="منزل / محل کار"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          placeholder="مثلاً: منزل یا محل کار"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs font-medium text-stone-900 outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white"
                         />
-                      </label>
+                        {(/خیابان|کوچه|پلاک|بلوار|میدان|واحد|طبقه|فاز/.test(addrTitle) ||
+                          addrTitle.trim().split(/\s+/).filter(Boolean).length >= 4) && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-900">
+                            <span>به نظر می‌رسد نشانی کامل را اینجا نوشته‌اید.</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const moved = addrTitle.trim();
+                                setAddrFull((prev) => (prev.trim() ? `${prev.trim()} ${moved}` : moved));
+                                setAddrTitle('منزل');
+                              }}
+                              className="cursor-pointer whitespace-nowrap rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700"
+                            >
+                              انتقال به نشانی کامل
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <label className="block space-y-1">
                         <span className="block text-xs font-bold text-stone-800">نام و نام خانوادگی گیرنده</span>
                         <input

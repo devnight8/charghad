@@ -619,165 +619,314 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   // Manual Wallet Credit
   const [walletAmounts, setWalletAmounts] = useState<Record<string, string>>({});
 
-  const fetchAll = useCallback(async () => {
-    if (!token) return;
-    setRefreshing(true);
-    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
-    const getAdmin = (endpoint: string, previewAllowed = false): Promise<Response | null> =>
-      previewContentOnly && !previewAllowed
-        ? Promise.resolve(null)
-        : fetch(`${API_BASE}/admin/${endpoint}`, { headers }).catch(() => null);
-    const readJson = async <T,>(res: Response | null): Promise<T | null> => {
-      if (!res?.ok) return null;
-      try {
-        return (await res.json()) as T;
-      } catch {
-        return null;
-      }
-    };
-    try {
-      // Dedicated fast & restricted fetch for Operators (STAFF): only orders & returns
-      if (isOperator) {
-        const [ordersRes, returnsRes] = await Promise.all([
-          getAdmin('orders'),
-          getAdmin('returns'),
-        ]);
-        if (ordersRes?.status === 401 || returnsRes?.status === 401) {
-          logout();
-          toast.error('نشست کاربری منقضی شده است؛ لطفاً دوباره وارد شوید.');
-          return;
-        }
-        const ordersData = await readJson<AdminOrder[]>(ordersRes);
-        if (ordersData) setOrders(ordersData);
-        const returnsData = await readJson<AdminReturnRow[]>(returnsRes);
-        if (returnsData) setReturns(returnsData);
-        return;
-      }
+  const loadedSectionsRef = useRef<Set<string>>(new Set());
+  const activeTabRef = useRef<AdminTab>(activeTab);
+  activeTabRef.current = activeTab;
 
-      // Batch in 3 gentle waves of 6 so shared cPanel Entry Processes never saturate
-      const [statsRes, analyticsRes, prodsRes, ordersRes, custsRes, settingsRes] = await Promise.all([
-        getAdmin('stats'),
-        getAdmin('analytics'),
-        getAdmin('products', true),
-        getAdmin('orders'),
-        getAdmin('customers'),
-        getAdmin('settings', true),
-      ]);
-
-      if (statsRes?.status === 401 || settingsRes?.status === 401 || prodsRes?.status === 401) {
-        logout();
-        toast.error('نشست مدیریت منقضی شده یا نامعتبر است؛ لطفاً دوباره وارد شوید.');
-        return;
-      }
-
-      const [varsRes, returnsRes, ticketsRes, revsRes, coupsRes, catsRes] = await Promise.all([
-        getAdmin('variants'),
-        getAdmin('returns'),
-        getAdmin('tickets'),
-        getAdmin('reviews'),
-        getAdmin('coupons'),
-        getAdmin('categories', true),
-      ]);
-
-      const [bannersRes, redirectsRes, auditRes, attrsRes, postsRes, vidsRes] = await Promise.all([
-        getAdmin('banners', true),
-        getAdmin('redirects'),
-        getAdmin('audit-logs'),
-        getAdmin('attributes', true),
-        getAdmin('posts', true),
-        getAdmin('videos'),
-      ]);
-
-      const statsData = await readJson<StatsData>(statsRes);
-      if (statsData) setStats(statsData);
-      const rawAnalytics = await readJson<Record<string, unknown>>(analyticsRes);
-      if (rawAnalytics) {
-        const dailySales = Array.isArray(rawAnalytics.dailySales)
-          ? rawAnalytics.dailySales
-          : Array.isArray(rawAnalytics.dailyRevenue)
-            ? rawAnalytics.dailyRevenue
-            : [];
-        const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
-          ? rawAnalytics.lowStockVariants
-          : [];
-        setAnalytics({
-          dailySales: dailySales as AnalyticsData['dailySales'],
-          lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
-          topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
-          topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
-        });
-      }
-      const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(prodsRes);
-      const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
-      if (productData) setProducts(loadedProducts);
-      const varsData = await readJson<AdminVariantRow[]>(varsRes);
-      if (varsData) setVariants(varsData);
-      const ordersData = await readJson<AdminOrder[]>(ordersRes);
-      if (ordersData) setOrders(ordersData);
-      const returnsData = await readJson<AdminReturnRow[]>(returnsRes);
-      if (returnsData) setReturns(returnsData);
-      const ticketsData = await readJson<AdminTicketRow[]>(ticketsRes);
-      if (ticketsData) setTickets(ticketsData);
-      const custsData = await readJson<AdminCustomer[]>(custsRes);
-      if (custsData) setCustomers(custsData);
-      const revsData = await readJson<AdminReview[]>(revsRes);
-      if (revsData) setReviews(revsData);
-      const coupsData = await readJson<AdminCoupon[]>(coupsRes);
-      if (coupsData) setCoupons(coupsData);
-      const bannersData = await readJson<AdminBannerRow[]>(bannersRes);
-      if (bannersData) setBanners(bannersData);
-      const redirectsData = await readJson<AdminRedirectRow[]>(redirectsRes);
-      if (redirectsData) setRedirects(redirectsData);
-      const auditData = await readJson<AdminAuditRow[]>(auditRes);
-      if (auditData) setAuditLogs(auditData);
-      const settingsData = await readJson<Record<string, Record<string, unknown>>>(settingsRes);
-      if (settingsData) {
-        setSiteSettings(settingsData);
-        setSettingsStatus('ready');
-      } else {
-        setSettingsStatus((status) => status === 'ready' ? status : 'error');
-      }
-      const loadedCategories = (await readJson<AdminCategoryRow[]>(catsRes)) ?? [];
-      if (catsRes?.ok) setCategoriesList(loadedCategories);
-      const attrsData = await readJson<AdminAttributeRow[]>(attrsRes);
-      if (attrsData) setAttributesList(attrsData);
-      const loadedPosts = (await readJson<AdminBlogPostRow[]>(postsRes)) ?? [];
-      if (postsRes?.ok) setBlogPosts(loadedPosts);
-      const vidsData = await readJson<AdminVideoRow[]>(vidsRes);
-      if (vidsData) setVideosList(vidsData);
-
-      if (!statsData && !ordersData && !productData) {
-        toast.error('خطا در دریافت اطلاعات پنل مدیریت.');
-      }
-
-      const requestedEdit = pendingEdit.current;
-      if (requestedEdit) {
-        pendingEdit.current = null;
-        if (requestedEdit.kind === 'product') {
-          const product = loadedProducts.find((item) => item.slug === requestedEdit.slug);
-          if (product) setEditingProd(product);
-          else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
-        } else if (requestedEdit.kind === 'category') {
-          const category = loadedCategories.find((item) => item.slug === requestedEdit.slug);
-          if (category) setCategoryToOpen(category);
-          else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
-        } else {
-          const article = loadedPosts.find((item) => item.slug === requestedEdit.slug);
-          if (article) setArticleToOpen(article);
-          else toast.error('مقالهٔ موردنظر برای ویرایش در دسترس نیست.');
-        }
-      }
-    } catch {
-      setSettingsStatus((status) => status === 'ready' ? status : 'error');
-      toast.error('خطا در دریافت اطلاعات پنل مدیریت.', { id: 'admin-load' });
-    } finally {
-      setRefreshing(false);
+  const getTabSections = useCallback((tab: AdminTab): string[] => {
+    switch (tab) {
+      case 'overview':
+        return ['stats', 'analytics', 'orders', 'products'];
+      case 'orders':
+        return ['orders', 'stats'];
+      case 'returns':
+        return ['returns', 'stats'];
+      case 'customers':
+        return ['customers', 'stats'];
+      case 'tickets':
+        return ['tickets', 'stats'];
+      case 'reviews':
+        return ['reviews', 'stats'];
+      case 'products':
+        return ['products', 'categories', 'attributes', 'settings', 'stats'];
+      case 'categories-seo':
+        return ['categories', 'stats'];
+      case 'attributes':
+        return ['attributes'];
+      case 'bulk-stock':
+        return ['variants', 'stats'];
+      case 'coupons':
+        return ['coupons'];
+      case 'banners':
+        return ['banners'];
+      case 'home-categories':
+        return ['settings', 'categories'];
+      case 'magazine-cms':
+        return ['posts'];
+      case 'videos':
+        return ['videos'];
+      case 'system':
+        return ['redirects'];
+      case 'audit-logs':
+        return ['auditLogs'];
+      case 'site-settings':
+      case 'shipping':
+      case 'ux-settings':
+      case 'sms-settings':
+      case 'header-settings':
+      case 'footer-settings':
+      case 'theme-colors':
+      case 'virtual-try-on':
+      case 'page-content':
+      case 'sepehr-settings':
+      case 'parsik-settings':
+      case 'growth-system':
+        return ['settings'];
+      default:
+        return ['stats'];
     }
-  }, [token, previewContentOnly]);
+  }, []);
 
+  const loadSections = useCallback(
+    async (requested: string[], options?: { force?: boolean; silent?: boolean }) => {
+      if (!token) return;
+      const force = Boolean(options?.force);
+      const targets = Array.from(
+        new Set(requested.filter((key) => force || !loadedSectionsRef.current.has(key))),
+      );
+      if (targets.length === 0) return;
+
+      if (!options?.silent) setRefreshing(true);
+      const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+      const getAdmin = (endpoint: string, previewAllowed = false): Promise<Response | null> =>
+        previewContentOnly && !previewAllowed
+          ? Promise.resolve(null)
+          : fetch(`${API_BASE}/admin/${endpoint}`, { headers }).catch(() => null);
+      const readJson = async <T,>(res: Response | null): Promise<T | null> => {
+        if (!res?.ok) return null;
+        try {
+          return (await res.json()) as T;
+        } catch {
+          return null;
+        }
+      };
+
+      const fetchOne = async (key: string): Promise<'unauth' | 'ok' | 'skip'> => {
+        if (isOperator && key !== 'orders' && key !== 'returns') return 'skip';
+        switch (key) {
+          case 'stats': {
+            const res = await getAdmin('stats');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<StatsData>(res);
+            if (data) setStats(data);
+            return 'ok';
+          }
+          case 'analytics': {
+            const res = await getAdmin('analytics');
+            if (res?.status === 401) return 'unauth';
+            const rawAnalytics = await readJson<Record<string, unknown>>(res);
+            if (rawAnalytics) {
+              const dailySales = Array.isArray(rawAnalytics.dailySales)
+                ? rawAnalytics.dailySales
+                : Array.isArray(rawAnalytics.dailyRevenue)
+                  ? rawAnalytics.dailyRevenue
+                  : [];
+              const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
+                ? rawAnalytics.lowStockVariants
+                : [];
+              setAnalytics({
+                dailySales: dailySales as AnalyticsData['dailySales'],
+                lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
+                topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
+                topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
+              });
+            }
+            return 'ok';
+          }
+          case 'products': {
+            const res = await getAdmin('products', true);
+            if (res?.status === 401) return 'unauth';
+            const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(res);
+            const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
+            if (productData) {
+              setProducts(loadedProducts);
+              const req = pendingEdit.current;
+              if (req?.kind === 'product') {
+                pendingEdit.current = null;
+                const found = loadedProducts.find((item) => item.slug === req.slug);
+                if (found) setEditingProd(found);
+                else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
+              }
+            }
+            return 'ok';
+          }
+          case 'variants': {
+            const res = await getAdmin('variants');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminVariantRow[]>(res);
+            if (data) setVariants(data);
+            return 'ok';
+          }
+          case 'orders': {
+            const res = await getAdmin('orders');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminOrder[]>(res);
+            if (data) setOrders(data);
+            return 'ok';
+          }
+          case 'returns': {
+            const res = await getAdmin('returns');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminReturnRow[]>(res);
+            if (data) setReturns(data);
+            return 'ok';
+          }
+          case 'tickets': {
+            const res = await getAdmin('tickets');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminTicketRow[]>(res);
+            if (data) setTickets(data);
+            return 'ok';
+          }
+          case 'customers': {
+            const res = await getAdmin('customers');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminCustomer[]>(res);
+            if (data) setCustomers(data);
+            return 'ok';
+          }
+          case 'reviews': {
+            const res = await getAdmin('reviews');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminReview[]>(res);
+            if (data) setReviews(data);
+            return 'ok';
+          }
+          case 'coupons': {
+            const res = await getAdmin('coupons');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminCoupon[]>(res);
+            if (data) setCoupons(data);
+            return 'ok';
+          }
+          case 'categories': {
+            const res = await getAdmin('categories', true);
+            if (res?.status === 401) return 'unauth';
+            const loadedCategories = (await readJson<AdminCategoryRow[]>(res)) ?? [];
+            if (res?.ok) {
+              setCategoriesList(loadedCategories);
+              const req = pendingEdit.current;
+              if (req?.kind === 'category') {
+                pendingEdit.current = null;
+                const found = loadedCategories.find((item) => item.slug === req.slug);
+                if (found) setCategoryToOpen(found);
+                else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
+              }
+            }
+            return 'ok';
+          }
+          case 'banners': {
+            const res = await getAdmin('banners', true);
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminBannerRow[]>(res);
+            if (data) setBanners(data);
+            return 'ok';
+          }
+          case 'redirects': {
+            const res = await getAdmin('redirects');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminRedirectRow[]>(res);
+            if (data) setRedirects(data);
+            return 'ok';
+          }
+          case 'auditLogs': {
+            const res = await getAdmin('audit-logs');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminAuditRow[]>(res);
+            if (data) setAuditLogs(data);
+            return 'ok';
+          }
+          case 'attributes': {
+            const res = await getAdmin('attributes', true);
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminAttributeRow[]>(res);
+            if (data) setAttributesList(data);
+            return 'ok';
+          }
+          case 'posts': {
+            const res = await getAdmin('posts', true);
+            if (res?.status === 401) return 'unauth';
+            const loadedPosts = (await readJson<AdminBlogPostRow[]>(res)) ?? [];
+            if (res?.ok) {
+              setBlogPosts(loadedPosts);
+              const req = pendingEdit.current;
+              if (req?.kind === 'article') {
+                pendingEdit.current = null;
+                const found = loadedPosts.find((item) => item.slug === req.slug);
+                if (found) setArticleToOpen(found);
+                else toast.error('مقالهٔ موردنظر برای ویرایش در دسترس نیست.');
+              }
+            }
+            return 'ok';
+          }
+          case 'videos': {
+            const res = await getAdmin('videos');
+            if (res?.status === 401) return 'unauth';
+            const data = await readJson<AdminVideoRow[]>(res);
+            if (data) setVideosList(data);
+            return 'ok';
+          }
+          case 'settings': {
+            const res = await getAdmin('settings', true);
+            if (res?.status === 401) return 'unauth';
+            const settingsData = await readJson<Record<string, Record<string, unknown>>>(res);
+            if (settingsData) {
+              setSiteSettings(settingsData);
+              setSettingsStatus('ready');
+            } else {
+              setSettingsStatus((status) => (status === 'ready' ? status : 'error'));
+            }
+            return 'ok';
+          }
+          default:
+            return 'skip';
+        }
+      };
+
+      try {
+        // Gentle waves of 6 so shared cPanel Entry Processes never saturate
+        for (let i = 0; i < targets.length; i += 6) {
+          const batch = targets.slice(i, i + 6);
+          const results = await Promise.all(batch.map((key) => fetchOne(key)));
+          if (results.includes('unauth')) {
+            logout();
+            toast.error('نشست مدیریت منقضی شده یا نامعتبر است؛ لطفاً دوباره وارد شوید.');
+            return;
+          }
+          batch.forEach((key, idx) => {
+            if (results[idx] === 'ok') loadedSectionsRef.current.add(key);
+          });
+        }
+      } catch {
+        setSettingsStatus((status) => (status === 'ready' ? status : 'error'));
+        toast.error('خطا در دریافت اطلاعات پنل مدیریت.', { id: 'admin-load' });
+      } finally {
+        if (!options?.silent) setRefreshing(false);
+      }
+    },
+    [token, previewContentOnly, isOperator, logout],
+  );
+
+  // Smart targeted refresh: updates ONLY the active tab's section(s) instead of all 18 endpoints
+  const fetchAll = useCallback(async () => {
+    const sections = isOperator ? ['orders', 'returns'] : getTabSections(activeTabRef.current);
+    await loadSections(sections, { force: true });
+  }, [isOperator, getTabSections, loadSections]);
+
+  // Initial fast boot: load only sidebar stats, settings, and active tab data
   useEffect(() => {
-    if (canAccessAdmin) fetchAll();
-  }, [canAccessAdmin, fetchAll]);
+    if (!canAccessAdmin) return;
+    const initial = isOperator
+      ? ['orders', 'returns']
+      : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
+    void loadSections(initial);
+  }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
+
+  // Lazy-load each tab's data only once when first visited (cached in memory afterwards)
+  useEffect(() => {
+    if (!canAccessAdmin || isOperator) return;
+    void loadSections(getTabSections(activeTab));
+  }, [activeTab, canAccessAdmin, isOperator, getTabSections, loadSections]);
 
   if (isLoading) {
     return <PageLoader variant="admin" />;
@@ -3438,37 +3587,59 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     <form
                       noValidate
                       onSubmit={handleCreateCoupon}
-                      className="flex flex-wrap items-center gap-2.5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs"
+                      className="grid grid-cols-1 items-end gap-3 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.7fr_1.2fr_auto]"
                     >
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="کد تخفیف (مثلاً EID1405)"
-                        title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
-                        className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-                      />
-                      <CustomSelect
-                        value={couponType}
-                        onChange={(val) => setCouponType(val as 'PERCENT' | 'FIXED')}
-                        className="min-w-[160px]"
-                        buttonClassName="rounded-xl bg-white py-2.5 text-xs"
-                        options={[
-                          { value: 'PERCENT', label: 'درصدی (%)' },
-                          { value: 'FIXED', label: 'مبلغ ثابت (تومان)' },
-                        ]}
-                      />
-                      <label className="text-xs">انقضا (اختیاری) <input className="rounded-xl border p-2" type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
-                      <input
-                        type="number"
-                        value={couponValue}
-                        onChange={(e) => setCouponValue(e.target.value)}
-                        placeholder="مقدار"
-                        className="w-28 rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs"
-                      />
+                      <label className="block space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">کد تخفیف</span>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          placeholder="مثلاً EID1405"
+                          title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right"
+                        />
+                      </label>
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">نوع تخفیف</span>
+                        <CustomSelect
+                          value={couponType}
+                          onChange={(val) => setCouponType(val as 'PERCENT' | 'FIXED')}
+                          className="w-full"
+                          buttonClassName="h-10 rounded-xl bg-white text-xs"
+                          options={[
+                            { value: 'PERCENT', label: 'درصدی (%)' },
+                            { value: 'FIXED', label: 'مبلغ ثابت (تومان)' },
+                          ]}
+                        />
+                      </div>
+                      <label className="block space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">
+                          مقدار ({couponType === 'PERCENT' ? '٪' : 'تومان'})
+                        </span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={couponValue}
+                          onChange={(e) => setCouponValue(e.target.value)}
+                          placeholder="مثلاً 15"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">انقضا (اختیاری)</span>
+                        <input
+                          type="datetime-local"
+                          dir="ltr"
+                          value={expiry}
+                          onChange={(event) => setExpiry(event.target.value)}
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                        />
+                      </label>
                       <button
                         type="submit"
-                        className="rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
+                        className="h-10 cursor-pointer whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
                       >
                         ساخت کد تخفیف
                       </button>

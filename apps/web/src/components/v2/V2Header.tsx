@@ -338,7 +338,7 @@ export function V2Header() {
                 >
                   <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.9} />
                   <span
-                    className="absolute -top-0.5 -left-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black leading-none text-white shadow-xs"
+                    className="absolute top-0.5 left-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black leading-none text-white shadow-xs ring-2 ring-white"
                     style={{ backgroundColor: header.accentColor }}
                   >
                     {totalQuantity.toLocaleString('fa-IR')}

@@ -113,7 +113,13 @@ export function AdminParsikDataView({
         }
         return;
       }
-      const loadedItems = Array.isArray(data.items) ? data.items : [];
+      const rawItems = Array.isArray(data.items) ? data.items : [];
+      const loadedItems =
+        tab === 'variants'
+          ? (rawItems.flatMap((entry: unknown) =>
+              Array.isArray(entry) ? entry : [entry],
+            ) as Record<string, unknown>[])
+          : (rawItems as Record<string, unknown>[]);
       setItems(loadedItems);
       parsikTabCache[tab] = {
         items: loadedItems,
@@ -569,7 +575,12 @@ export function AdminParsikDataView({
                   </>
                 )}
                 {tab === 'variants' && (
-                  <th className="px-4 py-3">اطلاعات گروه تنوع</th>
+                  <>
+                    <th className="px-4 py-3">شناسه</th>
+                    <th className="px-4 py-3">نام گروه تنوع</th>
+                    <th className="px-4 py-3">ویژگی</th>
+                    <th className="px-4 py-3">تنوع‌ها و کد کالا</th>
+                  </>
                 )}
               </tr>
             </thead>
@@ -635,11 +646,54 @@ export function AdminParsikDataView({
                         </td>
                       </>
                     )}
-                    {tab === 'variants' && (
-                      <td className="px-4 py-3 font-mono text-[11px] text-stone-700" dir="ltr">
-                        {JSON.stringify(row).slice(0, 260)}
-                      </td>
-                    )}
+                    {tab === 'variants' && (() => {
+                      const variantId = String(row.id ?? row.groupId ?? '—');
+                      const variantGroupName = String(row.groupName ?? row.name ?? '—');
+                      const attributeName = String(row.attributeName ?? row.attribute ?? '—');
+                      const members = Array.isArray(row.members)
+                        ? (row.members as Record<string, unknown>[])
+                        : [];
+                      return (
+                        <>
+                          <td className="px-4 py-3 font-mono font-bold text-stone-700" dir="ltr">
+                            {variantId}
+                          </td>
+                          <td className="px-4 py-3 font-bold text-stone-900">
+                            {variantGroupName}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex rounded-lg bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[var(--brand-primary)]">
+                              {attributeName}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            {members.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {members.map((m, mIdx) => {
+                                  const code = String(m.fldCodeKala ?? m.code ?? m.Code ?? '');
+                                  const label = String(m.shortName ?? m.label ?? m.name ?? code);
+                                  return (
+                                    <span
+                                      key={`${variantId}-${code || mIdx}`}
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px]"
+                                    >
+                                      <span className="font-bold text-stone-900">{label}</span>
+                                      {code && (
+                                        <span className="font-mono text-[10px] text-stone-500" dir="ltr">
+                                          {code}
+                                        </span>
+                                      )}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <span className="text-stone-400">بدون عضو</span>
+                            )}
+                          </td>
+                        </>
+                      );
+                    })()}
                   </tr>
                 );
               })}

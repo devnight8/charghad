@@ -16,6 +16,8 @@ import {
 import { toast } from 'sonner';
 import { toEnglishSlug } from '@/lib/persian-slug';
 import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
+import { ProductRichTextEditor } from './ProductRichTextEditor';
+import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
 
 export interface AdminTagFaq {
   question: string;
@@ -391,7 +393,7 @@ export function AdminTagsSeoTab({
       {/* Create / Edit & SEO Modal */}
       {draft && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
               <h3 className="text-base font-black text-stone-900">
                 {draft.id ? `ویرایش و سئوی برچسب «${draft.name}»` : 'تعریف برچسب سئوشده جدید'}
@@ -449,9 +451,9 @@ export function AdminTagsSeoTab({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5">
                   <div>
-                    <span className="block font-bold text-stone-800">نمایش در گوگل (noindex)</span>
+                    <span className="block font-bold text-stone-800">عدم ایندکس در گوگل (noindex)</span>
                     <span className="text-[10px] text-stone-500">
-                      تا تکمیل محصول و محتوا، روی noindex نگه دارید.
+                      تا تکمیل محصول و محتوا، تیک را روشن نگه دارید.
                     </span>
                   </div>
                   <input
@@ -543,16 +545,42 @@ export function AdminTagsSeoTab({
                 </label>
               </div>
 
-              <label className="block space-y-1">
-                <span className="font-bold text-stone-800">توضیحات کامل سئو پایین صفحه (پشتیبانی از HTML تمیز)</span>
-                <textarea
-                  rows={5}
+              {/* Rich HTML SEO Content Editor (Matches Categories SEO Tab) */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-black text-stone-800">
+                    محتوای کامل سئو (نمایش در پایین صفحه برچسب)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tagName = draft.name.trim() || 'این برچسب';
+                      const template = `<h2>راهنمای خرید ${tagName} در حجاب‌سرای چارقد</h2><p>در این صفحه می‌توانید جدیدترین مدل‌های ${tagName} را با ضمانت اصالت پارچه، دوخت مزونی دقیق و امکان تعویض سایز بررسی و مقایسه کنید.</p><h3>نکات مهم هنگام انتخاب ${tagName}</h3><ul><li><strong>جنس پارچه:</strong> انتخاب پارچه متناسب با فصل و موقعیت استفاده (مجلسی یا روزمره).</li><li><strong>سایز و قدبندی دقیق:</strong> استفاده از سایزیاب هوشمند چارقد برای انتخاب قد استاندارد.</li><li><strong>نگهداری و شستشو:</strong> شستشو با آب سرد و شوینده ملایم برای حفظ مشکی بودن و ریزش پارچه.</li></ul><h2>قیمت و خرید اینترنتی ${tagName}</h2><p>تمامی محصولات با بسته‌بندی شیک و ارسال سریع به سراسر ایران تقدیم شما می‌شوند.</p>`;
+                      setDraft((prev) =>
+                        prev ? { ...prev, description: prev.description ? prev.description + template : template } : prev,
+                      );
+                    }}
+                    className="cursor-pointer rounded-lg border border-pink-200 bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-[var(--brand-primary)] transition hover:bg-[var(--brand-primary)] hover:text-white"
+                  >
+                    + درج ساختار آماده سئو (H2/H3)
+                  </button>
+                </div>
+                <ProductRichTextEditor
                   value={draft.description}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                  placeholder="<h2>چرا چادر ندا بویینگ انتخاب خوبی است؟</h2><p>...</p>"
-                  className="w-full rounded-xl border border-stone-200 p-3 font-mono text-[11px] leading-6 outline-none focus:border-[var(--brand-primary)]"
+                  onChange={(description) =>
+                    setDraft((prev) => (prev ? { ...prev, description } : prev))
+                  }
                 />
-              </label>
+              </div>
+
+              <SeoScoreAnalyzer
+                entityLabel="برچسب"
+                title={draft.name}
+                seoTitle={draft.seoTitle}
+                seoDescription={draft.seoDescription}
+                htmlContent={draft.description}
+                minWords={200}
+              />
 
               {/* FAQ Builder */}
               <div className="space-y-2.5 rounded-2xl border border-stone-200 p-4">

@@ -144,6 +144,7 @@ export function BulkStockTab({
   const [edits, setEdits] = useState<Record<string, { price: number; stock: number }>>({});
   const [saving, setSaving] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
+  const [syncingVariantId, setSyncingVariantId] = useState<string | null>(null);
   const [syncingProductId, setSyncingProductId] = useState<string | null>(null);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(lastParsikSyncAt);
   const [restockedCount, setRestockedCount] = useState(0);
@@ -256,8 +257,9 @@ export function BulkStockTab({
     }
   };
 
-  const handleSyncProductFromParsik = async (productId: string, productTitle: string) => {
+  const handleSyncProductFromParsik = async (variantId: string, productId: string, productTitle: string) => {
     if (syncingAll || syncingProductId) return;
+    setSyncingVariantId(variantId);
     setSyncingProductId(productId);
     setRestockedCount(0);
     prevOutOfStockRef.current = new Set(
@@ -287,6 +289,7 @@ export function BulkStockTab({
       prevOutOfStockRef.current = null;
       toast.error(err instanceof Error ? err.message : 'خطا در استعلام زنده از پارسیک.');
     } finally {
+      setSyncingVariantId(null);
       setSyncingProductId(null);
     }
   };
@@ -295,38 +298,42 @@ export function BulkStockTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white p-3 xl:flex-row xl:flex-nowrap xl:items-center xl:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 xl:flex-nowrap">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="جستجو بر اساس نام محصول، سایز یا SKU..."
-            className="w-64 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] sm:w-72"
+            placeholder="جستجوی نام، سایز یا SKU..."
+            className="w-full rounded-xl border border-gray-200 px-3 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] sm:w-52 xl:w-48 2xl:w-64"
           />
-          <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 2xl:px-3 2xl:text-xs">
             <input
               type="checkbox"
               checked={onlyLowStock}
               onChange={(e) => setOnlyLowStock(e.target.checked)}
             />
-            <AlertTriangle className="h-3.5 w-3.5" />
-            کم‌موجودی‌ها (۳ و کمتر)
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            کم‌موجودی <span className="hidden 2xl:inline">(۳ و کمتر)</span>
           </label>
-          <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 2xl:px-3 2xl:text-xs">
             <input
               type="checkbox"
               checked={onlyOutOfStock}
               onChange={(e) => setOnlyOutOfStock(e.target.checked)}
             />
-            فقط ناموجودها ({outOfStockTotal.toLocaleString('fa-IR')})
+            ناموجود ({outOfStockTotal.toLocaleString('fa-IR')})
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 xl:flex-nowrap">
           {formattedLastSync && (
-            <span className="whitespace-nowrap rounded-xl bg-gray-100 px-2.5 py-2 text-[11px] font-medium text-gray-600">
-              آخرین سینک پارسیک: <span dir="ltr" className="inline-block tabular-nums">{formattedLastSync}</span>
+            <span
+              title="زمان آخرین همگام‌سازی کامل با پارسیک"
+              className="whitespace-nowrap rounded-xl bg-gray-100 px-2.5 py-1.5 text-[11px] font-medium text-gray-600"
+            >
+              <span className="hidden 2xl:inline">آخرین سینک: </span>
+              <span dir="ltr" className="inline-block tabular-nums">{formattedLastSync}</span>
             </span>
           )}
           {isAdmin && (
@@ -335,20 +342,20 @@ export function BulkStockTab({
               onClick={() => void handleSyncAllFromParsik()}
               disabled={syncingAll || Boolean(syncingProductId)}
               title="دریافت و بروزرسانی خودکار قیمت و موجودی کل کالاها از پارسیک"
-              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-800 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50 2xl:px-3.5 2xl:text-xs"
             >
-              <RefreshCw className={`h-4 w-4 ${syncingAll ? 'animate-spin' : ''}`} />
-              {syncingAll ? 'در حال استعلام از پارسیک…' : 'همگام‌سازی از پارسیک'}
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${syncingAll ? 'animate-spin' : ''}`} />
+              {syncingAll ? 'در حال سینک…' : 'سینک از پارسیک'}
             </button>
           )}
           <button
             type="button"
             onClick={handleSaveBulk}
             disabled={saving || syncingAll || dirtyIds.length === 0}
-            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-40 2xl:px-4 2xl:text-xs"
           >
-            <Save className="h-4 w-4" />
-            ذخیره گروهی تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length.toLocaleString('fa-IR')})` : ''}
+            <Save className="h-3.5 w-3.5 shrink-0" />
+            ذخیره تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length.toLocaleString('fa-IR')})` : ''}
           </button>
         </div>
       </div>
@@ -396,9 +403,10 @@ export function BulkStockTab({
               const priceVal = edits[v.id]?.price ?? v.price;
               const stockVal = edits[v.id]?.stock ?? v.stock;
               const isDirty = Boolean(edits[v.id]);
-              const isRowSyncing = syncingProductId === v.productId;
+              const isClickedSyncing = syncingVariantId === v.id;
+              const isSameProductSyncing = syncingProductId === v.productId;
               return (
-                <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : 'hover:bg-gray-50/60'}>
+                <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : isSameProductSyncing ? 'bg-sky-50/40' : 'hover:bg-gray-50/60'}>
                   <td className="px-4 py-2.5 font-bold text-gray-900">{v.productTitle}</td>
                   <td className="px-4 py-2.5">
                     <span className="whitespace-nowrap rounded-lg bg-gray-100 px-2 py-0.5 font-bold text-gray-700">
@@ -446,12 +454,12 @@ export function BulkStockTab({
                     <button
                       type="button"
                       disabled={syncingAll || Boolean(syncingProductId)}
-                      onClick={() => void handleSyncProductFromParsik(v.productId, v.productTitle)}
+                      onClick={() => void handleSyncProductFromParsik(v.id, v.productId, v.productTitle)}
                       title={`دریافت زنده قیمت و موجودی کل قدبندی‌های «${v.productTitle}» از پارسیک`}
                       className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <RefreshCw className={`h-3 w-3 ${isRowSyncing ? 'animate-spin' : ''}`} />
-                      <span>{isRowSyncing ? 'در حال سینک…' : 'شارژ از پارسیک'}</span>
+                      <RefreshCw className={`h-3 w-3 ${isClickedSyncing ? 'animate-spin' : ''}`} />
+                      <span>{isClickedSyncing ? 'در حال سینک…' : 'شارژ از پارسیک'}</span>
                     </button>
                   </td>
                 </tr>

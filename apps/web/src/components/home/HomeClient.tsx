@@ -91,6 +91,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
   const { banners, ux, homeCategories } = useSiteConfig();
   const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
   const [newTab, setNewTab] = useState('all');
+  const [offerTab, setOfferTab] = useState<'special' | 'healthy99'>('special');
+  const [healthy99Products, setHealthy99Products] = useState<StoreProduct[]>([]);
+  const [loadingHealthy99, setLoadingHealthy99] = useState(false);
   const offersSliderRef = useRef<HTMLDivElement>(null);
   const offersDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
   const [activeOfferSlide, setActiveOfferSlide] = useState(0);
@@ -132,13 +135,38 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
     };
   }, [newTab, productTabs, tabProducts]);
 
+  useEffect(() => {
+    let active = true;
+    setLoadingHealthy99(true);
+    fetchLiveProducts(
+      { category: 'healthy-99', includeDescendants: true, sort: 'newest', limit: 12 },
+      [],
+    )
+      .then((products) => {
+        if (active) setHealthy99Products(products);
+      })
+      .finally(() => {
+        if (active) setLoadingHealthy99(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
   const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
   const seconds = String(secondsLeft % 60).padStart(2, '0');
 
   const activeProductTab = productTabs.find((tab) => tab.id === newTab) || productTabs[0];
   const newProducts = tabProducts[newTab] || [];
-  const specialProducts = catalog.offers;
+  const specialProducts = offerTab === 'special' ? catalog.offers : healthy99Products;
+  const switchOfferTab = (next: 'special' | 'healthy99') => {
+    setOfferTab(next);
+    setActiveOfferSlide(0);
+    if (offersSliderRef.current) {
+      offersSliderRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+  };
   const promoRow1 = banners.some((banner) => banner.placement === 'PROMO_2COL')
     ? banners
         .filter((banner) => banner.placement === 'PROMO_2COL')
@@ -500,7 +528,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 </div>
 
                 <Link
-                  href="/shop?specialOffer=true"
+                  href={offerTab === 'special' ? '/shop?specialOffer=true' : '/healthy-99'}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-brand shadow-md transition hover:bg-pink-50"
                 >
                   <span>{content.offersLink}</span>
@@ -509,6 +537,45 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
             </div>
 
+            <div className="relative mb-6 flex flex-wrap items-center justify-center gap-2.5" role="tablist" aria-label="تب‌های محصولات شگفت‌انگیز">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={offerTab === 'special'}
+                onClick={() => switchOfferTab('special')}
+                className={`cursor-pointer rounded-full px-6 py-2.5 text-xs font-extrabold transition duration-200 sm:text-sm ${
+                  offerTab === 'special'
+                    ? 'bg-stone-950 text-white shadow-lg ring-2 ring-white/25'
+                    : 'bg-white/95 text-brand hover:bg-white'
+                }`}
+              >
+                محصولات ویژه
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={offerTab === 'healthy99'}
+                onClick={() => switchOfferTab('healthy99')}
+                className={`cursor-pointer rounded-full px-6 py-2.5 text-xs font-extrabold transition duration-200 sm:text-sm ${
+                  offerTab === 'healthy99'
+                    ? 'bg-stone-950 text-white shadow-lg ring-2 ring-white/25'
+                    : 'bg-white/95 text-brand hover:bg-white'
+                }`}
+              >
+                محصولات ۹۹ درصد سالم
+                {healthy99Products.length > 0 ? ` (${healthy99Products.length.toLocaleString('fa-IR')})` : ''}
+              </button>
+            </div>
+
+            {offerTab === 'healthy99' && loadingHealthy99 && healthy99Products.length === 0 ? (
+              <div className="rounded-2xl border border-white/20 bg-white/10 px-6 py-12 text-center text-sm font-bold text-white/90 backdrop-blur-xs">
+                در حال دریافت محصولات ۹۹ درصد سالم...
+              </div>
+            ) : offerTab === 'healthy99' && healthy99Products.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/35 bg-white/10 px-6 py-10 text-center text-sm font-bold text-white/95 backdrop-blur-xs">
+                هنوز محصولی در دسته «محصولات ۹۹ درصد سالم» تیک نخورده است. از پنل مدیریت ← دسته‌بندی‌ها دسته با نامک <span dir="ltr" className="font-mono">healthy-99</span> را بسازید و محصولات دلخواهتان را به آن اضافه کنید.
+              </div>
+            ) : (
             <div className="relative">
               {specialProducts.length > 2 && (
                 <>
@@ -595,6 +662,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 </div>
               )}
             </div>
+            )}
           </div>
         </Reveal>
       </section>

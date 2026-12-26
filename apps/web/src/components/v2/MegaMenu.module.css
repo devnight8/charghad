@@ -194,13 +194,14 @@
 }
 .menu[data-device=desktop] .panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 14px 24px;
   align-items: start;
-  padding: 18px 24px;
-  min-height: 290px;
+  padding: 18px 22px;
+  min-height: 260px;
 }
 .panelHeader {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -209,7 +210,7 @@
   width: 100%;
   padding-bottom: 9px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 .panelHeader strong {
   font-size: 15px;
@@ -277,16 +278,14 @@
   color: var(--accent);
 }
 .menu[data-device=desktop] .descendants {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 6px 2px 10px 0;
   padding-inline-start: 12px;
   border-inline-start: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
 }
 .menu[data-device=desktop] .descendants .descendants {
-  display: flex;
-  flex-direction: column;
   gap: 2px;
   margin: 3px 0 4px 0;
   padding-inline-start: 12px;

@@ -189,6 +189,12 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
       !needle || normalize(cat.name).includes(needle) || matchesLink(item, needle));
     return (
       <div id={panelId} ref={panelRef} className={styles.panel} tabIndex={-1} onPointerEnter={cancelHover}>
+        {!accordion && (
+          <div className={styles.panelHeader}>
+            <strong>{cat.name}</strong>
+            {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={15} /></>, styles.all)}
+          </div>
+        )}
         <div className={styles.info} key={cat.slug}>
           {drillDown && (
             <button type="button" className={styles.back} onClick={() => {
@@ -196,12 +202,6 @@ function MenuBody({ header, categories, homeHref = '/', onNavigate, device, layo
               setSlug('');
               requestAnimationFrame(() => root.current?.querySelectorAll<HTMLButtonElement>('button[data-category]')[previous]?.focus());
             }}><ArrowRight size={16} /> همه دسته‌ها</button>
-          )}
-          {!accordion && (
-            <div className={styles.panelHeader}>
-              <strong>{cat.name}</strong>
-              {link(cat.href, <>{header.viewAllLabel} {cat.name}<ArrowLeft size={15} /></>, styles.all)}
-            </div>
           )}
           {links.length > 0 ? (
             <div className={styles.links}>

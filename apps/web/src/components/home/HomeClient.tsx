@@ -98,6 +98,13 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
   const offersSliderRef = useRef<HTMLDivElement>(null);
   const offersDragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
   const [activeOfferSlide, setActiveOfferSlide] = useState(0);
+  const newSliderRef = useRef<HTMLDivElement>(null);
+  const newDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const [isDraggingNew, setIsDraggingNew] = useState(false);
+  const [newCanPrev, setNewCanPrev] = useState(false);
+  const [newCanNext, setNewCanNext] = useState(false);
+  const [newPageCount, setNewPageCount] = useState(1);
+  const [newActivePage, setNewActivePage] = useState(0);
   const [tabProducts, setTabProducts] = useState<Record<string, StoreProduct[]>>(() => ({
     all: catalog.latest.all,
     chador: catalog.latest.chador,
@@ -125,8 +132,8 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
     let active = true;
     fetchLiveProducts(
       tab.categorySlug
-        ? { category: tab.categorySlug, includeDescendants: true, sort: 'newest', limit: 4 }
-        : { sort: 'newest', limit: 4 },
+        ? { category: tab.categorySlug, includeDescendants: true, sort: 'newest', limit: 8 }
+        : { sort: 'newest', limit: 8 },
       [],
     ).then((products) => {
       if (active) setTabProducts((current) => ({ ...current, [tab.id]: products }));
@@ -160,6 +167,78 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
 
   const activeProductTab = productTabs.find((tab) => tab.id === newTab) || productTabs[0];
   const newProducts = tabProducts[newTab] || [];
+
+  const getNewSliderStep = (el: HTMLDivElement) => {
+    const gap = parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap || '20') || 20;
+    return el.clientWidth + gap;
+  };
+
+  const updateNewSliderMetrics = () => {
+    const el = newSliderRef.current;
+    if (!el) {
+      setNewCanPrev(false);
+      setNewCanNext(false);
+      setNewPageCount(1);
+      setNewActivePage(0);
+      return;
+    }
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const absScroll = Math.abs(el.scrollLeft);
+    const step = Math.max(1, getNewSliderStep(el));
+    const pages = maxScroll > 6 ? Math.max(2, Math.round(maxScroll / step) + 1) : 1;
+    setNewCanPrev(absScroll > 6);
+    setNewCanNext(absScroll < maxScroll - 6);
+    setNewPageCount(pages);
+    setNewActivePage(Math.min(pages - 1, Math.round(absScroll / step)));
+  };
+
+  useEffect(() => {
+    const el = newSliderRef.current;
+    if (el) el.scrollTo({ left: 0, behavior: 'auto' });
+    const raf = requestAnimationFrame(updateNewSliderMetrics);
+    const onResize = () => updateNewSliderMetrics();
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [newTab, newProducts.length]);
+
+  useEffect(() => {
+    if (!isDraggingNew) return;
+    const onMove = (e: PointerEvent) => {
+      const el = newSliderRef.current;
+      if (!el || !newDragRef.current.active) return;
+      const dx = e.clientX - newDragRef.current.startX;
+      if (Math.abs(dx) > 6) newDragRef.current.moved = true;
+      el.scrollLeft = newDragRef.current.scrollLeft - dx;
+    };
+    const onUp = () => {
+      newDragRef.current.active = false;
+      setIsDraggingNew(false);
+      // Keep moved flag for this tick so click capture blocks accidental navigation
+      window.setTimeout(() => {
+        newDragRef.current.moved = false;
+      }, 0);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [isDraggingNew]);
+
+  const scrollNewByPage = (direction: 'prev' | 'next') => {
+    const el = newSliderRef.current;
+    if (!el) return;
+    const step = getNewSliderStep(el);
+    const delta = direction === 'prev' ? step : -step;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
   const specialProducts = offerTab === 'special' ? catalog.offers : healthy99Products;
   const switchOfferTab = (next: 'special' | 'healthy99') => {
     setOfferTab(next);
@@ -408,12 +487,105 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: LUXURY_EASE }}
-          className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"
         >
-          {newProducts.length > 0 ? newProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          )) : (
-            <div className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center">
+          {newProducts.length > 0 ? (
+            <div className="relative">
+              {newProducts.length > 4 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="محصولات قبلی"
+                    disabled={!newCanPrev}
+                    onClick={() => scrollNewByPage('prev')}
+                    className={`absolute -right-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-stone-200 bg-white/95 text-ink-heading shadow-lg backdrop-blur transition lg:flex ${
+                      newCanPrev
+                        ? 'cursor-pointer hover:border-brand hover:text-brand active:scale-95'
+                        : 'pointer-events-none opacity-35'
+                    }`}
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="محصولات بعدی"
+                    disabled={!newCanNext}
+                    onClick={() => scrollNewByPage('next')}
+                    className={`absolute -left-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-stone-200 bg-white/95 text-ink-heading shadow-lg backdrop-blur transition lg:flex ${
+                      newCanNext
+                        ? 'cursor-pointer hover:border-brand hover:text-brand active:scale-95'
+                        : 'pointer-events-none opacity-35'
+                    }`}
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+
+              <div
+                ref={newSliderRef}
+                onScroll={updateNewSliderMetrics}
+                onPointerDown={(e) => {
+                  const el = newSliderRef.current;
+                  if (!el || e.pointerType === 'touch' || e.button !== 0) return;
+                  if (e.target instanceof Element && e.target.closest('button')) return;
+                  newDragRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    scrollLeft: el.scrollLeft,
+                    moved: false,
+                  };
+                  setIsDraggingNew(true);
+                }}
+                onClickCapture={(e) => {
+                  if (newDragRef.current.moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    newDragRef.current.moved = false;
+                  }
+                }}
+                className={`flex items-stretch gap-3 overflow-x-auto pt-2 pb-3 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 ${
+                  isDraggingNew
+                    ? 'cursor-grabbing snap-none'
+                    : 'cursor-grab snap-x snap-mandatory scroll-smooth'
+                }`}
+              >
+                {newProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="flex w-[calc((100%-12px)/2)] shrink-0 snap-start sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-60px)/4)]"
+                  >
+                    <div className="h-full w-full">
+                      <ProductCard product={product} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {newPageCount > 1 && (
+                <div className="mt-2 flex items-center justify-center gap-1.5" aria-label="صفحه‌های محصولات جدید">
+                  {Array.from({ length: newPageCount }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`رفتن به بخش ${(idx + 1).toLocaleString('fa-IR')}`}
+                      aria-current={newActivePage === idx ? 'true' : undefined}
+                      onClick={() => {
+                        const el = newSliderRef.current;
+                        if (!el) return;
+                        el.scrollTo({ left: -idx * getNewSliderStep(el), behavior: 'smooth' });
+                      }}
+                      className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
+                        newActivePage === idx
+                          ? 'w-6 bg-brand'
+                          : 'w-2 bg-stone-300 hover:bg-stone-400'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center">
               <p className="text-sm font-bold text-stone-700">{ux.homeProductsEmptyText}</p>
               {activeProductTab?.categorySlug && (
                 <Link href={`/${activeProductTab.categorySlug}`} className="mt-3 inline-flex rounded-full bg-brand px-4 py-2 text-xs font-bold text-white">

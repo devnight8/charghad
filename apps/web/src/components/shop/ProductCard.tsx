@@ -68,10 +68,11 @@ export function ProductCard({ product }: { product: StoreProduct }) {
     >
       {/* Exact 3:4 Portrait Thumbnail (Matches 257x342 Full Fit) */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface">
-        <Link href={`/product/${product.slug}`} className="block h-full w-full">
+        <Link href={`/product/${product.slug}`} draggable={false} className="block h-full w-full">
           <img
             src={product.imageUrl}
             alt={product.imageAlts?.[product.imageUrl] || product.title}
+            draggable={false}
             className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
             loading="lazy"
             decoding="async"
@@ -152,6 +153,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         <span className="text-[10px] font-medium text-stone-400 sm:text-[11px]">{product.categoryName}</span>
         <Link
           href={`/product/${product.slug}`}
+          draggable={false}
           className="mt-1 line-clamp-2 text-xs font-bold leading-5 text-[#1C1917] transition hover:text-brand sm:line-clamp-1 sm:text-sm"
         >
           {product.title}

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, ExternalLink, RefreshCw, Search, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
 import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 
 interface StockAlertRow {
@@ -50,7 +51,15 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'notified'>('all');
   const [confirmDelete, setConfirmDelete] = useState<StockAlertRow | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
+    if (!force) {
+      const cached = await readAdminCacheSection<StockAlertRow[]>('stock_alerts');
+      if (cached !== null) {
+        setRows(cached);
+        setLoading(false);
+        return;
+      }
+    }
     setLoading(true);
     try {
       const res = await fetch(`${apiBase}/admin/stock-alerts`, {
@@ -62,7 +71,9 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
         return;
       }
       const data = await res.json();
-      setRows(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setRows(list);
+      void writeAdminCacheSection('stock_alerts', list);
       setSelectedIds([]);
     } catch {
       toast.error('ارتباط با سرور برای دریافت درخواست‌های موجودی برقرار نشد.');
@@ -72,7 +83,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
   }, [apiBase, token]);
 
   useEffect(() => {
-    void load();
+    void load(false);
   }, [load]);
 
   const filtered = useMemo(() => {
@@ -144,7 +155,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
         const shortReason = parsedReason ? ` — ${parsedReason.slice(0, 140)}` : '';
         toast.error(`ارسال برای ${Number(data.failed).toLocaleString('fa-IR')} مورد ناموفق بود${shortReason}`);
       }
-      await load();
+      await load(true);
     } catch {
       toast.error('خطا در ارتباط با سرور هنگام ارسال پیامک.');
     } finally {
@@ -272,7 +283,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
             )}
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => void load(true)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> بروزرسانی

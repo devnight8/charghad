@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, PlusCircle, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
 import { toEnglishSlug } from '@/lib/persian-slug';
 
 export type ParsikSubTab =
@@ -60,9 +61,10 @@ export function AdminParsikDataView({
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
-  // Restore cached data when switching tabs; auto-load invoices and variants (first page / 20 items)
+  // Restore cached data (memory + IndexedDB); auto-load invoices and variants once if never cached
   useEffect(() => {
     loadSequence.current++;
+    let cancelled = false;
     const entry = parsikTabCache[tab];
     setItems(entry?.items ?? []);
     setHasLoaded(entry?.hasLoaded ?? false);
@@ -70,11 +72,38 @@ export function AdminParsikDataView({
     setPageSize(entry?.pageSize ?? 20);
     setError(null);
     setLoading(false);
-    if (tab === 'invoices') {
-      void load(entry?.page ?? 1, entry?.pageSize ?? 20, Boolean(entry?.hasLoaded));
-    } else if (tab === 'variants' && !entry?.hasLoaded) {
-      void load(1, entry?.pageSize ?? 20, false);
+
+    if (entry?.hasLoaded) {
+      if (tab === 'invoices') {
+        void load(entry.page, entry.pageSize, true);
+      }
+      return;
     }
+
+    const hydrateFromIdb = async () => {
+      const idbKey = `parsik:${tab}`;
+      const saved = await readAdminCacheSection<TabCacheEntry>(idbKey);
+      if (cancelled) return;
+      if (saved && Array.isArray(saved.items) && saved.hasLoaded) {
+        parsikTabCache[tab] = saved;
+        setItems(saved.items);
+        setHasLoaded(true);
+        setPage(saved.page ?? 1);
+        setPageSize(saved.pageSize ?? 20);
+        if (tab === 'invoices') {
+          void load(saved.page ?? 1, saved.pageSize ?? 20, true);
+        }
+        return;
+      }
+      if (tab === 'invoices' || tab === 'variants') {
+        void load(1, 20, false);
+      }
+    };
+
+    void hydrateFromIdb();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
@@ -131,12 +160,14 @@ export function AdminParsikDataView({
             ) as Record<string, unknown>[])
           : (rawItems as Record<string, unknown>[]);
       setItems(loadedItems);
-      parsikTabCache[tab] = {
+      const cacheEntry: TabCacheEntry = {
         items: loadedItems,
         hasLoaded: true,
         page: targetPage,
         pageSize: targetCount,
       };
+      parsikTabCache[tab] = cacheEntry;
+      void writeAdminCacheSection(`parsik:${tab}`, cacheEntry);
     } catch {
       if (!silent && sequence === loadSequence.current) {
         setError('ارتباط با سرور برقرار نشد.');

@@ -135,7 +135,7 @@ const CATEGORY_MEGA_CONTENT: Record<
     featuredSub: 'دور دست‌دوز با ایستایی عالی',
     featuredPrice: '۲,۸۰۰,۰۰۰ تومان',
     featuredHref: '/scarves-and-shawls',
-    featuredImage: 'https://charghadhejab.com/wp-content/uploads/2026/10/03-navy-scarf-nobg.webp',
+    featuredImage: '/images/categories/scarves-and-shawls.webp',
   },
   'wedding-chador': {
     subLinks: [

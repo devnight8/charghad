@@ -37,25 +37,25 @@ const BENTO_MAIN = [
     title: 'chadorTitle',
     text: 'chadorText',
     slug: 'chador',
-    imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/chador-1.webp',
+    imageUrl: '/images/categories/chador-1.webp',
   },
   {
     title: 'abayaTitle',
     text: 'abayaText',
     slug: 'abaya-manto',
-    imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/abaya-manteau-1.webp',
+    imageUrl: '/images/categories/abaya-manteau-1.webp',
   },
   {
     title: 'scarfTitle',
     text: 'scarfText',
     slug: 'scarves-and-shawls',
-    imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/scarves-and-shawls.webp',
+    imageUrl: '/images/categories/scarves-and-shawls.webp',
   },
   {
     title: 'weddingTitle',
     text: 'weddingText',
     slug: 'wedding-chador',
-    imageUrl: 'https://charghadhejab.com/wp-content/uploads/2026/11/wedding.webp',
+    imageUrl: '/images/categories/wedding.webp',
   },
 ] as const;
 

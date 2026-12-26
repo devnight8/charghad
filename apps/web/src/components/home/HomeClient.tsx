@@ -25,6 +25,7 @@ import { SmartSizeFinder } from '@/components/v2/SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
 import { EmblaHeroSlider } from '@/components/shared/EmblaHeroSlider';
 import { useSiteConfig } from '@/context/SiteConfigContext';
+import { useAuth } from '@/context/AuthContext';
 import type { MagazineArticle } from '@/data/magazine';
 import type { PageContent } from '@/lib/page-content';
 import type { HomeCatalog } from '@/lib/home-catalog';
@@ -89,6 +90,8 @@ const V1_HERO_SLIDES = [
 
 export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
   const { banners, ux, homeCategories } = useSiteConfig();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
   const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
   const [newTab, setNewTab] = useState('all');
   const [offerTab, setOfferTab] = useState<'special' | 'healthy99'>('special');
@@ -573,7 +576,13 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
             ) : offerTab === 'healthy99' && healthy99Products.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/35 bg-white/10 px-6 py-10 text-center text-sm font-bold text-white/95 backdrop-blur-xs">
-                هنوز محصولی در دسته «محصولات ۹۹ درصد سالم» تیک نخورده است. از پنل مدیریت ← دسته‌بندی‌ها دسته با نامک <span dir="ltr" className="font-mono">healthy-99</span> را بسازید و محصولات دلخواهتان را به آن اضافه کنید.
+                {isAdmin ? (
+                  <>
+                    هنوز محصولی در دسته «محصولات ۹۹ درصد سالم» تیک نخورده است. از پنل مدیریت ← دسته‌بندی‌ها دسته با نامک <span dir="ltr" className="font-mono">healthy-99</span> را بسازید و محصولات دلخواهتان را به آن اضافه کنید.
+                  </>
+                ) : (
+                  'در حال حاضر محصولی در این بخش موجود نیست.'
+                )}
               </div>
             ) : (
             <div className="relative">

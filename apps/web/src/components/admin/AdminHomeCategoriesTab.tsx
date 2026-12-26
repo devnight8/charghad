@@ -589,21 +589,21 @@ export function AdminHomeCategoriesTab({
                   کارت {(idx + 1).toLocaleString('fa-IR')}: {item.title || 'بدون عنوان'}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <label className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[10px] font-bold text-stone-600">
+                  <div className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600">
                     <span>ترتیب:</span>
-                    <select
-                      value={idx + 1}
-                      onChange={(e) => moveItemToPosition(idx, Number(e.target.value))}
-                      className="cursor-pointer bg-transparent font-black text-[var(--brand-primary)] outline-none"
+                    <CustomSelect
+                      value={String(idx + 1)}
+                      onChange={(val) => moveItemToPosition(idx, Number(val))}
                       aria-label={`انتخاب ترتیب نمایش ${item.title}`}
-                    >
-                      {draft.items.map((_, posIdx) => (
-                        <option key={posIdx} value={posIdx + 1}>
-                          {(posIdx + 1).toLocaleString('fa-IR')}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      className="!w-14"
+                      searchable={false}
+                      options={draft.items.map((_, posIdx) => ({
+                        value: String(posIdx + 1),
+                        label: (posIdx + 1).toLocaleString('fa-IR'),
+                      }))}
+                      buttonClassName="!rounded-md !border-0 !bg-transparent !px-1 !py-0.5 !text-[11px] !font-black !text-[var(--brand-primary)]"
+                    />
+                  </div>
                   <button
                     type="button"
                     disabled={idx === 0}
@@ -757,23 +757,24 @@ export function AdminHomeCategoriesTab({
                   className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-900 outline-none focus:border-[var(--brand-primary)]"
                 />
 
-                <select
+                <CustomSelect
                   value={tab.categorySlug}
-                  onChange={(e) => updateProductTab(index, 'categorySlug', e.target.value)}
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-[var(--brand-primary)]"
-                >
-                  <option value="">همه محصولات (جدیدترین‌ها)</option>
-                  {!hasKnownSlug && (
-                    <option value={tab.categorySlug}>
-                      {tab.categorySlug} (نامک دستی)
-                    </option>
-                  )}
-                  {categoryOptions.map((cat) => (
-                    <option key={cat.slug} value={cat.slug}>
-                      {cat.parentId ? `↳ ${cat.name}` : cat.name} ({cat.slug})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => updateProductTab(index, 'categorySlug', val)}
+                  aria-label={`دسته‌بندی تب ${tab.label}`}
+                  searchable
+                  options={[
+                    { value: '', label: 'همه محصولات (جدیدترین‌ها)' },
+                    ...(!hasKnownSlug
+                      ? [{ value: tab.categorySlug, label: `${tab.categorySlug} (نامک دستی)` }]
+                      : []),
+                    ...categoryOptions.map((cat) => ({
+                      value: cat.slug,
+                      label: cat.parentId ? `↳ ${cat.name}` : cat.name,
+                      description: cat.slug,
+                    })),
+                  ]}
+                  buttonClassName="!h-9 !rounded-lg !bg-white !px-3 !py-0 !text-xs !font-bold"
+                />
 
                 <label className="flex cursor-pointer items-center gap-2 px-1 text-xs font-bold text-stone-700">
                   <input

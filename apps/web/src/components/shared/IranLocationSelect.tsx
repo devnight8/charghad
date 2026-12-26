@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import { IRAN_PROVINCES, PROVINCE_NAMES } from '@/data/iran-locations';
 
 export function IranLocationSelect({
@@ -7,7 +9,7 @@ export function IranLocationSelect({
   city,
   onProvinceChange,
   onCityChange,
-  selectClassName = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-medium text-ink-heading outline-none focus:border-brand focus:bg-white',
+  selectClassName = 'h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs font-medium text-ink-heading outline-none focus:border-[var(--brand-primary)]',
 }: {
   province: string;
   city: string;
@@ -15,46 +17,47 @@ export function IranLocationSelect({
   onCityChange: (city: string) => void;
   selectClassName?: string;
 }) {
-  const cities = province ? IRAN_PROVINCES[province] || [] : [];
+  const cities = useMemo(() => (province ? IRAN_PROVINCES[province] || [] : []), [province]);
+  const provinceOptions = useMemo(
+    () => PROVINCE_NAMES.map((p) => ({ value: p, label: p })),
+    [],
+  );
+  const cityOptions = useMemo(
+    () => cities.map((c) => ({ value: c, label: c })),
+    [cities],
+  );
 
   return (
     <>
-      <div>
-        <label className="mb-1 block text-xs font-bold text-stone-700">استان</label>
-        <select
+      <div className="space-y-1">
+        <label className="block text-xs font-bold text-stone-800">استان</label>
+        <CustomSelect
           value={province}
-          onChange={(e) => {
-            const nextProvince = e.target.value;
+          onChange={(nextProvince) => {
             onProvinceChange(nextProvince);
             const nextCities = IRAN_PROVINCES[nextProvince] || [];
             onCityChange(nextCities[0] || '');
           }}
-          className={selectClassName}
-        >
-          <option value="">انتخاب استان...</option>
-          {PROVINCE_NAMES.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+          options={provinceOptions}
+          placeholder="انتخاب استان…"
+          searchable
+          aria-label="استان"
+          buttonClassName="!h-10 !rounded-xl !bg-white !px-3 !py-0 !text-xs !font-medium"
+        />
       </div>
 
-      <div>
-        <label className="mb-1 block text-xs font-bold text-stone-700">شهر</label>
+      <div className="space-y-1">
+        <label className="block text-xs font-bold text-stone-800">شهر</label>
         {cities.length > 0 ? (
-          <select
+          <CustomSelect
             value={cities.includes(city) ? city : ''}
-            onChange={(e) => onCityChange(e.target.value)}
-            className={selectClassName}
-          >
-            <option value="">انتخاب شهر...</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            onChange={onCityChange}
+            options={cityOptions}
+            placeholder="انتخاب شهر…"
+            searchable
+            aria-label="شهر"
+            buttonClassName="!h-10 !rounded-xl !bg-white !px-3 !py-0 !text-xs !font-medium"
+          />
         ) : (
           <input
             type="text"

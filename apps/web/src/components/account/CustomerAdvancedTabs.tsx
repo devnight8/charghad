@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   ArrowRightLeft,
   Bell,
@@ -403,39 +404,39 @@ export function ReturnsAndAlertsTab({
           درخواست آنلاین تعویض سایز / مرجوعی
         </h3>
         <form noValidate onSubmit={handleSubmitReturn} className="space-y-3">
-          <select
+          <CustomSelect
             value={orderId}
-            onChange={(e) => setOrderId(e.target.value)}
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-          >
-            <option value="">انتخاب سفارش...</option>
-            {orders.map((o) => (
-              <option key={o.id} value={o.id}>
-                سفارش {o.orderNumber}
-              </option>
-            ))}
-          </select>
+            onChange={setOrderId}
+            placeholder="انتخاب سفارش..."
+            aria-label="انتخاب سفارش"
+            options={[
+              { value: '', label: 'انتخاب سفارش...' },
+              ...orders.map((o) => ({ value: o.id, label: `سفارش ${o.orderNumber}` })),
+            ]}
+            buttonClassName="!rounded-xl !bg-stone-50 !px-3.5 !py-2.5 !text-xs !font-bold"
+          />
           <div className="grid grid-cols-2 gap-2.5">
-            <select
+            <CustomSelect
               value={type}
-              onChange={(e) => setType(e.target.value as 'EXCHANGE_SIZE' | 'RETURN_REFUND')}
-              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs font-bold"
-            >
-              <option value="EXCHANGE_SIZE">تعویض سایز / قد</option>
-              <option value="RETURN_REFUND">مرجوعی و بازگشت وجه</option>
-            </select>
+              onChange={(val) => setType(val as 'EXCHANGE_SIZE' | 'RETURN_REFUND')}
+              aria-label="نوع درخواست"
+              options={[
+                { value: 'EXCHANGE_SIZE', label: 'تعویض سایز / قد' },
+                { value: 'RETURN_REFUND', label: 'مرجوعی و بازگشت وجه' },
+              ]}
+              buttonClassName="!rounded-xl !bg-stone-50 !px-3 !py-2.5 !text-xs !font-bold"
+            />
             {type === 'EXCHANGE_SIZE' && (
-              <select
+              <CustomSelect
                 value={requestedSize}
-                onChange={(e) => setRequestedSize(e.target.value)}
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs font-bold"
-              >
-                {['150', '155', '160', '165', '170'].map((s) => (
-                  <option key={s} value={s}>
-                    سایز جایگزین: قد {s}
-                  </option>
-                ))}
-              </select>
+                onChange={setRequestedSize}
+                aria-label="سایز جایگزین"
+                options={['150', '155', '160', '165', '170'].map((s) => ({
+                  value: s,
+                  label: `سایز جایگزین: قد ${s}`,
+                }))}
+                buttonClassName="!rounded-xl !bg-stone-50 !px-3 !py-2.5 !text-xs !font-bold"
+              />
             )}
           </div>
           <textarea
@@ -603,27 +604,28 @@ export function TicketsAndReviewsTab({
             className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
           <div className="grid grid-cols-2 gap-2">
-            <select
+            <CustomSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold"
-            >
-              <option value="پیگیری سفارش">پیگیری سفارش</option>
-              <option value="مشاوره سایز و پارچه">مشاوره سایز و پارچه</option>
-              <option value="امور مالی و کیف پول">امور مالی و کیف پول</option>
-            </select>
-            <select
+              onChange={setCategory}
+              aria-label="دسته‌بندی تیکت"
+              options={[
+                { value: 'پیگیری سفارش', label: 'پیگیری سفارش' },
+                { value: 'مشاوره سایز و پارچه', label: 'مشاوره سایز و پارچه' },
+                { value: 'امور مالی و کیف پول', label: 'امور مالی و کیف پول' },
+              ]}
+              buttonClassName="!rounded-xl !bg-stone-50 !px-3 !py-2 !text-xs !font-bold"
+            />
+            <CustomSelect
               value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
-            >
-              <option value="">بدون ارتباط با سفارش</option>
-              {orders.map((o) => (
-                <option key={o.id} value={o.id}>
-                  سفارش {o.orderNumber}
-                </option>
-              ))}
-            </select>
+              onChange={setOrderId}
+              placeholder="بدون ارتباط با سفارش"
+              aria-label="سفارش مرتبط"
+              options={[
+                { value: '', label: 'بدون ارتباط با سفارش' },
+                ...orders.map((o) => ({ value: o.id, label: `سفارش ${o.orderNumber}` })),
+              ]}
+              buttonClassName="!rounded-xl !bg-stone-50 !px-3 !py-2 !text-xs !font-medium"
+            />
           </div>
           <textarea
             rows={2}

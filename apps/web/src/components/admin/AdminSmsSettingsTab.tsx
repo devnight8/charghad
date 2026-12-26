@@ -832,23 +832,26 @@ export function AdminSmsSettingsTab({
                       )}
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
+                      <CustomSelect
                         value={pattern.mode || 'pattern'}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setForm((prev) => ({
                             ...prev,
                             patterns: prev.patterns.map((item, i) =>
                               i === idx
-                                ? { ...item, mode: e.target.value as 'pattern' | 'webservice' }
+                                ? { ...item, mode: val as 'pattern' | 'webservice' }
                                 : item,
                             ),
                           }))
                         }
-                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 outline-none focus:border-[var(--brand-primary)]"
-                      >
-                        <option value="pattern">ارسال با پترن (سریع)</option>
-                        <option value="webservice">ارسال ساده / بدون پترن</option>
-                      </select>
+                        aria-label="حالت ارسال پترن"
+                        className="!w-44"
+                        options={[
+                          { value: 'pattern', label: 'ارسال با پترن (سریع)' },
+                          { value: 'webservice', label: 'ارسال ساده / بدون پترن' },
+                        ]}
+                        buttonClassName="!rounded-lg !bg-white !px-2.5 !py-1 !text-[11px] !font-bold"
+                      />
                       <button
                         type="button"
                         onClick={() =>
@@ -1091,17 +1094,14 @@ export function AdminSmsSettingsTab({
           </button>
 
           <div className="mr-auto flex flex-wrap items-center gap-1.5">
-            <select
+            <CustomSelect
               value={testCustomerEvent}
-              onChange={(e) => setTestCustomerEvent(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-[11px] font-bold text-stone-700 outline-none"
-            >
-              {CUSTOMER_EVENT_META.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+              onChange={setTestCustomerEvent}
+              aria-label="رویداد تست پیامک مشتری"
+              className="!w-48"
+              options={CUSTOMER_EVENT_META.map((m) => ({ value: m.key, label: m.label }))}
+              buttonClassName="!rounded-xl !bg-stone-50 !px-2.5 !py-2 !text-[11px] !font-bold"
+            />
             <input
               type="tel"
               dir="ltr"

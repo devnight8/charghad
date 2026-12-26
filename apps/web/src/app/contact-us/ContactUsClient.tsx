@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { BRAND_CONFIG } from '@charghad/shared';
 import type { PageContent } from '@/lib/page-content';
 import { useAuth } from '@/context/AuthContext';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 
 import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
@@ -153,16 +154,18 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
 
             <div>
               <label className="mb-1.5 block text-xs font-bold text-stone-700">موضوع پیام</label>
-              <select
+              <CustomSelect
                 value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-              >
-                <option value="مشاوره انتخاب سایز و پارچه">مشاوره انتخاب سایز و پارچه</option>
-                <option value="پیگیری سفارش">پیگیری سفارش</option>
-                <option value="تعویض سایز و مرجوعی">تعویض سایز و مرجوعی</option>
-                <option value="سفارش عمده و همکاری">سفارش عمده و همکاری</option>
-              </select>
+                onChange={setSubject}
+                aria-label="موضوع پیام"
+                options={[
+                  { value: 'مشاوره انتخاب سایز و پارچه', label: 'مشاوره انتخاب سایز و پارچه' },
+                  { value: 'پیگیری سفارش', label: 'پیگیری سفارش' },
+                  { value: 'تعویض سایز و مرجوعی', label: 'تعویض سایز و مرجوعی' },
+                  { value: 'سفارش عمده و همکاری', label: 'سفارش عمده و همکاری' },
+                ]}
+                buttonClassName="!rounded-xl !bg-stone-50 !px-3.5 !py-2.5 !text-xs !font-bold"
+              />
             </div>
 
             <div>

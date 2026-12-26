@@ -150,7 +150,7 @@ export function CustomSelect({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-2 rounded-2xl border bg-stone-50/90 px-3.5 py-2.5 text-right text-sm font-bold text-stone-800 outline-none transition ${
+        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border bg-stone-50/90 px-3.5 py-2.5 text-right text-sm font-bold text-stone-800 outline-none transition ${
           open
             ? 'border-[var(--brand-primary)] bg-white ring-4 ring-pink-500/10'
             : 'border-stone-200 hover:border-stone-300 hover:bg-white'
@@ -206,7 +206,7 @@ export function CustomSelect({
                     disabled={opt.disabled}
                     onMouseEnter={() => setHighlightIndex(idx)}
                     onClick={() => selectOption(opt)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-right transition ${
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-right transition ${
                       isSelected
                         ? 'bg-pink-50 text-[var(--brand-primary)]'
                         : isHighlighted

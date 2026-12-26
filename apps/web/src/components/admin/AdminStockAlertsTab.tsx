@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, ExternalLink, RefreshCw, Search, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
 import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 
@@ -254,19 +255,20 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
 
           <div className="flex flex-wrap items-center gap-2">
             {usablePatterns.length > 0 && (
-              <select
+              <CustomSelect
                 value={selectedPatternCode}
-                onChange={(e) => setSelectedPatternCode(e.target.value)}
-                className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 outline-none focus:border-[var(--brand-primary)]"
-                title="انتخاب پترن پیامک برای ارسال"
-              >
-                <option value="">پترن پیش‌فرض (خبرم کن)</option>
-                {usablePatterns.map((p) => (
-                  <option key={p.id || p.code} value={p.code.trim()}>
-                    {p.title} ({p.code.trim()})
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedPatternCode}
+                aria-label="انتخاب پترن پیامک برای ارسال"
+                className="!w-52"
+                options={[
+                  { value: '', label: 'پترن پیش‌فرض (خبرم کن)' },
+                  ...usablePatterns.map((p) => ({
+                    value: p.code.trim(),
+                    label: `${p.title} (${p.code.trim()})`,
+                  })),
+                ]}
+                buttonClassName="!rounded-xl !bg-stone-50 !px-3 !py-2 !text-xs !font-bold"
+              />
             )}
             {selectedIds.length > 0 && (
               <button

@@ -928,6 +928,20 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     />
                   ) : null}
                   {specsCard && <div className="max-w-4xl">{specsCard}</div>}
+                  {Array.isArray(product.tags) && product.tags.length > 0 && (
+                    <div className="flex max-w-4xl flex-wrap items-center gap-2 border-t border-stone-100 pt-5">
+                      <span className="text-xs font-extrabold text-stone-600">برچسب‌ها:</span>
+                      {product.tags.map((tag) => (
+                        <Link
+                          key={tag.id}
+                          href={`/tag/${encodeURIComponent(tag.slug)}`}
+                          className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand"
+                        >
+                          # {tag.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })()}

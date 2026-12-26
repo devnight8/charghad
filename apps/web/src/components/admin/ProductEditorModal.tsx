@@ -9,6 +9,7 @@ import { ProductRichTextEditor } from './ProductRichTextEditor';
 import { SeoScoreAnalyzer } from './SeoScoreAnalyzer';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
+import { ProductTagPicker } from './ProductTagPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
 import { toEnglishSlug } from '@/lib/persian-slug';
@@ -34,6 +35,7 @@ export interface AdminProductEditorData {
   seoDescription?: string | null;
   images?: Array<{ url: string; isPrimary?: boolean; alt?: string | null }>;
   categories?: Array<{ category: { id: string } }>;
+  tags?: Array<{ id: string; name?: string; slug?: string }>;
   variants?: Array<{
     id: string;
     sku: string;
@@ -76,6 +78,7 @@ interface ProductDraft {
   imageUrls: string;
   imageAlts: Record<string, string>;
   categoryIds: string[];
+  tagIds: string[];
   attributeValueIds: string[];
   specs: Array<{ label: string; value: string }>;
 }
@@ -111,6 +114,7 @@ const EMPTY_DRAFT: ProductDraft = {
   imageUrls: '',
   imageAlts: {},
   categoryIds: [],
+  tagIds: [],
   attributeValueIds: [],
   specs: [],
 };
@@ -154,6 +158,7 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
     imageUrls: productImageUrls(product.images).join('\n'),
     imageAlts: Object.fromEntries((product.images ?? []).map((image) => [image.url, image.alt ?? ''])),
     categoryIds: product.categories?.map((item) => item.category.id) || [],
+    tagIds: product.tags?.map((item) => item.id) || [],
     attributeValueIds: [],
     specs: product.specs?.map((spec) => ({ label: spec.label, value: spec.value })) || [],
   };
@@ -363,6 +368,7 @@ export function ProductEditorModal({
       seoTitle: draft.seoTitle.trim() || null,
       seoDescription: draft.seoDescription.trim() || null,
       categoryIds: draft.categoryIds,
+      tagIds: draft.tagIds,
       images: imageUrls.map((url, index) => ({
         url,
         alt: (draft.imageAlts[url] ?? '').trim() || null,
@@ -1195,6 +1201,15 @@ export function ProductEditorModal({
             apiBase={apiBase}
             token={token}
           />
+          <div className="border-t border-stone-100 pt-3">
+            <h4 className="mb-2 text-xs font-extrabold text-stone-800">برچسب‌ها و صفحات سئو (اختیاری)</h4>
+            <ProductTagPicker
+              selectedIds={draft.tagIds}
+              onChange={(ids) => updateDraft('tagIds', ids)}
+              apiBase={apiBase}
+              token={token}
+            />
+          </div>
         </section>
 
         <section className="order-6 space-y-3 rounded-2xl border border-stone-200 bg-white p-4">

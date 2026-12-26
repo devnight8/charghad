@@ -93,6 +93,7 @@ import {
   AdminSiteSettingsTab,
   AdminVideoRow,
 } from '@/components/admin/AdminCmsAndSeoTabs';
+import { AdminTagsSeoTab } from '@/components/admin/AdminTagsSeoTab';
 import {
   AdminAttributeRow,
   AdminAttributesTab,
@@ -128,6 +129,7 @@ type AdminTab =
   | 'overview'
   | 'products'
   | 'categories-seo'
+  | 'tags-seo'
   | 'attributes'
   | 'bulk-stock'
   | 'stock-alerts'
@@ -162,6 +164,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'overview',
   'products',
   'categories-seo',
+  'tags-seo',
   'attributes',
   'bulk-stock',
   'stock-alerts',
@@ -479,6 +482,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       reviews: 'sales',
       products: 'catalog',
       'categories-seo': 'catalog',
+      'tags-seo': 'catalog',
       attributes: 'catalog',
       'bulk-stock': 'catalog',
       'stock-alerts': 'catalog',
@@ -659,6 +663,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         return ['products', 'categories', 'attributes', 'settings', 'stats'];
       case 'categories-seo':
         return ['categories', 'stats'];
+      case 'tags-seo':
+        return ['stats'];
       case 'attributes':
         return ['attributes'];
       case 'bulk-stock':
@@ -2016,6 +2022,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
         { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', keywords: 'زیردسته محتوا faq', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
+        { id: 'tags-seo', label: 'برچسب‌ها و سئو', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" /> },
         { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
         { id: 'stock-alerts', label: 'خبرم کن (موجودی)', keywords: 'پیامک ناموجود اطلاع رسانی', icon: <Bell className="h-4 w-4" /> },
@@ -4090,6 +4097,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     categoryToOpen={categoryToOpen}
                     onCategoryOpened={clearCategoryToOpen}
                   />
+                )}
+
+                {/* 11a. SEO TAGS & LANDING PAGES */}
+                {activeTab === 'tags-seo' && token && (
+                  <AdminTagsSeoTab apiBase={API_BASE} token={token} />
                 )}
 
                 {/* 11b. PRODUCT ATTRIBUTES & VALUES */}

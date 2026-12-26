@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { FALLBACK_CATEGORIES } from '@/lib/catalog';
-import { fetchLiveCategoryTree, fetchLiveProducts, type LiveCategoryNode } from '@/lib/api';
+import { fetchLiveCategoryTree, fetchLiveProducts, fetchLiveTags, type LiveCategoryNode } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
 
@@ -61,5 +61,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...articleRoutes];
+  const indexableTags = await fetchLiveTags({ indexable: true }).catch(() => []);
+  const tagRoutes: MetadataRoute.Sitemap = indexableTags.map((tag) => ({
+    url: `${SITE_URL}/tag/${tag.slug}`,
+    lastModified: tag.updatedAt ? new Date(tag.updatedAt) : now,
+    changeFrequency: 'weekly',
+    priority: 0.78,
+  }));
+
+  return [...staticRoutes, ...categoryRoutes, ...tagRoutes, ...productRoutes, ...articleRoutes];
 }

@@ -1,7 +1,7 @@
 const API_BASE = ((typeof window === 'undefined' && process.env.SERVER_API_URL)
   || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(/\/+$/, '');
 
-type Resource = 'category' | 'category-index' | 'products' | 'product' | 'articles' | 'article' | 'settings' | 'redirects';
+type Resource = 'category' | 'category-index' | 'products' | 'product' | 'tags' | 'tag' | 'articles' | 'article' | 'settings' | 'redirects';
 type Options = { revalidate?: number; budgetMs?: number; signal?: AbortSignal };
 type ReadResult<T> =
   | { ok: true; status: number; data: T }

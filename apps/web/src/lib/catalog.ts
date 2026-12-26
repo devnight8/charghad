@@ -194,6 +194,7 @@ export interface StoreProduct {
   categorySlug: string;
   categorySlugs?: string[];
   categoryName: string;
+  tags?: Array<{ id: string; name: string; slug: string }>;
   variants: ProductVariantItem[];
   reviews?: ProductReviewItem[];
   sizeGuideTitle?: string;

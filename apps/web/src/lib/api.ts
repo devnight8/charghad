@@ -29,6 +29,7 @@ interface ApiProductRaw {
   soldCount?: number;
   images?: { url: string; isPrimary?: boolean; alt?: string | null }[];
   categories?: { isPrimary?: boolean; category: { slug: string; name: string } }[];
+  tags?: { id: string; name: string; slug: string }[];
   sizeGuide?: { title: string; tableJson?: { height: string; size: string }[] } | null;
   reviews?: {
     id: string;
@@ -94,6 +95,9 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     categorySlug: primaryCat?.slug || fallbackMatch?.categorySlug || 'chador',
     categorySlugs: raw.categories?.map(({ category }) => category.slug),
     categoryName: primaryCat?.name || fallbackMatch?.categoryName || 'چادر',
+    tags: Array.isArray(raw.tags)
+      ? raw.tags.map((t) => ({ id: String(t.id), name: String(t.name), slug: String(t.slug) }))
+      : [],
     sizeGuideTitle: raw.sizeGuide?.title || fallbackMatch?.sizeGuideTitle,
     sizeGuideRows: Array.isArray(raw.sizeGuide?.tableJson)
       ? raw.sizeGuide.tableJson
@@ -236,6 +240,7 @@ export async function fetchHomeCategories(): Promise<StoreCategory[]> {
 
 type ProductQuery = {
   category?: string;
+  tag?: string;
   includeDescendants?: boolean;
   search?: string;
   specialOffer?: boolean;
@@ -255,6 +260,7 @@ export async function fetchCatalogProducts(params?: ProductQuery, signal?: Abort
   try {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
+    if (params?.tag) qs.set('tag', params.tag);
     if (params?.includeDescendants) qs.set('includeDescendants', 'true');
     if (params?.search) qs.set('search', params.search);
     if (params?.specialOffer) qs.set('specialOffer', 'true');
@@ -269,6 +275,49 @@ export async function fetchCatalogProducts(params?: ProductQuery, signal?: Abort
     return result.data.items.map(mapApiProduct);
   } catch {
     return null;
+  }
+}
+
+export interface StoreTag {
+  id: string;
+  name: string;
+  slug: string;
+  imageUrl?: string | null;
+  description?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoH1?: string | null;
+  seoFocusKeyword?: string | null;
+  seoCanonical?: string | null;
+  seoNoIndex?: boolean;
+  seoFaqs?: { question: string; answer: string }[];
+  productCount?: number;
+  updatedAt?: string | null;
+}
+
+export type TagResult =
+  | { status: 'found'; tag: StoreTag }
+  | { status: 'missing' }
+  | { status: 'unavailable' };
+
+export async function fetchLiveTags(opts?: { indexable?: boolean }): Promise<StoreTag[]> {
+  try {
+    const qs = opts?.indexable ? '?indexable=true' : '';
+    const result = await readStorefront<StoreTag[]>('tags', `/tags${qs}`, { budgetMs: 4000 });
+    return result.ok && Array.isArray(result.data) ? result.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
+  try {
+    const result = await readStorefront<StoreTag>('tag', `/tags/${encodeURIComponent(slug)}`, { budgetMs: 4000 });
+    if (result.ok && result.data?.id) return { status: 'found', tag: result.data };
+    if (!result.ok && result.status === 404) return { status: 'missing' };
+    return { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
   }
 }
 

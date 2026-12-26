@@ -41,7 +41,10 @@ export function AdminParsikDataView({
   const [pushingId, setPushingId] = useState<string | null>(null);
   const [creatingVariantId, setCreatingVariantId] = useState<string | null>(null);
   const [variantSyncState, setVariantSyncState] = useState<
-    Record<string, { status: 'created' | 'exists'; productId?: string; title?: string }>
+    Record<
+      string,
+      { status: 'created' | 'exists'; productId?: string; title?: string; categories?: string[] }
+    >
   >({});
   const [importingCustomers, setImportingCustomers] = useState(false);
   const [importProgress, setImportProgress] = useState<{
@@ -242,16 +245,24 @@ export function AdminParsikDataView({
         toast.error(data.message || 'ساخت محصول متغیر انجام نشد.');
         return;
       }
+      const assignedCategories = Array.isArray(data.assignedCategories)
+        ? (data.assignedCategories as Array<{ name?: string }>)
+            .map((c) => String(c?.name ?? '').trim())
+            .filter(Boolean)
+        : [];
       setVariantSyncState((prev) => ({
         ...prev,
         [variantId]: {
           status: 'created',
           productId: data.id ? String(data.id) : undefined,
           title: data.title ? String(data.title) : groupName,
+          categories: assignedCategories,
         },
       }));
+      const catSuffix =
+        assignedCategories.length > 0 ? ` · دسته‌بندی: ${assignedCategories.join('، ')}` : '';
       toast.success(
-        `محصول پیش‌نویس «${data.title || groupName}» با ${Number(data.variantsCount ?? cleanVariants.length).toLocaleString('fa-IR')} تنوع ساخته و با پارسیک همگام‌سازی شد.`,
+        `محصول پیش‌نویس «${data.title || groupName}» با ${Number(data.variantsCount ?? cleanVariants.length).toLocaleString('fa-IR')} تنوع ساخته و با پارسیک همگام‌سازی شد${catSuffix}.`,
       );
     } catch {
       toast.error('خطا در ارتباط با سرور.');
@@ -783,6 +794,11 @@ export function AdminParsikDataView({
                                 >
                                   {syncInfo.status === 'created' ? 'ساخته شد ✓' : 'موجود در سایت'}
                                 </span>
+                                {syncInfo.categories && syncInfo.categories.length > 0 && (
+                                  <span className="rounded-lg bg-stone-100 px-2 py-1 text-[10px] font-bold text-stone-600">
+                                    {syncInfo.categories.join('، ')}
+                                  </span>
+                                )}
                                 {syncInfo.productId && (
                                   <a
                                     href={`/admin?tab=products&editProduct=${encodeURIComponent(syncInfo.productId)}`}

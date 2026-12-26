@@ -360,7 +360,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               });
             }}
             onMouseLeave={() => setLensPos(null)}
-            className="group/gallery relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-light bg-surface"
+            className="group/gallery relative aspect-[4/5] max-h-[460px] w-full overflow-hidden rounded-2xl border border-line-light bg-surface lg:max-h-[500px] xl:max-h-[540px]"
           >
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
@@ -387,7 +387,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     ? { transformOrigin: `${lensPos.x}% ${lensPos.y}%`, transform: 'scale(1.85)' }
                     : undefined
                 }
-                className="h-full w-full cursor-zoom-in object-cover object-top transition-transform duration-150 ease-out"
+                className="h-full w-full cursor-zoom-in object-contain object-center transition-transform duration-150 ease-out"
               />
             )}
 
@@ -464,12 +464,31 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         </div>
 
         {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}
-        <div className="flex flex-col space-y-6 lg:col-span-7">
-          <div className="border-b border-line-light pb-5">
-            <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col space-y-4 sm:space-y-5 lg:col-span-7">
+          <div className="border-b border-line-light pb-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <h1 className="text-xl font-extrabold leading-snug text-ink-heading sm:text-2xl">{product.title}</h1>
-              <div className="shrink-0 pt-0.5">
-                <ShareProductButton title={product.title} slug={product.slug} />
+              <div className="flex shrink-0 flex-wrap items-baseline gap-2.5 sm:flex-col sm:items-end sm:gap-0.5">
+                {activePrice > 0 ? (
+                  <>
+                    <span className="whitespace-nowrap text-xl font-extrabold text-brand sm:text-2xl">
+                      {formatToman(activePrice)} <span className="text-xs font-semibold sm:text-sm">تومان</span>
+                    </span>
+                    {activeComparePrice && activeComparePrice > activePrice && (
+                      <span className="whitespace-nowrap text-xs text-ink-muted line-through sm:text-sm">
+                        {formatToman(activeComparePrice)} تومان
+                      </span>
+                    )}
+                  </>
+                ) : activeStock > 0 ? (
+                  <span className="inline-flex items-center whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-800 sm:text-sm">
+                    تماس برای استعلام قیمت
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center whitespace-nowrap rounded-xl border border-stone-200 bg-stone-100 px-3 py-1 text-xs font-extrabold text-stone-500 sm:text-sm">
+                    ناموجود
+                  </span>
+                )}
               </div>
             </div>
 
@@ -510,28 +529,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             )}
           </div>
 
-          {/* Price Box */}
-          <div className="flex items-baseline gap-3">
-            {activePrice > 0 ? (
-              <>
-                <span className="text-2xl font-extrabold text-brand">
-                  {formatToman(activePrice)} <span className="text-sm font-medium">تومان</span>
-                </span>
-                {activeComparePrice && activeComparePrice > activePrice && (
-                  <span className="text-base text-ink-muted line-through">
-                    {formatToman(activeComparePrice)} تومان
-                  </span>
-                )}
-              </>
-            ) : activeStock > 0 ? (
-              <span className="inline-flex items-center rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-sm font-extrabold text-amber-800">
-                تماس برای استعلام قیمت
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-100 px-3.5 py-1.5 text-sm font-extrabold text-stone-500">
-                ناموجود
-              </span>
-            )}
+          {/* Share Row (swapped with Price) */}
+          <div className="flex items-center justify-start">
+            <ShareProductButton title={product.title} slug={product.slug} />
           </div>
 
           {/* Smart Size Profile Recommendation Banner */}

@@ -630,6 +630,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const hydrationDoneRef = useRef(false);
   const activeTabRef = useRef<AdminTab>(activeTab);
   activeTabRef.current = activeTab;
+  const lastOrdersSigRef = useRef<string | null>(null);
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const ordersLoadedOnceRef = useRef(false);
 
   const writeAdminCache = (key: string, data: unknown) => {
     void writeAdminCacheSection(key, data);
@@ -786,6 +789,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminOrder[]>(res);
             if (data) {
+              if (ordersLoadedOnceRef.current && options?.silent) {
+                const freshOrders = data.filter((o) => !knownOrderIdsRef.current.has(o.id));
+                if (freshOrders.length > 0) {
+                  toast.info(
+                    freshOrders.length === 1
+                      ? `سفارش جدید ثبت شد: ${freshOrders[0].orderNumber}`
+                      : `${freshOrders.length.toLocaleString('fa-IR')} سفارش جدید ثبت شد`,
+                    { id: 'new-order-alert' },
+                  );
+                }
+              }
+              knownOrderIdsRef.current = new Set(data.map((o) => o.id));
+              ordersLoadedOnceRef.current = true;
               setOrders(data);
               writeAdminCache('orders', data);
             }
@@ -998,7 +1014,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           },
         ],
         ['variants', (val) => setVariants(val as AdminVariantRow[])],
-        ['orders', (val) => setOrders(val as AdminOrder[])],
+        ['orders', (val) => {
+          const list = val as AdminOrder[];
+          if (Array.isArray(list)) {
+            knownOrderIdsRef.current = new Set(list.map((o) => o.id));
+            ordersLoadedOnceRef.current = true;
+            setOrders(list);
+          }
+        }],
         ['returns', (val) => setReturns(val as AdminReturnRow[])],
         ['tickets', (val) => setTickets(val as AdminTicketRow[])],
         ['customers', (val) => setCustomers(val as AdminCustomer[])],
@@ -1059,7 +1082,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       const initial = isOperator
         ? ['orders', 'returns']
         : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
+      // Load any uncached sections normally (with spinner only if missing)
       void loadSections(initial);
+      // Stale-While-Revalidate: silently refresh live operational queues right away without blocking UI
+      const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews']);
+      const liveToRevalidate = initial.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
+      if (liveToRevalidate.length > 0) {
+        void loadSections(liveToRevalidate, { force: true, silent: true });
+      }
     };
 
     void hydrateAll();
@@ -1068,11 +1098,79 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     };
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
 
-  // Lazy-load each tab's data only once when never cached (wait until IndexedDB hydration finishes)
+  // Lazy-load semi-static tabs once; silently revalidate live tabs (orders, returns, tickets, reviews) on open
   useEffect(() => {
     if (!canAccessAdmin || isOperator || !hydrationDoneRef.current) return;
-    void loadSections(getTabSections(activeTab));
+    const sections = getTabSections(activeTab);
+    void loadSections(sections);
+    const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews']);
+    const liveCached = sections.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
+    if (liveCached.length > 0) {
+      void loadSections(liveCached, { force: true, silent: true });
+    }
   }, [activeTab, canAccessAdmin, isOperator, getTabSections, loadSections]);
+
+  // Smart lightweight polling on orders tab (every 30s + on tab focus, only when visible)
+  useEffect(() => {
+    if (!canAccessAdmin || !token) return;
+    const shouldPoll = activeTab === 'orders' || isOperator;
+    if (!shouldPoll) return;
+
+    let cancelled = false;
+    const checkOrders = async () => {
+      if (cancelled || (typeof document !== 'undefined' && document.visibilityState !== 'visible')) return;
+      try {
+        const res = await fetch(`${API_BASE}/admin/orders/check`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        });
+        if (res.status === 401) {
+          clearAdminCache();
+          logout();
+          return;
+        }
+        // Graceful fallback before backend v2.1.8 patch is uploaded
+        if (res.status === 404) {
+          void loadSections(isOperator ? ['orders', 'returns'] : ['orders', 'stats'], {
+            force: true,
+            silent: true,
+          });
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json()) as { signature?: string };
+        const sig = typeof data?.signature === 'string' ? data.signature : '';
+        if (!sig) return;
+        if (lastOrdersSigRef.current === null) {
+          lastOrdersSigRef.current = sig;
+          return;
+        }
+        if (sig !== lastOrdersSigRef.current) {
+          lastOrdersSigRef.current = sig;
+          void loadSections(isOperator ? ['orders', 'returns'] : ['orders', 'stats'], {
+            force: true,
+            silent: true,
+          });
+        }
+      } catch {
+        // Ignore transient network errors during background poll
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void checkOrders();
+    }, 30000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkOrders();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [activeTab, canAccessAdmin, isOperator, token, loadSections, logout]);
 
   if (isLoading) {
     return <PageLoader variant="admin" />;
@@ -3017,7 +3115,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                         title={`ثبت‌شده در نرم‌افزار حسابداری پارسیک (شماره فاکتور ${invNo})`}
                                       >
                                         <span>پارسیک</span>
-                                        <span dir="ltr" className="font-mono">#{invNo}</span>
+                                        <span dir="ltr" className="font-mono [unicode-bidi:isolate]">#{invNo}</span>
                                         <span>✓</span>
                                       </span>
                                     );
@@ -3110,21 +3208,42 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     حذف
                                   </button>
                                 )}
-                                <span className="mr-1 shrink-0 whitespace-nowrap text-sm font-black text-[var(--brand-primary)]">
-                                  {formatPrice(
-                                    order.totalAmount > 0
-                                      ? order.totalAmount
-                                      : (() => {
-                                          const itemsTotal = (order.items || []).reduce(
-                                            (sum, item) => sum + (item.totalPrice || (item.unitPrice || 0) * (item.quantity || 1)),
-                                            0,
-                                          );
-                                          const base = (order.subtotal ?? 0) > 0 ? (order.subtotal ?? 0) : itemsTotal;
-                                          return Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
-                                        })(),
-                                  )}{' '}
-                                  <span className="text-[10px] font-normal">تومان</span>
-                                </span>
+                                {(() => {
+                                  const itemsTotal = (order.items || []).reduce(
+                                    (sum, item) => sum + (item.totalPrice || (item.unitPrice || 0) * (item.quantity || 1)),
+                                    0,
+                                  );
+                                  const base = (order.subtotal ?? 0) > 0 ? (order.subtotal ?? 0) : itemsTotal;
+                                  const computedTotal = Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
+                                  const displayTotal = order.totalAmount > 0 ? order.totalAmount : (computedTotal > 0 ? computedTotal : itemsTotal);
+                                  const isWalletPaid =
+                                    order.status === 'PAID' &&
+                                    order.totalAmount === 0 &&
+                                    displayTotal > 0 &&
+                                    (order.discountAmount ?? 0) < base;
+                                  const isFullDiscount =
+                                    order.totalAmount === 0 &&
+                                    base > 0 &&
+                                    (order.discountAmount ?? 0) >= base;
+                                  return (
+                                    <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-black text-[var(--brand-primary)]">
+                                      {isWalletPaid && (
+                                        <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                          کیف پول
+                                        </span>
+                                      )}
+                                      {isFullDiscount && (
+                                        <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 ring-1 ring-amber-200">
+                                          تخفیف ۱۰۰٪
+                                        </span>
+                                      )}
+                                      <span>
+                                        {formatPrice(displayTotal)}{' '}
+                                        <span className="text-[10px] font-normal">تومان</span>
+                                      </span>
+                                    </span>
+                                  );
+                                })()}
                               </div>
                             </div>
 

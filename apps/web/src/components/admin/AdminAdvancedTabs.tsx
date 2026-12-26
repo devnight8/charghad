@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -101,14 +101,75 @@ interface BulkStockProps {
   variants: AdminVariantRow[];
   apiBase: string;
   token: string;
-  onSaved: () => void;
+  onSaved: () => void | Promise<unknown>;
+  isAdmin?: boolean;
+  lastParsikSyncAt?: string | null;
+  onOpenStockAlerts?: () => void;
 }
 
-export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockProps) {
+function parseNumericDigits(raw: string): number {
+  const normalized = raw
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[^\d]/g, '');
+  return normalized ? Number(normalized) : 0;
+}
+
+function formatLastSyncFa(iso?: string | null): string {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(dt);
+}
+
+export function BulkStockTab({
+  variants,
+  apiBase,
+  token,
+  onSaved,
+  isAdmin = false,
+  lastParsikSyncAt = null,
+  onOpenStockAlerts,
+}: BulkStockProps) {
   const [search, setSearch] = useState('');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [onlyOutOfStock, setOnlyOutOfStock] = useState(false);
   const [edits, setEdits] = useState<Record<string, { price: number; stock: number }>>({});
   const [saving, setSaving] = useState(false);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncingProductId, setSyncingProductId] = useState<string | null>(null);
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(lastParsikSyncAt);
+  const [restockedCount, setRestockedCount] = useState(0);
+  const prevOutOfStockRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (lastParsikSyncAt) setLastSyncAt(lastParsikSyncAt);
+  }, [lastParsikSyncAt]);
+
+  useEffect(() => {
+    const prevZero = prevOutOfStockRef.current;
+    if (!prevZero || syncingAll || syncingProductId) return;
+    prevOutOfStockRef.current = null;
+    let newlyInStock = 0;
+    for (const v of variants) {
+      if (prevZero.has(v.id) && v.stock > 0) newlyInStock++;
+    }
+    if (newlyInStock > 0) {
+      setRestockedCount(newlyInStock);
+      toast.success(
+        `${newlyInStock.toLocaleString('fa-IR')} تنوع از حالت ناموجود شارژ شد! می‌توانید به منتظران «خبرم کن» پیامک بزنید.`,
+      );
+    }
+  }, [variants, syncingAll, syncingProductId]);
+
+  const outOfStockTotal = variants.filter((v) => (edits[v.id]?.stock ?? v.stock) === 0).length;
 
   const filtered = variants.filter((v) => {
     const q = search.trim().toLowerCase();
@@ -118,7 +179,9 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
       (v.sku || '').toLowerCase().includes(q) ||
       (v.variantLabel || '').toLowerCase().includes(q);
     const currentStock = edits[v.id]?.stock ?? v.stock;
-    return matchText && (!onlyLowStock || currentStock <= 3);
+    if (onlyOutOfStock && currentStock !== 0) return false;
+    if (onlyLowStock && currentStock > 3) return false;
+    return matchText;
   });
 
   const dirtyIds = Object.keys(edits);
@@ -145,9 +208,9 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
         body: JSON.stringify({ items }),
       });
       if (!res.ok) throw new Error('خطا در ذخیره گروهی');
-      toast.success(`${items.length} تنوع با موفقیت بروزرسانی شد.`);
+      toast.success(`${items.length.toLocaleString('fa-IR')} تنوع با موفقیت بروزرسانی شد.`);
       setEdits({});
-      onSaved();
+      await onSaved();
     } catch {
       toast.error('خطا در ذخیره تغییرات گروهی.');
     } finally {
@@ -155,38 +218,160 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
     }
   };
 
+  const handleSyncAllFromParsik = async () => {
+    if (dirtyIds.length > 0) {
+      const confirmed = window.confirm(
+        `${dirtyIds.length.toLocaleString('fa-IR')} تغییر دستی ذخیره‌نشده دارید. با همگام‌سازی از پارسیک، تغییرات ذخیره‌نشده پاک می‌شوند. ادامه می‌دهید؟`,
+      );
+      if (!confirmed) return;
+    }
+    setSyncingAll(true);
+    setRestockedCount(0);
+    prevOutOfStockRef.current = new Set(variants.filter((v) => v.stock === 0).map((v) => v.id));
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.status) {
+        prevOutOfStockRef.current = null;
+        throw new Error(data?.message || 'همگام‌سازی کل انبار از پارسیک انجام نشد.');
+      }
+      if (data.lastSyncAt) setLastSyncAt(String(data.lastSyncAt));
+      setEdits({});
+      const updatedStocks = Number(data.updatedStocks || 0);
+      const updatedPrices = Number(data.updatedPrices || 0);
+      toast.success(
+        `همگام‌سازی انجام شد: ${updatedStocks.toLocaleString('fa-IR')} موجودی و ${updatedPrices.toLocaleString('fa-IR')} قیمت به‌روزرسانی شد.`,
+      );
+      await onSaved();
+    } catch (err) {
+      prevOutOfStockRef.current = null;
+      toast.error(
+        err instanceof Error ? err.message : 'ارتباط با وب‌سرویس پارسیک برقرار نشد (ممکن است زمان پاسخ طولانی شده باشد).',
+      );
+    } finally {
+      setSyncingAll(false);
+    }
+  };
+
+  const handleSyncProductFromParsik = async (productId: string, productTitle: string) => {
+    if (syncingAll || syncingProductId) return;
+    setSyncingProductId(productId);
+    setRestockedCount(0);
+    prevOutOfStockRef.current = new Set(
+      variants.filter((v) => v.productId === productId && v.stock === 0).map((v) => v.id),
+    );
+    try {
+      const res = await fetch(`${apiBase}/admin/products/${productId}/parsik-sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        prevOutOfStockRef.current = null;
+        throw new Error(data?.message || `همگام‌سازی «${productTitle}» از پارسیک انجام نشد.`);
+      }
+      // Drop local unsaved edits for this product so server values show immediately
+      setEdits((prev) => {
+        const next = { ...prev };
+        for (const v of variants) {
+          if (v.productId === productId) delete next[v.id];
+        }
+        return next;
+      });
+      toast.success(data.message || `موجودی و قیمت «${productTitle}» از پارسیک به‌روزرسانی شد.`);
+      await onSaved();
+    } catch (err) {
+      prevOutOfStockRef.current = null;
+      toast.error(err instanceof Error ? err.message : 'خطا در استعلام زنده از پارسیک.');
+    } finally {
+      setSyncingProductId(null);
+    }
+  };
+
+  const formattedLastSync = formatLastSyncFa(lastSyncAt);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="جستجو بر اساس نام محصول، سایز یا SKU..."
-            className="w-72 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+            className="w-64 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] sm:w-72"
           />
-          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+          <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
             <input
               type="checkbox"
               checked={onlyLowStock}
               onChange={(e) => setOnlyLowStock(e.target.checked)}
             />
             <AlertTriangle className="h-3.5 w-3.5" />
-            فقط کم‌موجودی‌ها (۳ عدد و کمتر)
+            کم‌موجودی‌ها (۳ و کمتر)
+          </label>
+          <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+            <input
+              type="checkbox"
+              checked={onlyOutOfStock}
+              onChange={(e) => setOnlyOutOfStock(e.target.checked)}
+            />
+            فقط ناموجودها ({outOfStockTotal.toLocaleString('fa-IR')})
           </label>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSaveBulk}
-          disabled={saving || dirtyIds.length === 0}
-          className="flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-40"
-        >
-          <Save className="h-4 w-4" />
-          ذخیره گروهی تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length})` : ''}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {formattedLastSync && (
+            <span className="whitespace-nowrap rounded-xl bg-gray-100 px-2.5 py-2 text-[11px] font-medium text-gray-600">
+              آخرین سینک پارسیک: <span dir="ltr" className="inline-block tabular-nums">{formattedLastSync}</span>
+            </span>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => void handleSyncAllFromParsik()}
+              disabled={syncingAll || Boolean(syncingProductId)}
+              title="دریافت و بروزرسانی خودکار قیمت و موجودی کل کالاها از پارسیک"
+              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${syncingAll ? 'animate-spin' : ''}`} />
+              {syncingAll ? 'در حال استعلام از پارسیک…' : 'همگام‌سازی از پارسیک'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveBulk}
+            disabled={saving || syncingAll || dirtyIds.length === 0}
+            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Save className="h-4 w-4" />
+            ذخیره گروهی تغییرات {dirtyIds.length > 0 ? `(${dirtyIds.length.toLocaleString('fa-IR')})` : ''}
+          </button>
+        </div>
       </div>
+
+      {restockedCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs font-bold text-emerald-900">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              {restockedCount.toLocaleString('fa-IR')} تنوع از حالت ناموجود به موجود تغییر کرد. می‌توانید به مشتریان منتظر پیامک اطلاع‌رسانی ارسال کنید.
+            </span>
+          </div>
+          {onOpenStockAlerts && (
+            <button
+              type="button"
+              onClick={onOpenStockAlerts}
+              className="cursor-pointer whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+            >
+              رفتن به «خبرم کن (موجودی)»
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
         <table className="w-full text-right text-xs">
@@ -197,33 +382,43 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
               <th className="px-4 py-3">SKU</th>
               <th className="px-4 py-3">قیمت (تومان)</th>
               <th className="px-4 py-3">موجودی انبار</th>
+              <th className="px-4 py-3 text-center">پارسیک</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {filtered.map((v) => {
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-xs font-bold text-gray-400">
+                  تنوعی مطابق با فیلتر انتخاب‌شده یافت نشد.
+                </td>
+              </tr>
+            ) : filtered.map((v) => {
               const priceVal = edits[v.id]?.price ?? v.price;
               const stockVal = edits[v.id]?.stock ?? v.stock;
               const isDirty = Boolean(edits[v.id]);
+              const isRowSyncing = syncingProductId === v.productId;
               return (
                 <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : 'hover:bg-gray-50/60'}>
                   <td className="px-4 py-2.5 font-bold text-gray-900">{v.productTitle}</td>
                   <td className="px-4 py-2.5">
-                    <span className="rounded-lg bg-gray-100 px-2 py-0.5 font-bold text-gray-700">
+                    <span className="whitespace-nowrap rounded-lg bg-gray-100 px-2 py-0.5 font-bold text-gray-700">
                       {v.variantLabel}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 font-mono text-[11px] text-gray-500">{v.sku}</td>
                   <td className="px-4 py-2.5">
                     <input
-                      type="number"
-                      value={priceVal}
+                      type="text"
+                      inputMode="numeric"
+                      dir="ltr"
+                      value={priceVal > 0 ? priceVal.toLocaleString('en-US') : '0'}
                       onChange={(e) =>
                         setEdits((prev) => ({
                           ...prev,
-                          [v.id]: { price: Number(e.target.value), stock: stockVal },
+                          [v.id]: { price: parseNumericDigits(e.target.value), stock: stockVal },
                         }))
                       }
-                      className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 font-bold outline-none focus:border-[var(--brand-primary)]"
+                      className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 text-left font-bold tabular-nums outline-none focus:border-[var(--brand-primary)]"
                     />
                   </td>
                   <td className="px-4 py-2.5">
@@ -238,14 +433,26 @@ export function BulkStockTab({ variants, apiBase, token, onSaved }: BulkStockPro
                             [v.id]: { price: priceVal, stock: Math.max(0, Number(e.target.value)) },
                           }))
                         }
-                        className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold outline-none focus:border-[var(--brand-primary)] ${
+                        className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold tabular-nums outline-none focus:border-[var(--brand-primary)] ${
                           stockVal <= 3 ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-gray-200'
                         }`}
                       />
                       {stockVal === 0 && (
-                        <span className="text-[10px] font-bold text-rose-600">ناموجود</span>
+                        <span className="whitespace-nowrap text-[10px] font-bold text-rose-600">ناموجود</span>
                       )}
                     </div>
+                  </td>
+                  <td className="px-4 py-2.5 text-center">
+                    <button
+                      type="button"
+                      disabled={syncingAll || Boolean(syncingProductId)}
+                      onClick={() => void handleSyncProductFromParsik(v.productId, v.productTitle)}
+                      title={`دریافت زنده قیمت و موجودی کل قدبندی‌های «${v.productTitle}» از پارسیک`}
+                      className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${isRowSyncing ? 'animate-spin' : ''}`} />
+                      <span>{isRowSyncing ? 'در حال سینک…' : 'شارژ از پارسیک'}</span>
+                    </button>
                   </td>
                 </tr>
               );

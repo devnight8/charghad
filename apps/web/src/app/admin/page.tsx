@@ -662,7 +662,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       case 'attributes':
         return ['attributes'];
       case 'bulk-stock':
-        return ['variants', 'stats'];
+        return ['variants', 'settings', 'stats'];
       case 'coupons':
         return ['coupons'];
       case 'banners':
@@ -2983,7 +2983,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                 {/* 3. BULK STOCK & PRICE EDITOR */}
                 {activeTab === 'bulk-stock' && token && (
-                  <BulkStockTab variants={variants} apiBase={API_BASE} token={token} onSaved={fetchAll} />
+                  <BulkStockTab
+                    variants={variants}
+                    apiBase={API_BASE}
+                    token={token}
+                    onSaved={fetchAll}
+                    isAdmin={user?.role === 'ADMIN'}
+                    lastParsikSyncAt={
+                      ((siteSettings?.parsik as { lastSyncAt?: string } | undefined)?.lastSyncAt) || null
+                    }
+                    onOpenStockAlerts={() => setActiveTab('stock-alerts')}
+                  />
                 )}
 
                 {activeTab === 'stock-alerts' && token && (

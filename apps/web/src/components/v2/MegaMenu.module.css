@@ -194,11 +194,11 @@
 }
 .menu[data-device=desktop] .panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 176px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 24px;
   align-items: start;
-  padding: 16px 20px;
-  min-height: 220px;
+  padding: 18px 22px;
+  min-height: 260px;
 }
 .panelHeader {
   display: flex;
@@ -223,10 +223,10 @@
   white-space: nowrap;
 }
 .menu[data-device=desktop] .links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 38px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px 28px;
   margin: 0;
 }
 .menu[data-device=desktop] .links > .branch,
@@ -338,9 +338,9 @@
 .featureCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 14px;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
   transition: border-color .2s ease, box-shadow .2s ease;
@@ -377,12 +377,13 @@
 }
 .featureMeta {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 4px 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 2px;
 }
 .featureTitle {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--ink);
 }
@@ -390,9 +391,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--accent);
+  white-space: nowrap;
 }
 .menu[data-device=desktop] .tools {
   gap: 10px;

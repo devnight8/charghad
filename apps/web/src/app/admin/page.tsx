@@ -2058,7 +2058,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
-        { id: 'growth-system', label: 'باشگاه، سلامت و بکاپ', keywords: 'کش‌بک تولد باشگاه مشتریان لاگ پیامک retry بکاپ دیتابیس sql سلامت سرور', icon: <ShieldCheck className="h-4 w-4" /> },
+        { id: 'growth-system', label: 'سلامت، بکاپ و لاگ', keywords: 'کش‌بک تولد باشگاه مشتریان لاگ پیامک retry بکاپ دیتابیس sql سلامت سرور', icon: <ShieldCheck className="h-4 w-4" /> },
         { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
       ],
     },

@@ -161,22 +161,30 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
 
 function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[] {
   return (
-    product?.variants?.map((variant) => ({
-      id: variant.id,
-      sku: variant.sku,
-      label:
-        variant.attributes
-          .map(({ attributeValue }) => `${attributeValue.attribute.name}: ${attributeValue.label}`)
-          .join(' / ') || 'تک‌سایز',
-      price: String(variant.price),
-      compareAtPrice: variant.compareAtPrice ? String(variant.compareAtPrice) : '',
-      stock: String(variant.stock),
-      isActive: variant.isActive,
-      attributeValueIds: variant.attributes
-        .map(({ attributeValue }) => attributeValue.id)
-        .filter((id): id is string => Boolean(id)),
-      isNew: false,
-    })) || []
+    product?.variants?.map((variant) => {
+      const attrs = Array.isArray(variant.attributes) ? variant.attributes : [];
+      return {
+        id: variant.id,
+        sku: variant.sku,
+        label:
+          attrs
+            .map(({ attributeValue }) =>
+              attributeValue?.attribute?.name
+                ? `${attributeValue.attribute.name}: ${attributeValue.label}`
+                : attributeValue?.label || '',
+            )
+            .filter(Boolean)
+            .join(' / ') || 'تک‌سایز',
+        price: String(variant.price ?? 0),
+        compareAtPrice: variant.compareAtPrice ? String(variant.compareAtPrice) : '',
+        stock: String(variant.stock ?? 0),
+        isActive: variant.isActive,
+        attributeValueIds: attrs
+          .map(({ attributeValue }) => attributeValue?.id)
+          .filter((id): id is string => Boolean(id)),
+        isNew: false,
+      };
+    }) || []
   );
 }
 
@@ -854,50 +862,10 @@ export function ProductEditorModal({
               </button>
             </div>
 
-            {attributes.length > 0 ? (
-              <div className="grid gap-2.5 md:grid-cols-2">
-                {attributes.map((attribute) => (
-                  <div key={attribute.id} className="space-y-2 rounded-xl border border-stone-200/80 bg-white p-3">
-                    <div className="text-xs font-bold text-stone-700">{attribute.name}</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {attribute.values.map((value) => {
-                        const selected = draft.attributeValueIds.includes(value.id);
-                        return (
-                          <button
-                            key={value.id}
-                            type="button"
-                            onClick={() =>
-                              updateDraft(
-                                'attributeValueIds',
-                                selected
-                                  ? draft.attributeValueIds.filter((id) => id !== value.id)
-                                  : [...draft.attributeValueIds, value.id],
-                              )
-                            }
-                            className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
-                              selected
-                                ? 'bg-[var(--brand-primary)] text-white shadow-xs'
-                                : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)]'
-                            }`}
-                          >
-                            {value.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-stone-200 bg-white px-4 py-3 text-xs text-stone-500">
-                هنوز ویژگی قابل انتخابی تعریف نشده است. از تب «ویژگی‌های محصول» مقادیری مثل قدبندی یا رنگ اضافه کنید.
-              </div>
-            )}
-
             {variants.length > 0 ? (
-              <div className="space-y-2 border-t border-pink-200/60 pt-3">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-extrabold text-stone-700">
+                  <h4 className="text-xs font-extrabold text-stone-800">
                     لیست تنوع‌ها ({variants.length.toLocaleString('fa-IR')} مورد — قیمت صفحه محصول از تنوع انتخاب‌شده می‌آید)
                   </h4>
                 </div>
@@ -967,9 +935,69 @@ export function ProductEditorModal({
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-pink-200 bg-white/80 px-4 py-3 text-center text-xs text-stone-500">
-                مقادیر ویژگی‌های مورد نظر را انتخاب کنید و روی «تولید تنوع‌ها» بزنید تا لیست تنوع‌ها اینجا ساخته شود.
+                هنوز تنوعی برای این محصول ثبت نشده است. مقادیر ویژگی‌های مورد نظر را انتخاب کنید و روی «تولید تنوع‌ها» بزنید تا لیست تنوع‌ها اینجا ساخته شود.
               </div>
             )}
+
+            <details
+              open={variants.length === 0}
+              className="group rounded-xl border border-pink-200/70 bg-white/60 p-3"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-extrabold text-stone-700 select-none">
+                <span>
+                  {variants.length > 0
+                    ? '+ افزودن تنوع‌های جدید از ویژگی‌ها (قدبندی، رنگ و …)'
+                    : 'انتخاب مقادیر ویژگی‌ها برای تولید تنوع'}
+                </span>
+                <span className="text-[10px] font-bold text-[var(--brand-primary)] group-open:hidden">
+                  باز کردن
+                </span>
+                <span className="hidden text-[10px] font-bold text-stone-400 group-open:inline">
+                  بستن
+                </span>
+              </summary>
+              <div className="mt-3">
+                {attributes.length > 0 ? (
+                  <div className="grid gap-2.5 md:grid-cols-2">
+                    {attributes.map((attribute) => (
+                      <div key={attribute.id} className="space-y-2 rounded-xl border border-stone-200/80 bg-white p-3">
+                        <div className="text-xs font-bold text-stone-700">{attribute.name}</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {attribute.values.map((value) => {
+                            const selected = draft.attributeValueIds.includes(value.id);
+                            return (
+                              <button
+                                key={value.id}
+                                type="button"
+                                onClick={() =>
+                                  updateDraft(
+                                    'attributeValueIds',
+                                    selected
+                                      ? draft.attributeValueIds.filter((id) => id !== value.id)
+                                      : [...draft.attributeValueIds, value.id],
+                                  )
+                                }
+                                className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                  selected
+                                    ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                                    : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)]'
+                                }`}
+                              >
+                                {value.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-stone-200 bg-white px-4 py-3 text-xs text-stone-500">
+                    هنوز ویژگی قابل انتخابی تعریف نشده است. از تب «ویژگی‌های محصول» مقادیری مثل قدبندی یا رنگ اضافه کنید.
+                  </div>
+                )}
+              </div>
+            </details>
           </section>
         )}
 

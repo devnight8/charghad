@@ -620,8 +620,43 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [walletAmounts, setWalletAmounts] = useState<Record<string, string>>({});
 
   const loadedSectionsRef = useRef<Set<string>>(new Set());
+  const cacheHydratedRef = useRef(false);
   const activeTabRef = useRef<AdminTab>(activeTab);
   activeTabRef.current = activeTab;
+
+  const ADMIN_CACHE_PREFIX = 'charghad_admin_cache_v1:';
+  const readAdminCache = <T,>(key: string): T | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem(`${ADMIN_CACHE_PREFIX}${key}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { data?: T };
+      return parsed && 'data' in parsed ? (parsed.data as T) : null;
+    } catch {
+      return null;
+    }
+  };
+  const writeAdminCache = (key: string, data: unknown) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(`${ADMIN_CACHE_PREFIX}${key}`, JSON.stringify({ data, ts: Date.now() }));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+  const clearAdminCache = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(ADMIN_CACHE_PREFIX)) keysToRemove.push(k);
+      }
+      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+    } catch {
+      // ignore
+    }
+  };
 
   const getTabSections = useCallback((tab: AdminTab): string[] => {
     switch (tab) {
@@ -708,7 +743,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('stats');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<StatsData>(res);
-            if (data) setStats(data);
+            if (data) {
+              setStats(data);
+              writeAdminCache('stats', data);
+            }
             return 'ok';
           }
           case 'analytics': {
@@ -724,12 +762,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
                 ? rawAnalytics.lowStockVariants
                 : [];
-              setAnalytics({
+              const formatted: AnalyticsData = {
                 dailySales: dailySales as AnalyticsData['dailySales'],
                 lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
                 topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
                 topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
-              });
+              };
+              setAnalytics(formatted);
+              writeAdminCache('analytics', formatted);
             }
             return 'ok';
           }
@@ -740,6 +780,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
             if (productData) {
               setProducts(loadedProducts);
+              writeAdminCache('products', loadedProducts);
               const req = pendingEdit.current;
               if (req?.kind === 'product') {
                 pendingEdit.current = null;
@@ -754,49 +795,70 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('variants');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminVariantRow[]>(res);
-            if (data) setVariants(data);
+            if (data) {
+              setVariants(data);
+              writeAdminCache('variants', data);
+            }
             return 'ok';
           }
           case 'orders': {
             const res = await getAdmin('orders');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminOrder[]>(res);
-            if (data) setOrders(data);
+            if (data) {
+              setOrders(data);
+              writeAdminCache('orders', data);
+            }
             return 'ok';
           }
           case 'returns': {
             const res = await getAdmin('returns');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminReturnRow[]>(res);
-            if (data) setReturns(data);
+            if (data) {
+              setReturns(data);
+              writeAdminCache('returns', data);
+            }
             return 'ok';
           }
           case 'tickets': {
             const res = await getAdmin('tickets');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminTicketRow[]>(res);
-            if (data) setTickets(data);
+            if (data) {
+              setTickets(data);
+              writeAdminCache('tickets', data);
+            }
             return 'ok';
           }
           case 'customers': {
             const res = await getAdmin('customers');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminCustomer[]>(res);
-            if (data) setCustomers(data);
+            if (data) {
+              setCustomers(data);
+              writeAdminCache('customers', data);
+            }
             return 'ok';
           }
           case 'reviews': {
             const res = await getAdmin('reviews');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminReview[]>(res);
-            if (data) setReviews(data);
+            if (data) {
+              setReviews(data);
+              writeAdminCache('reviews', data);
+            }
             return 'ok';
           }
           case 'coupons': {
             const res = await getAdmin('coupons');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminCoupon[]>(res);
-            if (data) setCoupons(data);
+            if (data) {
+              setCoupons(data);
+              writeAdminCache('coupons', data);
+            }
             return 'ok';
           }
           case 'categories': {
@@ -805,6 +867,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const loadedCategories = (await readJson<AdminCategoryRow[]>(res)) ?? [];
             if (res?.ok) {
               setCategoriesList(loadedCategories);
+              writeAdminCache('categories', loadedCategories);
               const req = pendingEdit.current;
               if (req?.kind === 'category') {
                 pendingEdit.current = null;
@@ -819,28 +882,40 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('banners', true);
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminBannerRow[]>(res);
-            if (data) setBanners(data);
+            if (data) {
+              setBanners(data);
+              writeAdminCache('banners', data);
+            }
             return 'ok';
           }
           case 'redirects': {
             const res = await getAdmin('redirects');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminRedirectRow[]>(res);
-            if (data) setRedirects(data);
+            if (data) {
+              setRedirects(data);
+              writeAdminCache('redirects', data);
+            }
             return 'ok';
           }
           case 'auditLogs': {
             const res = await getAdmin('audit-logs');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminAuditRow[]>(res);
-            if (data) setAuditLogs(data);
+            if (data) {
+              setAuditLogs(data);
+              writeAdminCache('auditLogs', data);
+            }
             return 'ok';
           }
           case 'attributes': {
             const res = await getAdmin('attributes', true);
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminAttributeRow[]>(res);
-            if (data) setAttributesList(data);
+            if (data) {
+              setAttributesList(data);
+              writeAdminCache('attributes', data);
+            }
             return 'ok';
           }
           case 'posts': {
@@ -849,6 +924,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const loadedPosts = (await readJson<AdminBlogPostRow[]>(res)) ?? [];
             if (res?.ok) {
               setBlogPosts(loadedPosts);
+              writeAdminCache('posts', loadedPosts);
               const req = pendingEdit.current;
               if (req?.kind === 'article') {
                 pendingEdit.current = null;
@@ -863,7 +939,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('videos');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminVideoRow[]>(res);
-            if (data) setVideosList(data);
+            if (data) {
+              setVideosList(data);
+              writeAdminCache('videos', data);
+            }
             return 'ok';
           }
           case 'settings': {
@@ -873,6 +952,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             if (settingsData) {
               setSiteSettings(settingsData);
               setSettingsStatus('ready');
+              writeAdminCache('settings', settingsData);
             } else {
               setSettingsStatus((status) => (status === 'ready' ? status : 'error'));
             }
@@ -889,6 +969,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           const batch = targets.slice(i, i + 6);
           const results = await Promise.all(batch.map((key) => fetchOne(key)));
           if (results.includes('unauth')) {
+            clearAdminCache();
             logout();
             toast.error('نشست مدیریت منقضی شده یا نامعتبر است؛ لطفاً دوباره وارد شوید.');
             return;
@@ -913,16 +994,70 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     await loadSections(sections, { force: true });
   }, [isOperator, getTabSections, loadSections]);
 
-  // Initial fast boot: load only sidebar stats, settings, and active tab data
+  // Hydrate all previously cached admin data from localStorage ONCE so reloads show instantly with 0 fetches
   useEffect(() => {
-    if (!canAccessAdmin) return;
+    if (!canAccessAdmin || cacheHydratedRef.current) return;
+    cacheHydratedRef.current = true;
+    const hydrate = <T,>(key: string, apply: (val: T) => void) => {
+      const cached = readAdminCache<T>(key);
+      if (cached !== null) {
+        apply(cached);
+        loadedSectionsRef.current.add(key);
+      }
+    };
+    hydrate<StatsData>('stats', setStats);
+    hydrate<AnalyticsData>('analytics', setAnalytics);
+    hydrate<AdminProduct[]>('products', (val) => {
+      setProducts(val);
+      const req = pendingEdit.current;
+      if (req?.kind === 'product') {
+        pendingEdit.current = null;
+        const found = val.find((item) => item.slug === req.slug);
+        if (found) setEditingProd(found);
+      }
+    });
+    hydrate<AdminVariantRow[]>('variants', setVariants);
+    hydrate<AdminOrder[]>('orders', setOrders);
+    hydrate<AdminReturnRow[]>('returns', setReturns);
+    hydrate<AdminTicketRow[]>('tickets', setTickets);
+    hydrate<AdminCustomer[]>('customers', setCustomers);
+    hydrate<AdminReview[]>('reviews', setReviews);
+    hydrate<AdminCoupon[]>('coupons', setCoupons);
+    hydrate<AdminCategoryRow[]>('categories', (val) => {
+      setCategoriesList(val);
+      const req = pendingEdit.current;
+      if (req?.kind === 'category') {
+        pendingEdit.current = null;
+        const found = val.find((item) => item.slug === req.slug);
+        if (found) setCategoryToOpen(found);
+      }
+    });
+    hydrate<AdminBannerRow[]>('banners', setBanners);
+    hydrate<AdminRedirectRow[]>('redirects', setRedirects);
+    hydrate<AdminAuditRow[]>('auditLogs', setAuditLogs);
+    hydrate<AdminAttributeRow[]>('attributes', setAttributesList);
+    hydrate<AdminBlogPostRow[]>('posts', (val) => {
+      setBlogPosts(val);
+      const req = pendingEdit.current;
+      if (req?.kind === 'article') {
+        pendingEdit.current = null;
+        const found = val.find((item) => item.slug === req.slug);
+        if (found) setArticleToOpen(found);
+      }
+    });
+    hydrate<AdminVideoRow[]>('videos', setVideosList);
+    hydrate<Record<string, Record<string, unknown>>>('settings', (val) => {
+      setSiteSettings(val);
+      setSettingsStatus('ready');
+    });
+
     const initial = isOperator
       ? ['orders', 'returns']
       : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
     void loadSections(initial);
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
 
-  // Lazy-load each tab's data only once when first visited (cached in memory afterwards)
+  // Lazy-load each tab's data only once when never cached (0 requests on repeat visits & reloads)
   useEffect(() => {
     if (!canAccessAdmin || isOperator) return;
     void loadSections(getTabSections(activeTab));
@@ -3596,9 +3731,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           dir="ltr"
                           value={couponCode}
                           onChange={(e) => setCouponCode(e.target.value)}
-                          placeholder="مثلاً EID1405"
+                          placeholder="EID1405"
                           title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-xs uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
                       </label>
                       <div className="space-y-1">

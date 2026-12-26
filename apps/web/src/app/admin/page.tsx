@@ -3489,6 +3489,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     settings={siteSettings}
                     apiBase={API_BASE}
                     token={token}
+                    categories={categoriesList}
                     onRefresh={fetchAll}
                   />
                 )}
@@ -3612,6 +3613,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
                     onRefresh={fetchAll}
+                    onOpenHomeCategories={() => setActiveTab('home-categories')}
                   />
                 )}
                 {activeTab === 'sms-settings' && token && (

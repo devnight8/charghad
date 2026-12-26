@@ -7,7 +7,6 @@ import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   ChadorModelRow,
   DEFAULT_UX_SETTINGS,
-  HomeProductTab,
   resolveUxSettings,
   StorefrontUxSettings,
 } from '@/lib/ux-settings';
@@ -19,6 +18,7 @@ interface Props {
   token: string;
   isAdmin?: boolean;
   onRefresh: () => void;
+  onOpenHomeCategories?: () => void;
 }
 
 const TOGGLE_ITEMS: Array<{
@@ -48,7 +48,7 @@ const TOGGLE_ITEMS: Array<{
   { key: 'showOrderTrackingLink', label: 'لینک پیگیری سریع سفارش بدون ورود', hint: 'نمایش لینک صفحه /track-order در صفحه محصول' },
 ];
 
-export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Props) {
+export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh, onOpenHomeCategories }: Props) {
   const [form, setForm] = useState<StorefrontUxSettings>(() => resolveUxSettings(settings?.storefrontUx));
   const [newTerm, setNewTerm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -115,30 +115,6 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Prop
     setForm((prev) => ({
       ...prev,
       chadorModels: prev.chadorModels.filter((_, idx) => idx !== index),
-    }));
-  };
-
-  const updateHomeTab = (index: number, field: keyof HomeProductTab, value: string | boolean) => {
-    setForm((prev) => ({
-      ...prev,
-      homeProductTabs: prev.homeProductTabs.map((tab, idx) => (idx === index ? { ...tab, [field]: value } : tab)),
-    }));
-  };
-
-  const addHomeTab = () => {
-    setForm((prev) => ({
-      ...prev,
-      homeProductTabs: [
-        ...prev.homeProductTabs,
-        { id: `tab-${Date.now()}`, label: 'تب جدید', categorySlug: '', enabled: true },
-      ],
-    }));
-  };
-
-  const removeHomeTab = (index: number) => {
-    setForm((prev) => ({
-      ...prev,
-      homeProductTabs: prev.homeProductTabs.filter((_, idx) => idx !== index),
     }));
   };
 
@@ -402,71 +378,30 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh }: Prop
         </div>
       </section>
 
-      {/* 3. Home Product Tabs */}
-      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-black text-stone-900">تب‌های محصولات جدید صفحه اصلی</h3>
-            <p className="text-[11px] text-stone-500">برچسب تب و slug دسته‌بندی را تنظیم کنید؛ slug خالی یعنی همه محصولات جدید.</p>
-          </div>
+      {/* 3. Home Product Tabs (Moved to Appearance -> Home Categories) */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+        <div>
+          <h3 className="text-sm font-black text-stone-900">تب‌های محصولات جدید صفحه اصلی</h3>
+          <p className="mt-0.5 text-[11px] text-stone-500">
+            مدیریت این بخش (همراه با انتخاب دسته‌بندی از لیست و تغییر ترتیب) به «ظاهر و ویترین سایت ← دسته‌بندی‌های صفحه اصلی» منتقل شده است.
+          </p>
+        </div>
+        {onOpenHomeCategories ? (
           <button
             type="button"
-            onClick={addHomeTab}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
+            onClick={onOpenHomeCategories}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>افزودن تب</span>
+            رفتن به دسته‌بندی‌های صفحه اصلی
           </button>
-        </div>
-
-        <div className="space-y-2">
-          {form.homeProductTabs.map((tab, index) => (
-            <div key={tab.id} className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-[1fr_1.2fr_auto_auto] sm:items-center">
-              <input
-                type="text"
-                value={tab.label}
-                onChange={(e) => updateHomeTab(index, 'label', e.target.value)}
-                placeholder="عنوان تب"
-                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs font-bold"
-              />
-              <input
-                type="text"
-                dir="ltr"
-                value={tab.categorySlug}
-                onChange={(e) => updateHomeTab(index, 'categorySlug', e.target.value.trim().toLowerCase())}
-                placeholder="category-slug مثل chador"
-                className="rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs font-mono"
-              />
-              <label className="flex items-center gap-2 px-1 text-xs font-bold text-stone-700">
-                <input
-                  type="checkbox"
-                  checked={tab.enabled}
-                  onChange={(e) => updateHomeTab(index, 'enabled', e.target.checked)}
-                  className="h-4 w-4 accent-brand"
-                />
-                فعال
-              </label>
-              <button
-                type="button"
-                onClick={() => removeHomeTab(index)}
-                aria-label="حذف تب"
-                className="justify-self-start rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600 sm:justify-self-end"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-bold text-stone-700">پیام وقتی دسته‌بندی محصولی ندارد</label>
-          <input
-            type="text"
-            value={form.homeProductsEmptyText}
-            onChange={(e) => setForm((prev) => ({ ...prev, homeProductsEmptyText: e.target.value }))}
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
-          />
-        </div>
+        ) : (
+          <a
+            href="/admin?tab=home-categories"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand"
+          >
+            رفتن به دسته‌بندی‌های صفحه اصلی
+          </a>
+        )}
       </section>
 
       {/* 4. Chador Models Comparison Table Editor */}

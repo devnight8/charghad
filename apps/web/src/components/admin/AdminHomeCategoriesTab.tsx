@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { FALLBACK_CATEGORIES } from '@/lib/catalog';
+import { resolveUxSettings, type HomeProductTab } from '@/lib/ux-settings';
 import {
   DEFAULT_HOME_CATEGORIES,
   type HomeCategoriesSettings,
@@ -38,11 +39,13 @@ export function AdminHomeCategoriesTab({
   settings,
   apiBase,
   token,
+  categories = [],
   onRefresh,
 }: {
   settings: Record<string, Record<string, unknown>>;
   apiBase: string;
   token: string;
+  categories?: Array<{ id: string; name: string; slug: string; parentId?: string | null }>;
   onRefresh: () => Promise<void> | void;
 }) {
   const [draft, setDraft] = useState<HomeCategoriesSettings>(() => ({
@@ -51,6 +54,101 @@ export function AdminHomeCategoriesTab({
   }));
   const [saving, setSaving] = useState(false);
   const lastRemoteSig = useRef<string>('');
+
+  const [productTabs, setProductTabs] = useState<HomeProductTab[]>(
+    () => resolveUxSettings(settings.storefrontUx).homeProductTabs,
+  );
+  const [emptyText, setEmptyText] = useState<string>(
+    () => resolveUxSettings(settings.storefrontUx).homeProductsEmptyText,
+  );
+  const [savingTabs, setSavingTabs] = useState(false);
+  const lastUxSig = useRef<string>('');
+
+  useEffect(() => {
+    const uxRaw = settings.storefrontUx;
+    const sig = JSON.stringify(uxRaw ?? null);
+    if (sig === lastUxSig.current) return;
+    lastUxSig.current = sig;
+    const resolved = resolveUxSettings(uxRaw);
+    setProductTabs(resolved.homeProductTabs);
+    setEmptyText(resolved.homeProductsEmptyText);
+  }, [settings.storefrontUx]);
+
+  const categoryOptions = (
+    categories.length > 0
+      ? categories.map((cat) => ({ name: cat.name, slug: cat.slug, parentId: cat.parentId ?? null }))
+      : FALLBACK_CATEGORIES.map((cat) => ({ name: cat.name, slug: cat.slug, parentId: null }))
+  ).sort((a, b) => {
+    if (Boolean(a.parentId) !== Boolean(b.parentId)) return a.parentId ? 1 : -1;
+    return a.name.localeCompare(b.name, 'fa');
+  });
+
+  const updateProductTab = (index: number, field: keyof HomeProductTab, value: string | boolean) => {
+    setProductTabs((prev) =>
+      prev.map((tab, idx) => (idx === index ? { ...tab, [field]: value } : tab)),
+    );
+  };
+
+  const addProductTab = () => {
+    setProductTabs((prev) => [
+      ...prev,
+      { id: `tab-${Date.now()}`, label: 'تب جدید', categorySlug: '', enabled: true },
+    ]);
+  };
+
+  const removeProductTab = (index: number) => {
+    setProductTabs((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const moveProductTab = (index: number, dir: -1 | 1) => {
+    setProductTabs((prev) => {
+      const target = index + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  };
+
+  const saveProductTabs = async () => {
+    const cleanedTabs = productTabs.map((tab) => ({
+      ...tab,
+      label: tab.label.trim() || (tab.categorySlug ? tab.categorySlug : 'همه'),
+      categorySlug: tab.categorySlug.trim().toLowerCase(),
+    }));
+    const currentUx = resolveUxSettings(settings.storefrontUx);
+    const nextUx = {
+      ...currentUx,
+      homeProductTabs: cleanedTabs,
+      homeProductsEmptyText: emptyText.trim() || currentUx.homeProductsEmptyText,
+    };
+
+    setSavingTabs(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/settings`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ key: 'storefrontUx', value: nextUx }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || 'ذخیره تب‌های محصولات جدید انجام نشد.');
+        return;
+      }
+      lastUxSig.current = JSON.stringify(nextUx);
+      toast.success('تب‌های محصولات جدید صفحه اصلی ذخیره شد.');
+      window.dispatchEvent(new Event('site-config:refresh'));
+      await onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    } finally {
+      setSavingTabs(false);
+    }
+  };
 
   useEffect(() => {
     const saved = settings.homeCategories as Partial<HomeCategoriesSettings> | undefined;
@@ -588,6 +686,128 @@ export function AdminHomeCategoriesTab({
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Home New Products Tabs */}
+      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black text-stone-900">تب‌های محصولات جدید صفحه اصلی</h3>
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              ترتیب، عنوان و دسته‌بندی تب‌های بالای بخش «محصولات جدید فروشگاه» (مثل همه، چادر، مانتو و عبا) را مدیریت کنید.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={addProductTab}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>افزودن تب</span>
+            </button>
+            <button
+              type="button"
+              disabled={savingTabs}
+              onClick={() => void saveProductTabs()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{savingTabs ? 'در حال ذخیره...' : 'ذخیره تب‌ها'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {productTabs.map((tab, index) => {
+            const hasKnownSlug =
+              !tab.categorySlug || categoryOptions.some((c) => c.slug === tab.categorySlug);
+            return (
+              <div
+                key={tab.id}
+                className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 sm:grid-cols-[auto_1fr_1.3fr_auto_auto] sm:items-center"
+              >
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => moveProductTab(index, -1)}
+                    aria-label="جابه‌جایی به بالا"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === productTabs.length - 1}
+                    onClick={() => moveProductTab(index, 1)}
+                    aria-label="جابه‌جایی به پایین"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={tab.label}
+                  onChange={(e) => updateProductTab(index, 'label', e.target.value)}
+                  placeholder="عنوان تب (مثلاً همه)"
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-900 outline-none focus:border-[var(--brand-primary)]"
+                />
+
+                <select
+                  value={tab.categorySlug}
+                  onChange={(e) => updateProductTab(index, 'categorySlug', e.target.value)}
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-[var(--brand-primary)]"
+                >
+                  <option value="">همه محصولات (جدیدترین‌ها)</option>
+                  {!hasKnownSlug && (
+                    <option value={tab.categorySlug}>
+                      {tab.categorySlug} (نامک دستی)
+                    </option>
+                  )}
+                  {categoryOptions.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.parentId ? `↳ ${cat.name}` : cat.name} ({cat.slug})
+                    </option>
+                  ))}
+                </select>
+
+                <label className="flex cursor-pointer items-center gap-2 px-1 text-xs font-bold text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={tab.enabled}
+                    onChange={(e) => updateProductTab(index, 'enabled', e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand-primary)]"
+                  />
+                  فعال
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => removeProductTab(index)}
+                  aria-label="حذف تب"
+                  className="justify-self-start rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:justify-self-end"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-stone-700">
+            پیام وقتی دسته‌بندی محصولی ندارد
+          </label>
+          <input
+            type="text"
+            value={emptyText}
+            onChange={(e) => setEmptyText(e.target.value)}
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+          />
         </div>
       </section>
     </div>

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { MagazineClient } from '@/components/magazine/MagazineClient';
+import { fetchLiveProducts } from '@/lib/api';
+import { FALLBACK_PRODUCTS } from '@/lib/catalog';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 
 export const metadata: Metadata = {
@@ -9,5 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default async function MagazinePage() {
-  return <MagazineClient articles={await fetchMagazineArticles()} />;
+  const [articles, featuredProducts] = await Promise.all([
+    fetchMagazineArticles(),
+    fetchLiveProducts({ sort: 'popular', limit: 3 }, FALLBACK_PRODUCTS.slice(0, 3)).catch(
+      () => FALLBACK_PRODUCTS.slice(0, 3),
+    ),
+  ]);
+
+  return <MagazineClient articles={articles} featuredProducts={featuredProducts.slice(0, 3)} />;
 }

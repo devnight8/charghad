@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -14,16 +14,44 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { MAGAZINE_CATEGORIES, type MagazineArticle } from '@/data/magazine';
-import { FALLBACK_PRODUCTS, formatToman } from '@/lib/catalog';
+import { FALLBACK_PRODUCTS, formatToman, type StoreProduct } from '@/lib/catalog';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
-export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
+function normalizePersian(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatRankFa(num: number): string {
+  const padded = String(num).padStart(2, '0');
+  return padded.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+}
+
+export function MagazineClient({
+  articles,
+  featuredProducts,
+}: {
+  articles: MagazineArticle[];
+  featuredProducts?: StoreProduct[];
+}) {
   const [selectedCategory, setSelectedCategory] = useState<string>('همه مقالات');
   const [searchQuery, setSearchQuery] = useState('');
   const [email, setEmail] = useState('');
+  const feedRef = useRef<HTMLDivElement>(null);
+
+  const sidebarProducts =
+    featuredProducts && featuredProducts.length > 0
+      ? featuredProducts.slice(0, 3)
+      : FALLBACK_PRODUCTS.slice(0, 3);
 
   const heroMain = articles[0];
   const heroSide = articles.slice(1, 3);
@@ -31,15 +59,15 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
   const categories = [...new Set([...MAGAZINE_CATEGORIES, ...articles.map((article) => article.category)])];
 
   const filteredArticles = useMemo(() => {
+    const q = normalizePersian(searchQuery);
     return articles.filter((article) => {
       const matchCat =
         selectedCategory === 'همه مقالات' || article.category === selectedCategory;
-      const q = searchQuery.trim();
       const matchQuery =
         !q ||
-        article.title.includes(q) ||
-        article.excerpt.includes(q) ||
-        article.tags.some((t) => t.includes(q));
+        normalizePersian(article.title).includes(q) ||
+        normalizePersian(article.excerpt).includes(q) ||
+        article.tags.some((t) => normalizePersian(t).includes(q));
       return matchCat && matchQuery;
     });
   }, [articles, selectedCategory, searchQuery]);
@@ -59,19 +87,19 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] pb-20">
+    <div className="min-h-screen bg-[#F9F8F6] pb-24 lg:pb-12">
       {/* 1. Iranian Magazine Top Strip (Banimode / Digikala Mag style) */}
       <section className="border-b border-stone-200/80 bg-white">
-        <div className="store-container py-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="store-container py-4 sm:py-6">
+          <div className="flex flex-col justify-between gap-3 sm:gap-4 md:flex-row md:items-center">
             <div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white shadow-sm">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white shadow-sm">
                   <BookOpen className="h-4 w-4" />
                 </span>
-                <h1 className="text-2xl font-black text-[#1C1917]">مجله مد و حجاب چارقد</h1>
+                <h1 className="text-lg font-black text-[#1C1917] sm:text-2xl">مجله مد و حجاب چارقد</h1>
               </div>
-              <p className="mt-1 text-xs text-stone-500">
+              <p className="mt-1 text-[11px] leading-5 text-stone-500 sm:text-xs">
                 راهنمای تخصصی انتخاب قد چادر، شناخت پارچه، استایل عبا و ترندهای حجاب ایران
               </p>
             </div>
@@ -83,13 +111,23 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجو در مقالات مجله..."
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 py-2.5 pr-10 pl-4 text-xs font-medium text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 py-2.5 pr-10 pl-9 text-xs font-medium text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="پاک کردن جستجو"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
           {/* Category Tabs Bar */}
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:mt-5 [&::-webkit-scrollbar]:hidden">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
@@ -111,19 +149,19 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
         </div>
       </section>
 
-      <div className="store-container mt-8 space-y-10">
+      <div className="store-container mt-5 space-y-6 sm:mt-8 sm:space-y-10">
         {/* 2. Iranian Bento Mosaic Hero Grid (Only on All + empty search) */}
         {heroMain && selectedCategory === 'همه مقالات' && !searchQuery.trim() && (
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: LUXURY_EASE }}
-            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+            className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12"
           >
             {/* Large Primary Hero Feature (7 cols) */}
             <Link
               href={`/mag/${heroMain.slug}`}
-              className="group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 shadow-lg sm:min-h-[430px] lg:col-span-7"
+              className="group relative flex min-h-[250px] flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 shadow-lg sm:min-h-[430px] lg:col-span-7"
             >
               <img
                 src={heroMain.coverImage}
@@ -131,34 +169,34 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
                 className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
-              <div className="relative z-10 p-6 sm:p-8">
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-primary)] px-3 py-1 text-white">
+              <div className="relative z-10 p-4 sm:p-8">
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-bold sm:mb-3 sm:text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-primary)] px-2.5 py-0.5 text-white sm:px-3 sm:py-1">
                     <Sparkles className="h-3 w-3" /> {heroMain.category}
                   </span>
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-white backdrop-blur-md">
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-white backdrop-blur-md sm:px-3 sm:py-1">
                     {heroMain.readTime}
                   </span>
                   <span className="flex items-center gap-1 text-stone-300">
                     <Eye className="h-3.5 w-3.5" /> {heroMain.views}
                   </span>
                 </div>
-                <h2 className="text-xl font-black leading-snug text-white transition group-hover:text-pink-200 sm:text-2xl lg:text-[26px]">
+                <h2 className="text-lg font-black leading-snug text-white transition group-hover:text-pink-200 sm:text-2xl lg:text-[26px]">
                   {heroMain.title}
                 </h2>
-                <p className="mt-2 line-clamp-2 max-w-2xl text-xs leading-6 text-stone-200 sm:text-sm">
+                <p className="mt-1.5 line-clamp-2 max-w-2xl text-xs leading-5 text-stone-200 sm:mt-2 sm:text-sm sm:leading-6">
                   {heroMain.excerpt}
                 </p>
               </div>
             </Link>
 
-            {/* 2 Stacked Editorial Spotlights (5 cols) */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+            {/* 2 Stacked Editorial Spotlights (5 cols; side-by-side on mobile) */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5 lg:grid-cols-1">
               {heroSide.map((art) => (
                 <Link
                   key={art.slug}
                   href={`/mag/${art.slug}`}
-                  className="group relative flex min-h-[205px] flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 shadow-md"
+                  className="group relative flex min-h-[150px] flex-col justify-end overflow-hidden rounded-2xl bg-stone-900 shadow-md sm:min-h-[205px] sm:rounded-3xl"
                 >
                   <img
                     src={art.coverImage}
@@ -166,14 +204,14 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
                     className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
-                  <div className="relative z-10 p-5">
-                    <div className="mb-2 flex items-center gap-2 text-[10px] font-bold">
-                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-white backdrop-blur-md">
+                  <div className="relative z-10 p-3 sm:p-5">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold sm:mb-2 sm:gap-2">
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-white backdrop-blur-md sm:px-2.5">
                         {art.category}
                       </span>
-                      <span className="text-stone-300">{art.readTime}</span>
+                      <span className="hidden text-stone-300 sm:inline">{art.readTime}</span>
                     </div>
-                    <h3 className="text-base font-black leading-6 text-white transition group-hover:text-pink-200">
+                    <h3 className="line-clamp-3 text-xs font-black leading-5 text-white transition group-hover:text-pink-200 sm:line-clamp-2 sm:text-base sm:leading-6">
                       {art.title}
                     </h3>
                   </div>
@@ -183,24 +221,24 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
           </motion.section>
         )}
 
-        {/* 3. Trending Strip (داغ‌ترین مطالب هفته - Digikala Mag Pattern) */}
-        {trendingArticles.length > 0 && <section className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-black text-[#1C1917]">
-              <Flame className="h-4 w-4 text-[var(--brand-primary)]" />
+        {/* 3. Trending Strip (داغ‌ترین مطالب هفته - Swipeable on mobile) */}
+        {trendingArticles.length > 0 && <section className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
+            <h2 className="flex items-center gap-2 text-xs font-black text-[#1C1917] sm:text-sm">
+              <Flame className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
               پربازدیدترین و داغ‌ترین مطالب هفته
             </h2>
-            <span className="text-[11px] font-bold text-stone-400">منتخب خوانندگان چارقد</span>
+            <span className="hidden text-[11px] font-bold text-stone-400 sm:inline">منتخب خوانندگان چارقد</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
             {trendingArticles.map((art, idx) => (
               <Link
                 key={art.slug}
                 href={`/mag/${art.slug}`}
-                className="group flex items-start gap-3 rounded-2xl p-2 transition hover:bg-stone-50"
+                className="group flex w-[78%] shrink-0 snap-start items-start gap-3 rounded-2xl border border-stone-100 bg-stone-50/50 p-3 transition hover:bg-stone-50 sm:w-auto sm:shrink sm:border-0 sm:bg-transparent sm:p-2"
               >
-                <span className="font-mono text-2xl font-black text-pink-200 transition group-hover:text-[var(--brand-primary)]">
-                  ۰{(idx + 1).toLocaleString('fa-IR')}
+                <span className="shrink-0 font-mono text-2xl font-black text-pink-200 transition group-hover:text-[var(--brand-primary)]">
+                  {formatRankFa(idx + 1)}
                 </span>
                 <div className="min-w-0">
                   <div className="line-clamp-2 text-xs font-extrabold leading-5 text-stone-900 group-hover:text-[var(--brand-primary)]">
@@ -222,13 +260,13 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
         {/* 4. Main 2-Column Editorial Feed + Sticky Sidebar */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Articles Feed (8 cols) */}
-          <div className="space-y-5 lg:col-span-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#1C1917]">
+          <div ref={feedRef} className="scroll-mt-24 space-y-4 sm:space-y-5 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black text-[#1C1917] sm:text-lg">
                 {selectedCategory === 'همه مقالات' ? 'جدیدترین مقالات مجله' : `مقالات دسته «${selectedCategory}»`}
               </h2>
-              <span className="text-xs font-bold text-stone-400">
-                {filteredArticles.length} مقاله
+              <span className="text-xs font-bold text-stone-400 tabular-nums">
+                {filteredArticles.length.toLocaleString('fa-IR')} مقاله
               </span>
             </div>
 
@@ -271,18 +309,18 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
                       </span>
                     </Link>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="mb-2 flex items-center gap-3 text-[11px] text-stone-400">
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {article.readTime}
+                    <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+                      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
+                        <span className="flex items-center gap-1 whitespace-nowrap">
+                          <Clock className="h-3 w-3 shrink-0" /> {article.readTime}
                         </span>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" /> {article.publishedAt}
+                        <span className="flex items-center gap-1 whitespace-nowrap">
+                          <Calendar className="h-3 w-3 shrink-0" /> {article.publishedAt}
                         </span>
                       </div>
 
                       <Link href={`/mag/${article.slug}`}>
-                        <h3 className="text-[15px] font-black leading-7 text-stone-900 transition group-hover:text-[var(--brand-primary)]">
+                        <h3 className="line-clamp-2 text-sm font-black leading-6 text-stone-900 transition group-hover:text-[var(--brand-primary)] sm:text-[15px] sm:leading-7">
                           {article.title}
                         </h3>
                       </Link>
@@ -308,16 +346,16 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
           </div>
 
           {/* Sticky Iranian Magazine Sidebar (4 cols) */}
-          <aside className="space-y-6 lg:col-span-4">
-            <div className="sticky top-24 space-y-6">
-              {/* Featured Shop Picks */}
-              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
-                <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-[#1C1917]">
+          <aside className="space-y-4 sm:space-y-6 lg:col-span-4">
+            <div className="space-y-4 sm:space-y-6 lg:sticky lg:top-24">
+              {/* Featured Shop Picks (Live API bestsellers) */}
+              <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-[#1C1917] sm:mb-4">
                   <ShoppingBag className="h-4 w-4 text-[var(--brand-primary)]" />
                   پرفروش‌های فروشگاه چارقد
                 </h3>
-                <div className="space-y-3">
-                  {FALLBACK_PRODUCTS.slice(0, 3).map((prod) => (
+                <div className="space-y-2.5 sm:space-y-3">
+                  {sidebarProducts.map((prod) => (
                     <Link
                       key={prod.id}
                       href={`/product/${prod.slug}`}
@@ -326,14 +364,15 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
                       <img
                         src={prod.imageUrl}
                         alt={prod.title}
-                        className="h-16 w-12 shrink-0 rounded-xl object-cover"
+                        loading="lazy"
+                        className="aspect-[3/4] w-12 shrink-0 rounded-xl object-cover object-top"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-extrabold text-stone-900 group-hover:text-[var(--brand-primary)]">
                           {prod.title}
                         </div>
-                        <div className="mt-1 text-xs font-black text-[var(--brand-primary)]">
-                          {formatToman(prod.basePrice)} تومان
+                        <div className="mt-1 text-xs font-black text-[var(--brand-primary)] tabular-nums">
+                          {prod.basePrice > 0 ? `${formatToman(prod.basePrice)} تومان` : 'استعلام قیمت'}
                         </div>
                       </div>
                       <ArrowLeft className="h-4 w-4 shrink-0 text-stone-300 group-hover:text-[var(--brand-primary)]" />
@@ -343,27 +382,38 @@ export function MagazineClient({ articles }: { articles: MagazineArticle[] }) {
               </div>
 
               {/* Popular Tags */}
-              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+              <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-[#1C1917]">
                   <Hash className="h-4 w-4 text-[var(--brand-primary)]" />
                   موضوعات پرطرفدار
                 </h3>
                 <div className="flex flex-wrap gap-2">
-                  {popularTags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setSearchQuery(tag)}
-                      className="cursor-pointer rounded-xl bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-600 transition hover:bg-pink-50 hover:text-[var(--brand-primary)]"
-                    >
-                      #{tag}
-                    </button>
-                  ))}
+                  {popularTags.map((tag) => {
+                    const isActive = normalizePersian(searchQuery) === normalizePersian(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setSearchQuery(isActive ? '' : tag);
+                          feedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className={`cursor-pointer rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+                          isActive
+                            ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]'
+                        }`}
+                      >
+                        #{tag}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Newsletter Box */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#1C1917] to-[#2e1b24] p-6 text-white shadow-lg">
+              <div className="rounded-3xl bg-gradient-to-br from-[#1C1917] to-[#2e1b24] p-4 text-white shadow-lg sm:p-6">
                 <span className="text-[11px] font-bold text-amber-300">خبرنامه هفتگی مجله</span>
                 <h3 className="mt-1 text-base font-black">جدیدترین مقالات و کدهای تخفیف</h3>
                 <p className="mt-1.5 text-xs leading-6 text-stone-300">

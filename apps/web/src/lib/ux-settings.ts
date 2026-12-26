@@ -115,7 +115,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   showSizeAssistant: true,
   showModelComparison: true,
   showCompleteTheLook: true,
-  completeTheLookTitle: 'ست پیشنهادی با این محصول',
+  completeTheLookTitle: 'محصولاتی که توی این ست استفاده شدن',
   showFabricZoom: true,
   showStickyBuyBar: true,
   showDeliveryEstimate: true,

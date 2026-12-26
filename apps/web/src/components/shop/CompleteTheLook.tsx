@@ -10,7 +10,7 @@ import { formatToman, StoreProduct } from '@/lib/catalog';
 export function CompleteTheLook({
   mainProduct,
   complementary,
-  title = 'ست پیشنهادی با این محصول',
+  title = 'محصولاتی که توی این ست استفاده شدن',
 }: {
   mainProduct: StoreProduct;
   complementary: StoreProduct[];
@@ -18,7 +18,12 @@ export function CompleteTheLook({
 }) {
   const { addItem } = useCart();
   const candidates = complementary
-    .filter((p) => p.id !== mainProduct.id && p.totalStock > 0 && p.variants.some((v) => v.stock > 0))
+    .filter(
+      (p) =>
+        p.id !== mainProduct.id &&
+        (p.variants.some((v) => v.stock > 0) ||
+          (p.variants.length === 0 && p.totalStock > 0 && p.basePrice > 0)),
+    )
     .slice(0, 3);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() => candidates.slice(0, 2).map((p) => p.id));
@@ -39,19 +44,30 @@ export function CompleteTheLook({
     if (activeSelection.length === 0) return;
     for (const p of activeSelection) {
       const v = p.variants.find((item) => item.stock > 0);
-      if (!v) continue;
-      const variantLabel = v.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
-      addItem({
-        productId: p.id,
-        slug: p.slug,
-        title: p.title,
-        imageUrl: p.imageUrl,
-        variantId: v.id,
-        variantLabel,
-        unitPrice: v.price,
-        quantity: 1,
-        maxStock: v.stock,
-      });
+      if (v) {
+        const variantLabel = v.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
+        addItem({
+          productId: p.id,
+          slug: p.slug,
+          title: p.title,
+          imageUrl: p.imageUrl,
+          variantId: v.id,
+          variantLabel,
+          unitPrice: v.price,
+          quantity: 1,
+          maxStock: v.stock,
+        });
+      } else if (p.variants.length === 0 && p.totalStock > 0 && p.basePrice > 0) {
+        addItem({
+          productId: p.id,
+          slug: p.slug,
+          title: p.title,
+          imageUrl: p.imageUrl,
+          unitPrice: p.basePrice,
+          quantity: 1,
+          maxStock: p.totalStock,
+        });
+      }
     }
     toast.success(`${activeSelection.length.toLocaleString('fa-IR')} محصول ست به سبد خرید اضافه شد.`);
   };

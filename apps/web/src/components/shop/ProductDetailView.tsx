@@ -61,6 +61,8 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const [comparisonOpen, setComparisonOpen] = useState<boolean>(false);
   const [sizeAssistantOpen, setSizeAssistantOpen] = useState<boolean>(false);
   const [customRecommendedSize, setCustomRecommendedSize] = useState<string | null>(null);
+  const [customHeightCm, setCustomHeightCm] = useState<number | null>(null);
+  const [heightReset, setHeightReset] = useState(false);
   const [lensPos, setLensPos] = useState<{ x: number; y: number } | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
   const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
@@ -344,9 +346,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       </nav>
 
       {/* Main 2-Column PDP Layout */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
         {/* Right Column: Gallery */}
-        <div className="lg:col-span-5">
+        <div className="lg:sticky lg:top-24 lg:col-span-5">
           <div
             {...swipe}
             onMouseMove={(e) => {
@@ -358,7 +360,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               });
             }}
             onMouseLeave={() => setLensPos(null)}
-            className="group/gallery relative aspect-square overflow-hidden rounded-2xl border border-line-light bg-surface"
+            className="group/gallery relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-light bg-surface lg:aspect-[3/4]"
           >
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
@@ -396,7 +398,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               className="absolute right-4 bottom-4 flex items-center gap-1.5 rounded-pill bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-heading shadow hover:bg-brand hover:text-white"
             >
               <Maximize2 className="h-3.5 w-3.5" />
-              <span>بزرگنمایی بافت پارچه</span>
+              <span>بزرگنمایی تصویر</span>
             </button>
           </div>
 
@@ -533,20 +535,30 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           </div>
 
           {/* Smart Size Profile Recommendation Banner */}
-          {user?.recommendedSize && (
-            <div className="flex flex-col items-start gap-1.5 rounded-xl border border-pink-100 bg-pink-50/70 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
-              <div className="flex items-start gap-2 font-bold text-ink-heading sm:items-center">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand sm:mt-0" />
-                <span>
-                  سایز پیشنهادی بر اساس پروفایل قد شما ({user.heightCm} سانتی‌متر):{' '}
-                  <b className="text-brand">قد {user.recommendedSize}</b>
-                </span>
+          {(() => {
+            const activeRecSize = heightReset ? customRecommendedSize : (customRecommendedSize || user?.recommendedSize);
+            const activeRecHeight = heightReset ? customHeightCm : (customHeightCm || user?.heightCm);
+            if (!activeRecSize) return null;
+            return (
+              <div className="flex flex-col items-start gap-1.5 rounded-xl border border-pink-100 bg-pink-50/70 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+                <div className="flex items-start gap-2 font-bold text-ink-heading sm:items-center">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand sm:mt-0" />
+                  <span>
+                    سایز پیشنهادی بر اساس پروفایل قد شما
+                    {activeRecHeight ? ` (${activeRecHeight} سانتی‌متر)` : ''}:{' '}
+                    <b className="text-brand">قد {activeRecSize}</b>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSizeAssistantOpen(true)}
+                  className="cursor-pointer text-[11px] font-bold text-brand underline hover:text-brand-hover"
+                >
+                  تغییر قد
+                </button>
               </div>
-              <Link href="/my-account" className="text-[11px] font-bold text-brand underline">
-                تغییر قد
-              </Link>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Variants Selector (Matches Charghad pills with inline stock & color swatches) */}
           {product.variants.length > 0 && (
@@ -602,7 +614,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+              <div className="grid grid-cols-3 gap-2 pt-2.5 sm:flex sm:flex-wrap sm:gap-2.5">
                 {[...product.variants]
                   .sort((a, b) => {
                     const labelA = a.attributes.map((x) => x.label).join(' ');
@@ -614,7 +626,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   const outOfStock = variant.stock <= 0;
                   const colorAttr = variant.attributes.find((a) => a.displayType === 'COLOR_SWATCH');
                   const labelText = variant.attributes.map((a) => a.label).join(' / ');
-                  const effectiveRecommended = customRecommendedSize || user?.recommendedSize;
+                  const effectiveRecommended = heightReset
+                    ? customRecommendedSize
+                    : (customRecommendedSize || user?.recommendedSize);
                   const isRecommended =
                     Boolean(effectiveRecommended) && labelText.includes(effectiveRecommended!);
 
@@ -626,7 +640,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-bold transition sm:flex-row sm:gap-2 sm:px-3.5 ${
+                      className={`relative flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-bold transition sm:flex-row sm:gap-2 sm:px-3.5 ${
                         isSelected
                           ? outOfStock
                             ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
@@ -638,6 +652,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                               : 'border-line bg-white text-ink-heading hover:border-brand'
                       }`}
                     >
+                      {isRecommended && !outOfStock && (
+                        <span className="pointer-events-none absolute -top-2.5 right-1/2 translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
+                          پیشنهاد شما
+                        </span>
+                      )}
                       {colorAttr?.hexColor && (
                         <span
                           className="h-4 w-4 rounded-full border border-white shadow-sm ring-1 ring-black/20"
@@ -645,11 +664,6 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                         />
                       )}
                       <span>{labelText}</span>
-                      {isRecommended && !outOfStock && (
-                        <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                          پیشنهاد برای قد شما
-                        </span>
-                      )}
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] ${
                           outOfStock
@@ -1050,9 +1064,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       })()}
 
       {recent.length > 0 && (
-        <section className="mt-12">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-extrabold text-ink-heading">اخیراً دیده‌اید</h2>
+        <section className="mt-10 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-base font-extrabold text-ink-heading sm:text-lg">اخیراً دیده‌اید</h2>
             {recent.length > 2 && (
               <div className="flex items-center gap-1.5 lg:hidden">
                 <button
@@ -1096,7 +1110,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             }}
             onPointerUp={() => { recentDragRef.current.active = false; }}
             onPointerLeave={() => { recentDragRef.current.active = false; }}
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:gap-3.5 lg:overflow-visible lg:pb-0"
           >
             {recent.map((item) => (
               <div key={item.id} className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(33.333%-8px)] lg:w-auto lg:shrink">
@@ -1107,9 +1121,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         </section>
       )}
       {relatedProducts.length > 0 && (
-        <section className="mt-12">
+        <section className="mt-8 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-extrabold text-ink-heading">محصولات مرتبط</h2>
+            <h2 className="text-lg font-extrabold text-ink-heading sm:text-xl">محصولات مرتبط</h2>
             {relatedProducts.length > 2 && (
               <div className="flex items-center gap-1.5 lg:hidden">
                 <button
@@ -1410,7 +1424,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         <CompleteTheLook
           mainProduct={product}
           complementary={complementaryProducts}
-          title={ux.completeTheLookTitle}
+          title={
+            !ux.completeTheLookTitle || ux.completeTheLookTitle === 'ست پیشنهادی با این محصول'
+              ? 'محصولاتی که توی این ست استفاده شدن'
+              : ux.completeTheLookTitle
+          }
         />
       )}
 
@@ -1430,10 +1448,12 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       <QuickSizeAssistantModal
         open={sizeAssistantOpen}
         onClose={() => setSizeAssistantOpen(false)}
-        initialHeight={user?.heightCm || 162}
+        initialHeight={customHeightCm || user?.heightCm || 162}
         token={token}
         apiBase={API_BASE}
-        onSelectSize={(size) => {
+        onSelectSize={(size, newHeight) => {
+          setHeightReset(false);
+          setCustomHeightCm(newHeight);
           setCustomRecommendedSize(size);
           const match = product.variants.find(
             (v) => v.stock > 0 && v.attributes.some((a) => a.label.includes(size) || a.slug === size),
@@ -1442,6 +1462,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             setSelectedVariantId(match.id);
             setQuantity(1);
           }
+        }}
+        onResetSize={() => {
+          setHeightReset(true);
+          setCustomHeightCm(null);
+          setCustomRecommendedSize(null);
         }}
       />
 

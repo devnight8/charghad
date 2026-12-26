@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Check, Ruler, Sparkles, X } from 'lucide-react';
@@ -242,22 +242,30 @@ export function QuickSizeAssistantModal({
   token,
   apiBase,
   onSelectSize,
+  onResetSize,
 }: {
   open: boolean;
   onClose: () => void;
   initialHeight?: number;
   token?: string | null;
   apiBase: string;
-  onSelectSize: (size: string) => void;
+  onSelectSize: (size: string, heightCm: number) => void;
+  onResetSize?: () => void;
 }) {
   const [heightCm, setHeightCm] = useState(initialHeight);
   const [fit, setFit] = useState<'STANDARD' | 'LOOSE' | 'TALL_HEELS'>('STANDARD');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setHeightCm(initialHeight && initialHeight >= 145 && initialHeight <= 195 ? initialHeight : 162);
+    }
+  }, [open, initialHeight]);
+
   const recommended = computeChadorSize(heightCm, fit);
 
   const handleApply = async () => {
-    onSelectSize(recommended);
+    onSelectSize(recommended, heightCm);
     if (token) {
       setSaving(true);
       try {
@@ -273,6 +281,28 @@ export function QuickSizeAssistantModal({
       }
     }
     toast.success(`قد پیشنهادی شما (${recommended}) انتخاب شد.`);
+    onClose();
+  };
+
+  const handleReset = async () => {
+    setHeightCm(162);
+    setFit('STANDARD');
+    if (token) {
+      setSaving(true);
+      try {
+        await fetch(`${apiBase}/account/size-profile`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ heightCm: null, fitPreference: null }),
+        });
+      } catch {
+        // Non-blocking
+      } finally {
+        setSaving(false);
+      }
+    }
+    onResetSize?.();
+    toast.info('پروفایل قد ریست شد.');
     onClose();
   };
 
@@ -308,7 +338,7 @@ export function QuickSizeAssistantModal({
                 <input
                   type="range"
                   min={145}
-                  max={180}
+                  max={195}
                   value={heightCm}
                   onChange={(e) => setHeightCm(Number(e.target.value))}
                   className="h-2 w-full cursor-pointer accent-brand"
@@ -347,15 +377,25 @@ export function QuickSizeAssistantModal({
                 <span className="text-xl font-black text-brand">{recommended}</span>
               </div>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleApply}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white transition hover:bg-brand disabled:opacity-60"
-              >
-                <Check className="h-4 w-4" />
-                <span>اعمال سایز {recommended} روی این محصول</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleApply}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1C1917] py-3 text-xs font-bold text-white transition hover:bg-brand disabled:opacity-60"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>اعمال سایز {recommended} روی این محصول</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleReset}
+                  className="cursor-pointer rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs font-bold text-stone-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60"
+                >
+                  ریست قد
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>

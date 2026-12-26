@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
+  AlertTriangle,
   CreditCard,
   MapPin,
   Package,
@@ -354,20 +355,18 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       toast.error('لطفاً استان و شهر را انتخاب کنید.');
       return;
     }
-    if (!cleanPostal) {
-      toast.error('لطفاً کد پستی ۱۰ رقمی را وارد کنید.');
-      return;
-    }
     if (!addrFull.trim()) {
       toast.error('لطفاً نشانی کامل را وارد کنید.');
       return;
     }
-    const postalValid = ux.strictPostalCodeValidation
-      ? isValidIranPostalCode(cleanPostal)
-      : /^\d{10}$/.test(cleanPostal);
-    if (!postalValid) {
-      toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست');
-      return;
+    if (cleanPostal) {
+      const postalValid = ux.strictPostalCodeValidation
+        ? isValidIranPostalCode(cleanPostal)
+        : /^\d{10}$/.test(cleanPostal);
+      if (!postalValid) {
+        toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست');
+        return;
+      }
     }
 
     const created = await addAddress({
@@ -615,60 +614,82 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 <form
                   noValidate
                   onSubmit={handleSaveAddress}
-                  className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-line-light bg-surface/40 p-4 sm:grid-cols-2"
+                  className="mt-4 grid grid-cols-1 items-start gap-3.5 rounded-xl border border-line-light bg-surface/40 p-4 sm:grid-cols-2"
                 >
-                  <input
-                    required
-                    value={addrTitle}
-                    onChange={(e) => setAddrTitle(e.target.value)}
-                    placeholder="عنوان آدرس (منزل / محل کار)"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
-                  />
-                  <input
-                    required
-                    value={addrRecipient}
-                    onChange={(e) => setAddrRecipient(e.target.value)}
-                    placeholder="نام و نام خانوادگی گیرنده"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
-                  />
-                  <input
-                    required
-                    dir="ltr"
-                    inputMode="tel"
-                    maxLength={11}
-                    value={addrPhone}
-                    onChange={(e) => setAddrPhone(e.target.value)}
-                    placeholder="شماره تماس گیرنده"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
-                  />
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-bold text-ink-heading">عنوان آدرس</span>
+                    <input
+                      required
+                      value={addrTitle}
+                      onChange={(e) => setAddrTitle(e.target.value)}
+                      placeholder="منزل / محل کار"
+                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-xs outline-none focus:border-brand"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-bold text-ink-heading">نام و نام خانوادگی گیرنده</span>
+                    <input
+                      required
+                      value={addrRecipient}
+                      onChange={(e) => setAddrRecipient(e.target.value)}
+                      placeholder="نام کامل گیرنده بسته"
+                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-xs outline-none focus:border-brand"
+                    />
+                  </label>
                   <IranLocationSelect
                     province={addrProvince}
                     city={addrCity}
                     onProvinceChange={setAddrProvince}
                     onCityChange={setAddrCity}
-                    selectClassName="w-full rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                    selectClassName="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-xs outline-none focus:border-brand"
                   />
-                  <input
-                    required
-                    dir="ltr"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={addrPostal}
-                    onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
-                    placeholder="کد پستی ۱۰ رقمی (بدون خط تیره)"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
-                  />
-                  <textarea
-                    required
-                    rows={3}
-                    value={addrFull}
-                    onChange={(e) => setAddrFull(e.target.value)}
-                    placeholder="نشانی کامل: خیابان، کوچه، پلاک، واحد"
-                    className="rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand sm:col-span-2"
-                  />
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-bold text-ink-heading">شماره تماس گیرنده</span>
+                    <input
+                      required
+                      dir="ltr"
+                      inputMode="tel"
+                      maxLength={11}
+                      value={addrPhone}
+                      onChange={(e) => setAddrPhone(e.target.value)}
+                      placeholder="09123456789"
+                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-bold text-ink-heading">
+                      کد پستی <span className="font-normal text-ink-muted">(اختیاری)</span>
+                    </span>
+                    <input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={addrPostal}
+                      onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
+                      placeholder="۱۰ رقم بدون خط تیره"
+                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans"
+                    />
+                  </label>
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-bold leading-6 text-amber-800 sm:col-span-2">
+                    <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      در صورت وارد نکردن کد پستی صحیح و دقیق، احتمال مرجوع شدن بسته توسط اداره پست وجود دارد.
+                    </span>
+                  </div>
+                  <label className="block space-y-1 sm:col-span-2">
+                    <span className="block text-xs font-bold text-ink-heading">نشانی کامل</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={addrFull}
+                      onChange={(e) => setAddrFull(e.target.value)}
+                      placeholder="خیابان، کوچه، پلاک، واحد"
+                      className="w-full rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                    />
+                  </label>
                   <button
                     type="submit"
-                    className="rounded-xl bg-brand py-3 text-xs font-bold text-white hover:bg-brand-hover sm:col-span-2"
+                    className="cursor-pointer rounded-xl bg-brand py-3 text-xs font-bold text-white hover:bg-brand-hover sm:col-span-2"
                   >
                     ذخیره آدرس و استفاده برای این سفارش
                   </button>

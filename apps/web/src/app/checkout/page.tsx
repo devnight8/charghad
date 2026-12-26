@@ -84,11 +84,39 @@ export default function CheckoutPage() {
   return <CheckoutAccount key={token} token={token!} />;
 }
 
+const CHECKOUT_ADDR_CACHE_KEY = 'charghad_checkout_addresses_v1';
+
+function readCachedAddresses(): UserAddress[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_ADDR_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as UserAddress[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAddresses(list: UserAddress[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(CHECKOUT_ADDR_CACHE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function CheckoutAccount({ token }: { token: string }) {
   const { logout } = useAuth();
-  const [addresses, setAddresses] = useState<UserAddress[] | null>(null);
+  const [addresses, setAddresses] = useState<UserAddress[] | null>(() => readCachedAddresses());
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  const handleSetAddresses = (next: UserAddress[]) => {
+    setAddresses(next);
+    writeCachedAddresses(next);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,9 +133,14 @@ function CheckoutAccount({ token }: { token: string }) {
         }
         if (!response.ok) throw new Error('Could not load checkout addresses');
         const result: UserAddress[] = await response.json();
-        if (!controller.signal.aborted) setAddresses(result);
+        if (!controller.signal.aborted) {
+          setAddresses(result);
+          writeCachedAddresses(result);
+        }
       } catch {
-        if (!controller.signal.aborted) setLoadError(true);
+        if (!controller.signal.aborted && !readCachedAddresses()) {
+          setLoadError(true);
+        }
       }
     }
     void loadAddresses();
@@ -116,16 +149,59 @@ function CheckoutAccount({ token }: { token: string }) {
 
   if (loadError) {
     return (
-      <div className="space-y-3 p-10 text-center">
-        <p role="alert">بارگذاری اطلاعات تسویه انجام نشد.</p>
-        <button type="button" className="font-bold text-brand" onClick={() => { setLoadError(false); setAttempt(attempt + 1); }}>
-          تلاش دوباره
-        </button>
+      <div className="store-container py-16 text-center">
+        <div className="mx-auto max-w-md space-y-3 rounded-3xl border border-stone-200 bg-white p-8 shadow-2xs">
+          <p className="text-sm font-bold text-stone-800" role="alert">بارگذاری اطلاعات تسویه انجام نشد.</p>
+          <button
+            type="button"
+            className="cursor-pointer rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white transition hover:bg-brand-hover"
+            onClick={() => { setLoadError(false); setAttempt(attempt + 1); }}
+          >
+            تلاش دوباره
+          </button>
+        </div>
       </div>
     );
   }
-  if (!addresses) return <p className="p-10 text-center" role="status">در حال آماده‌سازی تسویه حساب…</p>;
-  return <CheckoutDetails token={token} addresses={addresses} setAddresses={setAddresses} />;
+  if (!addresses) {
+    return (
+      <div className="store-container py-8 lg:py-10" role="status" aria-label="در حال بارگذاری تسویه‌حساب">
+        <div className="mb-6 h-7 w-48 animate-pulse rounded-xl bg-stone-200/80" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
+            <div className="rounded-3xl border border-stone-200/80 bg-white p-6">
+              <div className="mb-4 h-5 w-36 animate-pulse rounded-lg bg-stone-200/80" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="h-28 animate-pulse rounded-2xl bg-stone-100" />
+                <div className="h-28 animate-pulse rounded-2xl bg-stone-100" />
+              </div>
+            </div>
+            <div className="rounded-3xl border border-stone-200/80 bg-white p-6">
+              <div className="mb-4 h-5 w-28 animate-pulse rounded-lg bg-stone-200/80" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="h-20 animate-pulse rounded-2xl bg-stone-100" />
+                <div className="h-20 animate-pulse rounded-2xl bg-stone-100" />
+              </div>
+            </div>
+            <div className="rounded-3xl border border-stone-200/80 bg-white p-6">
+              <div className="mb-4 h-5 w-32 animate-pulse rounded-lg bg-stone-200/80" />
+              <div className="h-16 animate-pulse rounded-2xl bg-stone-100" />
+            </div>
+          </div>
+          <div className="lg:col-span-4">
+            <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6">
+              <div className="h-5 w-32 animate-pulse rounded-lg bg-stone-200/80" />
+              <div className="h-16 animate-pulse rounded-2xl bg-stone-100" />
+              <div className="h-16 animate-pulse rounded-2xl bg-stone-100" />
+              <div className="h-10 animate-pulse rounded-xl bg-stone-100" />
+              <div className="h-12 animate-pulse rounded-2xl bg-pink-100/80" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return <CheckoutDetails token={token} addresses={addresses} setAddresses={handleSetAddresses} />;
 }
 
 function CheckoutDetails({ token, addresses, setAddresses }: {

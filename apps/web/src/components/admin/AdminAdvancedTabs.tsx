@@ -244,13 +244,19 @@ export function BulkStockTab({
       const updatedStocks = Number(data.updatedStocks || 0);
       const updatedPrices = Number(data.updatedPrices || 0);
       toast.success(
-        `همگام‌سازی انجام شد: ${updatedStocks.toLocaleString('fa-IR')} موجودی و ${updatedPrices.toLocaleString('fa-IR')} قیمت به‌روزرسانی شد.`,
+        `همگام‌سازی انجام شد: ${updatedStocks.toLocaleString('fa-IR')} موجودی و ${updatedPrices.toLocaleString('fa-IR')} قیمت به‌روزرسانی شد.${
+          data.partial ? ' (برای سرعت بیشتر، استعلام تکی باقی‌مانده‌ها به کران‌جاب سپرده شد.)' : ''
+        }`,
       );
       await onSaved();
     } catch (err) {
       prevOutOfStockRef.current = null;
+      const rawMsg = err instanceof Error ? err.message : '';
+      const isNetworkOrTimeout = /failed to fetch|networkerror|load failed|abort/i.test(rawMsg);
       toast.error(
-        err instanceof Error ? err.message : 'ارتباط با وب‌سرویس پارسیک برقرار نشد (ممکن است زمان پاسخ طولانی شده باشد).',
+        isNetworkOrTimeout
+          ? 'زمان پاسخ سرور پارسیک/هاست طولانی شد. برای جلوگیری از انتظار، از دکمه «شارژ از پارسیک» کنار همان محصول استفاده کنید یا پس از آپلود پچ بک‌اند دوباره بزنید.'
+          : rawMsg || 'ارتباط با وب‌سرویس پارسیک برقرار نشد.',
       );
     } finally {
       setSyncingAll(false);

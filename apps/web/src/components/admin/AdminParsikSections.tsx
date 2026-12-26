@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, PlusCircle, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { toEnglishSlug } from '@/lib/persian-slug';
 
 export type ParsikSubTab =
   | 'settings'
@@ -218,6 +219,7 @@ export function AdminParsikDataView({
         },
         body: JSON.stringify({
           title: groupName,
+          slug: toEnglishSlug(groupName) || undefined,
           status: 'DRAFT',
           syncNow: true,
           variants: cleanVariants,

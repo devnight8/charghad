@@ -11,6 +11,7 @@ import { useSiteConfig } from '@/context/SiteConfigContext';
 import { ProductCategoryPicker, type ProductCategoryOption } from './ProductCategoryPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
+import { toEnglishSlug } from '@/lib/persian-slug';
 
 export interface AdminProductEditorData {
   id: string;
@@ -518,10 +519,44 @@ export function ProductEditorModal({
               عنوان محصول *
               <input required value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} className={fieldClass} />
             </label>
-            <label className="space-y-1 text-[11px] font-bold text-stone-600">
-              نامک صفحه محصول *
-              <input required dir="ltr" value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value)} className={fieldClass} />
-            </label>
+            <div className="space-y-1 text-[11px] font-bold text-stone-600">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="product-slug-input">نامک صفحه محصول *</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const source = draft.title.trim() || draft.slug.trim();
+                    const generated = toEnglishSlug(source);
+                    if (!generated) {
+                      toast.error('ابتدا عنوان محصول را وارد کنید.');
+                      return;
+                    }
+                    updateDraft('slug', generated);
+                    toast.success('اسلاگ انگلیسی تولید شد.');
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)] transition hover:bg-pink-100"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>تولید اسلاگ انگلیسی</span>
+                </button>
+              </div>
+              <input
+                id="product-slug-input"
+                required
+                dir="ltr"
+                value={draft.slug}
+                onChange={(e) => updateDraft('slug', e.target.value)}
+                className={fieldClass}
+              />
+              <p className="truncate font-mono text-[10px] font-normal text-stone-400" dir="ltr">
+                /product/{draft.slug || 'product-slug'}
+              </p>
+              {product?.status === 'PUBLISHED' && draft.slug.trim() !== product.slug && (
+                <p className="text-[10px] font-bold text-amber-700">
+                  توجه سئو: این محصول منتشر شده است؛ بعد از تغییر نامک، ریدایرکت ۳۰۱ از آدرس قبلی ثبت کنید.
+                </p>
+              )}
+            </div>
             <div className="space-y-1.5 md:col-span-2">
               <span className="block text-[11px] font-bold text-stone-600">توضیح کوتاه (نمایش کنار قیمت)</span>
               <ProductRichTextEditor

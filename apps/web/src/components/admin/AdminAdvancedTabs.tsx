@@ -105,6 +105,8 @@ interface BulkStockProps {
   isAdmin?: boolean;
   lastParsikSyncAt?: string | null;
   onOpenStockAlerts?: () => void;
+  soldBySku?: Record<string, number>;
+  soldByProductId?: Record<string, number>;
 }
 
 function parseNumericDigits(raw: string): number {
@@ -137,10 +139,13 @@ export function BulkStockTab({
   isAdmin = false,
   lastParsikSyncAt = null,
   onOpenStockAlerts,
+  soldBySku = {},
+  soldByProductId = {},
 }: BulkStockProps) {
   const [search, setSearch] = useState('');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
   const [onlyOutOfStock, setOnlyOutOfStock] = useState(false);
+  const [onlyUrgentBestsellers, setOnlyUrgentBestsellers] = useState(false);
   const [edits, setEdits] = useState<Record<string, { price: number; stock: number }>>({});
   const [saving, setSaving] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
@@ -170,20 +175,43 @@ export function BulkStockTab({
     }
   }, [variants, syncingAll, syncingProductId]);
 
-  const outOfStockTotal = variants.filter((v) => (edits[v.id]?.stock ?? v.stock) === 0).length;
-
-  const filtered = variants.filter((v) => {
-    const q = search.trim().toLowerCase();
-    const matchText =
-      !q ||
-      (v.productTitle || '').toLowerCase().includes(q) ||
-      (v.sku || '').toLowerCase().includes(q) ||
-      (v.variantLabel || '').toLowerCase().includes(q);
+  const getVariantSalesMeta = (v: AdminVariantRow) => {
+    const skuSold = v.sku ? soldBySku[v.sku.trim()] || 0 : 0;
+    const productSold = soldByProductId[v.productId] || 0;
+    const score = skuSold > 0 ? skuSold : productSold;
     const currentStock = edits[v.id]?.stock ?? v.stock;
-    if (onlyOutOfStock && currentStock !== 0) return false;
-    if (onlyLowStock && currentStock > 3) return false;
-    return matchText;
-  });
+    const isUrgent = currentStock <= 1 && score > 0;
+    return { skuSold, productSold, score, isUrgent, currentStock };
+  };
+
+  const outOfStockTotal = variants.filter((v) => (edits[v.id]?.stock ?? v.stock) === 0).length;
+  const urgentBestsellersTotal = variants.filter((v) => getVariantSalesMeta(v).isUrgent).length;
+
+  const filtered = variants
+    .filter((v) => {
+      const q = search.trim().toLowerCase();
+      const matchText =
+        !q ||
+        (v.productTitle || '').toLowerCase().includes(q) ||
+        (v.sku || '').toLowerCase().includes(q) ||
+        (v.variantLabel || '').toLowerCase().includes(q);
+      const { currentStock, isUrgent } = getVariantSalesMeta(v);
+      if (onlyUrgentBestsellers && !isUrgent) return false;
+      if (onlyOutOfStock && currentStock !== 0) return false;
+      if (onlyLowStock && currentStock > 3) return false;
+      return matchText;
+    })
+    .sort((a, b) => {
+      const metaA = getVariantSalesMeta(a);
+      const metaB = getVariantSalesMeta(b);
+      if (metaA.isUrgent !== metaB.isUrgent) return metaA.isUrgent ? -1 : 1;
+      if (metaA.isUrgent && metaB.isUrgent) {
+        if (metaB.skuSold !== metaA.skuSold) return metaB.skuSold - metaA.skuSold;
+        if (metaB.score !== metaA.score) return metaB.score - metaA.score;
+        return metaA.currentStock - metaB.currentStock;
+      }
+      return 0;
+    });
 
   const dirtyIds = Object.keys(edits);
 
@@ -366,6 +394,28 @@ export function BulkStockTab({
         </div>
       </div>
 
+      {urgentBestsellersTotal > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-gradient-to-l from-rose-50 via-amber-50/70 to-white px-4 py-3 text-xs font-bold text-rose-900">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              هشدار پرفروش‌ها: <b>{urgentBestsellersTotal.toLocaleString('fa-IR')}</b> سایز پرفروش در آستانه اتمام هستند (موجودی ۰ یا ۱) و در بالای جدول اولویت‌بندی شده‌اند.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOnlyUrgentBestsellers((prev) => !prev)}
+            className={`cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+              onlyUrgentBestsellers
+                ? 'bg-stone-800 text-white hover:bg-stone-900'
+                : 'bg-rose-600 text-white hover:bg-rose-700'
+            }`}
+          >
+            {onlyUrgentBestsellers ? 'نمایش همه تنوع‌ها' : `فقط فوری‌ها (${urgentBestsellersTotal.toLocaleString('fa-IR')})`}
+          </button>
+        </div>
+      )}
+
       {restockedCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs font-bold text-emerald-900">
           <div className="flex items-center gap-2">
@@ -411,9 +461,24 @@ export function BulkStockTab({
               const isDirty = Boolean(edits[v.id]);
               const isClickedSyncing = syncingVariantId === v.id;
               const isSameProductSyncing = syncingProductId === v.productId;
+              const { skuSold, productSold, isUrgent } = getVariantSalesMeta(v);
               return (
-                <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : isSameProductSyncing ? 'bg-sky-50/40' : 'hover:bg-gray-50/60'}>
-                  <td className="px-4 py-2.5 font-bold text-gray-900">{v.productTitle}</td>
+                <tr key={v.id} className={isDirty ? 'bg-pink-50/40' : isSameProductSyncing ? 'bg-sky-50/40' : isUrgent ? 'bg-rose-50/35 hover:bg-rose-50/60' : 'hover:bg-gray-50/60'}>
+                  <td className="px-4 py-2.5 font-bold text-gray-900">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{v.productTitle}</span>
+                      {isUrgent && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
+                          پرفروش در خطر
+                          {skuSold > 0
+                            ? ` · ${skuSold.toLocaleString('fa-IR')} فروش`
+                            : productSold > 0
+                              ? ` · ${productSold.toLocaleString('fa-IR')} فروش مدل`
+                              : ''}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-2.5">
                     <span className="whitespace-nowrap rounded-lg bg-gray-100 px-2 py-0.5 font-bold text-gray-700">
                       {v.variantLabel}

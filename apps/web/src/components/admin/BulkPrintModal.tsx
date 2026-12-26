@@ -42,6 +42,8 @@ export function BulkPrintModal({
           table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
           th, td { border: 1px solid #d4d4d8; padding: 6px; text-align: right; }
           th { background: #f4f4f5; }
+          .sku { display: inline-block; direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: bold; background: #f4f4f5; border: 1px solid #d4d4d8; padding: 1px 5px; border-radius: 4px; color: #18181b; }
+          .items-list { margin: 4px 0 0; padding-right: 14px; font-size: 11px; line-height: 1.7; }
         </style>
       </head>
       <body>${el.innerHTML}</body>
@@ -119,8 +121,23 @@ export function BulkPrintModal({
                         </div>
                       </div>
                       <div className="text-[11px] text-stone-600">
-                        اقلام ({order.items.reduce((s, i) => s + i.quantity, 0).toLocaleString('fa-IR')} عدد):{' '}
-                        {order.items.map((i) => `${i.titleSnapshot} (${i.quantity})`).join('، ')}
+                        <div className="font-bold text-stone-800">
+                          اقلام ({order.items.reduce((s, i) => s + i.quantity, 0).toLocaleString('fa-IR')} عدد):
+                        </div>
+                        <ul className="items-list mt-1 list-disc space-y-0.5 pr-4">
+                          {order.items.map((i, idx) => (
+                            <li key={i.id || idx}>
+                              {i.titleSnapshot}
+                              {i.variantLabelSnapshot ? ` (${i.variantLabelSnapshot})` : ''}{' '}
+                              {i.skuSnapshot ? (
+                                <span dir="ltr" className="sku mx-1 inline-block rounded border border-stone-300 bg-stone-100 px-1 py-0.5 font-mono text-[10px] font-bold text-stone-900">
+                                  SKU: {i.skuSnapshot}
+                                </span>
+                              ) : null}
+                              × <b>{i.quantity.toLocaleString('fa-IR')}</b>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     </div>
                   );
@@ -151,18 +168,22 @@ export function BulkPrintModal({
                       <table className="w-full border-collapse text-right text-xs">
                         <thead>
                           <tr className="bg-stone-50">
+                            <th className="border border-stone-200 p-2 text-center">کد کالا (SKU)</th>
                             <th className="border border-stone-200 p-2">شرح کالا</th>
-                            <th className="border border-stone-200 p-2">تعداد</th>
+                            <th className="border border-stone-200 p-2 text-center">تعداد</th>
                             <th className="border border-stone-200 p-2">مبلغ کل (تومان)</th>
                           </tr>
                         </thead>
                         <tbody>
                           {order.items.map((item, idx) => (
                             <tr key={idx}>
+                              <td className="border border-stone-200 p-2 text-center font-mono text-[11px] font-bold text-stone-800">
+                                {item.skuSnapshot ? <span dir="ltr" className="sku">{item.skuSnapshot}</span> : '—'}
+                              </td>
                               <td className="border border-stone-200 p-2">
                                 {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''}
                               </td>
-                              <td className="border border-stone-200 p-2">{item.quantity.toLocaleString('fa-IR')}</td>
+                              <td className="border border-stone-200 p-2 text-center">{item.quantity.toLocaleString('fa-IR')}</td>
                               <td className="border border-stone-200 p-2 font-bold">
                                 {(item.totalPrice ?? (item.unitPrice ?? 0) * item.quantity).toLocaleString('fa-IR')}
                               </td>

@@ -662,7 +662,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       case 'attributes':
         return ['attributes'];
       case 'bulk-stock':
-        return ['variants', 'settings', 'stats'];
+        return ['variants', 'orders', 'analytics', 'settings', 'stats'];
       case 'coupons':
         return ['coupons'];
       case 'banners':
@@ -2982,19 +2982,36 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
 
                 {/* 3. BULK STOCK & PRICE EDITOR */}
-                {activeTab === 'bulk-stock' && token && (
-                  <BulkStockTab
-                    variants={variants}
-                    apiBase={API_BASE}
-                    token={token}
-                    onSaved={fetchAll}
-                    isAdmin={user?.role === 'ADMIN'}
-                    lastParsikSyncAt={
-                      ((siteSettings?.parsik as { lastSyncAt?: string } | undefined)?.lastSyncAt) || null
+                {activeTab === 'bulk-stock' && token && (() => {
+                  const soldBySku: Record<string, number> = {};
+                  for (const ord of orders) {
+                    if (!['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(ord.status)) continue;
+                    for (const it of ord.items || []) {
+                      const skuKey = (it.skuSnapshot || '').trim();
+                      if (!skuKey) continue;
+                      soldBySku[skuKey] = (soldBySku[skuKey] || 0) + (it.quantity || 0);
                     }
-                    onOpenStockAlerts={() => setActiveTab('stock-alerts')}
-                  />
-                )}
+                  }
+                  const soldByProductId: Record<string, number> = {};
+                  for (const tp of analytics?.topProducts || []) {
+                    if (tp.soldCount > 0) soldByProductId[tp.id] = tp.soldCount;
+                  }
+                  return (
+                    <BulkStockTab
+                      variants={variants}
+                      apiBase={API_BASE}
+                      token={token}
+                      onSaved={fetchAll}
+                      isAdmin={user?.role === 'ADMIN'}
+                      lastParsikSyncAt={
+                        ((siteSettings?.parsik as { lastSyncAt?: string } | undefined)?.lastSyncAt) || null
+                      }
+                      onOpenStockAlerts={() => setActiveTab('stock-alerts')}
+                      soldBySku={soldBySku}
+                      soldByProductId={soldByProductId}
+                    />
+                  );
+                })()}
 
                 {activeTab === 'stock-alerts' && token && (
                   <AdminStockAlertsTab

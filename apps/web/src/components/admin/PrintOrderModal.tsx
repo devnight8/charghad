@@ -28,6 +28,7 @@ export interface PrintableOrder {
     id: string;
     titleSnapshot: string;
     variantLabelSnapshot?: string | null;
+    skuSnapshot?: string | null;
     quantity: number;
     unitPrice?: number;
     totalPrice: number;
@@ -72,6 +73,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
           .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e4e4e7; padding-bottom: 12px; margin-bottom: 12px; }
           .muted { color: #52525b; font-size: 12px; }
           .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #fdf2f8; color: #be185d; font-weight: bold; font-size: 12px; }
+          .sku { display: inline-block; direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Consolas, monospace; font-size: 11px; font-weight: bold; background: #f4f4f5; border: 1px solid #d4d4d8; padding: 1px 6px; border-radius: 4px; color: #18181b; }
         </style>
       </head>
       <body>${el.innerHTML}</body>
@@ -146,8 +148,14 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                 <ul className="space-y-1">
                   {order.items.map((item) => (
                     <li key={item.id}>
-                      • {item.titleSnapshot} {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot})` : ''} —{' '}
-                      <b>{item.quantity} عدد</b>
+                      • {item.titleSnapshot}{' '}
+                      {item.variantLabelSnapshot ? `(${item.variantLabelSnapshot}) ` : ''}
+                      {item.skuSnapshot ? (
+                        <span className="sku mx-1 inline-block rounded border border-gray-300 bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-gray-900" dir="ltr">
+                          SKU: {item.skuSnapshot}
+                        </span>
+                      ) : null}
+                      — <b>{item.quantity} عدد</b>
                     </li>
                   ))}
                 </ul>
@@ -188,6 +196,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                 <thead>
                   <tr className="bg-gray-100">
                     <th className="border border-gray-200 p-2 text-right">ردیف</th>
+                    <th className="border border-gray-200 p-2 text-center">کد کالا (SKU)</th>
                     <th className="border border-gray-200 p-2 text-right">شرح کالا و سایز</th>
                     <th className="border border-gray-200 p-2 text-center">تعداد</th>
                     <th className="border border-gray-200 p-2 text-left">مبلغ کل (تومان)</th>
@@ -197,6 +206,9 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                   {order.items.map((item, idx) => (
                     <tr key={item.id}>
                       <td className="border border-gray-200 p-2">{idx + 1}</td>
+                      <td className="border border-gray-200 p-2 text-center font-mono text-[11px] font-bold text-gray-800">
+                        {item.skuSnapshot ? <span dir="ltr" className="sku">{item.skuSnapshot}</span> : '—'}
+                      </td>
                       <td className="border border-gray-200 p-2 font-bold">
                         {item.titleSnapshot}
                         {item.variantLabelSnapshot && (

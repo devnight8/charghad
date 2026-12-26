@@ -274,6 +274,31 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [addrCity, setAddrCity] = useState('');
   const [addrPostal, setAddrPostal] = useState('');
   const [addrFull, setAddrFull] = useState('');
+  const [addrTouched, setAddrTouched] = useState<Record<string, boolean>>({});
+  const markAddrTouched = (field: string) =>
+    setAddrTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+
+  const cleanPhonePreview = normalizeDigits(addrPhone.trim()).replace(/\D/g, '');
+  const cleanPostalPreview = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
+  const fullTrimmed = addrFull.trim();
+  const fullWords = fullTrimmed ? fullTrimmed.split(/\s+/).filter(Boolean).length : 0;
+
+  const addrErrors = {
+    title: addrTitle.trim().length < 2 ? 'عنوان آدرس را کامل وارد کنید (مثلاً منزل یا محل کار).' : '',
+    recipient: addrRecipient.trim().length < 3 ? 'نام و نام خانوادگی گیرنده را کامل وارد کنید.' : '',
+    phone: !/^09\d{9}$/.test(cleanPhonePreview) ? 'شماره تماس باید ۱۱ رقم باشد و با 09 شروع شود.' : '',
+    postal:
+      cleanPostalPreview &&
+      !(ux.strictPostalCodeValidation
+        ? isValidIranPostalCode(cleanPostalPreview)
+        : /^\d{10}$/.test(cleanPostalPreview))
+        ? 'کد پستی ۱۰ رقمی واردشده معتبر نیست.'
+        : '',
+    full:
+      fullTrimmed.length < 15 || fullWords < 3
+        ? 'لطفاً نشانی کامل را دقیق وارد کنید (حداقل ۱۵ کاراکتر شامل خیابان، کوچه و پلاک).'
+        : '',
+  };
 
   useEffect(() => {
     if (addresses.length > 0 && !selectedAddressId) {
@@ -413,36 +438,32 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAddrTouched({ title: true, recipient: true, phone: true, postal: true, full: true });
     const cleanPhone = normalizeDigits(addrPhone.trim()).replace(/\D/g, '');
     const cleanPostal = normalizeDigits(addrPostal.trim()).replace(/\D/g, '');
-    if (!addrTitle.trim()) {
-      toast.error('لطفاً عنوان آدرس (مثلاً منزل یا محل کار) را وارد کنید.');
+    if (addrErrors.title) {
+      toast.error(addrErrors.title);
       return;
     }
-    if (!addrRecipient.trim()) {
-      toast.error('لطفاً نام و نام خانوادگی گیرنده را وارد کنید.');
+    if (addrErrors.recipient) {
+      toast.error(addrErrors.recipient);
       return;
     }
-    if (!/^09\d{9}$/.test(cleanPhone)) {
-      toast.error('شماره تماس گیرنده باید ۱۱ رقم باشد و با 09 شروع شود.');
+    if (addrErrors.phone) {
+      toast.error(addrErrors.phone);
       return;
     }
     if (!addrProvince.trim() || !addrCity.trim()) {
       toast.error('لطفاً استان و شهر را انتخاب کنید.');
       return;
     }
-    if (!addrFull.trim()) {
-      toast.error('لطفاً نشانی کامل را وارد کنید.');
+    if (addrErrors.full) {
+      toast.error(addrErrors.full);
       return;
     }
-    if (cleanPostal) {
-      const postalValid = ux.strictPostalCodeValidation
-        ? isValidIranPostalCode(cleanPostal)
-        : /^\d{10}$/.test(cleanPostal);
-      if (!postalValid) {
-        toast.error('کد پستی ۱۰ رقمی واردشده معتبر نیست');
-        return;
-      }
+    if (addrErrors.postal) {
+      toast.error(addrErrors.postal);
+      return;
     }
 
     const created = await addAddress({
@@ -698,9 +719,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       required
                       value={addrTitle}
                       onChange={(e) => setAddrTitle(e.target.value)}
+                      onBlur={() => markAddrTouched('title')}
                       placeholder="منزل / محل کار"
-                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-xs outline-none focus:border-brand"
+                      className={`h-10 w-full rounded-xl border bg-white px-3 text-xs outline-none focus:border-brand ${
+                        addrTouched.title && addrErrors.title ? 'border-rose-400' : 'border-line-light'
+                      }`}
                     />
+                    {addrTouched.title && addrErrors.title && (
+                      <p className="text-[10px] font-bold text-rose-600">{addrErrors.title}</p>
+                    )}
                   </label>
                   <label className="block space-y-1">
                     <span className="block text-xs font-bold text-ink-heading">نام و نام خانوادگی گیرنده</span>
@@ -708,9 +735,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       required
                       value={addrRecipient}
                       onChange={(e) => setAddrRecipient(e.target.value)}
+                      onBlur={() => markAddrTouched('recipient')}
                       placeholder="نام کامل گیرنده بسته"
-                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-xs outline-none focus:border-brand"
+                      className={`h-10 w-full rounded-xl border bg-white px-3 text-xs outline-none focus:border-brand ${
+                        addrTouched.recipient && addrErrors.recipient ? 'border-rose-400' : 'border-line-light'
+                      }`}
                     />
+                    {addrTouched.recipient && addrErrors.recipient && (
+                      <p className="text-[10px] font-bold text-rose-600">{addrErrors.recipient}</p>
+                    )}
                   </label>
                   <IranLocationSelect
                     province={addrProvince}
@@ -728,9 +761,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       maxLength={11}
                       value={addrPhone}
                       onChange={(e) => setAddrPhone(e.target.value)}
+                      onBlur={() => markAddrTouched('phone')}
                       placeholder="09123456789"
-                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans"
+                      className={`h-10 w-full rounded-xl border bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans ${
+                        addrTouched.phone && addrErrors.phone ? 'border-rose-400' : 'border-line-light'
+                      }`}
                     />
+                    {addrTouched.phone && addrErrors.phone && (
+                      <p className="text-[10px] font-bold text-rose-600">{addrErrors.phone}</p>
+                    )}
                   </label>
                   <label className="block space-y-1">
                     <span className="block text-xs font-bold text-ink-heading">
@@ -742,9 +781,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       maxLength={10}
                       value={addrPostal}
                       onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
+                      onBlur={() => markAddrTouched('postal')}
                       placeholder="۱۰ رقم بدون خط تیره"
-                      className="h-10 w-full rounded-xl border border-line-light bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans"
+                      className={`h-10 w-full rounded-xl border bg-white px-3 text-left font-mono text-xs outline-none focus:border-brand placeholder:text-right placeholder:font-sans ${
+                        addrTouched.postal && addrErrors.postal ? 'border-rose-400' : 'border-line-light'
+                      }`}
                     />
+                    {addrTouched.postal && addrErrors.postal && (
+                      <p className="text-[10px] font-bold text-rose-600">{addrErrors.postal}</p>
+                    )}
                   </label>
                   <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-bold leading-6 text-amber-800 sm:col-span-2">
                     <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-600" />
@@ -759,9 +804,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       rows={3}
                       value={addrFull}
                       onChange={(e) => setAddrFull(e.target.value)}
+                      onBlur={() => markAddrTouched('full')}
                       placeholder="خیابان، کوچه، پلاک، واحد"
-                      className="w-full rounded-xl border border-line-light bg-white px-3 py-2.5 text-xs outline-none focus:border-brand"
+                      className={`w-full rounded-xl border bg-white px-3 py-2.5 text-xs outline-none focus:border-brand ${
+                        addrTouched.full && addrErrors.full ? 'border-rose-400' : 'border-line-light'
+                      }`}
                     />
+                    {addrTouched.full && addrErrors.full && (
+                      <p className="text-[10px] font-bold text-rose-600">{addrErrors.full}</p>
+                    )}
                   </label>
                   <button
                     type="submit"

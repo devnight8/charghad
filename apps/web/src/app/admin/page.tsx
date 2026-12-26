@@ -112,6 +112,11 @@ import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { formatOrderDateTime } from '@/lib/format-order-time';
+import {
+  clearAdminCacheDb,
+  readAdminCacheSection,
+  writeAdminCacheSection,
+} from '@/lib/admin-cache';
 import { PageLoader } from '@/components/layout/PageLoader';
 import {
   AdminProductEditorData,
@@ -622,41 +627,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
   const loadedSectionsRef = useRef<Set<string>>(new Set());
   const cacheHydratedRef = useRef(false);
+  const hydrationDoneRef = useRef(false);
   const activeTabRef = useRef<AdminTab>(activeTab);
   activeTabRef.current = activeTab;
 
-  const ADMIN_CACHE_PREFIX = 'charghad_admin_cache_v1:';
-  const readAdminCache = <T,>(key: string): T | null => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = window.localStorage.getItem(`${ADMIN_CACHE_PREFIX}${key}`);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { data?: T };
-      return parsed && 'data' in parsed ? (parsed.data as T) : null;
-    } catch {
-      return null;
-    }
-  };
   const writeAdminCache = (key: string, data: unknown) => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(`${ADMIN_CACHE_PREFIX}${key}`, JSON.stringify({ data, ts: Date.now() }));
-    } catch {
-      // Ignore storage quota errors
-    }
+    void writeAdminCacheSection(key, data);
   };
   const clearAdminCache = () => {
-    if (typeof window === 'undefined') return;
-    try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (k && k.startsWith(ADMIN_CACHE_PREFIX)) keysToRemove.push(k);
-      }
-      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-    } catch {
-      // ignore
-    }
+    void clearAdminCacheDb();
   };
 
   const getTabSections = useCallback((tab: AdminTab): string[] => {
@@ -995,72 +974,103 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     await loadSections(sections, { force: true });
   }, [isOperator, getTabSections, loadSections]);
 
-  // Hydrate all previously cached admin data from localStorage ONCE so reloads show instantly with 0 fetches
+  // Hydrate all previously cached admin data from IndexedDB ONCE (handles large products/orders without 5MB localStorage limit)
   useEffect(() => {
     if (!canAccessAdmin || cacheHydratedRef.current) return;
     cacheHydratedRef.current = true;
-    const hydrate = <T,>(key: string, apply: (val: T) => void) => {
-      const cached = readAdminCache<T>(key);
-      if (cached !== null) {
-        apply(cached);
-        loadedSectionsRef.current.add(key);
-      }
-    };
-    hydrate<StatsData>('stats', setStats);
-    hydrate<AnalyticsData>('analytics', setAnalytics);
-    hydrate<AdminProduct[]>('products', (val) => {
-      setProducts(val);
-      const req = pendingEdit.current;
-      if (req?.kind === 'product') {
-        pendingEdit.current = null;
-        const found = val.find((item) => item.slug === req.slug);
-        if (found) setEditingProd(found);
-      }
-    });
-    hydrate<AdminVariantRow[]>('variants', setVariants);
-    hydrate<AdminOrder[]>('orders', setOrders);
-    hydrate<AdminReturnRow[]>('returns', setReturns);
-    hydrate<AdminTicketRow[]>('tickets', setTickets);
-    hydrate<AdminCustomer[]>('customers', setCustomers);
-    hydrate<AdminReview[]>('reviews', setReviews);
-    hydrate<AdminCoupon[]>('coupons', setCoupons);
-    hydrate<AdminCategoryRow[]>('categories', (val) => {
-      setCategoriesList(val);
-      const req = pendingEdit.current;
-      if (req?.kind === 'category') {
-        pendingEdit.current = null;
-        const found = val.find((item) => item.slug === req.slug);
-        if (found) setCategoryToOpen(found);
-      }
-    });
-    hydrate<AdminBannerRow[]>('banners', setBanners);
-    hydrate<AdminRedirectRow[]>('redirects', setRedirects);
-    hydrate<AdminAuditRow[]>('auditLogs', setAuditLogs);
-    hydrate<AdminAttributeRow[]>('attributes', setAttributesList);
-    hydrate<AdminBlogPostRow[]>('posts', (val) => {
-      setBlogPosts(val);
-      const req = pendingEdit.current;
-      if (req?.kind === 'article') {
-        pendingEdit.current = null;
-        const found = val.find((item) => item.slug === req.slug);
-        if (found) setArticleToOpen(found);
-      }
-    });
-    hydrate<AdminVideoRow[]>('videos', setVideosList);
-    hydrate<Record<string, Record<string, unknown>>>('settings', (val) => {
-      setSiteSettings(val);
-      setSettingsStatus('ready');
-    });
+    let cancelled = false;
 
-    const initial = isOperator
-      ? ['orders', 'returns']
-      : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
-    void loadSections(initial);
+    const hydrateAll = async () => {
+      const pairs: Array<[string, (val: unknown) => void]> = [
+        ['stats', (val) => setStats(val as StatsData)],
+        ['analytics', (val) => setAnalytics(val as AnalyticsData)],
+        [
+          'products',
+          (raw) => {
+            const val = raw as AdminProduct[];
+            setProducts(val);
+            const req = pendingEdit.current;
+            if (req?.kind === 'product') {
+              pendingEdit.current = null;
+              const found = val.find((item) => item.slug === req.slug);
+              if (found) setEditingProd(found);
+            }
+          },
+        ],
+        ['variants', (val) => setVariants(val as AdminVariantRow[])],
+        ['orders', (val) => setOrders(val as AdminOrder[])],
+        ['returns', (val) => setReturns(val as AdminReturnRow[])],
+        ['tickets', (val) => setTickets(val as AdminTicketRow[])],
+        ['customers', (val) => setCustomers(val as AdminCustomer[])],
+        ['reviews', (val) => setReviews(val as AdminReview[])],
+        ['coupons', (val) => setCoupons(val as AdminCoupon[])],
+        [
+          'categories',
+          (raw) => {
+            const val = raw as AdminCategoryRow[];
+            setCategoriesList(val);
+            const req = pendingEdit.current;
+            if (req?.kind === 'category') {
+              pendingEdit.current = null;
+              const found = val.find((item) => item.slug === req.slug);
+              if (found) setCategoryToOpen(found);
+            }
+          },
+        ],
+        ['banners', (val) => setBanners(val as AdminBannerRow[])],
+        ['redirects', (val) => setRedirects(val as AdminRedirectRow[])],
+        ['auditLogs', (val) => setAuditLogs(val as AdminAuditRow[])],
+        ['attributes', (val) => setAttributesList(val as AdminAttributeRow[])],
+        [
+          'posts',
+          (raw) => {
+            const val = raw as AdminBlogPostRow[];
+            setBlogPosts(val);
+            const req = pendingEdit.current;
+            if (req?.kind === 'article') {
+              pendingEdit.current = null;
+              const found = val.find((item) => item.slug === req.slug);
+              if (found) setArticleToOpen(found);
+            }
+          },
+        ],
+        ['videos', (val) => setVideosList(val as AdminVideoRow[])],
+        [
+          'settings',
+          (val) => {
+            setSiteSettings(val as Record<string, Record<string, unknown>>);
+            setSettingsStatus('ready');
+          },
+        ],
+      ];
+
+      await Promise.all(
+        pairs.map(async ([key, apply]) => {
+          const cached = await readAdminCacheSection(key);
+          if (!cancelled && cached !== null) {
+            apply(cached);
+            loadedSectionsRef.current.add(key);
+          }
+        }),
+      );
+
+      if (cancelled) return;
+      hydrationDoneRef.current = true;
+      const initial = isOperator
+        ? ['orders', 'returns']
+        : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
+      void loadSections(initial);
+    };
+
+    void hydrateAll();
+    return () => {
+      cancelled = true;
+    };
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
 
-  // Lazy-load each tab's data only once when never cached (0 requests on repeat visits & reloads)
+  // Lazy-load each tab's data only once when never cached (wait until IndexedDB hydration finishes)
   useEffect(() => {
-    if (!canAccessAdmin || isOperator) return;
+    if (!canAccessAdmin || isOperator || !hydrationDoneRef.current) return;
     void loadSections(getTabSections(activeTab));
   }, [activeTab, canAccessAdmin, isOperator, getTabSections, loadSections]);
 

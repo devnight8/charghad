@@ -131,6 +131,29 @@ export interface HomeCategoriesSettings {
   items: HomeCategoryCard[];
 }
 
+const LOCAL_CATEGORY_IMAGES = new Set([
+  'chador-1.webp',
+  'scarves-and-shawls.webp',
+  'maghnaeh.webp',
+  'abaya-manteau-1.webp',
+  'hijab-products.webp',
+  'hijab-accessories.webp',
+  'wedding.webp',
+  'women-style.webp',
+  'kids-and-teens.webp',
+  'bags-and-shoes.webp',
+  'pants.webp',
+  'cultural-products.webp',
+]);
+
+function resolveHomeCategoryImage(raw: string): string {
+  const match = raw.match(/\/wp-content\/uploads\/2026\/11\/([^/?#]+)$/i);
+  if (match && LOCAL_CATEGORY_IMAGES.has(match[1].toLowerCase())) {
+    return `/images/categories/${match[1].toLowerCase()}`;
+  }
+  return raw;
+}
+
 export const DEFAULT_HOME_CATEGORIES: HomeCategoriesSettings = {
   label: 'دسته‌بندی‌های منتخب',
   title: 'استایل حجاب خود را انتخاب کنید',
@@ -635,10 +658,15 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
               cardTitleFontSize: typeof hc.cardTitleFontSize === 'number' && Number.isFinite(hc.cardTitleFontSize) ? hc.cardTitleFontSize : undefined,
               cardSubtitleFontSize: typeof hc.cardSubtitleFontSize === 'number' && Number.isFinite(hc.cardSubtitleFontSize) ? hc.cardSubtitleFontSize : undefined,
               items: Array.isArray(hc.items)
-                ? hc.items.filter(
-                    (it): it is HomeCategoryCard =>
-                      Boolean(it) && typeof it === 'object' && typeof (it as HomeCategoryCard).title === 'string',
-                  )
+                ? hc.items
+                    .filter(
+                      (it): it is HomeCategoryCard =>
+                        Boolean(it) && typeof it === 'object' && typeof (it as HomeCategoryCard).title === 'string',
+                    )
+                    .map((it) => ({
+                      ...it,
+                      imageUrl: typeof it.imageUrl === 'string' ? resolveHomeCategoryImage(it.imageUrl) : it.imageUrl,
+                    }))
                 : [],
             });
           }

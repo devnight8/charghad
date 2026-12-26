@@ -6,7 +6,7 @@ export async function fetchHomeCatalog() {
   const [all, chador, manto, scarf, offers, categories] = await Promise.all([
     fetchLiveProducts(latest, []),
     fetchLiveProducts({ ...latest, category: 'chador', includeDescendants: true }, []),
-    fetchLiveProducts({ ...latest, category: 'abaya-manto', includeDescendants: true }, []),
+    fetchLiveProducts({ ...latest, category: 'abaya-manteau', includeDescendants: true }, []),
     fetchLiveProducts({ ...latest, category: 'scarves-and-shawls', includeDescendants: true }, []),
     fetchLiveProducts({ ...latest, specialOffer: true }, []),
     fetchHomeCategories(),

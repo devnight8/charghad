@@ -103,9 +103,9 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   loadingStyle: 'bar',
   checkoutAuthMode: 'modal',
   homeProductTabs: [
-    { id: 'all', label: 'همه جدیدها', categorySlug: '', enabled: true },
+    { id: 'all', label: 'همه', categorySlug: '', enabled: true },
     { id: 'chador', label: 'چادر', categorySlug: 'chador', enabled: true },
-    { id: 'manto', label: 'مانتو و عبا', categorySlug: 'abaya-manto', enabled: true },
+    { id: 'manto', label: 'مانتو و عبا', categorySlug: 'abaya-manteau', enabled: true },
     { id: 'scarf', label: 'روسری و شال', categorySlug: 'scarves-and-shawls', enabled: true },
   ],
   homeProductsEmptyText: 'در این دسته‌بندی هنوز محصولی ثبت نشده است.',
@@ -154,18 +154,30 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
   const terms = Array.isArray(src.popularSearchTerms)
     ? src.popularSearchTerms.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
     : DEFAULT_UX_SETTINGS.popularSearchTerms;
-  const homeProductTabs = Array.isArray(src.homeProductTabs)
-    ? src.homeProductTabs.filter(
-        (tab): tab is HomeProductTab =>
-          Boolean(
-            tab &&
-              typeof tab === 'object' &&
-              typeof tab.id === 'string' &&
-              typeof tab.label === 'string' &&
-              typeof tab.categorySlug === 'string',
-          ),
-      )
+  const rawHomeProductTabs = Array.isArray(src.homeProductTabs)
+    ? src.homeProductTabs
+        .filter(
+          (tab): tab is HomeProductTab =>
+            Boolean(
+              tab &&
+                typeof tab === 'object' &&
+                typeof tab.id === 'string' &&
+                typeof tab.label === 'string' &&
+                typeof tab.categorySlug === 'string',
+            ),
+        )
+        .map((tab) => ({
+          ...tab,
+          categorySlug: tab.categorySlug === 'abaya-manto' ? 'abaya-manteau' : tab.categorySlug,
+        }))
     : DEFAULT_UX_SETTINGS.homeProductTabs;
+
+  const hasAllTab = rawHomeProductTabs.some(
+    (tab) => tab.id === 'all' || tab.categorySlug.trim() === '',
+  );
+  const homeProductTabs = hasAllTab
+    ? rawHomeProductTabs
+    : [{ id: 'all', label: 'همه', categorySlug: '', enabled: true }, ...rawHomeProductTabs];
 
   return {
     ...DEFAULT_UX_SETTINGS,

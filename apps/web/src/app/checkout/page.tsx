@@ -235,6 +235,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [useWallet, setUseWallet] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [sandbox, setSandbox] = useState<{ authority: string; amount: number; orderNumber: string } | null>(null);
+  const [completedRedirect, setCompletedRedirect] = useState(false);
 
   useEffect(() => {
     fetch(`${API_BASE}/payments/options`, { cache: 'no-store' })
@@ -528,10 +529,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
       // If 100% paid via Wallet Balance
       if (payableAmount === 0) {
+        setCompletedRedirect(true);
         clearCart();
-        await refreshProfile();
+        void refreshProfile();
         toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
-        router.push(
+        router.replace(
           `/checkout/result?status=success&orderNumber=${encodeURIComponent(order.orderNumber)}&refId=WALLET&amount=${order.subtotal - order.discountAmount + order.shippingCost + walletUsed}`,
         );
         return;
@@ -599,6 +601,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       });
       if (result.ok) {
         params.set('refId', result.refId);
+        setCompletedRedirect(true);
         clearCart();
       } else {
         params.set('reason', result.reason || 'پرداخت آزمایشی ناموفق بود.');
@@ -610,6 +613,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     }
   };
 
+  if (completedRedirect) return (
+    <div className="flex min-h-[65vh] items-center justify-center px-4 py-16">
+      <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
+        <p className="text-base font-black text-ink-heading">پرداخت با موفقیت انجام شد!</p>
+        <p className="mt-2 text-xs text-ink-muted">در حال انتقال به صفحه رسید سفارش...</p>
+      </div>
+    </div>
+  );
   if (transfer) return <Transfer token={token} row={transfer} onSent={clearCart}/>;
   if (sandbox) return (
     <section className="mx-auto my-16 max-w-md rounded-3xl border border-line-light bg-white p-6 text-center shadow-sm">

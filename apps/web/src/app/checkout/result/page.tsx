@@ -58,8 +58,12 @@ function PaymentResultInner() {
               )}
               {refId && (
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-500">{sandbox ? 'کد پیگیری تست:' : 'کد رهگیری بانکی:'}</span>
-                  <span className="font-mono font-black text-emerald-700">{refId}</span>
+                  <span className="text-stone-500">
+                    {refId === 'WALLET' ? 'روش پرداخت:' : sandbox ? 'کد پیگیری تست:' : 'کد رهگیری بانکی:'}
+                  </span>
+                  <span className={`font-black text-emerald-700 ${refId === 'WALLET' ? '' : 'font-mono'}`}>
+                    {refId === 'WALLET' ? 'کیف پول چارقد' : refId}
+                  </span>
                 </div>
               )}
               {amount > 0 && (

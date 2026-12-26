@@ -91,9 +91,9 @@ export function ProductCard({ product }: { product: StoreProduct }) {
 
         {/* Hover-Reveal Single-Line Size/Color Bar */}
         {product.variants.length > 0 && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 hidden translate-y-3 justify-center opacity-0 transition-all duration-300 ease-out group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 lg:flex">
-            <div className="inline-flex w-fit max-w-full flex-nowrap items-center justify-center gap-1.5 overflow-hidden rounded-full border border-stone-200/80 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
-              {sortedVariants.slice(0, 5).map((v) => {
+          <div className="pointer-events-none absolute inset-x-2 bottom-2.5 hidden translate-y-3 justify-center opacity-0 transition-all duration-300 ease-out group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 lg:flex">
+            <div className="inline-flex w-fit max-w-full flex-nowrap items-center justify-center gap-1 overflow-hidden rounded-full border border-stone-200/80 bg-white/95 px-2 py-1 shadow-lg backdrop-blur-md">
+              {sortedVariants.slice(0, 3).map((v) => {
                 const disabled = v.stock <= 0;
                 const active = v.id === selectedVariant?.id;
                 const colorAttr = v.attributes.find((a) => a.displayType === 'COLOR_SWATCH');
@@ -110,7 +110,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                     disabled={disabled}
                     title={fullTooltip}
                     onClick={() => setSelectedVariantId(v.id)}
-                    className={`flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                    className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
                       disabled
                         ? 'cursor-not-allowed bg-stone-100 text-stone-400 line-through'
                         : active
@@ -133,7 +133,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                 );
               })}
 
-              {product.variants.length > 5 && (
+              {product.variants.length > 3 && (
                 <Link
                   href={`/product/${product.slug}`}
                   title="مشاهده همه سایزها"

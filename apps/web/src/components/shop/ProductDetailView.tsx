@@ -1064,7 +1064,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       })()}
 
       {recent.length > 0 && (
-        <section className="mt-10 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
+        <section className="mt-10 rounded-3xl bg-gray-100 p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-base font-extrabold text-ink-heading sm:text-lg">اخیراً دیده‌اید</h2>
             {recent.length > 2 && (
@@ -1121,9 +1121,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         </section>
       )}
       {relatedProducts.length > 0 && (
-        <section className="mt-8 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold text-ink-heading sm:text-xl">محصولات مرتبط</h2>
+        <section className="mt-8 rounded-3xl bg-gray-100 p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-base font-extrabold text-ink-heading sm:text-lg">محصولات مرتبط</h2>
             {relatedProducts.length > 2 && (
               <div className="flex items-center gap-1.5 lg:hidden">
                 <button
@@ -1167,7 +1167,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             }}
             onPointerUp={() => { relatedDragRef.current.active = false; }}
             onPointerLeave={() => { relatedDragRef.current.active = false; }}
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:gap-3.5 lg:overflow-visible lg:pb-0"
           >
             {relatedProducts.map((item) => (
               <div key={item.id} className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(33.333%-8px)] lg:w-auto lg:shrink">

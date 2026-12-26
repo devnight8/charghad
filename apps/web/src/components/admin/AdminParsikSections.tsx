@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, PlusCircle, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
@@ -38,6 +38,10 @@ export function AdminParsikDataView({
   const [hasLoaded, setHasLoaded] = useState(cached?.hasLoaded ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
+  const [creatingVariantId, setCreatingVariantId] = useState<string | null>(null);
+  const [variantSyncState, setVariantSyncState] = useState<
+    Record<string, { status: 'created' | 'exists'; productId?: string; title?: string }>
+  >({});
   const [importingCustomers, setImportingCustomers] = useState(false);
   const [importProgress, setImportProgress] = useState<{
     running: boolean;
@@ -182,6 +186,75 @@ export function AdminParsikDataView({
     } finally {
       window.clearTimeout(timeout);
       setPushingId(null);
+    }
+  };
+
+  const createFromVariantGroup = async (
+    variantId: string,
+    groupName: string,
+    members: Record<string, unknown>[],
+  ) => {
+    const cleanVariants = members
+      .map((m) => ({
+        sku: String(m.fldCodeKala ?? m.code ?? m.Code ?? '').trim(),
+        size: String(m.shortName ?? m.label ?? m.name ?? '').trim(),
+        price: 0,
+        stock: 0,
+      }))
+      .filter((v) => v.sku !== '' && /^\d+$/.test(v.sku) && v.size !== '');
+
+    if (!groupName || groupName === '—' || cleanVariants.length === 0) {
+      toast.error('نام گروه یا لیست تنوع‌های معتبر (کد عددی و قد) ناقص است.');
+      return;
+    }
+
+    setCreatingVariantId(variantId);
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik/create-variable-product`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: groupName,
+          status: 'DRAFT',
+          syncNow: true,
+          variants: cleanVariants,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.exists) {
+        setVariantSyncState((prev) => ({
+          ...prev,
+          [variantId]: {
+            status: 'exists',
+            productId: data.productId ? String(data.productId) : undefined,
+            title: data.title ? String(data.title) : undefined,
+          },
+        }));
+        toast.info(data.message || 'این گروه قبلاً در فروشگاه ثبت شده است.');
+        return;
+      }
+      if (!res.ok || data.ok === false) {
+        toast.error(data.message || 'ساخت محصول متغیر انجام نشد.');
+        return;
+      }
+      setVariantSyncState((prev) => ({
+        ...prev,
+        [variantId]: {
+          status: 'created',
+          productId: data.id ? String(data.id) : undefined,
+          title: data.title ? String(data.title) : groupName,
+        },
+      }));
+      toast.success(
+        `محصول پیش‌نویس «${data.title || groupName}» با ${Number(data.variantsCount ?? cleanVariants.length).toLocaleString('fa-IR')} تنوع ساخته و با پارسیک همگام‌سازی شد.`,
+      );
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    } finally {
+      setCreatingVariantId(null);
     }
   };
 
@@ -582,6 +655,7 @@ export function AdminParsikDataView({
                     <th className="px-4 py-3">نام گروه تنوع</th>
                     <th className="px-4 py-3">ویژگی</th>
                     <th className="px-4 py-3">تنوع‌ها و کد کالا</th>
+                    <th className="px-4 py-3 text-left">عملیات</th>
                   </>
                 )}
               </tr>
@@ -655,6 +729,8 @@ export function AdminParsikDataView({
                       const members = Array.isArray(row.members)
                         ? (row.members as Record<string, unknown>[])
                         : [];
+                      const syncInfo = variantSyncState[variantId];
+                      const isCreating = creatingVariantId === variantId;
                       return (
                         <>
                           <td className="px-4 py-3 font-mono font-bold text-stone-700" dir="ltr">
@@ -691,6 +767,40 @@ export function AdminParsikDataView({
                               </div>
                             ) : (
                               <span className="text-stone-400">بدون عضو</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-left whitespace-nowrap">
+                            {syncInfo ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <span
+                                  className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
+                                    syncInfo.status === 'created'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  {syncInfo.status === 'created' ? 'ساخته شد ✓' : 'موجود در سایت'}
+                                </span>
+                                {syncInfo.productId && (
+                                  <a
+                                    href={`/admin?tab=products&editProduct=${encodeURIComponent(syncInfo.productId)}`}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                    ویرایش
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isCreating || members.length === 0}
+                                onClick={() => void createFromVariantGroup(variantId, variantGroupName, members)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <PlusCircle className={`h-3.5 w-3.5 ${isCreating ? 'animate-spin' : ''}`} />
+                                {isCreating ? 'در حال ساخت…' : 'ساخت / همگام‌سازی محصول'}
+                              </button>
                             )}
                           </td>
                         </>

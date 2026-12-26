@@ -346,9 +346,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       </nav>
 
       {/* Main 2-Column PDP Layout */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
         {/* Right Column: Gallery */}
-        <div className="lg:sticky lg:top-24 lg:col-span-5">
+        <div className="lg:col-span-5">
           <div
             {...swipe}
             onMouseMove={(e) => {
@@ -360,7 +360,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               });
             }}
             onMouseLeave={() => setLensPos(null)}
-            className="group/gallery relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-light bg-surface lg:aspect-[3/4]"
+            className="group/gallery relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-light bg-surface"
           >
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
@@ -464,7 +464,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
         </div>
 
         {/* Left Column: Info, Variants, CTA, Size Guide, Highlights */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="flex flex-col space-y-6 lg:col-span-7">
           <div className="border-b border-line-light pb-5">
             <div className="flex items-start justify-between gap-3">
               <h1 className="text-xl font-extrabold leading-snug text-ink-heading sm:text-2xl">{product.title}</h1>
@@ -654,7 +654,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     >
                       {isRecommended && !outOfStock && (
                         <span className="pointer-events-none absolute -top-2.5 right-1/2 translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
-                          پیشنهاد شما
+                          پیشنهاد برای شما
                         </span>
                       )}
                       {colorAttr?.hexColor && (
@@ -808,7 +808,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
           )}
 
           {/* 2x3 Feature Highlights Grid (Matches Charghad PDP) */}
-          <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-3">
+          <div className="mt-auto grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-3">
             {FEATURE_HIGHLIGHTS.map((feat) => (
               <div
                 key={feat}

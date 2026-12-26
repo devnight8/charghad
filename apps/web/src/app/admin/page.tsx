@@ -111,6 +111,7 @@ import { AdminVirtualTryOnTab } from '@/components/admin/AdminVirtualTryOnTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { formatOrderDateTime } from '@/lib/format-order-time';
 import { PageLoader } from '@/components/layout/PageLoader';
 import {
   AdminProductEditorData,
@@ -2986,7 +2987,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   {meta?.label || order.status}
                                 </span>
                                 <span className="text-xs text-stone-400">
-                                  {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                                  {formatOrderDateTime(order.createdAt)}
                                 </span>
                                 {orderSmsLog[order.id] && (
                                   <span

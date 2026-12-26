@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { formatOrderDateTime } from '@/lib/format-order-time';
 import { Printer, X } from 'lucide-react';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import type { PrintableOrder } from './PrintOrderModal';
@@ -139,7 +140,7 @@ export function BulkPrintModal({
                         <div className="text-left">
                           <div dir="ltr" className="font-mono font-black">{order.orderNumber}</div>
                           <div className="muted text-[11px] text-stone-500">
-                            {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                            {formatOrderDateTime(order.createdAt)}
                           </div>
                         </div>
                       </div>

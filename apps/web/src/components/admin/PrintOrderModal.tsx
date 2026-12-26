@@ -3,6 +3,7 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
 import { formatToman as formatPrice } from '@/lib/catalog';
+import { formatOrderDateTime } from '@/lib/format-order-time';
 
 export interface PrintableOrder {
   id: string;
@@ -121,7 +122,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                 <div className="text-left">
                   <div className="font-mono text-sm font-bold">{order.orderNumber}</div>
                   <div className="text-xs text-gray-500">
-                    {new Date(order.createdAt).toLocaleDateString('fa-IR')}
+                    {formatOrderDateTime(order.createdAt)}
                   </div>
                 </div>
               </div>
@@ -163,7 +164,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                   <div>
                     شماره سفارش: <b className="font-mono">{order.orderNumber}</b>
                   </div>
-                  <div>تاریخ: {new Date(order.createdAt).toLocaleDateString('fa-IR')}</div>
+                  <div>تاریخ و ساعت: {formatOrderDateTime(order.createdAt)}</div>
                   {order.trackingCode && <div>کد رهگیری: {order.trackingCode}</div>}
                 </div>
               </div>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
+  Check,
   CreditCard,
   MapPin,
   Package,
@@ -627,21 +628,21 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   );
 
   return (
-    <div className="store-container py-8">
+    <div className="store-container py-5 sm:py-8">
       {/* 3-Step Stepper */}
-      <div className="mb-8 flex items-center justify-center gap-3 text-xs font-bold sm:gap-6 sm:text-sm">
-        <Link href="/cart" className="flex items-center gap-2 text-emerald-600">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white">✓</span>
+      <div className="mb-6 flex items-center justify-center gap-1.5 text-[11px] font-bold sm:mb-8 sm:gap-5 sm:text-sm">
+        <Link href="/cart" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-emerald-600 sm:gap-2">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] text-white sm:h-7 sm:w-7 sm:text-xs">✓</span>
           <span>سبد خرید</span>
         </Link>
-        <span className="h-px w-8 bg-brand sm:w-16" />
-        <div className="flex items-center gap-2 text-brand">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white">۲</span>
+        <span className="h-px w-4 shrink-0 bg-brand sm:w-14" />
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-brand sm:gap-2">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-white sm:h-7 sm:w-7 sm:text-xs">۲</span>
           <span>تسویه حساب</span>
         </div>
-        <span className="h-px w-8 bg-line sm:w-16" />
-        <div className="flex items-center gap-2 text-ink-muted">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-ink-muted">۳</span>
+        <span className="h-px w-4 shrink-0 bg-line sm:w-14" />
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-ink-muted sm:gap-2">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] text-ink-muted sm:h-7 sm:w-7 sm:text-xs">۳</span>
           <span>تکمیل سفارش</span>
         </div>
       </div>
@@ -658,40 +659,60 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+          <div className="space-y-4 sm:space-y-6 lg:col-span-8">
             {/* 1. Address Selection */}
-            <div className="rounded-2xl border border-line-light bg-white p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-ink-heading">
-                  <MapPin className="h-5 w-5 text-brand" />
+            <div className="rounded-2xl border border-line-light bg-white p-4 sm:p-5">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+                <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-ink-heading sm:gap-2 sm:text-base">
+                  <MapPin className="h-4 w-4 shrink-0 text-brand sm:h-5 sm:w-5" />
                   <span>۱. انتخاب آدرس تحویل سفارش</span>
                 </h2>
-                <Link href="/my-account" className="text-xs font-bold text-brand hover:underline">
+                <Link href="/my-account" className="shrink-0 whitespace-nowrap text-xs font-bold text-brand hover:underline">
                   مدیریت آدرس‌ها
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                 {addresses.map((addr) => {
                   const active = (selectedAddressId || addresses[0]?.id) === addr.id;
+                  const metaDetail = addr.postalCode?.trim() || addr.recipientPhone?.trim();
                   return (
                     <button
                       key={addr.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setSelectedAddressId(addr.id)}
-                      className={`cursor-pointer rounded-xl border p-4 text-right transition ${
+                      className={`relative cursor-pointer rounded-xl border p-3.5 text-right transition sm:p-4 ${
                         active
                           ? 'border-2 border-brand bg-pink-50/30'
                           : 'border-line-light bg-surface hover:border-brand/40'
                       }`}
                     >
-                      <p className="text-sm font-extrabold text-ink-heading">{addr.title}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-extrabold text-ink-heading">{addr.title}</p>
+                        <span
+                          aria-hidden="true"
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                            active
+                              ? 'border-brand bg-brand text-white'
+                              : 'border-stone-300 bg-white'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                        </span>
+                      </div>
                       <p className="mt-1 text-xs leading-6 text-ink-body">
                         {addr.province}، {addr.city} — {addr.fullAddress}
                       </p>
                       <p className="mt-1.5 text-[11px] text-ink-muted">
-                        {addr.recipientName} | {addr.postalCode}
+                        <span>{addr.recipientName}</span>
+                        {metaDetail && (
+                          <>
+                            <span className="mx-1.5 text-stone-300">|</span>
+                            <span dir="ltr" className="inline-block tabular-nums">{metaDetail}</span>
+                          </>
+                        )}
                       </p>
                     </button>
                   );
@@ -700,7 +721,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                   <button
                     type="button"
                     onClick={() => setShowAddressForm(true)}
-                    className="flex min-h-[104px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-brand/50 px-4 py-3 text-xs font-bold text-brand transition hover:bg-pink-50"
+                    className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-brand/50 px-4 py-3 text-xs font-bold text-brand transition hover:bg-pink-50 sm:min-h-[104px]"
                   >
                     + افزودن آدرس جدید
                   </button>
@@ -825,9 +846,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
             </div>
 
             {/* 2. Shipping Method */}
-            <div className="rounded-2xl border border-line-light bg-white p-5">
-              <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink-heading">
-                <Truck className="h-5 w-5 text-brand" />
+            <div className="rounded-2xl border border-line-light bg-white p-4 sm:p-5">
+              <h2 className="mb-3.5 flex items-center gap-1.5 text-sm font-extrabold text-ink-heading sm:mb-4 sm:gap-2 sm:text-base">
+                <Truck className="h-4 w-4 shrink-0 text-brand sm:h-5 sm:w-5" />
                 <span>۲. شیوه ارسال</span>
               </h2>
               {!quote && !quoteError ? (
@@ -851,7 +872,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                   در حال حاضر هیچ شیوه ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
                 </div>
               ) : (
-                <div className={methods.length > 1 ? 'grid gap-3 sm:grid-cols-2' : 'grid'}>
+                <div className={methods.length > 1 ? 'grid gap-2.5 sm:grid-cols-2 sm:gap-3' : 'grid'}>
                   {methods.map(id => {
                     const rule = quote!.shipping[id];
                     const fee = shippingFee(rule, quote!.subtotal - quote!.discountAmount);
@@ -859,14 +880,36 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                     return (
                       <button key={id} type="button" aria-pressed={active} disabled={submitting}
                         onClick={() => setShippingMethod(id)}
-                        className={`rounded-xl border p-4 text-right transition ${active ? 'border-brand bg-pink-50/30 ring-1 ring-brand' : 'border-line-light bg-surface'}`}>
-                        <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
-                        <span className="mt-1 block text-xs leading-6 text-emerald-700">
+                        className={`cursor-pointer rounded-xl border p-3.5 text-right transition sm:p-4 ${
+                          active
+                            ? 'border-2 border-brand bg-pink-50/30'
+                            : 'border-line-light bg-surface hover:border-brand/40'
+                        }`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                              active
+                                ? 'border-brand bg-brand text-white'
+                                : 'border-stone-300 bg-white'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                          </span>
+                        </div>
+                        <span className={`mt-2 inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                          rule.collect
+                            ? 'bg-amber-50 text-amber-700'
+                            : !fee
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-white text-stone-800 ring-1 ring-stone-200 tabular-nums'
+                        }`}>
                           {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
                         </span>
                         {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
-                          <span className="block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
-                        {rule.description && <span className="block text-xs leading-6 text-ink-muted">{rule.description}</span>}
+                          <span className="mt-1 block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
+                        {rule.description && <span className="mt-1 block text-xs leading-6 text-ink-muted">{rule.description}</span>}
                       </button>
                     );
                   })}
@@ -875,33 +918,33 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
             </div>
 
             {/* 3. Payment Gateway */}
-            <div className="rounded-2xl border border-line-light bg-white p-5">
-              <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink-heading">
-                <CreditCard className="h-5 w-5 text-brand" />
+            <div className="rounded-2xl border border-line-light bg-white p-4 sm:p-5">
+              <h2 className="mb-3.5 flex items-center gap-1.5 text-sm font-extrabold text-ink-heading sm:mb-4 sm:gap-2 sm:text-base">
+                <CreditCard className="h-4 w-4 shrink-0 text-brand sm:h-5 sm:w-5" />
                 <span>۳. انتخاب درگاه پرداخت اینترنتی</span>
               </h2>
               {/* Optional Wallet Balance Payment Toggle */}
               {walletAvailable > 0 && gateway !== 'sandbox' && (
-                <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                  <div className="flex items-center gap-3">
+                <label className="mb-4 flex cursor-pointer flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:gap-3 sm:p-4">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     <input
                       type="checkbox"
                       checked={useWallet}
                       onChange={(e) => setUseWallet(e.target.checked)}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 shrink-0 accent-emerald-600"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
-                        <Wallet className="h-4 w-4 text-emerald-600" />
-                        استفاده از موجودی کیف پول چارقد
+                        <Wallet className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span>استفاده از موجودی کیف پول چارقد</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-emerald-700">
-                        موجودی قابل استفاده: <b>{formatToman(walletAvailable)} تومان</b>
+                        موجودی قابل استفاده: <b className="tabular-nums">{formatToman(walletAvailable)} تومان</b>
                       </p>
                     </div>
                   </div>
                   {useWallet && (
-                    <span className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white">
+                    <span className="shrink-0 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white tabular-nums">
                       -{formatToman(walletDeduction)} تومان
                     </span>
                   )}
@@ -933,27 +976,42 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                 }
 
                 return (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {availableGateways.map((gw) => (
-                      <button
-                        key={gw.id}
-                        type="button"
-                        disabled={submitting}
-                        aria-pressed={gateway === gw.id}
-                        onClick={() => {
-                          if (gw.id === 'sandbox') setUseWallet(false);
-                          setGateway(gw.id as typeof gateway);
-                        }}
-                        className={`cursor-pointer rounded-xl border p-3.5 text-right transition ${
-                          gateway === gw.id
-                            ? 'border-2 border-brand bg-pink-50/30'
-                            : 'border-line-light bg-surface'
-                        }`}
-                      >
-                        <p className="text-xs font-extrabold text-ink-heading">{gw.label}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">{gw.sub}</p>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+                    {availableGateways.map((gw) => {
+                      const active = gateway === gw.id;
+                      return (
+                        <button
+                          key={gw.id}
+                          type="button"
+                          disabled={submitting}
+                          aria-pressed={active}
+                          onClick={() => {
+                            if (gw.id === 'sandbox') setUseWallet(false);
+                            setGateway(gw.id as typeof gateway);
+                          }}
+                          className={`cursor-pointer rounded-xl border p-3.5 text-right transition sm:p-4 ${
+                            active
+                              ? 'border-2 border-brand bg-pink-50/30'
+                              : 'border-line-light bg-surface hover:border-brand/40'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-extrabold text-ink-heading sm:text-sm">{gw.label}</p>
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                                active
+                                  ? 'border-brand bg-brand text-white'
+                                  : 'border-stone-300 bg-white'
+                              }`}
+                            >
+                              {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-ink-muted">{gw.sub}</p>
+                        </button>
+                      );
+                    })}
                   </div>
                 );
               })()}
@@ -975,24 +1033,31 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
           {/* Summary Sidebar */}
           <div className="lg:col-span-4">
-            <div className="sticky top-28 space-y-4 rounded-3xl border border-stone-200/90 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-black text-ink-heading">خلاصه نهایی سفارش</h2>
-                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600">
-                  {items.reduce((sum, i) => sum + i.quantity, 0).toLocaleString('fa-IR')} کالا
-                </span>
+            <div className="space-y-4 rounded-3xl border border-stone-200/90 bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-28">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-black text-ink-heading sm:text-base">خلاصه نهایی سفارش</h2>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link href="/cart" className="whitespace-nowrap text-[11px] font-bold text-brand hover:underline">
+                    ویرایش سبد
+                  </Link>
+                  <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600 whitespace-nowrap">
+                    {items.reduce((sum, i) => sum + i.quantity, 0).toLocaleString('fa-IR')} کالا
+                  </span>
+                </div>
               </div>
 
-              <div className="max-h-60 space-y-2.5 overflow-y-auto pr-0.5">
+              <div className="max-h-60 space-y-2.5 overflow-y-auto pt-1 pr-0.5">
                 {items.map((item) => (
                   <div key={item.key} className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50/60 p-2">
-                    <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-stone-200/60">
-                      <img
-                        src={item.imageUrl || '/images/products/laya-2.webp'}
-                        alt={item.title}
-                        className="h-full w-full object-cover object-top"
-                      />
-                      <span className="absolute -left-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-stone-900 px-1 text-[10px] font-bold text-white">
+                    <div className="relative h-14 w-12 shrink-0">
+                      <div className="h-full w-full overflow-hidden rounded-xl bg-white ring-1 ring-stone-200/60">
+                        <img
+                          src={item.imageUrl || '/images/products/laya-2.webp'}
+                          alt={item.title}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+                      <span className="absolute -left-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-stone-900 px-1 text-[10px] font-bold text-white ring-2 ring-white">
                         {item.quantity.toLocaleString('fa-IR')}
                       </span>
                     </div>
@@ -1110,9 +1175,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                       <span className="font-bold tabular-nums">-{formatToman(walletDeduction)} تومان</span>
                     </div>
                   )}
-                  <div className="mt-2 flex items-center justify-between rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3.5">
-                    <span className="text-xs font-extrabold text-stone-700">مبلغ قابل پرداخت</span>
-                    <span className="text-xl font-black text-brand tabular-nums">
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-3.5 sm:px-4">
+                    <span className="whitespace-nowrap text-xs font-extrabold text-stone-700">مبلغ قابل پرداخت</span>
+                    <span className="whitespace-nowrap text-lg font-black text-brand tabular-nums sm:text-xl">
                       {formatToman(amounts.payableAmount)}{' '}
                       <span className="text-xs font-bold text-stone-600">تومان</span>
                     </span>

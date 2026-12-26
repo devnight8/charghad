@@ -2022,7 +2022,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
         { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', keywords: 'زیردسته محتوا faq', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
-        { id: 'tags-seo', label: 'برچسب‌ها و سئو', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" /> },
+        { id: 'tags-seo', label: 'برچسب‌ها', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" /> },
         { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
         { id: 'stock-alerts', label: 'خبرم کن (موجودی)', keywords: 'پیامک ناموجود اطلاع رسانی', icon: <Bell className="h-4 w-4" /> },

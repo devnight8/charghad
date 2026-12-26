@@ -32,8 +32,6 @@ import type { HomeCatalog } from '@/lib/home-catalog';
 import {
   LUXURY_EASE,
   Reveal,
-  StaggerContainer,
-  StaggerItem,
 } from '@/components/motion/MotionPrimitives';
 
 const VALUE_PROPS = [
@@ -303,16 +301,15 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </Link>
             </div>
 
-            <StaggerContainer
+            <div
               className={
                 isScrollMobile
                   ? `flex gap-3 overflow-x-auto pb-2 sm:grid sm:gap-4 sm:overflow-visible sm:pb-0 ${colClass}`
                   : `grid grid-cols-2 gap-3 sm:gap-4 ${colClass}`
               }
-              staggerDelay={0.04}
             >
               {cards.map((card) => (
-                <StaggerItem
+                <div
                   key={card.key}
                   className={isScrollMobile ? 'w-[44%] shrink-0 sm:w-auto sm:shrink' : ''}
                 >
@@ -375,9 +372,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       </div>
                     </Link>
                   )}
-                </StaggerItem>
+                </div>
               ))}
-            </StaggerContainer>
+            </div>
           </section>
         );
       })()}

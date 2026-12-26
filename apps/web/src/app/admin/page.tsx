@@ -2457,33 +2457,49 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     </div>
                                   </div>
                                 </td>
-                                <td className="whitespace-nowrap px-2.5 py-2.5 font-black text-stone-900">
-                                  {p.basePrice <= 0 ? (
-                                    <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200/70">
-                                      قیمت صفر
-                                    </span>
-                                  ) : (
+                                {(() => {
+                                  const activeVars = (p.variants || []).filter((v) => v.isActive !== false);
+                                  const minVarPrice = activeVars
+                                    .map((v) => Number(v.price || 0))
+                                    .filter((val) => val > 0)
+                                    .sort((a, b) => a - b)[0] || 0;
+                                  const effectivePrice = p.basePrice > 0 ? p.basePrice : minVarPrice;
+                                  const effectiveStock =
+                                    activeVars.length > 0 && p.totalStock === 0
+                                      ? activeVars.reduce((sum, v) => sum + Number(v.stock || 0), 0)
+                                      : p.totalStock;
+                                  return (
                                     <>
-                                      {formatPrice(p.basePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                      <td className="whitespace-nowrap px-2.5 py-2.5 font-black text-stone-900">
+                                        {effectivePrice <= 0 ? (
+                                          <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200/70">
+                                            قیمت صفر
+                                          </span>
+                                        ) : (
+                                          <>
+                                            {formatPrice(effectivePrice)} <span className="font-normal text-stone-400">تومان</span>
+                                          </>
+                                        )}
+                                        {p.compareAtPrice && p.compareAtPrice > effectivePrice && (
+                                          <div className="mt-0.5 text-[10px] font-normal text-rose-500">
+                                            قبل: <del>{formatPrice(p.compareAtPrice)}</del>
+                                            {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪` : ''}
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td className="whitespace-nowrap px-2.5 py-2.5">
+                                        <span
+                                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                            effectiveStock <= 3 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                                          }`}
+                                        >
+                                          <span className={`h-1.5 w-1.5 rounded-full ${effectiveStock <= 3 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+                                          {effectiveStock} عدد
+                                        </span>
+                                      </td>
                                     </>
-                                  )}
-                                  {p.compareAtPrice && p.compareAtPrice > p.basePrice && (
-                                    <div className="mt-0.5 text-[10px] font-normal text-rose-500">
-                                      قبل: <del>{formatPrice(p.compareAtPrice)}</del>
-                                      {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪` : ''}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="whitespace-nowrap px-2.5 py-2.5">
-                                  <span
-                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                      p.totalStock <= 3 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
-                                    }`}
-                                  >
-                                    <span className={`h-1.5 w-1.5 rounded-full ${p.totalStock <= 3 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
-                                    {p.totalStock} عدد
-                                  </span>
-                                </td>
+                                  );
+                                })()}
                                 <td className="whitespace-nowrap px-2.5 py-2.5">
                                   <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
                                     p.status === 'PUBLISHED'

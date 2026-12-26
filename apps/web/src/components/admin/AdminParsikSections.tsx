@@ -52,7 +52,7 @@ export function AdminParsikDataView({
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
-  // Restore cached data when switching tabs (auto-load invoices tab only)
+  // Restore cached data when switching tabs; auto-load first page (20 items) once per tab
   useEffect(() => {
     loadSequence.current++;
     const entry = parsikTabCache[tab];
@@ -64,6 +64,8 @@ export function AdminParsikDataView({
     setLoading(false);
     if (tab === 'invoices') {
       void load(entry?.page ?? 1, entry?.pageSize ?? 20, Boolean(entry?.hasLoaded));
+    } else if (!entry?.hasLoaded) {
+      void load(1, entry?.pageSize ?? 20, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);

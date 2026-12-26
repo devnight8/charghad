@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { MAGAZINE_CATEGORIES, type MagazineArticle } from '@/data/magazine';
 import { FALLBACK_PRODUCTS, formatToman, type StoreProduct } from '@/lib/catalog';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 function normalizePersian(input: string): string {
   return input
@@ -46,6 +47,7 @@ export function MagazineClient({
   const [selectedCategory, setSelectedCategory] = useState<string>('همه مقالات');
   const [searchQuery, setSearchQuery] = useState('');
   const [email, setEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
 
   const sidebarProducts =
@@ -76,14 +78,36 @@ export function MagazineClient({
     new Set(articles.flatMap((a) => a.tags)),
   ).slice(0, 10);
 
-  const handleNewsletter = (e: React.FormEvent) => {
+  const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       toast.error('لطفاً یک ایمیل معتبر وارد کنید.');
       return;
     }
-    toast.success('عضویت شما در خبرنامه استایل و حجاب چارقد ثبت شد.');
-    setEmail('');
+    if (subscribing) return;
+    setSubscribing(true);
+    try {
+      const res = await fetch(`${API_BASE}/newsletter/subscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, source: 'mag' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || 'ثبت ایمیل در خبرنامه انجام نشد.');
+      }
+      if (data.alreadySubscribed) {
+        toast.info(data.message || 'این ایمیل قبلاً در خبرنامه چارقد ثبت شده است.');
+      } else {
+        toast.success(data.message || 'عضویت شما در خبرنامه استایل و حجاب چارقد ثبت شد.');
+      }
+      setEmail('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'ارتباط با سرور برای ثبت ایمیل برقرار نشد.');
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   return (
@@ -430,9 +454,10 @@ export function MagazineClient({
                   />
                   <button
                     type="submit"
-                    className="w-full cursor-pointer rounded-xl bg-[var(--brand-primary)] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)]"
+                    disabled={subscribing}
+                    className="w-full cursor-pointer rounded-xl bg-[var(--brand-primary)] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    عضویت رایگان
+                    {subscribing ? 'در حال ثبت...' : 'عضویت رایگان'}
                   </button>
                 </form>
               </div>

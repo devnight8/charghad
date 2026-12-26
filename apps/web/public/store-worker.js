@@ -1,3 +1,10 @@
+const FONT_CACHE = 'charghad-offline-fonts-v1';
+const OFFLINE_FONTS = [
+  '/fonts/iransansx/IRANSansXFaNum-Regular.woff2',
+  '/fonts/iransansx/IRANSansXFaNum-Bold.woff2',
+  '/fonts/iransansx/IRANSansXFaNum-Black.woff2',
+];
+
 const OFFLINE_HTML = `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -5,6 +12,24 @@ const OFFLINE_HTML = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>اتصال برقرار نیست | حجاب‌سرای چارقد</title>
   <style>
+    @font-face {
+      font-family: 'IRANSansXFaNum';
+      src: url('/fonts/iransansx/IRANSansXFaNum-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansXFaNum';
+      src: url('/fonts/iransansx/IRANSansXFaNum-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansXFaNum';
+      src: url('/fonts/iransansx/IRANSansXFaNum-Black.woff2') format('woff2');
+      font-weight: 900;
+      font-display: swap;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
@@ -12,7 +37,7 @@ const OFFLINE_HTML = `<!doctype html>
       align-items: center;
       justify-content: center;
       padding: 24px;
-      font-family: Vazirmatn, Tahoma, "Segoe UI", system-ui, sans-serif;
+      font-family: 'IRANSansXFaNum', Tahoma, "Segoe UI", system-ui, sans-serif;
       color: #1c1917;
       background:
         radial-gradient(circle at 80% 18%, rgba(236, 72, 153, 0.12), transparent 36%),
@@ -34,7 +59,7 @@ const OFFLINE_HTML = `<!doctype html>
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       color: #db2777;
       background: #fdf2f8;
       border: 1px solid #fbcfe8;
@@ -77,7 +102,7 @@ const OFFLINE_HTML = `<!doctype html>
       border-radius: 14px;
       font-family: inherit;
       font-size: 13.5px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -165,18 +190,56 @@ const OFFLINE_HTML = `<!doctype html>
 </body>
 </html>`;
 
-self.addEventListener('install', () => {
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(FONT_CACHE).then((cache) => cache.addAll(OFFLINE_FONTS)).catch(() => {}),
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('charghad-offline-') && k !== FONT_CACHE).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 
+async function fetchWithRetry(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    await new Promise((r) => setTimeout(r, 600));
+    return fetch(request);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+
+  if (OFFLINE_FONTS.includes(url.pathname)) {
+    event.respondWith(
+      caches.match(event.request).then(
+        (cached) =>
+          cached ||
+          fetch(event.request).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(FONT_CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
   if (event.request.mode !== 'navigate' || event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request).catch(
+    fetchWithRetry(event.request).catch(
       () =>
         new Response(OFFLINE_HTML, {
           status: 503,

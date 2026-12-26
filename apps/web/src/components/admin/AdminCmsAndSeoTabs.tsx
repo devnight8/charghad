@@ -524,21 +524,21 @@ export function AdminCategoriesSeoTab({
   const [editing, setEditing] = useState<AdminCategoryRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
-  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
 
   const toggleCollapse = (id: string) => {
-    setCollapsedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const expandAll = () => setCollapsedIds({});
-  const collapseAll = () => {
+  const expandAll = () => {
     const next: Record<string, boolean> = {};
     for (const c of categories) next[c.id] = true;
-    setCollapsedIds(next);
+    setExpandedIds(next);
   };
+  const collapseAll = () => setExpandedIds({});
 
   const isDescendant = (candidateId: string, ancestorId: string): boolean => {
     const byId = new Map(categories.map((c) => [c.id, c]));
@@ -651,7 +651,7 @@ export function AdminCategoriesSeoTab({
         return;
       }
       if (newParentId) {
-        setCollapsedIds((prev) => ({ ...prev, [newParentId]: false }));
+        setExpandedIds((prev) => ({ ...prev, [newParentId]: true }));
       }
       toast.success(
         newParentId
@@ -881,14 +881,14 @@ export function AdminCategoriesSeoTab({
                 ) => {
                   const kids = childrenMap.get(node.id) ?? [];
                   ordered.push({ cat: node, depth, parentName, childCount: kids.length, siblings, siblingIdx });
-                  if (collapsedIds[node.id]) return;
+                  if (!expandedIds[node.id]) return;
                   kids.forEach((kid, idx) => {
                     visit(kid, Math.min(depth + 1, 3), node.name, kids, idx);
                   });
                 };
                 roots.forEach((root, idx) => visit(root, 0, null, roots, idx));
                 return ordered.map(({ cat, depth, parentName, childCount, siblings, siblingIdx }) => {
-                  const isCollapsed = Boolean(collapsedIds[cat.id]);
+                  const isCollapsed = !expandedIds[cat.id];
                   const isDragging = draggingId === cat.id;
                   const isDropTarget = dropTargetId === cat.id && draggingId !== cat.id;
                   const canMoveUp = siblingIdx > 0 && !movingId;
@@ -963,28 +963,28 @@ export function AdminCategoriesSeoTab({
                             </span>
                           )}
 
-                          <span className={depth > 0 ? 'font-bold text-stone-800' : 'font-extrabold text-stone-900'}>
+                          <span className={`whitespace-nowrap ${depth > 0 ? 'font-bold text-stone-800' : 'font-extrabold text-stone-900'}`}>
                             {cat.name}
                           </span>
 
                           {childCount > 0 && (
-                            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                            <span className="whitespace-nowrap rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
                               {childCount.toLocaleString('fa-IR')} زیردسته
                             </span>
                           )}
 
                           {parentName ? (
-                            <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
+                            <span className="whitespace-nowrap rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                               زیردسته از: {parentName}
                             </span>
                           ) : (
-                            <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
+                            <span className="whitespace-nowrap rounded-lg bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
                               دسته اصلی
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[11px] text-stone-500" dir="ltr">
                         <a
                           href={`/${encodeURIComponent(cat.slug)}`}
                           target="_blank"
@@ -994,18 +994,18 @@ export function AdminCategoriesSeoTab({
                           /{cat.slug}
                         </a>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <span
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                          className={`inline-flex whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold ${
                             cat.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                           }`}
                         >
                           {cat.seoTitle ? 'سئو تنظیم‌شده ✓' : 'نیاز به متاتگ'}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
-                      <td className="px-5 py-3.5 text-left">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-bold text-stone-700">{cat._count?.products ?? 0}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-left">
+                        <div className="inline-flex flex-nowrap items-center gap-1.5">
                           <button
                             type="button"
                             disabled={!canMoveUp}
@@ -1029,7 +1029,7 @@ export function AdminCategoriesSeoTab({
                           <button
                             type="button"
                             onClick={() => openEdit(cat)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                           >
                             <Edit3 className="h-3.5 w-3.5" /> ویرایش و سئو
                           </button>

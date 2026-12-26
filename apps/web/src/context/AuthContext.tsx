@@ -573,6 +573,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
+            Accept: 'application/json',
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(addr),
@@ -613,6 +614,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            Accept: 'application/json',
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(addr),
@@ -625,7 +627,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return null;
         }
       } catch {
-        toast.error('آدرس روی سرور ذخیره نشد؛ نسخه موقت روی این دستگاه ذخیره می‌شود');
+        toast.error('آدرس روی سرور ذخیره نشد. لطفاً دوباره تلاش کنید.');
+        return null;
       }
     }
 
@@ -635,6 +638,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAddresses(next);
     try {
       localStorage.setItem(ADDR_KEY, JSON.stringify(next));
+      sessionStorage.removeItem('charghad_checkout_addresses_v1');
     } catch {
       // ignore
     }
@@ -647,11 +651,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         await fetch(`${API_URL}/addresses/${id}`, {
           method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
         });
       } catch {
         // fallback local removal
       }
+    }
+    try {
+      sessionStorage.removeItem('charghad_checkout_addresses_v1');
+    } catch {
+      // ignore
     }
     const next = addresses.filter((a) => a.id !== id);
     setAddresses(next);

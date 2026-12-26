@@ -3007,6 +3007,54 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     ✓ پیامک
                                   </span>
                                 )}
+                                {(() => {
+                                  const sync = String(order.accountingSyncStatus || '');
+                                  if (sync.startsWith('SENT:')) {
+                                    const invNo = sync.slice(5);
+                                    return (
+                                      <span
+                                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200"
+                                        title={`ثبت‌شده در نرم‌افزار حسابداری پارسیک (شماره فاکتور ${invNo})`}
+                                      >
+                                        پارسیک #{invNo} ✓
+                                      </span>
+                                    );
+                                  }
+                                  if (sync === 'REVIEW_REQUIRED') {
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveTab('parsik-settings')}
+                                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+                                        title="نتیجه ارسال قبلی نامشخص است؛ برای بررسی به تب حسابداری پارسیک بروید"
+                                      >
+                                        بررسی پارسیک
+                                      </button>
+                                    );
+                                  }
+                                  if (sync === 'SENDING') {
+                                    return (
+                                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600 ring-1 ring-stone-200">
+                                        در حال ارسال به پارسیک…
+                                      </span>
+                                    );
+                                  }
+                                  if (
+                                    ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status)
+                                  ) {
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveTab('parsik-settings')}
+                                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
+                                        title="این سفارش هنوز به پارسیک ارسال نشده؛ کلیک کنید تا در بخش حسابداری پارسیک بررسی/ارسال کنید"
+                                      >
+                                        در انتظار پارسیک
+                                      </button>
+                                    );
+                                  }
+                                  return null;
+                                })()}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">

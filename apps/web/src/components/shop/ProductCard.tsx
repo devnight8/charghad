@@ -21,24 +21,40 @@ export function ProductCard({ product }: { product: StoreProduct }) {
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) || inStockVariants[0];
+  const canQuickAddSimple =
+    product.variants.length === 0 && product.totalStock > 0 && product.basePrice > 0;
+  const canQuickAdd = inStockVariants.length > 0 || canQuickAddSimple;
 
   const handleQuickAdd = () => {
-    if (!selectedVariant || selectedVariant.stock <= 0) return;
-    const variantLabel = selectedVariant.attributes
-      .map((a) => `${a.attributeName}: ${a.label}`)
-      .join(' | ');
+    if (selectedVariant && selectedVariant.stock > 0) {
+      const variantLabel = selectedVariant.attributes
+        .map((a) => `${a.attributeName}: ${a.label}`)
+        .join(' | ');
 
-    addItem({
-      productId: product.id,
-      slug: product.slug,
-      title: product.title,
-      imageUrl: product.imageUrl,
-      variantId: selectedVariant.id,
-      variantLabel,
-      unitPrice: selectedVariant.price,
-      quantity: 1,
-      maxStock: selectedVariant.stock,
-    });
+      addItem({
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        imageUrl: product.imageUrl,
+        variantId: selectedVariant.id,
+        variantLabel,
+        unitPrice: selectedVariant.price,
+        quantity: 1,
+        maxStock: selectedVariant.stock,
+      });
+    } else if (canQuickAddSimple) {
+      addItem({
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        imageUrl: product.imageUrl,
+        unitPrice: product.basePrice,
+        quantity: 1,
+        maxStock: product.totalStock,
+      });
+    } else {
+      return;
+    }
 
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1600);
@@ -191,7 +207,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         )}
 
         {/* Quick-Add CTA Button */}
-        {inStockVariants.length > 0 ? (
+        {canQuickAdd ? (
           <motion.button
             whileTap={{ scale: 0.96 }}
             type="button"

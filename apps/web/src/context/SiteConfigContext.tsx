@@ -146,7 +146,26 @@ const LOCAL_CATEGORY_IMAGES = new Set([
   'cultural-products.webp',
 ]);
 
+const MIGRATED_CATEGORY_MEDIA_MAP: Record<string, string> = {
+  '9a33e1cb-4145-4731-ac24-d94ddeb2526e': '/images/categories/chador-1.webp',
+  '98142a79-b4dc-4988-9908-7cad70360cc9': '/images/categories/scarves-and-shawls.webp',
+  'db404b35-920a-4bbf-a8f4-c8171a8a99e3': '/images/categories/maghnaeh.webp',
+  'd8c81c2b-ed09-469b-90a0-f999914ef479': '/images/categories/abaya-manteau-1.webp',
+  '8a020cf5-480d-466a-b9d9-58c87d48e577': '/images/categories/hijab-products.webp',
+  '2651716c-11ed-4cc1-abfa-7017bfbc5dcb': '/images/categories/hijab-accessories.webp',
+  'bc9104c8-d6a4-448d-a9e5-2f2f76f7e4b0': '/images/categories/wedding.webp',
+  'df708f97-e836-461f-977f-258126092eee': '/images/categories/women-style.webp',
+  '5227e8f9-6265-4538-91d6-8240bdb4e368': '/images/categories/kids-and-teens.webp',
+  '2f393435-0bda-40ca-a72a-f458694c393b': '/images/categories/bags-and-shoes.webp',
+  '9f80e812-33ca-4427-be96-b8f72992f231': '/images/categories/pants.webp',
+  'b2c45c7c-7f35-41d2-84da-aa81c568c6e1': '/images/categories/cultural-products.webp',
+};
+
 function resolveHomeCategoryImage(raw: string): string {
+  const mediaMatch = raw.match(/\/api\/v1\/media\/([0-9a-f-]{36})/i);
+  if (mediaMatch && MIGRATED_CATEGORY_MEDIA_MAP[mediaMatch[1].toLowerCase()]) {
+    return MIGRATED_CATEGORY_MEDIA_MAP[mediaMatch[1].toLowerCase()];
+  }
   const match = raw.match(/\/wp-content\/uploads\/2026\/11\/([^/?#]+)$/i);
   if (match && LOCAL_CATEGORY_IMAGES.has(match[1].toLowerCase())) {
     return `/images/categories/${match[1].toLowerCase()}`;

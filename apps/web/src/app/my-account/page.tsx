@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Pencil,
   Printer,
   MessageSquare,
   Package,
@@ -116,6 +117,7 @@ export default function MyAccountPage() {
     refreshProfile,
     logout,
     addAddress,
+    updateAddress,
     removeAddress,
     toggleWishlist,
   } = useAuth();
@@ -169,6 +171,7 @@ export default function MyAccountPage() {
   const [addrCity, setAddrCity] = useState('تهران');
   const [addrPostal, setAddrPostal] = useState('');
   const [addrFull, setAddrFull] = useState('');
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
 
   const loadAccountData = useCallback(async () => {
     if (!token || token.startsWith('dev-jwt-')) return;
@@ -284,19 +287,30 @@ export default function MyAccountPage() {
         return;
       }
     }
-    await addAddress({
-      title: addrTitle || 'منزل',
-      recipientName: addrRecipient,
+    const payload = {
+      title: addrTitle.trim() || 'منزل',
+      recipientName: addrRecipient.trim(),
       recipientPhone: phone,
       province: addrProvince,
       city: addrCity,
       postalCode: cleanPostal,
-      fullAddress: addrFull,
-      isDefault: addresses.length === 0,
-    });
+      fullAddress: addrFull.trim(),
+      isDefault: editingAddressId
+        ? Boolean(addresses.find((a) => a.id === editingAddressId)?.isDefault)
+        : addresses.length === 0,
+    };
+
+    const result = editingAddressId
+      ? await updateAddress(editingAddressId, payload)
+      : await addAddress(payload);
+
+    if (!result) return;
+    setEditingAddressId(null);
+    setAddrTitle('منزل');
     setAddrRecipient('');
-    setAddrFull('');
+    setAddrPhone('');
     setAddrPostal('');
+    setAddrFull('');
   };
 
   const tabs: Array<{ id: AccountTab; label: string; icon: React.ReactNode; count?: number }> = [
@@ -815,32 +829,91 @@ export default function MyAccountPage() {
                           className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
                       </label>
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3 text-xs font-bold text-white shadow-sm sm:col-span-2"
-                      >
-                        ذخیره آدرس جدید
-                      </button>
+                      <div className="flex flex-wrap gap-2 sm:col-span-2">
+                        <button
+                          type="submit"
+                          className="flex-1 cursor-pointer rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3 text-xs font-bold text-white shadow-sm"
+                        >
+                          {editingAddressId ? 'ذخیره تغییرات آدرس' : 'ذخیره آدرس جدید'}
+                        </button>
+                        {editingAddressId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingAddressId(null);
+                              setAddrTitle('منزل');
+                              setAddrRecipient('');
+                              setAddrPhone('');
+                              setAddrPostal('');
+                              setAddrFull('');
+                            }}
+                            className="cursor-pointer rounded-xl border border-stone-200 bg-white px-5 py-3 text-xs font-bold text-stone-600 transition hover:bg-stone-50"
+                          >
+                            انصراف
+                          </button>
+                        )}
+                      </div>
                     </form>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {addresses.map((a) => (
-                        <div key={a.id} className="flex items-start justify-between rounded-3xl border border-stone-200/80 bg-white p-5 text-xs shadow-2xs">
-                          <div>
-                            <div className="flex items-center gap-2 font-extrabold text-stone-900">
-                              <MapPin className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-                              {a.title} — {a.recipientName}
+                      {addresses.map((a) => {
+                        const isEditing = editingAddressId === a.id;
+                        return (
+                          <div
+                            key={a.id}
+                            className={`flex items-start justify-between gap-3 rounded-3xl border bg-white p-5 text-xs shadow-2xs transition ${
+                              isEditing ? 'border-[var(--brand-primary)] ring-2 ring-pink-100' : 'border-stone-200/80'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 font-extrabold text-stone-900">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
+                                <span>{a.title} — {a.recipientName}</span>
+                              </div>
+                              <div className="mt-1.5 leading-6 text-stone-600">
+                                {a.province}، {a.city}، {a.fullAddress}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-stone-400">
+                                {a.recipientPhone && <span dir="ltr" className="tabular-nums">{a.recipientPhone}</span>}
+                                {a.postalCode && <span className="tabular-nums">کد پستی: {a.postalCode}</span>}
+                              </div>
                             </div>
-                            <div className="mt-1.5 leading-6 text-stone-600">
-                              {a.province}، {a.city}، {a.fullAddress}
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                title="ویرایش آدرس"
+                                aria-label={`ویرایش آدرس ${a.title}`}
+                                onClick={() => {
+                                  setEditingAddressId(a.id);
+                                  setAddrTitle(a.title || 'منزل');
+                                  setAddrRecipient(a.recipientName || '');
+                                  setAddrPhone(a.recipientPhone || '');
+                                  setAddrProvince(a.province || 'تهران');
+                                  setAddrCity(a.city || '');
+                                  setAddrPostal(a.postalCode || '');
+                                  setAddrFull(a.fullAddress || '');
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="cursor-pointer rounded-xl bg-stone-100 p-2 text-stone-600 transition hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                title="حذف آدرس"
+                                aria-label={`حذف آدرس ${a.title}`}
+                                onClick={() => {
+                                  if (editingAddressId === a.id) setEditingAddressId(null);
+                                  removeAddress(a.id);
+                                }}
+                                className="cursor-pointer rounded-xl bg-rose-50 p-2 text-rose-500 transition hover:bg-rose-100"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
                             </div>
-                            <div className="mt-1 text-[11px] text-stone-400">کد پستی: {a.postalCode}</div>
                           </div>
-                          <button type="button" onClick={() => removeAddress(a.id)} className="rounded-xl bg-rose-50 p-2 text-rose-500 hover:bg-rose-100">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

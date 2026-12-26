@@ -89,6 +89,7 @@ interface AuthContextValue {
   refreshProfile: () => Promise<void>;
   logout: () => void;
   addAddress: (addr: Omit<UserAddress, 'id'>) => Promise<UserAddress | null>;
+  updateAddress: (id: string, addr: Omit<UserAddress, 'id'>) => Promise<UserAddress | null>;
   removeAddress: (id: string) => Promise<void>;
   toggleWishlist: (productId: string, title?: string, product?: SavedProduct) => void;
   createLocalOrder: (order: Omit<LocalOrder, 'id' | 'orderNumber' | 'createdAt'>) => LocalOrder;
@@ -563,6 +564,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     toast.info('از حساب کاربری خارج شدید');
   }, [persistUser]);
 
+  const updateAddress = async (id: string, addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
+    let updated: UserAddress = { ...addr, id };
+
+    if (token && !token.startsWith('dev-jwt-')) {
+      try {
+        const res = await fetch(`${API_URL}/addresses/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(addr),
+        });
+        if (res.ok) {
+          updated = await res.json();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          toast.error(typeof err.message === 'string' ? err.message : 'ویرایش آدرس انجام نشد.');
+          return null;
+        }
+      } catch {
+        toast.error('ارتباط با سرور برای ویرایش آدرس برقرار نشد.');
+        return null;
+      }
+    }
+
+    setAddresses((prev) => {
+      const next = prev.map((a) => (a.id === id ? updated : updated.isDefault ? { ...a, isDefault: false } : a));
+      try {
+        localStorage.setItem(ADDR_KEY, JSON.stringify(next));
+        sessionStorage.removeItem('charghad_checkout_addresses_v1');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+    toast.success('آدرس با موفقیت ویرایش شد.');
+    return updated;
+  };
+
   const addAddress = async (addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
     let created: UserAddress = { ...addr, id: `addr-${Date.now()}` };
 
@@ -681,6 +722,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshProfile,
         logout,
         addAddress,
+        updateAddress,
         removeAddress,
         toggleWishlist,
         createLocalOrder,

@@ -2976,8 +2976,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         const meta = ORDER_STATUS_LABELS[order.status];
                         return (
                           <div key={order.id} className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:shadow-md">
-                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
-                              <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 xl:flex-nowrap">
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5 xl:flex-nowrap">
                                 <input
                                   type="checkbox"
                                   aria-label={`انتخاب سفارش ${order.orderNumber}`}
@@ -2987,16 +2987,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                       e.target.checked ? [...prev, order.id] : prev.filter((id) => id !== order.id),
                                     )
                                   }
-                                  className="h-4 w-4 cursor-pointer accent-[var(--brand-primary)]"
+                                  className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--brand-primary)]"
                                 />
-                                <span className="rounded-xl bg-stone-100 px-3 py-1 font-mono text-sm font-black text-stone-900">
+                                <span className="shrink-0 whitespace-nowrap rounded-xl bg-stone-100 px-2.5 py-1 font-mono text-xs font-black text-stone-900">
                                   {order.orderNumber}
                                 </span>
-                                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${meta?.color || 'bg-stone-100 text-stone-700'}`}>
+                                <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta?.color || 'bg-stone-100 text-stone-700'}`}>
                                   <span className={`h-1.5 w-1.5 rounded-full ${meta?.dot || 'bg-stone-500'}`} />
                                   {meta?.label || order.status}
                                 </span>
-                                <span className="text-xs text-stone-400">
+                                <span className="shrink-0 whitespace-nowrap text-[11px] text-stone-400">
                                   {formatOrderDateTime(order.createdAt)}
                                 </span>
                                 {orderSmsLog[order.id] && (
@@ -3016,7 +3016,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                         className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200"
                                         title={`ثبت‌شده در نرم‌افزار حسابداری پارسیک (شماره فاکتور ${invNo})`}
                                       >
-                                        پارسیک #{invNo} ✓
+                                        <span>پارسیک</span>
+                                        <span dir="ltr" className="font-mono">#{invNo}</span>
+                                        <span>✓</span>
                                       </span>
                                     );
                                   }
@@ -3057,12 +3059,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 })()}
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+                              <div className="flex shrink-0 flex-wrap items-center gap-1 xl:flex-nowrap">
                                 <button
                                   type="button"
                                   disabled={Boolean(sendingOrderSmsIds[order.id])}
                                   onClick={() => void sendOrderSms(order.id)}
-                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-1.5 text-[11px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-[var(--brand-primary)] hover:text-white disabled:opacity-50"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-pink-200 bg-pink-50 px-2 py-1 text-[10.5px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-[var(--brand-primary)] hover:text-white disabled:opacity-50"
                                   title={orderSmsLog[order.id] ? 'ارسال مجدد پیامک وضعیت این سفارش' : 'ارسال دستی پیامک وضعیت این سفارش'}
                                 >
                                   <Send className="h-3 w-3" />
@@ -3075,7 +3077,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'label' })}
-                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-800 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2 py-1 text-[10.5px] font-bold text-stone-800 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
                                   title="چاپ برچسب پستی"
                                 >
                                   <Printer className="h-3 w-3" />
@@ -3084,7 +3086,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 <button
                                   type="button"
                                   onClick={() => setPrintState({ order, mode: 'invoice' })}
-                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2 py-1 text-[10.5px] font-bold text-stone-800 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700"
                                   title="چاپ فاکتور رسمی"
                                 >
                                   <FileText className="h-3 w-3" />

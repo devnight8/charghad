@@ -1,7 +1,18 @@
 import type { NextConfig } from 'next';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+const isStandalone = process.env.STANDALONE_BUILD === '1';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(isStandalone
+    ? {
+        output: 'standalone',
+        outputFileTracingRoot: path.join(configDir, '../../'),
+      }
+    : {}),
   async redirects() {
     return [
       { source: '/abaya-manto', destination: '/abaya-manteau', permanent: true },

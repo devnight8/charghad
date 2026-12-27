@@ -1,0 +1,8 @@
+{
+  "app": "charghad-web",
+  "platform": "docker",
+  "port": 3000,
+  "build": {
+    "location": "iran"
+  }
+}

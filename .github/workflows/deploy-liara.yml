@@ -1,0 +1,39 @@
+name: Deploy to Liara
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'apps/api/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: liara-deploy-charghad-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Liara CLI
+        run: npm install -g @liara/cli
+
+      - name: Deploy charghad-web to Liara
+        env:
+          LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
+        run: |
+          if [ -z "$LIARA_API_TOKEN" ]; then
+            echo "LIARA_API_TOKEN secret is not set yet; skipping Liara deploy."
+            exit 0
+          fi
+          liara deploy --app="charghad-web" --platform="docker" --port=3000 --no-app-logs --build-location="iran" --api-token="$LIARA_API_TOKEN" --build-arg="NEXT_PUBLIC_API_URL=https://api-v2.charghadhejab.com/api/v1" --build-arg="NEXT_PUBLIC_SITE_URL=https://charghadhejab.com" --build-arg="SERVER_API_URL=https://api-v2.charghadhejab.com/api/v1"

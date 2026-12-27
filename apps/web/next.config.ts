@@ -35,6 +35,11 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+      {
+        key: 'Content-Security-Policy-Report-Only',
+        value:
+          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://trustseal.enamad.ir https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://api-v2.charghadhejab.com https://charghadhejab.com https://www.google-analytics.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+      },
       ...(process.env.NEXT_PUBLIC_PREVIEW === 'true'
         ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
         : []),

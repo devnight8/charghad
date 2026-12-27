@@ -360,7 +360,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               });
             }}
             onMouseLeave={() => setLensPos(null)}
-            className="group/gallery relative aspect-[4/5] max-h-[460px] w-full overflow-hidden rounded-2xl border border-line-light bg-surface lg:max-h-[500px] xl:max-h-[540px]"
+            className="group/gallery relative aspect-[4/5] max-h-[460px] w-full overflow-hidden rounded-2xl border border-line-light bg-white lg:max-h-[500px] xl:max-h-[540px]"
           >
             {product.discountPercent ? (
               <span className="absolute top-4 left-4 z-10 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white shadow">
@@ -427,7 +427,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     type="button"
                     aria-pressed={activeThumb === idx}
                     onClick={() => setActiveThumb(idx)}
-                    className={`relative aspect-square w-[calc(25%-8px)] min-w-[72px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border bg-surface transition ${
+                    className={`relative aspect-square w-[calc(25%-8px)] min-w-[72px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border bg-white transition ${
                       activeThumb === idx
                         ? 'border-2 border-brand shadow-xs'
                         : 'border-line-light hover:border-brand/50'
@@ -1289,7 +1289,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             src={currentImage}
             alt={product.imageAlts?.[currentImage] || product.title}
             {...swipe}
-            className="max-h-[88vh] max-w-[90vw] cursor-zoom-in rounded-xl object-contain shadow-2xl transition-transform"
+            className="max-h-[88vh] max-w-[90vw] cursor-zoom-in rounded-xl bg-white object-contain shadow-2xl transition-transform"
             style={{transform:zoom?'scale(2)':'none'}}
             onClick={event => {event.stopPropagation();setZoom(!zoom);}}
           />

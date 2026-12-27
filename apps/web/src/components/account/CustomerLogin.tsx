@@ -44,6 +44,14 @@ function formatTimerFa(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
+/** Extract a 6-digit OTP code from either raw digits, Persian/Arabic digits, or a full pasted SMS message */
+function extractOtpDigits(raw: string): string {
+  const latin = raw.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
+  const exactSix = latin.match(/(?:^|\D)(\d{6})(?:\D|$)/);
+  if (exactSix?.[1]) return exactSix[1];
+  return latin.replace(/\D/g, '').slice(0, 6);
+}
+
 function getPasswordStrength(pwd: string): { level: 0 | 1 | 2 | 3; label: string; barClass: string; textClass: string } {
   if (!pwd) return { level: 0, label: '', barClass: 'bg-stone-200', textClass: 'text-stone-400' };
   let score = 0;
@@ -90,6 +98,7 @@ export function CustomerLogin({
   const [resendLeft, setResendLeft] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
+  const verifyGuardRef = useRef<string>('');
   const [activeDigit, setActiveDigit] = useState(0);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -140,13 +149,17 @@ export function CustomerLogin({
       } as unknown as CredentialRequestOptions)
       .then((cred) => {
         const rawCode = (cred as OtpCredential | null)?.code ?? '';
-        const digits = rawCode.replace(/\D/g, '').slice(0, 6);
+        const digits = extractOtpDigits(rawCode);
         if (digits.length === 6) {
+          if (input.current) input.current.value = digits;
           setStatus('idle');
           setErrorMsg('');
           setOtpCode(digits);
           setActiveDigit(6);
-          void handleVerifyOtp(digits);
+          if (verifyGuardRef.current !== digits) {
+            verifyGuardRef.current = digits;
+            void handleVerifyOtp(digits);
+          }
         }
       })
       .catch(() => {
@@ -170,6 +183,7 @@ export function CustomerLogin({
       return;
     }
     setPhone(number);
+    verifyGuardRef.current = '';
     setPending(true);
     setStatus('idle');
     setErrorMsg('');
@@ -220,6 +234,23 @@ export function CustomerLogin({
     }
   };
 
+  const applyOtpValue = (raw: string) => {
+    const digits = extractOtpDigits(raw);
+    if (digits === otpCode && digits.length < 6) return;
+    setStatus('idle');
+    setErrorMsg('');
+    setOtpCode(digits);
+    setActiveDigit(digits.length);
+    if (digits.length < 6) {
+      verifyGuardRef.current = '';
+      return;
+    }
+    if (verifyGuardRef.current !== digits) {
+      verifyGuardRef.current = digits;
+      void handleVerifyOtp(digits);
+    }
+  };
+
   const handleVerifyOtp = async (code: string) => {
     if (pending || code.length !== 6) return;
     setPending(true);
@@ -235,6 +266,7 @@ export function CustomerLogin({
         ? await verifyPreviewOtp(number, code, showSuccess)
         : await verifyOtp(number, code, false, showSuccess);
       if (!ok) {
+        verifyGuardRef.current = '';
         setStatus('error');
         setErrorMsg('کد وارد شده نادرست یا منقضی است. دوباره تلاش کنید یا کد جدید بگیرید.');
         input.current?.focus();
@@ -268,6 +300,7 @@ export function CustomerLogin({
     }
 
     setPhone(number);
+    verifyGuardRef.current = '';
     setPending(true);
     try {
       if (passwordMode === 'login') {
@@ -666,32 +699,39 @@ export function CustomerLogin({
             <div className={styles.code} data-status={status} dir="ltr">
               <input
                 ref={input}
+                type="text"
+                name="one-time-code"
                 autoFocus
                 aria-label="کد تأیید ۶ رقمی"
                 aria-invalid={status === 'error'}
                 inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="one-time-code"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 readOnly={pending}
                 value={otpCode}
                 onSelect={(event) => setActiveDigit(event.currentTarget.selectionStart ?? 0)}
                 onClick={(event) => {
                   const field = event.currentTarget;
+                  if (field.value.length === 0) return;
                   const bounds = field.getBoundingClientRect();
                   const index = Math.min(5, Math.floor(((event.clientX - bounds.left) * 6) / bounds.width));
-                  if (index >= 0) field.setSelectionRange(index, index + 1);
+                  if (index >= 0 && index < field.value.length) {
+                    field.setSelectionRange(index, index + 1);
+                  }
                 }}
-                onChange={(event) => {
-                  const digits = event.target.value
-                    .replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) % 16))
-                    .replace(/\D/g, '')
-                    .slice(0, 6);
-                  if (digits === otpCode) return;
-                  setStatus('idle');
-                  setErrorMsg('');
-                  setOtpCode(digits);
-                  setActiveDigit(digits.length);
-                  if (digits.length === 6) void handleVerifyOtp(digits);
+                onPaste={(event) => {
+                  const pasted = event.clipboardData?.getData('text') ?? '';
+                  const digits = extractOtpDigits(pasted);
+                  if (digits.length > 0) {
+                    event.preventDefault();
+                    applyOtpValue(digits);
+                  }
                 }}
+                onInput={(event) => applyOtpValue(event.currentTarget.value)}
+                onChange={(event) => applyOtpValue(event.target.value)}
               />
               {Array.from({ length: 6 }, (_, index) => (
                 <span
@@ -747,6 +787,7 @@ export function CustomerLogin({
                 disabled={pending}
                 onClick={() => {
                   setOtpSent(false);
+                  verifyGuardRef.current = '';
                   setOtpCode('');
                   setStatus('idle');
                   setErrorMsg('');

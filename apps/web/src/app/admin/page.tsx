@@ -100,6 +100,7 @@ import {
 } from '@/components/admin/AdminAttributesTab';
 import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTab';
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
+import { AdminAuthSettingsTab } from '@/components/admin/AdminAuthSettingsTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminGrowthSystemTab } from '@/components/admin/AdminGrowthSystemTab';
 import { AdminStockAlertsTab } from '@/components/admin/AdminStockAlertsTab';
@@ -147,6 +148,7 @@ type AdminTab =
   | 'seo-studio'
   | 'shipping'
   | 'ux-settings'
+  | 'auth-settings'
   | 'sms-settings'
   | 'growth-system'
   | 'parsik-settings'
@@ -182,6 +184,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'seo-studio',
   'shipping',
   'ux-settings',
+  'auth-settings',
   'sms-settings',
   'growth-system',
   'parsik-settings',
@@ -501,6 +504,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'site-settings': 'settings',
       shipping: 'settings',
       'ux-settings': 'settings',
+      'auth-settings': 'settings',
       'sms-settings': 'integrations',
       'growth-system': 'integrations',
       'parsik-settings': 'integrations',
@@ -686,6 +690,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       case 'site-settings':
       case 'shipping':
       case 'ux-settings':
+      case 'auth-settings':
       case 'sms-settings':
       case 'header-settings':
       case 'footer-settings':
@@ -2069,6 +2074,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'auth-settings', label: 'ورود و ثبت‌نام', keywords: 'ورود ثبت نام otp پیامک رمز عبور تایمر خوشامدگویی قوانین auth login', icon: <ShieldCheck className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها و خطاهای پارسیک', keywords: '301 seo خطا ارسال مجدد', icon: <Settings className="h-4 w-4" /> },
         { id: 'audit-logs', label: 'لاگ عملیات مدیران', keywords: 'audit log تاریخچه رویداد گزارش', icon: <History className="h-4 w-4" /> },
       ],
@@ -4169,6 +4175,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     isAdmin={user?.role === 'ADMIN'}
                     onRefresh={fetchAll}
                     onOpenHomeCategories={() => setActiveTab('home-categories')}
+                  />
+                )}
+                {activeTab === 'auth-settings' && token && (
+                  <AdminAuthSettingsTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    isAdmin={user?.role === 'ADMIN'}
+                    onRefresh={fetchAll}
+                    onOpenUxSettings={() => setActiveTab('ux-settings')}
+                    onOpenSmsSettings={() => setActiveTab('sms-settings')}
                   />
                 )}
                 {activeTab === 'sms-settings' && token && (

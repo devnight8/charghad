@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Ruler, Sparkles, X } from 'lucide-react';
 import type { AuthUser } from '@/context/AuthContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 
 function recommendChadorSize(heightCm: number, fitPreference?: string | null): string {
   let eff = heightCm;
@@ -16,8 +17,6 @@ function recommendChadorSize(heightCm: number, fitPreference?: string | null): s
   return '175';
 }
 
-const HEIGHT_PRESETS = [155, 160, 165, 170];
-
 export function FirstLoginWelcomeCard({
   user,
   onUpdateProfile,
@@ -27,8 +26,10 @@ export function FirstLoginWelcomeCard({
   onUpdateProfile: (data: { firstName?: string; lastName?: string; email?: string }) => Promise<boolean>;
   onSaveSizeProfile: (data: { heightCm: number; fitPreference: string; preferredStyle: string }) => Promise<string | null>;
 }) {
-  const needsName = !user.firstName?.trim();
-  const needsHeight = !user.heightCm;
+  const { auth: authSettings } = useSiteConfig();
+  const needsName = authSettings.welcomeAskName && !user.firstName?.trim();
+  const needsHeight = authSettings.welcomeAskHeight && !user.heightCm;
+  const heightPresets = authSettings.welcomeHeightPresets;
   const storageKey = `charghad_welcome_dismissed_${user.id}`;
 
   const [dismissed, setDismissed] = useState(true);
@@ -50,7 +51,7 @@ export function FirstLoginWelcomeCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.firstName, user.heightCm]);
 
-  if (dismissed || (!needsName && !needsHeight)) return null;
+  if (!authSettings.welcomeCardEnabled || dismissed || (!needsName && !needsHeight)) return null;
 
   const parsedHeight = Number(heightInput.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16)).replace(/\D/g, ''));
   const validHeight = parsedHeight >= 135 && parsedHeight <= 205;
@@ -109,11 +110,13 @@ export function FirstLoginWelcomeCard({
             <span>خوش آمدید به حجاب‌سرای چارقد</span>
           </div>
           <h3 className="text-sm font-black text-stone-900 sm:text-base">
-            پروفایل خود را در ۱۰ ثانیه کامل کنید
+            {authSettings.welcomeTitle}
           </h3>
-          <p className="text-xs leading-5 text-stone-600">
-            با ثبت قد، روی تمام چادرها و عباها به‌صورت خودکار سایز پیشنهادی مناسب شما نمایش داده می‌شود.
-          </p>
+          {authSettings.welcomeDescription && (
+            <p className="text-xs leading-5 text-stone-600">
+              {authSettings.welcomeDescription}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -165,7 +168,7 @@ export function FirstLoginWelcomeCard({
                 className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-center text-sm font-black text-stone-900 outline-none transition focus:border-[var(--brand-primary)]"
               />
               <div className="mt-1.5 flex items-center gap-1">
-                {HEIGHT_PRESETS.map((h) => (
+                {heightPresets.map((h) => (
                   <button
                     key={h}
                     type="button"

@@ -18,11 +18,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
 const managerPhone = '09169925621';
-const RESEND_SECONDS = 60;
 
 /** Convert Persian/Arabic-Indic digits to Latin and normalize +98/0098/9xxxxxxxxx → 09xxxxxxxxx */
 function normalizeIranMobile(raw: string): string {
@@ -67,7 +67,17 @@ export function CustomerLogin({
   modal?: boolean;
 }) {
   const { sendOtp, verifyOtp, loginWithPassword, registerWithPassword, sendPreviewOtp, verifyPreviewOtp } = useAuth();
-  const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('otp');
+  const { auth: authSettings } = useSiteConfig();
+  const otpAllowed = managerOnly ? true : authSettings.otpEnabled;
+  const pwdAllowed = managerOnly ? true : authSettings.passwordEnabled;
+  const effectiveDefault: 'otp' | 'password' =
+    authSettings.defaultMethod === 'password' && pwdAllowed
+      ? 'password'
+      : otpAllowed
+        ? 'otp'
+        : 'password';
+  const [authMethod, setAuthMethod] = useState<'otp' | 'password'>(effectiveDefault);
+  const [userPickedMethod, setUserPickedMethod] = useState(false);
   const [passwordMode, setPasswordMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
@@ -86,6 +96,21 @@ export function CustomerLogin({
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
 
+  // Sync default method when async site settings arrive (without overriding user's manual switch)
+  useEffect(() => {
+    if (otpSent) return;
+    if (!userPickedMethod) {
+      setAuthMethod(effectiveDefault);
+      return;
+    }
+    if (authMethod === 'otp' && !otpAllowed) setAuthMethod('password');
+    if (authMethod === 'password' && !pwdAllowed) setAuthMethod('otp');
+  }, [effectiveDefault, otpAllowed, pwdAllowed, authMethod, userPickedMethod, otpSent]);
+
+  const resendSeconds = authSettings.otpResendSeconds;
+  const minPasswordLen = authSettings.minPasswordLength;
+  const phonePlaceholder = managerOnly ? managerPhone : authSettings.phonePlaceholder;
+
   const normalizedPhone = normalizeIranMobile(phone);
   const isPhoneValid = /^09\d{9}$/.test(normalizedPhone);
   const showPhoneError = phoneTouched && normalizedPhone.length > 0 && !isPhoneValid;
@@ -102,7 +127,7 @@ export function CustomerLogin({
 
   // Progressive enhancement: WebOTP API for Android Chrome auto-read SMS
   useEffect(() => {
-    if (!otpSent || authMethod !== 'otp' || status === 'success') return;
+    if (!authSettings.webOtpEnabled || !otpSent || authMethod !== 'otp' || status === 'success') return;
     if (typeof window === 'undefined' || !('OTPCredential' in window) || !navigator.credentials?.get) {
       return;
     }
@@ -130,7 +155,7 @@ export function CustomerLogin({
 
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otpSent, authMethod]);
+  }, [otpSent, authMethod, authSettings.webOtpEnabled]);
 
   const sendOtpForNumber = async (rawNumber: string) => {
     const number = normalizeIranMobile(rawNumber);
@@ -154,7 +179,7 @@ export function CustomerLogin({
           setOtpSent(true);
           setOtpCode('');
           setActiveDigit(0);
-          setResendLeft(RESEND_SECONDS);
+          setResendLeft(resendSeconds);
         }
         return;
       }
@@ -165,7 +190,7 @@ export function CustomerLogin({
         setOtpCode('');
         setActiveDigit(0);
         setDevCodeHint(result.devCode);
-        setResendLeft(RESEND_SECONDS);
+        setResendLeft(resendSeconds);
       }
     } finally {
       setPending(false);
@@ -233,8 +258,8 @@ export function CustomerLogin({
       toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
       return;
     }
-    if (passwordMode === 'register' && password.length < 8) {
-      toast.error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+    if (passwordMode === 'register' && password.length < minPasswordLen) {
+      toast.error(`رمز عبور باید حداقل ${minPasswordLen.toLocaleString('fa-IR')} کاراکتر باشد.`);
       return;
     }
     if (password.length < 6) {
@@ -274,40 +299,50 @@ export function CustomerLogin({
     <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-950/25 md:grid-cols-2">
       {/* Brand Showcase Side (below form on mobile so phone input is immediately visible) */}
       <div
-        className={`relative order-2 flex flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] text-white md:order-1 ${
-          modal ? 'p-5 sm:p-6 md:p-8' : 'p-6 sm:p-8'
-        }`}
+        className={`relative order-2 flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] text-white md:order-1 md:flex ${
+          authSettings.showBrandPanelOnMobile ? 'flex' : 'hidden'
+        } ${modal ? 'p-5 sm:p-6 md:p-8' : 'p-6 sm:p-8'}`}
       >
         <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
-            <Crown className="h-3.5 w-3.5" /> باشگاه مشتریان حجاب‌سرای چارقد
-          </span>
+          {authSettings.brandBadge && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
+              <Crown className="h-3.5 w-3.5" /> {authSettings.brandBadge}
+            </span>
+          )}
           <h2 className="mt-3 text-lg font-black leading-snug sm:mt-4 sm:text-2xl">
-            تجربه خریدی اصیل، هوشمند و اختصاصی
+            {authSettings.brandTitle}
           </h2>
-          <p className="mt-1.5 text-xs leading-6 text-stone-300 sm:mt-2">
-            با ورود به حساب کاربری، از پروفایل سایز اختصاصی، پیگیری لحظه‌ای سفارش‌ها، کیف پول و امتیاز باشگاه مشتریان بهره‌مند شوید.
-          </p>
+          {authSettings.brandDescription && (
+            <p className="mt-1.5 text-xs leading-6 text-stone-300 sm:mt-2">
+              {authSettings.brandDescription}
+            </p>
+          )}
         </div>
 
-        <div className="mt-5 space-y-2 text-xs text-stone-200 sm:mt-8 sm:space-y-2.5">
-          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
-            <Sparkles className="h-4 w-4 shrink-0 text-[#ff5ca8]" />
-            <span>پیشنهاد هوشمند قد چادر و عبا در تمام محصولات</span>
+        {(authSettings.brandBullet1 || authSettings.brandBullet2) && (
+          <div className="mt-5 space-y-2 text-xs text-stone-200 sm:mt-8 sm:space-y-2.5">
+            {authSettings.brandBullet1 && (
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-[#ff5ca8]" />
+                <span>{authSettings.brandBullet1}</span>
+              </div>
+            )}
+            {authSettings.brandBullet2 && (
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
+                <ArrowRightLeft className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>{authSettings.brandBullet2}</span>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
-            <ArrowRightLeft className="h-4 w-4 shrink-0 text-amber-300" />
-            <span>ضمانت تعویض سایز آنلاین و بازگشت وجه آنی به کیف پول</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Form Side (first on mobile) */}
       <div className="order-1 flex flex-col justify-center p-6 sm:p-8 md:order-2 md:p-10">
         <div className="mb-5 sm:mb-6">
           <h1 className="text-xl font-black text-stone-900">
-            {managerOnly ? 'ورود به پنل مدیریت' : 'ورود یا ثبت‌نام سریع'}
+            {managerOnly ? 'ورود به پنل مدیریت' : authSettings.formTitle}
           </h1>
           <p className="mt-1 text-xs leading-5 text-stone-500">
             {otpSent ? (
@@ -319,7 +354,7 @@ export function CustomerLogin({
             ) : preview ? (
               'شماره موبایل را وارد کنید تا کد تأیید در اعلان بالای صفحه نمایش داده شود.'
             ) : (
-              'شماره موبایل خود را وارد کنید تا کد تأیید پیامکی ارسال شود.'
+              authSettings.formSubtitle
             )}
           </p>
         </div>
@@ -331,11 +366,14 @@ export function CustomerLogin({
         )}
 
         {/* Method Switcher: OTP vs Password */}
-        {!otpSent && (
+        {!otpSent && otpAllowed && pwdAllowed && (
           <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-100 p-1">
             <button
               type="button"
-              onClick={() => setAuthMethod('otp')}
+              onClick={() => {
+                setUserPickedMethod(true);
+                setAuthMethod('otp');
+              }}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                 authMethod === 'otp'
                   ? 'bg-white text-stone-900 shadow-sm'
@@ -347,7 +385,10 @@ export function CustomerLogin({
             </button>
             <button
               type="button"
-              onClick={() => setAuthMethod('password')}
+              onClick={() => {
+                setUserPickedMethod(true);
+                setAuthMethod('password');
+              }}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                 authMethod === 'password'
                   ? 'bg-white text-stone-900 shadow-sm'
@@ -430,7 +471,7 @@ export function CustomerLogin({
                   inputMode="numeric"
                   dir="ltr"
                   maxLength={14}
-                  placeholder="09123456789"
+                  placeholder={phonePlaceholder}
                   autoComplete="tel"
                   value={phone}
                   onBlur={() => setPhoneTouched(true)}
@@ -465,7 +506,9 @@ export function CustomerLogin({
 
             <div>
               <label htmlFor="login-password" className="mb-1.5 block text-xs font-bold text-stone-700">
-                {passwordMode === 'register' ? 'انتخاب رمز عبور (حداقل ۸ کاراکتر)' : 'رمز عبور'}
+                {passwordMode === 'register'
+                  ? `انتخاب رمز عبور (حداقل ${minPasswordLen.toLocaleString('fa-IR')} کاراکتر)`
+                  : 'رمز عبور'}
               </label>
               <div className="relative">
                 <input
@@ -487,7 +530,7 @@ export function CustomerLogin({
                 </button>
               </div>
 
-              {passwordMode === 'register' && password.length > 0 && (
+              {authSettings.showPasswordStrength && passwordMode === 'register' && password.length > 0 && (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="grid flex-1 grid-cols-3 gap-1">
                     {[1, 2, 3].map((step) => (
@@ -519,11 +562,14 @@ export function CustomerLogin({
               </span>
             </button>
 
-            {passwordMode === 'login' && (
+            {passwordMode === 'login' && authSettings.showForgotPasswordLink && otpAllowed && (
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => void handleForgotPassword()}
+                onClick={() => {
+                  setUserPickedMethod(true);
+                  void handleForgotPassword();
+                }}
                 className="w-full cursor-pointer text-center text-xs font-bold text-stone-500 transition hover:text-[var(--brand-primary)] disabled:opacity-50"
               >
                 رمز را فراموش کرده‌ام · ورود با کد پیامکی
@@ -544,7 +590,7 @@ export function CustomerLogin({
                   inputMode="numeric"
                   dir="ltr"
                   maxLength={14}
-                  placeholder="09123456789"
+                  placeholder={phonePlaceholder}
                   autoComplete="tel"
                   autoFocus={!modal}
                   value={phone}
@@ -731,15 +777,20 @@ export function CustomerLogin({
           </form>
         )}
 
-        {!managerOnly && (
+        {!managerOnly && (authSettings.trustNote || authSettings.termsLabel) && (
           <p className="mt-5 flex items-start justify-center gap-1.5 border-t border-stone-100 pt-4 text-center text-[10px] leading-5 text-stone-400">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600/80" />
             <span>
-              شماره شما فقط برای ارسال سفارش و پیگیری استفاده می‌شود. ورود به منزله پذیرش{' '}
-              <Link href="/refund-returns" className="font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-[var(--brand-primary)]">
-                شرایط و قوانین فروشگاه
-              </Link>{' '}
-              است.
+              {authSettings.trustNote}{' '}
+              {authSettings.termsLabel && (
+                <Link
+                  href={authSettings.termsHref}
+                  className="font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-[var(--brand-primary)]"
+                >
+                  {authSettings.termsLabel}
+                </Link>
+              )}
+              {authSettings.termsLabel ? ' است.' : ''}
             </span>
           </p>
         )}

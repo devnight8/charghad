@@ -1,53 +1,197 @@
 'use client';
 
 import styles from './CustomerLogin.module.css';
-import { useRef, useState, type FormEvent } from 'react';
-import { ArrowRightLeft, Crown, Eye, EyeOff, KeyRound, MessageSquare, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import {
+  ArrowRightLeft,
+  Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  MessageSquare,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
 const managerPhone = '09169925621';
+const RESEND_SECONDS = 60;
 
-export function CustomerLogin({ checkout = false, managerOnly = false, modal = false }: { checkout?: boolean; managerOnly?: boolean; modal?: boolean }) {
+/** Convert Persian/Arabic-Indic digits to Latin and normalize +98/0098/9xxxxxxxxx → 09xxxxxxxxx */
+function normalizeIranMobile(raw: string): string {
+  const latin = raw.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
+  let digits = latin.replace(/\D/g, '');
+  if (digits.startsWith('0098')) {
+    digits = '0' + digits.slice(4);
+  } else if (digits.startsWith('98') && digits.length >= 12) {
+    digits = '0' + digits.slice(2);
+  } else if (digits.startsWith('9') && digits.length === 10) {
+    digits = '0' + digits;
+  }
+  return digits.slice(0, 11);
+}
+
+function formatTimerFa(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+}
+
+function getPasswordStrength(pwd: string): { level: 0 | 1 | 2 | 3; label: string; barClass: string; textClass: string } {
+  if (!pwd) return { level: 0, label: '', barClass: 'bg-stone-200', textClass: 'text-stone-400' };
+  let score = 0;
+  if (pwd.length >= 8) score++;
+  if (/[A-Za-z]/.test(pwd) && /\d/.test(pwd)) score++;
+  if (pwd.length >= 10 || /[^A-Za-z0-9]/.test(pwd)) score++;
+  if (score <= 1) return { level: 1, label: 'ضعیف', barClass: 'bg-rose-500', textClass: 'text-rose-600' };
+  if (score === 2) return { level: 2, label: 'متوسط', barClass: 'bg-amber-500', textClass: 'text-amber-600' };
+  return { level: 3, label: 'قوی', barClass: 'bg-emerald-500', textClass: 'text-emerald-600' };
+}
+
+type OtpCredential = Credential & { code?: string };
+
+export function CustomerLogin({
+  checkout = false,
+  managerOnly = false,
+  modal = false,
+}: {
+  checkout?: boolean;
+  managerOnly?: boolean;
+  modal?: boolean;
+}) {
   const { sendOtp, verifyOtp, loginWithPassword, registerWithPassword, sendPreviewOtp, verifyPreviewOtp } = useAuth();
   const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('otp');
   const [passwordMode, setPasswordMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const [resendLeft, setResendLeft] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const [activeDigit, setActiveDigit] = useState(0);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string>('');
   const [devCodeHint, setDevCodeHint] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
 
-  const handleSendOtp = async (e: FormEvent) => {
-    e.preventDefault();
-    const number = phone.trim();
+  const normalizedPhone = normalizeIranMobile(phone);
+  const isPhoneValid = /^09\d{9}$/.test(normalizedPhone);
+  const showPhoneError = phoneTouched && normalizedPhone.length > 0 && !isPhoneValid;
+  const pwdStrength = getPasswordStrength(password);
+
+  // Countdown timer for OTP resend
+  useEffect(() => {
+    if (!otpSent || resendLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setResendLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [otpSent, resendLeft]);
+
+  // Progressive enhancement: WebOTP API for Android Chrome auto-read SMS
+  useEffect(() => {
+    if (!otpSent || authMethod !== 'otp' || status === 'success') return;
+    if (typeof window === 'undefined' || !('OTPCredential' in window) || !navigator.credentials?.get) {
+      return;
+    }
+    const ac = new AbortController();
+    const creds = navigator.credentials;
+    creds
+      .get({
+        otp: { transport: ['sms'] },
+        signal: ac.signal,
+      } as unknown as CredentialRequestOptions)
+      .then((cred) => {
+        const rawCode = (cred as OtpCredential | null)?.code ?? '';
+        const digits = rawCode.replace(/\D/g, '').slice(0, 6);
+        if (digits.length === 6) {
+          setStatus('idle');
+          setErrorMsg('');
+          setOtpCode(digits);
+          setActiveDigit(6);
+          void handleVerifyOtp(digits);
+        }
+      })
+      .catch(() => {
+        // Silently ignore abort / unsupported browsers
+      });
+
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otpSent, authMethod]);
+
+  const sendOtpForNumber = async (rawNumber: string) => {
+    const number = normalizeIranMobile(rawNumber);
+    setPhoneTouched(true);
+    if (!/^09\d{9}$/.test(number)) {
+      toast.error('شماره موبایل معتبر نیست (مثال: 09123456789).');
+      phoneInputRef.current?.focus();
+      return;
+    }
     if (managerOnly && number !== managerPhone) {
       toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
       return;
     }
+    setPhone(number);
     setPending(true);
+    setStatus('idle');
+    setErrorMsg('');
     try {
       if (preview) {
-        if (await sendPreviewOtp(number)) setOtpSent(true);
+        if (await sendPreviewOtp(number)) {
+          setOtpSent(true);
+          setOtpCode('');
+          setActiveDigit(0);
+          setResendLeft(RESEND_SECONDS);
+        }
         return;
       }
 
       const result = await sendOtp(number, false);
       if (result.ok) {
         setOtpSent(true);
+        setOtpCode('');
+        setActiveDigit(0);
         setDevCodeHint(result.devCode);
+        setResendLeft(RESEND_SECONDS);
       }
     } finally {
       setPending(false);
+    }
+  };
+
+  const handleSendOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    await sendOtpForNumber(phone);
+  };
+
+  const handleResendOtp = async () => {
+    if (pending || resendLeft > 0) return;
+    await sendOtpForNumber(normalizedPhone);
+  };
+
+  const handleForgotPassword = async () => {
+    setAuthMethod('otp');
+    setOtpSent(false);
+    setOtpCode('');
+    setStatus('idle');
+    setErrorMsg('');
+    if (isPhoneValid && !pending) {
+      await sendOtpForNumber(normalizedPhone);
+    } else {
+      window.setTimeout(() => phoneInputRef.current?.focus(), 60);
     }
   };
 
@@ -55,17 +199,19 @@ export function CustomerLogin({ checkout = false, managerOnly = false, modal = f
     if (pending || code.length !== 6) return;
     setPending(true);
     setStatus('idle');
+    setErrorMsg('');
     const showSuccess = async () => {
       setStatus('success');
-      await new Promise(resolve => setTimeout(resolve, 950));
+      await new Promise((resolve) => setTimeout(resolve, 900));
     };
     try {
-      const number = phone.trim();
+      const number = normalizeIranMobile(phone);
       const ok = preview
         ? await verifyPreviewOtp(number, code, showSuccess)
         : await verifyOtp(number, code, false, showSuccess);
       if (!ok) {
         setStatus('error');
+        setErrorMsg('کد وارد شده نادرست یا منقضی است. دوباره تلاش کنید یا کد جدید بگیرید.');
         input.current?.focus();
         input.current?.select();
       }
@@ -76,9 +222,11 @@ export function CustomerLogin({ checkout = false, managerOnly = false, modal = f
 
   const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const number = phone.trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16));
+    const number = normalizeIranMobile(phone);
+    setPhoneTouched(true);
     if (!/^09\d{9}$/.test(number)) {
-      toast.error('شماره موبایل معتبر نیست (مثال: 09169925621).');
+      toast.error('شماره موبایل معتبر نیست (مثال: 09123456789).');
+      phoneInputRef.current?.focus();
       return;
     }
     if (managerOnly && number !== managerPhone) {
@@ -94,6 +242,7 @@ export function CustomerLogin({ checkout = false, managerOnly = false, modal = f
       return;
     }
 
+    setPhone(number);
     setPending(true);
     try {
       if (passwordMode === 'login') {
@@ -111,286 +260,497 @@ export function CustomerLogin({ checkout = false, managerOnly = false, modal = f
     }
   };
 
+  const handlePhoneChange = (value: string) => {
+    // Allow pasting +98 / spaces / Persian digits; normalize smoothly
+    const rawLatin = value.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
+    if (rawLatin.length >= 11 || rawLatin.startsWith('+') || rawLatin.startsWith('0098') || rawLatin.includes(' ')) {
+      setPhone(normalizeIranMobile(value));
+    } else {
+      setPhone(rawLatin.replace(/\D/g, '').slice(0, 11));
+    }
+  };
+
   const card = (
     <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xl shadow-stone-950/25 md:grid-cols-2">
-        {/* Brand Showcase Side */}
-        <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] p-8 text-white">
-          <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
-              <Crown className="h-3.5 w-3.5" /> باشگاه مشتریان حجاب‌سرای چارقد
-            </span>
-            <h2 className="mt-4 text-2xl font-black leading-snug">
-              تجربه خریدی اصیل، هوشمند و اختصاصی
-            </h2>
-            <p className="mt-2 text-xs leading-6 text-stone-300">
-              با ورود به حساب کاربری، از پروفایل سایز اختصاصی، پیگیری لحظه‌ای سفارش‌ها، کیف پول و امتیاز باشگاه مشتریان بهره‌مند شوید.
-            </p>
-          </div>
-
-          <div className="mt-8 space-y-2.5 text-xs text-stone-200">
-            <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
-              <Sparkles className="h-4 w-4 text-[#ff5ca8]" />
-              پیشنهاد هوشمند قد چادر و عبا در تمام محصولات
-            </div>
-            <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
-              <ArrowRightLeft className="h-4 w-4 text-amber-300" />
-              ضمانت تعویض سایز آنلاین و بازگشت وجه آنی به کیف پول
-            </div>
-          </div>
+      {/* Brand Showcase Side (below form on mobile so phone input is immediately visible) */}
+      <div
+        className={`relative order-2 flex flex-col justify-between bg-gradient-to-br from-[#1C1917] via-[#27201d] to-[#141210] text-white md:order-1 ${
+          modal ? 'p-5 sm:p-6 md:p-8' : 'p-6 sm:p-8'
+        }`}
+      >
+        <div className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
+            <Crown className="h-3.5 w-3.5" /> باشگاه مشتریان حجاب‌سرای چارقد
+          </span>
+          <h2 className="mt-3 text-lg font-black leading-snug sm:mt-4 sm:text-2xl">
+            تجربه خریدی اصیل، هوشمند و اختصاصی
+          </h2>
+          <p className="mt-1.5 text-xs leading-6 text-stone-300 sm:mt-2">
+            با ورود به حساب کاربری، از پروفایل سایز اختصاصی، پیگیری لحظه‌ای سفارش‌ها، کیف پول و امتیاز باشگاه مشتریان بهره‌مند شوید.
+          </p>
         </div>
 
-        {/* OTP Form Side */}
-        <div className="flex flex-col justify-center p-8 sm:p-10">
-          <div className="mb-6">
-            <h1 className="text-xl font-black text-stone-900">{managerOnly ? 'ورود به پنل مدیریت' : 'ورود یا ثبت‌نام سریع'}</h1>
-            <p className="mt-1 text-xs text-stone-500">
-              {otpSent ? <>کد ۶ رقمی را برای شمارهٔ <bdi dir="ltr">{phone}</bdi> وارد کنید.</> : checkout
-                ? 'برای ادامهٔ تسویه وارد شوید یا حساب بسازید. سبد خرید شما حفظ می‌شود.'
-                : preview
-                  ? 'شماره موبایل را وارد کنید تا کد تأیید در اعلان بالای صفحه نمایش داده شود.'
-                  : 'شماره موبایل خود را وارد کنید تا کد تأیید ارسال شود.'}
-            </p>
+        <div className="mt-5 space-y-2 text-xs text-stone-200 sm:mt-8 sm:space-y-2.5">
+          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
+            <Sparkles className="h-4 w-4 shrink-0 text-[#ff5ca8]" />
+            <span>پیشنهاد هوشمند قد چادر و عبا در تمام محصولات</span>
           </div>
+          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5">
+            <ArrowRightLeft className="h-4 w-4 shrink-0 text-amber-300" />
+            <span>ضمانت تعویض سایز آنلاین و بازگشت وجه آنی به کیف پول</span>
+          </div>
+        </div>
+      </div>
 
-          {preview && managerOnly && <div className="mb-4"><PreviewGitHubLink /></div>}
+      {/* Form Side (first on mobile) */}
+      <div className="order-1 flex flex-col justify-center p-6 sm:p-8 md:order-2 md:p-10">
+        <div className="mb-5 sm:mb-6">
+          <h1 className="text-xl font-black text-stone-900">
+            {managerOnly ? 'ورود به پنل مدیریت' : 'ورود یا ثبت‌نام سریع'}
+          </h1>
+          <p className="mt-1 text-xs leading-5 text-stone-500">
+            {otpSent ? (
+              <>
+                کد ۶ رقمی ارسال‌شده به شمارهٔ <bdi dir="ltr" className="font-bold text-stone-800">{normalizedPhone}</bdi> را وارد کنید.
+              </>
+            ) : checkout ? (
+              'برای ادامهٔ تسویه وارد شوید یا حساب بسازید. سبد خرید شما حفظ می‌شود.'
+            ) : preview ? (
+              'شماره موبایل را وارد کنید تا کد تأیید در اعلان بالای صفحه نمایش داده شود.'
+            ) : (
+              'شماره موبایل خود را وارد کنید تا کد تأیید پیامکی ارسال شود.'
+            )}
+          </p>
+        </div>
 
-          {/* Method Switcher: OTP vs Password */}
-          {!otpSent && (
-            <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-100 p-1">
-              <button
-                type="button"
-                onClick={() => setAuthMethod('otp')}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
-                  authMethod === 'otp'
-                    ? 'bg-white text-stone-900 shadow-sm'
-                    : 'text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                کد پیامکی
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthMethod('password')}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
-                  authMethod === 'password'
-                    ? 'bg-white text-stone-900 shadow-sm'
-                    : 'text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                رمز عبور
-              </button>
-            </div>
-          )}
+        {preview && managerOnly && (
+          <div className="mb-4">
+            <PreviewGitHubLink />
+          </div>
+        )}
 
-          {authMethod === 'password' ? (
-            <form noValidate onSubmit={handlePasswordSubmit} className="space-y-3.5">
-              {!managerOnly && (
-                <div className="flex items-center justify-center gap-4 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setPasswordMode('login')}
-                    className={`border-b-2 pb-1 transition ${
-                      passwordMode === 'login' ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]' : 'border-transparent text-stone-400 hover:text-stone-700'
-                    }`}
-                  >
-                    ورود به حساب
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPasswordMode('register')}
-                    className={`border-b-2 pb-1 transition ${
-                      passwordMode === 'register' ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]' : 'border-transparent text-stone-400 hover:text-stone-700'
-                    }`}
-                  >
-                    ثبت‌نام جدید
-                  </button>
+        {/* Method Switcher: OTP vs Password */}
+        {!otpSent && (
+          <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-100 p-1">
+            <button
+              type="button"
+              onClick={() => setAuthMethod('otp')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                authMethod === 'otp'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-500 hover:text-stone-800'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              کد پیامکی
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthMethod('password')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                authMethod === 'password'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-500 hover:text-stone-800'
+              }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              رمز عبور
+            </button>
+          </div>
+        )}
+
+        {authMethod === 'password' ? (
+          <form noValidate onSubmit={handlePasswordSubmit} className="space-y-3.5">
+            {!managerOnly && (
+              <div className="flex items-center justify-center gap-4 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setPasswordMode('login')}
+                  className={`cursor-pointer border-b-2 pb-1 transition ${
+                    passwordMode === 'login'
+                      ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                      : 'border-transparent text-stone-400 hover:text-stone-700'
+                  }`}
+                >
+                  ورود به حساب
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPasswordMode('register')}
+                  className={`cursor-pointer border-b-2 pb-1 transition ${
+                    passwordMode === 'register'
+                      ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                      : 'border-transparent text-stone-400 hover:text-stone-700'
+                  }`}
+                >
+                  ثبت‌نام جدید
+                </button>
+              </div>
+            )}
+
+            {passwordMode === 'register' && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="reg-first" className="mb-1 block text-[11px] font-bold text-stone-700">
+                    نام (اختیاری)
+                  </label>
+                  <input
+                    id="reg-first"
+                    type="text"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
+                  />
                 </div>
-              )}
-
-              {passwordMode === 'register' && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label htmlFor="reg-first" className="mb-1 block text-[11px] font-bold text-stone-700">نام (اختیاری)</label>
-                    <input
-                      id="reg-first"
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reg-last" className="mb-1 block text-[11px] font-bold text-stone-700">نام خانوادگی (اختیاری)</label>
-                    <input
-                      id="reg-last"
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor="reg-last" className="mb-1 block text-[11px] font-bold text-stone-700">
+                    نام خانوادگی (اختیاری)
+                  </label>
+                  <input
+                    id="reg-last"
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
+                  />
                 </div>
-              )}
+              </div>
+            )}
 
-              <div>
-                <label htmlFor="pwd-phone" className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>
+            <div>
+              <label htmlFor="pwd-phone" className="mb-1.5 block text-xs font-bold text-stone-700">
+                شماره موبایل
+              </label>
+              <div className="relative">
                 <input
+                  ref={phoneInputRef}
                   id="pwd-phone"
                   type="tel"
+                  inputMode="numeric"
                   dir="ltr"
-                  placeholder={managerPhone}
+                  maxLength={14}
+                  placeholder="09123456789"
                   autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-sm font-black tracking-widest outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  onBlur={() => setPhoneTouched(true)}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  className={`w-full rounded-2xl border bg-stone-50 px-10 py-3 text-center text-sm font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 ${
+                    showPhoneError
+                      ? 'border-rose-400 focus:border-rose-500'
+                      : 'border-stone-200 focus:border-[var(--brand-primary)]'
+                  }`}
                 />
-              </div>
-
-              <div>
-                <label htmlFor="login-password" className="mb-1.5 block text-xs font-bold text-stone-700">
-                  {passwordMode === 'register' ? 'انتخاب رمز عبور (حداقل ۸ کاراکتر)' : 'رمز عبور'}
-                </label>
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    dir="ltr"
-                    autoComplete={passwordMode === 'register' ? 'new-password' : 'current-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
-                  />
+                {phone && (
                   <button
                     type="button"
-                    aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                    onClick={() => setShowPassword(v => !v)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                    aria-label="پاک کردن شماره"
+                    onClick={() => {
+                      setPhone('');
+                      setPhoneTouched(false);
+                      phoneInputRef.current?.focus();
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                </div>
+                )}
+              </div>
+              {showPhoneError && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                  شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className="mb-1.5 block text-xs font-bold text-stone-700">
+                {passwordMode === 'register' ? 'انتخاب رمز عبور (حداقل ۸ کاراکتر)' : 'رمز عبور'}
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  autoComplete={passwordMode === 'register' ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer text-stone-400 hover:text-stone-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
 
-              <button
-                type="submit"
-                disabled={pending}
-                className="w-full rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
-              >
+              {passwordMode === 'register' && password.length > 0 && (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="grid flex-1 grid-cols-3 gap-1">
+                    {[1, 2, 3].map((step) => (
+                      <div
+                        key={step}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          pwdStrength.level >= step ? pwdStrength.barClass : 'bg-stone-200'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className={`text-[10px] font-bold ${pwdStrength.textClass}`}>{pwdStrength.label}</span>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={pending}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
                 {pending
                   ? 'در حال بررسی…'
                   : passwordMode === 'register'
                     ? 'ساخت حساب با رمز عبور'
                     : 'ورود با رمز عبور'}
-              </button>
-            </form>
-          ) : !otpSent ? (
-            <form noValidate onSubmit={handleSendOtp} className="space-y-4">
-              <div>
-                <label htmlFor="login-phone" className="mb-1.5 block text-xs font-bold text-stone-700">شماره موبایل</label>
-                <input
-                  id="login-phone"
-                  type="tel"
-                  dir="ltr"
-                  placeholder={managerPhone}
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 text-center text-sm font-black tracking-widest outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={pending}
-                className="w-full rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110"
-              >
-                {preview ? 'دریافت کد تأیید' : 'دریافت کد تایید پیامکی'}
-              </button>
-              {preview && (
-                <div className="rounded-xl bg-stone-50 p-3 text-center text-[11px] text-stone-500">
-                  شمارهٔ مدیر تستی <b dir="ltr" className="ms-1 font-mono text-stone-900">{managerPhone}</b>
-                </div>
-              )}
-            </form>
-          ) : (
-            <form noValidate onSubmit={event => {
-              event.preventDefault();
-              void handleVerifyOtp(otpCode);
-            }} className="space-y-4">
-              {devCodeHint && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-700">
-                  کد تایید محیط توسعه: <span className="font-mono text-base">{devCodeHint}</span>
-                </div>
-              )}
-              <div
-                className={styles.code}
-                data-status={status}
-                dir="ltr"
-              >
-                <input
-                  ref={input}
-                  autoFocus
-                  aria-label="کد تأیید ۶ رقمی"
-                  aria-invalid={status === 'error'}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  readOnly={pending}
-                  value={otpCode}
-                  onSelect={event => setActiveDigit(event.currentTarget.selectionStart ?? 0)}
-                  onClick={event => {
-                    const field = event.currentTarget;
-                    const bounds = field.getBoundingClientRect();
-                    const index = Math.min(5, Math.floor((event.clientX - bounds.left) * 6 / bounds.width));
-                    if (index >= 0) field.setSelectionRange(index, index + 1);
-                  }}
-                  onChange={event => {
-                    const digits = event.target.value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
-                      .replace(/\D/g, '').slice(0, 6);
-                    if (digits === otpCode) return;
-                    setStatus('idle');
-                    setOtpCode(digits);
-                    setActiveDigit(digits.length);
-                    if (digits.length === 6) void handleVerifyOtp(digits);
-                  }}
-                />
-                {Array.from({ length: 6 }, (_, index) => (
-                  <span
-                    key={index}
-                    aria-hidden="true"
-                    data-active={index === Math.min(activeDigit, 5)}
-                    style={{ animationDelay: `${index * 75}ms` }}
-                  >
-                    {otpCode[index]}
-                  </span>
-                ))}
-              </div>
-              <button
-                type="submit"
-                disabled={pending || otpCode.length !== 6}
-                className="w-full rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition enabled:hover:bg-[var(--brand-primary)] disabled:opacity-60"
-              >
-                {status === 'success' ? 'کد تأیید شد' : pending ? 'در حال بررسی…' : 'تأیید و ورود به حساب'}
-              </button>
+              </span>
+            </button>
+
+            {passwordMode === 'login' && (
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => { setOtpSent(false); setOtpCode(''); setStatus('idle'); setActiveDigit(0); }}
-                className="w-full text-center text-xs font-bold text-stone-500 hover:text-stone-900"
+                onClick={() => void handleForgotPassword()}
+                className="w-full cursor-pointer text-center text-xs font-bold text-stone-500 transition hover:text-[var(--brand-primary)] disabled:opacity-50"
+              >
+                رمز را فراموش کرده‌ام · ورود با کد پیامکی
+              </button>
+            )}
+          </form>
+        ) : !otpSent ? (
+          <form noValidate onSubmit={handleSendOtp} className="space-y-4">
+            <div>
+              <label htmlFor="login-phone" className="mb-1.5 block text-xs font-bold text-stone-700">
+                شماره موبایل
+              </label>
+              <div className="relative">
+                <input
+                  ref={phoneInputRef}
+                  id="login-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  dir="ltr"
+                  maxLength={14}
+                  placeholder="09123456789"
+                  autoComplete="tel"
+                  autoFocus={!modal}
+                  value={phone}
+                  onBlur={() => setPhoneTouched(true)}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  className={`w-full rounded-2xl border bg-stone-50 px-10 py-3.5 text-center text-sm font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 ${
+                    showPhoneError
+                      ? 'border-rose-400 focus:border-rose-500'
+                      : 'border-stone-200 focus:border-[var(--brand-primary)]'
+                  }`}
+                />
+                {phone && (
+                  <button
+                    type="button"
+                    aria-label="پاک کردن شماره"
+                    onClick={() => {
+                      setPhone('');
+                      setPhoneTouched(false);
+                      phoneInputRef.current?.focus();
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              {showPhoneError && (
+                <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
+                  شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={pending}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {pending
+                  ? 'در حال ارسال کد…'
+                  : preview
+                    ? 'دریافت کد تأیید'
+                    : 'دریافت کد تایید پیامکی'}
+              </span>
+            </button>
+
+            {preview && (
+              <div className="rounded-xl bg-stone-50 p-3 text-center text-[11px] text-stone-500">
+                شمارهٔ مدیر تستی{' '}
+                <b dir="ltr" className="ms-1 font-mono text-stone-900">
+                  {managerPhone}
+                </b>
+              </div>
+            )}
+          </form>
+        ) : (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleVerifyOtp(otpCode);
+            }}
+            className="space-y-4"
+          >
+            {devCodeHint && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-700">
+                کد تایید محیط توسعه: <span className="font-mono text-base">{devCodeHint}</span>
+              </div>
+            )}
+
+            <div className={styles.code} data-status={status} dir="ltr">
+              <input
+                ref={input}
+                autoFocus
+                aria-label="کد تأیید ۶ رقمی"
+                aria-invalid={status === 'error'}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                readOnly={pending}
+                value={otpCode}
+                onSelect={(event) => setActiveDigit(event.currentTarget.selectionStart ?? 0)}
+                onClick={(event) => {
+                  const field = event.currentTarget;
+                  const bounds = field.getBoundingClientRect();
+                  const index = Math.min(5, Math.floor(((event.clientX - bounds.left) * 6) / bounds.width));
+                  if (index >= 0) field.setSelectionRange(index, index + 1);
+                }}
+                onChange={(event) => {
+                  const digits = event.target.value
+                    .replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) % 16))
+                    .replace(/\D/g, '')
+                    .slice(0, 6);
+                  if (digits === otpCode) return;
+                  setStatus('idle');
+                  setErrorMsg('');
+                  setOtpCode(digits);
+                  setActiveDigit(digits.length);
+                  if (digits.length === 6) void handleVerifyOtp(digits);
+                }}
+              />
+              {Array.from({ length: 6 }, (_, index) => (
+                <span
+                  key={index}
+                  aria-hidden="true"
+                  data-active={index === Math.min(activeDigit, 5)}
+                  style={{ animationDelay: `${index * 75}ms` }}
+                >
+                  {otpCode[index]}
+                </span>
+              ))}
+            </div>
+
+            {status === 'error' && errorMsg && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+                <span>{errorMsg}</span>
+                {otpCode.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpCode('');
+                      setActiveDigit(0);
+                      setStatus('idle');
+                      setErrorMsg('');
+                      input.current?.focus();
+                    }}
+                    className="shrink-0 cursor-pointer rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 shadow-2xs hover:bg-rose-100"
+                  >
+                    پاک کردن
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={pending || otpCode.length !== 6}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#1C1917] py-3.5 text-sm font-bold text-white shadow-md transition enabled:hover:bg-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending && status !== 'success' && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {status === 'success'
+                  ? 'کد تأیید شد ✓'
+                  : pending
+                    ? 'در حال بررسی…'
+                    : 'تأیید و ورود به حساب'}
+              </span>
+            </button>
+
+            <div className="flex items-center justify-between gap-2 pt-1 text-xs font-bold">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpCode('');
+                  setStatus('idle');
+                  setErrorMsg('');
+                  setActiveDigit(0);
+                  setResendLeft(0);
+                }}
+                className="cursor-pointer text-stone-500 transition hover:text-stone-900 disabled:opacity-50"
               >
                 ویرایش شماره موبایل
               </button>
-            </form>
-          )}
-        </div>
+
+              {resendLeft > 0 ? (
+                <span className="text-[11px] font-semibold text-stone-400 tabular-nums">
+                  ارسال مجدد تا {formatTimerFa(resendLeft)}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void handleResendOtp()}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[var(--brand-primary)] transition hover:brightness-90 disabled:opacity-50"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  <span>ارسال مجدد کد</span>
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
+        {!managerOnly && (
+          <p className="mt-5 flex items-start justify-center gap-1.5 border-t border-stone-100 pt-4 text-center text-[10px] leading-5 text-stone-400">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600/80" />
+            <span>
+              شماره شما فقط برای ارسال سفارش و پیگیری استفاده می‌شود. ورود به منزله پذیرش{' '}
+              <Link href="/refund-returns" className="font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-[var(--brand-primary)]">
+                شرایط و قوانین فروشگاه
+              </Link>{' '}
+              است.
+            </span>
+          </p>
+        )}
       </div>
+    </div>
   );
 
   if (modal) return card;
 
   return (
-    <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-14">
+    <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-8 sm:py-14">
       {card}
     </div>
   );

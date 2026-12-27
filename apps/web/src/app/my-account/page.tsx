@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
+import { FirstLoginWelcomeCard } from '@/components/account/FirstLoginWelcomeCard';
 import { useCart } from '@/context/CartContext';
 import { formatToman as formatPrice } from '@/lib/catalog';
 import { useWishlistProducts } from '@/components/shop/useWishlistProducts';
@@ -434,6 +435,11 @@ export default function MyAccountPage() {
                 {/* 1. DASHBOARD */}
                 {activeTab === 'dashboard' && (
                   <div className="space-y-6">
+                    <FirstLoginWelcomeCard
+                      user={user}
+                      onUpdateProfile={updateProfile}
+                      onSaveSizeProfile={saveSizeProfile}
+                    />
                     <Club points={loyaltyPoints} />
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                       <button

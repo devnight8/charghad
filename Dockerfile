@@ -7,20 +7,20 @@ ARG NEXT_PUBLIC_API_URL=https://api-v2.charghadhejab.com/api/v1
 ARG NEXT_PUBLIC_SITE_URL=https://charghadhejab.com
 ARG SERVER_API_URL=https://api-v2.charghadhejab.com/api/v1
 
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY apps/api/package.json ./apps/api/package.json
+
+# Install WITH devDependencies (typescript, tailwindcss, postcss) BEFORE setting NODE_ENV=production
+RUN npm ci --include=dev --no-audit --no-fund --workspace=@charghad/shared --workspace=@charghad/web --include-workspace-root
+
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     SERVER_API_URL=$SERVER_API_URL \
     STANDALONE_BUILD=1 \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production
-
-COPY package.json package-lock.json ./
-COPY packages/shared/package.json ./packages/shared/package.json
-COPY apps/web/package.json ./apps/web/package.json
-COPY apps/api/package.json ./apps/api/package.json
-
-# Install directly inside builder stage (eliminates slow 1m44s cross-stage node_modules COPY on Liara)
-RUN npm ci --no-audit --no-fund --workspace=@charghad/shared --workspace=@charghad/web --include-workspace-root
 
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web

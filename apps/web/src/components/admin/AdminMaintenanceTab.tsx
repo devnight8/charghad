@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Calendar,
   Check,
   Construction,
   Copy,
@@ -21,6 +22,14 @@ import {
   sha256Hex,
   type MaintenanceSettings,
 } from '@/lib/maintenance';
+import {
+  formatJalaliDisplay,
+  gregorianToJalali,
+  isoToJalaliDateTime,
+  JALALI_MONTHS,
+  jalaliDateTimeToIso,
+  jalaliMonthLength,
+} from '@/lib/jalali';
 
 function generateRandomKey(): string {
   const bytes = new Uint8Array(12);
@@ -56,6 +65,13 @@ export function AdminMaintenanceTab({
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [assetBase, setAssetBase] = useState('https://charghadhejab.com');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      setAssetBase(window.location.origin);
+    }
+  }, []);
 
   useEffect(() => {
     if (settings.storefrontUx?.maintenance !== undefined) {
@@ -73,7 +89,10 @@ export function AdminMaintenanceTab({
 
   const general = (settings.general || {}) as Record<string, unknown>;
   const footer = (settings.footer || {}) as Record<string, unknown>;
-  const brandName = typeof general.brandName === 'string' && general.brandName.trim() ? general.brandName : 'حجاب‌سرای چارقد';
+  const brandName =
+    typeof general.brandName === 'string' && general.brandName.trim()
+      ? general.brandName
+      : 'حجاب‌سرای چارقد';
   const phone = typeof general.phonePrimary === 'string' ? general.phonePrimary : '';
 
   const socials = useMemo(() => {
@@ -81,14 +100,97 @@ export function AdminMaintenanceTab({
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((item): item is { name?: string; url?: string; isActive?: boolean } =>
-        Boolean(item && typeof item === 'object' && (item as { isActive?: boolean }).isActive !== false && (item as { url?: string }).url),
+        Boolean(
+          item &&
+            typeof item === 'object' &&
+            (item as { isActive?: boolean }).isActive !== false &&
+            (item as { url?: string }).url,
+        ),
       )
       .map((item) => ({ label: item.name || 'شبکه اجتماعی', href: String(item.url || '') }));
   }, [footer.socialLinks]);
 
+  const toggleSocialVisibility = (label: string) => {
+    const key = label.trim().toLowerCase();
+    const exists = form.hiddenSocialNames.some((n) => n.trim().toLowerCase() === key);
+    update({
+      hiddenSocialNames: exists
+        ? form.hiddenSocialNames.filter((n) => n.trim().toLowerCase() !== key)
+        : [...form.hiddenSocialNames, label],
+    });
+  };
+
+  // Jalali Date & Time state derived from form.launchAt
+  const jalaliDt = useMemo(() => isoToJalaliDateTime(form.launchAt), [form.launchAt]);
+  const [currentJY] = useMemo(() => {
+    const now = new Date();
+    return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  }, []);
+  const yearOptions = useMemo(
+    () =>
+      [currentJY, currentJY + 1, currentJY + 2, currentJY + 3].map((y) => ({
+        value: String(y),
+        label: String(y).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+      })),
+    [currentJY],
+  );
+  const monthOptions = useMemo(
+    () => JALALI_MONTHS.map((name, idx) => ({ value: String(idx + 1), label: name })),
+    [],
+  );
+  const dayOptions = useMemo(() => {
+    const len = jalaliMonthLength(jalaliDt.jy, jalaliDt.jm);
+    return Array.from({ length: len }, (_, i) => ({
+      value: String(i + 1),
+      label: (i + 1).toLocaleString('fa-IR'),
+    }));
+  }, [jalaliDt.jy, jalaliDt.jm]);
+  const hourOptions = useMemo(
+    () =>
+      Array.from({ length: 24 }, (_, i) => ({
+        value: String(i),
+        label: String(i).padStart(2, '0').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+      })),
+    [],
+  );
+  const minuteOptions = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => i * 5).map((m) => ({
+        value: String(m),
+        label: String(m).padStart(2, '0').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+      })),
+    [],
+  );
+
+  const setJalaliPart = (patch: Partial<typeof jalaliDt>) => {
+    const next = { ...jalaliDt, ...patch };
+    update({ launchAt: jalaliDateTimeToIso(next), showTimer: true });
+  };
+
+  const setRelativeLaunch = (hoursAhead: number, morning?: boolean) => {
+    const d = new Date(Date.now() + hoursAhead * 3600 * 1000);
+    if (morning) {
+      d.setHours(9, 0, 0, 0);
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    update({
+      launchAt: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      showTimer: true,
+    });
+  };
+
   const previewHtml = useMemo(
-    () => renderMaintenanceHtml({ settings: form, brandName, phone, socials, apiBase, isPreview: true }),
-    [form, brandName, phone, socials, apiBase],
+    () =>
+      renderMaintenanceHtml({
+        settings: form,
+        brandName,
+        phone,
+        socials,
+        apiBase,
+        assetBase,
+        isPreview: true,
+      }),
+    [form, brandName, phone, socials, apiBase, assetBase],
   );
 
   const previewUrl = previewKey
@@ -99,12 +201,8 @@ export function AdminMaintenanceTab({
     setSaving(true);
     try {
       let nextHash = form.previewKeyHash;
-      let nextKey = previewKey;
-      if (nextKey.trim()) {
-        nextHash = await sha256Hex(nextKey.trim());
-      } else {
-        nextHash = '';
-      }
+      const nextKey = previewKey.trim();
+      nextHash = nextKey ? await sha256Hex(nextKey) : '';
 
       const nextMaint: MaintenanceSettings = { ...form, previewKeyHash: nextHash };
       const nextUx: Record<string, unknown> = {
@@ -118,7 +216,7 @@ export function AdminMaintenanceTab({
       });
       if (!resUx.ok) throw new Error('ux');
 
-      const nextPrivate = { previewKey: nextKey.trim() };
+      const nextPrivate = { previewKey: nextKey };
       const resPriv = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -195,36 +293,50 @@ export function AdminMaintenanceTab({
           </div>
         </div>
 
-        {/* Big On/Off Switch */}
-        <label
-          className={`flex cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 transition ${
+        {/* Clear Animated Toggle Switch */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 transition ${
             form.enabled ? 'border-rose-300 bg-rose-50/70' : 'border-emerald-200 bg-emerald-50/60'
           }`}
         >
-          <span className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={form.enabled}
-              onChange={(e) => update({ enabled: e.target.checked })}
-              className="h-5 w-5 accent-rose-600"
-            />
-            <span>
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={form.enabled}
+              aria-label="تغییر وضعیت بستن سایت برای کاربران عمومی"
+              onClick={() => update({ enabled: !form.enabled })}
+              className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors ${
+                form.enabled ? 'bg-rose-600' : 'bg-stone-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+                  form.enabled ? '-translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+            <div>
               <b className="block text-sm text-stone-900">
-                {form.enabled ? 'سایت برای کاربران عمومی بسته است (حالت تعمیر فعال)' : 'سایت برای همه کاربران باز است'}
+                {form.enabled
+                  ? 'سایت برای کاربران عمومی بسته است (حالت تعمیر فعال)'
+                  : 'سایت برای همه کاربران باز است'}
               </b>
               <span className="mt-0.5 block text-[11px] text-stone-600">
-                پنل مدیریت (/admin) و صفحه ورود همیشه باز می‌مانند تا هیچ‌وقت قفل نشوید.
+                {form.enabled
+                  ? 'برای بازگشایی سایت کلید را خاموش و ذخیره کنید.'
+                  : 'با روشن کردن این کلید و ذخیره، فقط مدیران واردشده صفحات سایت را می‌بینند.'}
               </span>
-            </span>
-          </span>
+            </div>
+          </div>
           <span
             className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-black ${
               form.enabled ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
             }`}
           >
-            {form.enabled ? 'بسته' : 'باز'}
+            {form.enabled ? 'بسته (تعمیر)' : 'باز برای عموم'}
           </span>
-        </label>
+        </div>
 
         {/* Mode & Theme & Retry-After */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -255,7 +367,7 @@ export function AdminMaintenanceTab({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-stone-800">زمان پیشنهادی بازگشت گوگل (Retry-After)</span>
+            <span className="mb-1.5 block text-xs font-bold text-stone-800">زمان بازگشت گوگل (Retry-After)</span>
             <CustomSelect
               aria-label="زمان Retry-After"
               value={String(form.retryAfterSeconds)}
@@ -271,7 +383,7 @@ export function AdminMaintenanceTab({
           </div>
         </div>
 
-        {/* Title / Message / Launch Time */}
+        {/* Badge / Title / Message */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-bold text-stone-800">تیتر اصلی صفحه</label>
@@ -284,13 +396,13 @@ export function AdminMaintenanceTab({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-stone-800">تاریخ و ساعت بازگشایی (برای تایمر معکوس)</label>
+            <label className="mb-1.5 block text-xs font-bold text-stone-800">متن نشان بالای تیتر (اختیاری)</label>
             <input
-              type="datetime-local"
-              dir="ltr"
-              value={form.launchAt}
-              onChange={(e) => update({ launchAt: e.target.value })}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              type="text"
+              value={form.badgeText}
+              onChange={(e) => update({ badgeText: e.target.value })}
+              placeholder={form.mode === 'coming_soon' ? 'به‌زودی رونمایی می‌شود' : 'در حال تعمیر و به‌روزرسانی'}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
 
@@ -305,27 +417,200 @@ export function AdminMaintenanceTab({
           </div>
         </div>
 
-        {/* Feature toggles */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { key: 'showTimer' as const, label: 'نمایش شمارش معکوس' },
-            { key: 'showSocial' as const, label: 'دکمه‌های تماس و شبکه‌ها' },
-            { key: 'showNewsletter' as const, label: 'کادر «خبرم کن» هنگام بازگشایی' },
-            { key: 'allowTrackOrder' as const, label: 'باز ماندن پیگیری سفارش و درگاه' },
-          ].map((item) => (
-            <label
-              key={item.key}
-              className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50/70 px-3 py-2.5 text-xs font-bold text-stone-800"
-            >
+        {/* Jalali Countdown Date/Time Picker */}
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-black text-stone-900">
               <input
                 type="checkbox"
-                checked={form[item.key]}
-                onChange={(e) => update({ [item.key]: e.target.checked })}
+                checked={form.showTimer}
+                onChange={(e) => update({ showTimer: e.target.checked })}
                 className="h-4 w-4 accent-[var(--brand-primary)]"
               />
-              <span>{item.label}</span>
+              <Calendar className="h-4 w-4 text-[var(--brand-primary)]" />
+              <span>نمایش شمارش معکوس (تاریخ شمسی)</span>
             </label>
-          ))}
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <button type="button" onClick={() => setRelativeLaunch(1)} className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-700 hover:border-[var(--brand-primary)]">+۱ ساعت</button>
+              <button type="button" onClick={() => setRelativeLaunch(6)} className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-700 hover:border-[var(--brand-primary)]">+۶ ساعت</button>
+              <button type="button" onClick={() => setRelativeLaunch(24, true)} className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-700 hover:border-[var(--brand-primary)]">فردا صبح</button>
+              <button type="button" onClick={() => setRelativeLaunch(72, true)} className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-700 hover:border-[var(--brand-primary)]">+۳ روز</button>
+              {form.launchAt && (
+                <button type="button" onClick={() => update({ launchAt: '' })} className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 font-bold text-rose-600 hover:bg-rose-50">پاک کردن</button>
+              )}
+            </div>
+          </div>
+
+          {form.showTimer && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold text-stone-600">روز</span>
+                  <CustomSelect aria-label="روز شمسی" value={String(jalaliDt.jd)} onChange={(v) => setJalaliPart({ jd: Number(v) })} options={dayOptions} />
+                </div>
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold text-stone-600">ماه</span>
+                  <CustomSelect aria-label="ماه شمسی" value={String(jalaliDt.jm)} onChange={(v) => setJalaliPart({ jm: Number(v) })} options={monthOptions} />
+                </div>
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold text-stone-600">سال</span>
+                  <CustomSelect aria-label="سال شمسی" value={String(jalaliDt.jy)} onChange={(v) => setJalaliPart({ jy: Number(v) })} options={yearOptions} />
+                </div>
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold text-stone-600">ساعت</span>
+                  <CustomSelect aria-label="ساعت" value={String(jalaliDt.hour)} onChange={(v) => setJalaliPart({ hour: Number(v) })} options={hourOptions} />
+                </div>
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold text-stone-600">دقیقه</span>
+                  <CustomSelect aria-label="دقیقه" value={String(Math.floor(jalaliDt.minute / 5) * 5)} onChange={(v) => setJalaliPart({ minute: Number(v) })} options={minuteOptions} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-stone-600">عنوان بالای شمارش معکوس</label>
+                  <input
+                    type="text"
+                    value={form.timerHeading}
+                    onChange={(e) => update({ timerHeading: e.target.value })}
+                    className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <div className="w-full rounded-xl border border-pink-100 bg-pink-50/60 px-3 py-2 text-[11px] font-bold text-stone-800">
+                    {form.launchAt ? `زمان انتخاب‌شده: ${formatJalaliDisplay(form.launchAt)}` : 'تاریخی انتخاب نشده — برای نمایش در پیش‌نمایش از دکمه‌های بالا استفاده کنید.'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Contact & Social Buttons Customization */}
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-black text-stone-900">
+              <input
+                type="checkbox"
+                checked={form.showSocial}
+                onChange={(e) => update({ showSocial: e.target.checked })}
+                className="h-4 w-4 accent-[var(--brand-primary)]"
+              />
+              <span>نمایش دکمه‌های شبکه‌های اجتماعی</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-black text-stone-900">
+              <input
+                type="checkbox"
+                checked={form.showPhone}
+                onChange={(e) => update({ showPhone: e.target.checked })}
+                className="h-4 w-4 accent-[var(--brand-primary)]"
+              />
+              <span>نمایش دکمه تماس تلفنی</span>
+            </label>
+          </div>
+          {form.showSocial && socials.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {socials.map((s) => {
+                const hidden = form.hiddenSocialNames.some(
+                  (n) => n.trim().toLowerCase() === s.label.trim().toLowerCase(),
+                );
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => toggleSocialVisibility(s.label)}
+                    className={`cursor-pointer rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                      hidden
+                        ? 'border-stone-200 bg-white text-stone-400 line-through'
+                        : 'border-pink-200 bg-pink-50 text-[var(--brand-primary)]'
+                    }`}
+                  >
+                    {hidden ? 'مخفی: ' : '✓ '}
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Newsletter / Notify-Me Box Customization */}
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-black text-stone-900">
+            <input
+              type="checkbox"
+              checked={form.showNewsletter}
+              onChange={(e) => update({ showNewsletter: e.target.checked })}
+              className="h-4 w-4 accent-[var(--brand-primary)]"
+            />
+            <span>نمایش کادر «خبرم کن» هنگام بازگشایی</span>
+          </label>
+          {form.showNewsletter && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-600">متن راهنمای کادر</label>
+                <input
+                  type="text"
+                  value={form.newsletterPlaceholder}
+                  onChange={(e) => update({ newsletterPlaceholder: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-600">متن دکمه</label>
+                <input
+                  type="text"
+                  value={form.newsletterButtonText}
+                  onChange={(e) => update({ newsletterButtonText: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-600">پیام موفقیت پس از ثبت</label>
+                <input
+                  type="text"
+                  value={form.newsletterSuccessText}
+                  onChange={(e) => update({ newsletterSuccessText: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Access Links Customization */}
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4 md:grid-cols-3">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800">
+            <input
+              type="checkbox"
+              checked={form.allowTrackOrder}
+              onChange={(e) => update({ allowTrackOrder: e.target.checked })}
+              className="h-4 w-4 accent-[var(--brand-primary)]"
+            />
+            <span>باز ماندن پیگیری سفارش و درگاه</span>
+          </label>
+          {form.allowTrackOrder ? (
+            <div>
+              <input
+                type="text"
+                value={form.trackOrderLabel}
+                onChange={(e) => update({ trackOrderLabel: e.target.value })}
+                placeholder="عنوان لینک پیگیری سفارش"
+                className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+              />
+            </div>
+          ) : (
+            <div />
+          )}
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800">
+            <input
+              type="checkbox"
+              checked={form.showAdminLink}
+              onChange={(e) => update({ showAdminLink: e.target.checked })}
+              className="h-4 w-4 accent-[var(--brand-primary)]"
+            />
+            <span>نمایش لینک «ورود مدیر فروشگاه»</span>
+          </label>
         </div>
 
         {/* Secret Preview Link */}
@@ -403,7 +688,7 @@ export function AdminMaintenanceTab({
             title="پیش‌نمایش صفحه تعمیر"
             srcDoc={previewHtml}
             sandbox="allow-scripts"
-            className={`h-[520px] rounded-xl border border-stone-200 bg-white transition-all ${
+            className={`h-[640px] rounded-xl border border-stone-200 bg-white transition-all ${
               previewDevice === 'mobile' ? 'w-[375px] max-w-full' : 'w-full'
             }`}
           />

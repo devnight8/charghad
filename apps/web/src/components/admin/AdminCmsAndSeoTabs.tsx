@@ -481,9 +481,10 @@ export function AdminSeoStudioTab({
               dir="ltr"
               value={gscCode}
               onChange={(e) => setGscCode(e.target.value)}
-              placeholder="google-site-verification=..."
+              placeholder="فقط مقدار داخل content=&quot;...&quot; (بدون google-site-verification=)"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
+            <p className="mt-1 text-[11px] text-stone-400">مثال: فقط کد داخل <span dir="ltr" className="font-mono">content=&quot;...&quot;</span> را وارد کنید.</p>
           </div>
 
           <div>

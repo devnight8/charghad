@@ -8,6 +8,8 @@ import { fetchSiteSeo, fetchSiteSettings } from '@/lib/site-seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
 
+export const revalidate = 60;
+
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await fetchSiteSeo();
   const title = seo.siteTitle?.trim() || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری';

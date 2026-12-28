@@ -4,6 +4,8 @@ import { fetchLiveProducts } from '@/lib/api';
 import { FALLBACK_PRODUCTS } from '@/lib/catalog';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: 'مجله مد، استایل و حجاب چارقد | راهنمای خرید چادر و عبا',
   description:
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 export default async function MagazinePage() {
   const [articles, featuredProducts] = await Promise.all([
     fetchMagazineArticles(),
-    fetchLiveProducts({ sort: 'popular', limit: 3 }, FALLBACK_PRODUCTS.slice(0, 3)).catch(
+    fetchLiveProducts({ sort: 'popular', limit: 3 }, FALLBACK_PRODUCTS.slice(0, 3), 300).catch(
       () => FALLBACK_PRODUCTS.slice(0, 3),
     ),
   ]);

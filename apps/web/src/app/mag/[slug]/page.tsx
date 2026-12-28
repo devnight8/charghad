@@ -4,6 +4,8 @@ import { ArticleDetailClient } from '@/components/magazine/ArticleDetailClient';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 import { fetchMagazineArticle, fetchMagazineArticles } from '@/lib/magazine-api';
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

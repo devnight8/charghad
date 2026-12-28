@@ -70,7 +70,7 @@ function mapArticle(post: PublicMagazineArticle): MagazineArticle {
 
 export async function fetchMagazineArticles(): Promise<MagazineArticle[]> {
   try {
-    const result = await readStorefront<PublicMagazineArticle[]>('articles', '/site-config/articles', { revalidate: 30 });
+    const result = await readStorefront<PublicMagazineArticle[]>('articles', '/site-config/articles', { revalidate: 300 });
     return result.ok ? result.data.map(mapArticle) : MAGAZINE_ARTICLES;
   } catch {
     return MAGAZINE_ARTICLES;
@@ -80,7 +80,7 @@ export async function fetchMagazineArticles(): Promise<MagazineArticle[]> {
 export const fetchMagazineArticle = cache(async function fetchMagazineArticle(slug: string): Promise<MagazineArticle | undefined> {
   const fallback = getArticleBySlug(slug);
   try {
-    const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug));
+    const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug), { revalidate: 300 });
     if (!result.ok) return fallback ?? (result.status === 404 ? undefined : undefined);
     return mapArticle(result.data);
   } catch {

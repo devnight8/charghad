@@ -13,7 +13,7 @@ interface SiteSeoSettings {
 }
 
 export const fetchSiteSettings = cache(async () => {
-  const result = await readStorefront<{ settings?: Record<string, Record<string, unknown>> }>('settings', '/site-config', { revalidate: 30 });
+  const result = await readStorefront<{ settings?: Record<string, Record<string, unknown>> }>('settings', '/site-config', { revalidate: 120 });
   return result.ok ? result.data?.settings : undefined;
 });
 

@@ -9,6 +9,8 @@ import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 const loadProduct = cache(fetchLiveProductBySlug);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
+export const revalidate = 60;
+
 function stripHtmlForSeo(input?: string | null): string {
   if (!input) return '';
   return input

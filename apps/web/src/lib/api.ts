@@ -140,6 +140,7 @@ function categoryResult(data: StoreCategory & { isActive?: boolean }, slug: stri
 
 export async function fetchLiveCategoryBySlug(slug: string): Promise<CategoryResult> {
   const result = await readStorefront<StoreCategory>('category', '/categories/' + encodeURIComponent(slug), {
+    revalidate: 120,
     budgetMs: 3500,
     signal: typeof window !== 'undefined' ? AbortSignal.timeout?.(10000) : undefined,
   });
@@ -151,7 +152,7 @@ export async function fetchLiveCategoryBySlug(slug: string): Promise<CategoryRes
 
   // Only a positive match is useful: not every category is featured.
   const index = await readStorefront<StoreCategory[]>('category-index', '/categories?featured=true', {
-    revalidate: 60, budgetMs: 2500,
+    revalidate: 120, budgetMs: 2500,
     signal: typeof window !== 'undefined' ? AbortSignal.timeout?.(6000) : undefined,
   });
   if (index.ok && Array.isArray(index.data)) {
@@ -177,6 +178,7 @@ export interface LiveCategoryNode {
 
 async function requestCategories(suffix: string): Promise<LiveCategoryNode[] | null> {
   const result = await readStorefront<LiveCategoryNode[] | LiveCategoryNode>('category-index', '/categories' + suffix, {
+    revalidate: 120,
     signal: AbortSignal.timeout?.(suffix ? 5000 : 10000),
   });
   if (!result.ok) return null;
@@ -251,12 +253,20 @@ type ProductQuery = {
   limit?: number;
 };
 
-export async function fetchLiveProducts(params?: ProductQuery, fallback: StoreProduct[] = FALLBACK_PRODUCTS) {
-  return (await fetchCatalogProducts(params)) ?? fallback;
+export async function fetchLiveProducts(
+  params?: ProductQuery,
+  fallback: StoreProduct[] = FALLBACK_PRODUCTS,
+  revalidate?: number,
+) {
+  return (await fetchCatalogProducts(params, undefined, revalidate)) ?? fallback;
 }
 
 // An empty catalog is a valid result. Keep it distinct from a failed request.
-export async function fetchCatalogProducts(params?: ProductQuery, signal?: AbortSignal): Promise<StoreProduct[] | null> {
+export async function fetchCatalogProducts(
+  params?: ProductQuery,
+  signal?: AbortSignal,
+  revalidate?: number,
+): Promise<StoreProduct[] | null> {
   try {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
@@ -270,7 +280,11 @@ export async function fetchCatalogProducts(params?: ProductQuery, signal?: Abort
     if (params?.sort) qs.set('sort', params.sort);
     qs.set('limit', String(params?.limit || 48));
 
-    const result = await readStorefront<{ items: ApiProductRaw[] }>('products', '/products?' + qs, { signal, budgetMs: 4000 });
+    const result = await readStorefront<{ items: ApiProductRaw[] }>('products', '/products?' + qs, {
+      signal,
+      budgetMs: 4000,
+      revalidate,
+    });
     if (!result.ok || !Array.isArray(result.data?.items)) return null;
     return result.data.items.map(mapApiProduct);
   } catch {
@@ -303,7 +317,7 @@ export type TagResult =
 export async function fetchLiveTags(opts?: { indexable?: boolean }): Promise<StoreTag[]> {
   try {
     const qs = opts?.indexable ? '?indexable=true' : '';
-    const result = await readStorefront<StoreTag[]>('tags', `/tags${qs}`, { budgetMs: 4000 });
+    const result = await readStorefront<StoreTag[]>('tags', `/tags${qs}`, { revalidate: 120, budgetMs: 4000 });
     return result.ok && Array.isArray(result.data) ? result.data : [];
   } catch {
     return [];
@@ -312,7 +326,7 @@ export async function fetchLiveTags(opts?: { indexable?: boolean }): Promise<Sto
 
 export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
   try {
-    const result = await readStorefront<StoreTag>('tag', `/tags/${encodeURIComponent(slug)}`, { budgetMs: 4000 });
+    const result = await readStorefront<StoreTag>('tag', `/tags/${encodeURIComponent(slug)}`, { revalidate: 120, budgetMs: 4000 });
     if (result.ok && result.data?.id) return { status: 'found', tag: result.data };
     if (!result.ok && result.status === 404) return { status: 'missing' };
     return { status: 'unavailable' };
@@ -323,7 +337,9 @@ export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
 
 export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
   try {
-    const result = await readStorefront<ApiProductRaw>('product', '/products/' + encodeURIComponent(slug));
+    const result = await readStorefront<ApiProductRaw>('product', '/products/' + encodeURIComponent(slug), {
+      revalidate: 60,
+    });
     if (result.ok && result.data?.id) return mapApiProduct(result.data);
   } catch {
     // fallback below

@@ -4,6 +4,8 @@ import { Award, CheckCircle2, HeartHandshake, Scissors, ShieldCheck, Sparkles } 
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 import { fetchPageContent } from '@/lib/page-content-api';
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: 'درباره حجاب‌سرای چارقد | داستان برند و کیفیت دوخت مزونی',
   description:

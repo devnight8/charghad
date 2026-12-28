@@ -4,6 +4,8 @@ import { ArrowRightLeft, CheckCircle2, Clock, PackageCheck, ShieldCheck, Wallet 
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 import { fetchPageContent } from '@/lib/page-content-api';
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: 'شرایط تعویض سایز و مرجوعی | حجاب‌سرای چارقد',
   description:

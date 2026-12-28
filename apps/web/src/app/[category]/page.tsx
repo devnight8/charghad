@@ -7,6 +7,8 @@ import { CategoryLoader } from '@/components/shop/CategoryLoader';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 const loadCategory = cache(fetchLiveCategoryBySlug);
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }) {
   const result = await loadCategory((await params).category);
   if (result.status === 'missing') return { robots: { index: false } };
@@ -43,6 +45,6 @@ export default async function CategoryPage({
   if (result.status === 'missing') notFound();
   if (result.status === 'unavailable') return <CategoryLoader key={slug} slug={slug} />;
 
-  const products = await fetchCatalogProducts({ category: slug, limit: 48 });
+  const products = await fetchCatalogProducts({ category: slug, limit: 48 }, undefined, 120);
   return <CategoryContent category={result.category} products={products} />;
 }

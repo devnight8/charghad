@@ -9,6 +9,8 @@ import { CategorySeoSection } from '@/components/shop/CategorySeoSection';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 const loadTag = cache(fetchLiveTagBySlug);
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const result = await loadTag((await params).slug);
   if (result.status === 'missing') return { robots: { index: false } };
@@ -59,7 +61,7 @@ export default async function TagPage({
   }
 
   const { tag } = result;
-  const products = (await fetchCatalogProducts({ tag: slug, limit: 48 })) ?? [];
+  const products = (await fetchCatalogProducts({ tag: slug, limit: 48 }, undefined, 120)) ?? [];
   const heading = tag.seoH1?.trim() || tag.name;
 
   const breadcrumbSchema = {

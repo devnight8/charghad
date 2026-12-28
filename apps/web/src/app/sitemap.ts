@@ -47,12 +47,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const liveProducts = await fetchLiveProducts({ limit: 500 }, []).catch(() => []);
-  const productRoutes: MetadataRoute.Sitemap = liveProducts.map((prod) => ({
-    url: `${SITE_URL}/product/${prod.slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  const productRoutes: MetadataRoute.Sitemap = liveProducts.map((prod) => {
+    const rawImgs = Array.isArray(prod.gallery) && prod.gallery.length > 0 ? prod.gallery : prod.imageUrl ? [prod.imageUrl] : [];
+    const images = Array.from(
+      new Set(
+        rawImgs
+          .filter((u): u is string => typeof u === 'string' && u.trim().length > 0 && !/\.(mp4|webm|mov)(\?|$)/i.test(u))
+          .map((u) => (/^https?:\/\//i.test(u) ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`)),
+      ),
+    ).slice(0, 8);
+    const updatedRaw = (prod as { updatedAt?: string | null }).updatedAt;
+    const lastMod = updatedRaw ? new Date(updatedRaw) : now;
+    return {
+      url: `${SITE_URL}/product/${prod.slug}`,
+      lastModified: Number.isNaN(lastMod.getTime()) ? now : lastMod,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+      ...(images.length > 0 ? { images } : {}),
+    };
+  });
 
   const articleRoutes: MetadataRoute.Sitemap = (await fetchMagazineArticles()).map((art) => ({
     url: `${SITE_URL}/mag/${art.slug}`,

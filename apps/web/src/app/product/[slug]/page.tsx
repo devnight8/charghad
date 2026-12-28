@@ -37,9 +37,11 @@ export async function generateMetadata({
   return {
     title: product.seoTitle || product.title,
     description: cleanDesc,
+    alternates: { canonical: `/product/${product.slug}` },
     openGraph: {
       title: product.seoTitle || product.title,
       description: cleanDesc || product.title,
+      url: `${SITE_URL}/product/${product.slug}`,
       images: [product.imageUrl],
     },
   };
@@ -75,10 +77,41 @@ export default async function ProductPage({
       url: `${SITE_URL}/product/${product.slug}`,
       priceCurrency: 'IRR',
       ...(product.basePrice > 0 ? { price: product.basePrice * 10 } : {}),
+      priceValidUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       availability:
         product.totalStock > 0 && product.basePrice > 0
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IR',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+      },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IR',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 1,
+            maxValue: 2,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 2,
+            maxValue: 5,
+            unitCode: 'DAY',
+          },
+        },
+      },
     },
     ...(product.ratingCount > 0
       ? {

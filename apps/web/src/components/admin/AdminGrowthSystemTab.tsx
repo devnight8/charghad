@@ -41,7 +41,7 @@ const DEFAULT_LOYALTY: LoyaltyConfig = {
   birthdayDiscountPercent: 10,
   birthdayCouponCode: 'TAVALOD',
   birthdayMessage: 'تولدتون مبارک %name% عزیز! هدیه حجاب‌سرای چارقد برای شما: %percent%٪ تخفیف با کد %code%',
-  reorderMessage: 'سلام %name% عزیز، دلتنگ حضور شما در حجاب‌سرای چارقد هستیم! مدل‌های جدید فصل را ببینید: https://v2.charghadhejab.com/shop',
+  reorderMessage: 'سلام %name% عزیز، دلتنگ حضور شما در حجاب‌سرای چارقد هستیم! مدل‌های جدید فصل را ببینید: https://charghadhejab.com/shop',
 };
 
 interface SmsLogItem {

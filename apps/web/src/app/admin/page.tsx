@@ -2532,6 +2532,26 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
           {/* Animated Tab Content */}
           <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+            {siteSettings?.seo &&
+              typeof siteSettings.seo === 'object' &&
+              (siteSettings.seo as { siteWideNoIndex?: boolean }).siteWideNoIndex === true &&
+              activeTab !== 'seo-studio' && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-xs text-amber-900 shadow-2xs">
+                  <div className="flex items-center gap-2 font-bold">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      وضعیت ایندکس کل سایت روی <strong>Noindex</strong> است (گوگل فعلاً صفحات را ایندکس نمی‌کند).
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('seo-studio')}
+                    className="cursor-pointer rounded-xl bg-white px-3 py-1.5 font-bold text-amber-900 ring-1 ring-amber-300 transition hover:bg-amber-100"
+                  >
+                    مدیریت سئوی سایت
+                  </button>
+                </div>
+              )}
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

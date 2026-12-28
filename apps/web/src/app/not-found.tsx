@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { Home, ShoppingBag, ArrowRight, Sparkles } from 'lucide-react';
+import { NotFoundBeacon } from '@/components/shared/NotFoundBeacon';
 
 export default function NotFound() {
   return (
     <main className="relative flex min-h-[72vh] items-center justify-center overflow-hidden bg-gradient-to-b from-[#FAFAF9] via-pink-50/35 to-[#FAFAF9] px-4 py-20">
+      <NotFoundBeacon />
       <div className="pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full bg-[var(--brand-primary)]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
 

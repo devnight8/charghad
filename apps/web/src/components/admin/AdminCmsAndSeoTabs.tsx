@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import {
   ArrowDown,
   ArrowUp,
@@ -340,7 +341,35 @@ export function AdminSeoStudioTab({
           </button>
         </div>
 
-        <SerpPreviewCard title={siteTitle} description={metaDescription} slugPath="/" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <SerpPreviewCard title={siteTitle} description={metaDescription} slugPath="/" />
+          {/* Open Graph / Telegram / WhatsApp Share Preview */}
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50">
+            <div className="border-b border-stone-200/80 px-3 py-1.5 text-[10px] font-bold text-stone-500">
+              پیش‌نمایش اشتراک‌گذاری (تلگرام / واتساپ / Open Graph)
+            </div>
+            <div className="flex gap-3 p-3">
+              {ogImage ? (
+                <img
+                  src={ogImage}
+                  alt="OG"
+                  className="h-20 w-28 shrink-0 rounded-xl border border-stone-200 bg-white object-cover"
+                />
+              ) : (
+                <div className="flex h-20 w-28 shrink-0 items-center justify-center rounded-xl bg-stone-200 text-[10px] font-bold text-stone-500">
+                  بدون تصویر
+                </div>
+              )}
+              <div className="min-w-0 space-y-1">
+                <div className="text-[10px] font-bold text-sky-600" dir="ltr">charghadhejab.com</div>
+                <div className="line-clamp-1 text-xs font-black text-stone-900">{siteTitle || 'حجاب‌سرای چارقد'}</div>
+                <p className="line-clamp-2 text-[11px] leading-4 text-stone-500">
+                  {metaDescription || 'توضیحات متا در اینجا نمایش داده می‌شود.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4">
           <legend className="px-2 text-sm font-black text-stone-900">وضعیت ایندکس کل سایت</legend>
@@ -497,6 +526,9 @@ export function AdminSeoStudioTab({
           )}
         </div>
       </div>
+
+      {/* SEO Audit, Bulk Meta/Alt Editor & 404 Tracker */}
+      <AdminSeoAuditSuite apiBase={apiBase} token={token} onRedirectsChanged={onRefresh} />
     </div>
   );
 }

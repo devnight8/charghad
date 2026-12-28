@@ -7,6 +7,8 @@ interface SiteSeoSettings {
   metaDescription?: string;
   ogImage?: string;
   gscCode?: string;
+  gaId?: string;
+  robotsTxt?: string;
   siteWideNoIndex?: boolean;
 }
 

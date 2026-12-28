@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Eye, FolderTree, Package, RotateCcw, Save, Sparkles, Tag } from 'lucide-react';
+import { Eye, FolderTree, Package, RotateCcw, Sparkles, Tag } from 'lucide-react';
 import {
   buildSeoDescription,
   buildSeoTitle,
@@ -92,15 +92,13 @@ function charBadgeClass(len: number, maxGood: number, maxWarn: number): string {
 export function AdminSeoTemplatesSection({
   templates,
   titleTemplate,
-  saving,
   onChange,
-  onSave,
 }: {
   templates: SeoTemplatesConfig;
   titleTemplate: string;
-  saving: boolean;
+  saving?: boolean;
   onChange: (next: SeoTemplatesConfig) => void;
-  onSave: () => void;
+  onSave?: () => void;
 }) {
   const [activeEntity, setActiveEntity] = useState<EntityKey>('products');
   const current = templates[activeEntity];
@@ -151,15 +149,6 @@ export function AdminSeoTemplatesSection({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>پاک کردن این تب</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onSave}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>{saving ? 'در حال ذخیره...' : 'ذخیره الگوها'}</span>
           </button>
         </div>
       </div>

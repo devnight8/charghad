@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -539,6 +540,15 @@ export function BulkStockTab({
           </tbody>
         </table>
       </div>
+      <AdminStickySaveBar
+        hideWhenClean
+        isDirty={dirtyIds.length > 0}
+        saving={saving}
+        disabled={syncingAll}
+        label={`ذخیره موجودی (${dirtyIds.length.toLocaleString('fa-IR')})`}
+        dirtyLabel={`${dirtyIds.length.toLocaleString('fa-IR')} تغییر قیمت/موجودی ذخیره‌نشده دارید`}
+        onSave={() => void handleSaveBulk()}
+      />
     </div>
   );
 }

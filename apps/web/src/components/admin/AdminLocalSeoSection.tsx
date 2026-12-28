@@ -1,19 +1,17 @@
 'use client';
 
-import { Clock, ExternalLink, MapPin, Phone, Save, Store } from 'lucide-react';
+import { Clock, ExternalLink, MapPin, Phone, Store } from 'lucide-react';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { LocalBusinessSettings } from '@/lib/local-seo';
 
 export function AdminLocalSeoSection({
   value,
-  saving,
   onChange,
-  onSave,
 }: {
   value: LocalBusinessSettings;
-  saving: boolean;
+  saving?: boolean;
   onChange: (next: LocalBusinessSettings) => void;
-  onSave: () => void;
+  onSave?: () => void;
 }) {
   const update = (patch: Partial<LocalBusinessSettings>) => onChange({ ...value, ...patch });
 
@@ -29,16 +27,6 @@ export function AdminLocalSeoSection({
             اطلاعات فروشگاه حضوری را وارد کنید تا اسکیمای رسمی LocalBusiness روی صفحه اصلی و تماس با ما قرار بگیرد.
           </p>
         </div>
-
-        <button
-          type="button"
-          disabled={saving}
-          onClick={onSave}
-          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50"
-        >
-          <Save className="h-3.5 w-3.5" />
-          <span>{saving ? 'در حال ذخیره...' : 'ذخیره سئوی محلی'}</span>
-        </button>
       </div>
 
       <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-900">

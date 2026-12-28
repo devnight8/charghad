@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Plus, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   ChadorModelRow,
   DEFAULT_UX_SETTINGS,
@@ -683,6 +684,22 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh, onOpen
           </div>
         </div>
       </section>
+
+      <AdminStickySaveBar
+        saving={saving}
+        label="ذخیره تنظیمات UX"
+        onSave={handleSave}
+        secondaryAction={
+          <button
+            type="button"
+            onClick={() => setForm(DEFAULT_UX_SETTINGS)}
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold text-stone-600 hover:bg-stone-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>پیش‌فرض</span>
+          </button>
+        }
+      />
     </div>
   );
 }

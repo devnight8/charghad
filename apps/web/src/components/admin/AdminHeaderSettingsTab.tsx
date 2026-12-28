@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   ArrowDown,
   ArrowUp,
@@ -506,7 +507,7 @@ export function AdminHeaderSettingsTab({
   ];
 
   return (
-    <form onSubmit={handleSave} className="space-y-5" dir="rtl">
+    <form id="admin-header-settings-form" onSubmit={handleSave} className="space-y-5" dir="rtl">
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
           <div>
@@ -968,6 +969,16 @@ export function AdminHeaderSettingsTab({
           </div>
         </div>
       )}
+
+      <AdminStickySaveBar
+        saving={saving}
+        formId="admin-header-settings-form"
+        label="ذخیره تنظیمات سربرگ و منو"
+        onSave={() => {
+          const el = document.getElementById('admin-header-settings-form') as HTMLFormElement | null;
+          el?.requestSubmit();
+        }}
+      />
     </form>
   );
 }

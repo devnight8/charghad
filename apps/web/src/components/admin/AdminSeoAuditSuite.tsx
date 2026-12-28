@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   buildSeoDescription,
   buildSeoTitle,
@@ -1013,6 +1014,15 @@ export function AdminSeoAuditSuite({
               </table>
             )}
           </div>
+          <AdminStickySaveBar
+            hideWhenClean
+            enableShortcut={false}
+            isDirty={totalDirty > 0}
+            saving={savingBulk}
+            label={`ذخیره تغییرات سئو (${totalDirty.toLocaleString('fa-IR')})`}
+            dirtyLabel={`${totalDirty.toLocaleString('fa-IR')} ردیف متا/Alt تغییر کرده است`}
+            onSave={() => void handleSaveBulk()}
+          />
         </div>
         );
       })() : (

@@ -11,7 +11,6 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-  Save,
   Search,
   Sparkles,
   Trash2,
@@ -44,16 +43,14 @@ export function AdminSeoCanonicalsSection({
   apiBase,
   token,
   value,
-  saving,
   onChange,
-  onSave,
 }: {
   apiBase: string;
   token: string;
   value: ProductCanonicalSettings;
-  saving: boolean;
+  saving?: boolean;
   onChange: (next: ProductCanonicalSettings) => void;
-  onSave: (override?: ProductCanonicalSettings) => void;
+  onSave?: (override?: ProductCanonicalSettings) => void;
 }) {
   const [products, setProducts] = useState<CanonicalProductLite[]>([]);
   const [loading, setLoading] = useState(false);
@@ -171,7 +168,7 @@ export function AdminSeoCanonicalsSection({
       groupMasters: { ...value.groupMasters, [baseKey]: group.masterSlug },
     };
     onChange(next);
-    toast.success(`گروه «${group.baseTitle}» در پیش‌نمایش تنظیم شد؛ دکمه ذخیره را بزنید.`);
+    toast.success(`گروه «${group.baseTitle}» در پیش‌نمایش تنظیم شد؛ دکمه ذخیره پایین صفحه را بزنید.`);
   };
 
   const clearGroupOverrides = (baseKey: string) => {
@@ -214,7 +211,7 @@ export function AdminSeoCanonicalsSection({
     setManualChild('');
     setManualTargetSlug('');
     setManualCustomUrl('');
-    toast.success('قانون دستی اضافه شد؛ برای اعمال نهایی «ذخیره کنونیکال‌ها» را بزنید.');
+    toast.success('قانون دستی اضافه شد؛ برای اعمال نهایی دکمه ذخیره پایین صفحه را بزنید.');
   };
 
   const removeOverride = (childSlug: string) => {
@@ -246,15 +243,6 @@ export function AdminSeoCanonicalsSection({
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>تحلیل مجدد</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => onSave(value)}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>{saving ? 'در حال ذخیره...' : 'ذخیره کنونیکال‌ها'}</span>
           </button>
         </div>
       </div>

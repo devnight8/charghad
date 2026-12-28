@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   DEFAULT_MAINTENANCE_SETTINGS,
   renderMaintenanceHtml,
@@ -694,6 +695,12 @@ export function AdminMaintenanceTab({
           />
         </div>
       </section>
+
+      <AdminStickySaveBar
+        saving={saving}
+        label="ذخیره تنظیمات حالت تعمیر"
+        onSave={() => void handleSave()}
+      />
     </div>
   );
 }

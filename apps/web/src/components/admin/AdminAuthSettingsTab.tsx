@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -856,6 +857,13 @@ export function AdminAuthSettingsTab({
           </div>
         </aside>
       </div>
+
+      <AdminStickySaveBar
+        saving={saving}
+        disabled={!isAdmin}
+        label="ذخیره تنظیمات ورود و ثبت‌نام"
+        onSave={() => void handleSave()}
+      />
     </div>
   );
 }

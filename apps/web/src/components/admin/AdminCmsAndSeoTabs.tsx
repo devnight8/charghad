@@ -5,6 +5,7 @@ import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
 import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
 import { AdminSeoCanonicalsSection } from '@/components/admin/AdminSeoCanonicalsSection';
+import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } from '@/lib/seo-templates';
 import { resolveLocalBusiness, type LocalBusinessSettings } from '@/lib/local-seo';
 import { resolveCanonicalSettings, type ProductCanonicalSettings } from '@/lib/product-canonicals';
@@ -239,6 +240,57 @@ export function AdminSeoStudioTab({
   );
   const [saving, setSaving] = useState(false);
 
+  const buildSeoPayloadSnapshot = (src: {
+    siteTitle: string;
+    titleTemplate: string;
+    metaDescription: string;
+    gscCode: string;
+    gaId: string;
+    ogImage: string;
+    robotsTxt: string;
+    siteWideNoIndex: boolean;
+    templates: SeoTemplatesConfig;
+    localBusiness: LocalBusinessSettings;
+    canonical: ProductCanonicalSettings;
+  }) => JSON.stringify(src);
+
+  const [savedSeoSnapshot, setSavedSeoSnapshot] = useState<string>(() =>
+    buildSeoPayloadSnapshot({
+      siteTitle: String(initialSeo.siteTitle || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری'),
+      titleTemplate: String(initialSeo.titleTemplate || '%s | حجاب‌سرای چارقد'),
+      metaDescription: String(
+        initialSeo.metaDescription ||
+          'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع به سراسر ایران.',
+      ),
+      gscCode: String(initialSeo.gscCode || ''),
+      gaId: String(initialSeo.gaId || ''),
+      ogImage: String(initialSeo.ogImage || '/images/mag/chador-size-guide.webp'),
+      robotsTxt: String(
+        initialSeo.robotsTxt ||
+          'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my-account\nSitemap: https://charghadhejab.com/sitemap.xml',
+      ),
+      siteWideNoIndex: initialSeo.siteWideNoIndex === true,
+      templates: resolveSeoTemplates(initialSeo.templates),
+      localBusiness: resolveLocalBusiness(initialSeo.localBusiness),
+      canonical: resolveCanonicalSettings(initialSeo.canonical),
+    }),
+  );
+
+  const currentSeoSnapshot = buildSeoPayloadSnapshot({
+    siteTitle,
+    titleTemplate,
+    metaDescription,
+    gscCode,
+    gaId,
+    ogImage,
+    robotsTxt,
+    siteWideNoIndex,
+    templates: seoTemplates,
+    localBusiness,
+    canonical: canonicalSettings,
+  });
+  const isSeoDirty = currentSeoSnapshot !== savedSeoSnapshot;
+
   // Redirects (301 / 302 / 307 / 308 / 410)
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
@@ -254,14 +306,28 @@ export function AdminSeoStudioTab({
     if (typeof s.ogImage === 'string') setOgImage(s.ogImage);
     if (typeof s.robotsTxt === 'string') setRobotsTxt(s.robotsTxt);
     setSiteWideNoIndex(s.siteWideNoIndex === true);
-    if (s.templates !== undefined) {
-      setSeoTemplates(resolveSeoTemplates(s.templates));
-    }
-    if (s.localBusiness !== undefined) {
-      setLocalBusiness(resolveLocalBusiness(s.localBusiness));
-    }
-    if (s.canonical !== undefined) {
-      setCanonicalSettings(resolveCanonicalSettings(s.canonical));
+    const nextTemplates = s.templates !== undefined ? resolveSeoTemplates(s.templates) : resolveSeoTemplates(undefined);
+    const nextLocal = s.localBusiness !== undefined ? resolveLocalBusiness(s.localBusiness) : resolveLocalBusiness(undefined);
+    const nextCanonical = s.canonical !== undefined ? resolveCanonicalSettings(s.canonical) : resolveCanonicalSettings(undefined);
+    if (s.templates !== undefined) setSeoTemplates(nextTemplates);
+    if (s.localBusiness !== undefined) setLocalBusiness(nextLocal);
+    if (s.canonical !== undefined) setCanonicalSettings(nextCanonical);
+    if (Object.keys(s).length > 0) {
+      setSavedSeoSnapshot(
+        buildSeoPayloadSnapshot({
+          siteTitle: typeof s.siteTitle === 'string' ? s.siteTitle : siteTitle,
+          titleTemplate: typeof s.titleTemplate === 'string' ? s.titleTemplate : titleTemplate,
+          metaDescription: typeof s.metaDescription === 'string' ? s.metaDescription : metaDescription,
+          gscCode: typeof s.gscCode === 'string' ? s.gscCode : gscCode,
+          gaId: typeof s.gaId === 'string' ? s.gaId : gaId,
+          ogImage: typeof s.ogImage === 'string' ? s.ogImage : ogImage,
+          robotsTxt: typeof s.robotsTxt === 'string' ? s.robotsTxt : robotsTxt,
+          siteWideNoIndex: s.siteWideNoIndex === true,
+          templates: s.templates !== undefined ? nextTemplates : seoTemplates,
+          localBusiness: s.localBusiness !== undefined ? nextLocal : localBusiness,
+          canonical: s.canonical !== undefined ? nextCanonical : canonicalSettings,
+        }),
+      );
     }
   }, [settings.seo]);
 
@@ -291,6 +357,21 @@ export function AdminSeoStudioTab({
         }),
       });
       if (!res.ok) throw new Error();
+      setSavedSeoSnapshot(
+        buildSeoPayloadSnapshot({
+          siteTitle,
+          titleTemplate,
+          metaDescription,
+          gscCode,
+          gaId,
+          ogImage,
+          robotsTxt,
+          siteWideNoIndex,
+          templates: overrideTemplates ?? seoTemplates,
+          localBusiness,
+          canonical: overrideCanonical ?? canonicalSettings,
+        }),
+      );
       onSaved?.('seo', nextSeo);
       // Clear Next.js ISR cache immediately so title/meta changes appear right away
       void fetch('/api/revalidate', {
@@ -385,17 +466,9 @@ export function AdminSeoStudioTab({
               تنظیمات جامع سئو و متاتگ‌های کل سایت
             </h2>
             <p className="mt-0.5 text-xs text-stone-500">
-              تغییرات شما مستقیماً در عنوان صفحات، متای گوگل و فایل robots.txt ذخیره می‌شود
+              تغییرات شما مستقیماً در عنوان صفحات، متای گوگل، الگوها، سئوی محلی، کنونیکال و فایل robots.txt ذخیره می‌شود (با دکمه شناور پایین صفحه یا Ctrl+S).
             </p>
           </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سئو'}
-          </button>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -700,6 +773,16 @@ export function AdminSeoStudioTab({
         onRedirectsChanged={onRefresh}
         seoTemplates={seoTemplates}
         titleTemplate={titleTemplate}
+      />
+
+      {/* Unified Sticky Save Bar for ALL SEO sections */}
+      <AdminStickySaveBar
+        saving={saving}
+        isDirty={isSeoDirty}
+        label="ذخیره همه تنظیمات سئو"
+        dirtyLabel="تغییرات سئو ذخیره‌نشده دارید (متا، الگو، محلی یا کنونیکال)"
+        cleanLabel="همه تنظیمات سئو ذخیره شده‌اند"
+        onSave={() => void persistSeo()}
       />
     </div>
   );
@@ -2242,6 +2325,7 @@ export function AdminSiteSettingsTab({
     <div className="space-y-6">
       {mode === 'settings' && (
       <form
+        id="admin-general-settings-form"
         noValidate
         onSubmit={handleSaveGeneral}
         className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
@@ -2353,11 +2437,21 @@ export function AdminSiteSettingsTab({
             شبکه‌های اجتماعی را از بخش «فوتر و پانوشت» اضافه و مدیریت کنید.
           </div>
         </div>
+        <AdminStickySaveBar
+          saving={saving}
+          formId="admin-general-settings-form"
+          label="ذخیره تنظیمات سایت"
+          onSave={() => {
+            const el = document.getElementById('admin-general-settings-form') as HTMLFormElement | null;
+            el?.requestSubmit();
+          }}
+        />
       </form>
       )}
 
       {mode === 'footer' && (
         <form
+          id="admin-footer-settings-form"
           noValidate
           onSubmit={handleSaveFooter}
           className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
@@ -2860,16 +2954,15 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          <div className="flex justify-end border-t border-stone-100 pt-4">
-            <button
-              type="submit"
-              disabled={savingFooter}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Save className="h-4 w-4" />
-              {savingFooter ? 'در حال ذخیره...' : 'ذخیره و انتشار فوتر'}
-            </button>
-          </div>
+          <AdminStickySaveBar
+            saving={savingFooter}
+            formId="admin-footer-settings-form"
+            label="ذخیره و انتشار فوتر"
+            onSave={() => {
+              const el = document.getElementById('admin-footer-settings-form') as HTMLFormElement | null;
+              el?.requestSubmit();
+            }}
+          />
         </form>
       )}
 

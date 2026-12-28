@@ -27,6 +27,7 @@ import {
   LayoutDashboard,
   Link2,
   Lock,
+  Construction,
   LogOut,
   Menu,
   MessageSquare,
@@ -103,6 +104,7 @@ import { AdminHeaderSettingsTab } from '@/components/admin/AdminHeaderSettingsTa
 import { AdminUxSettingsTab } from '@/components/admin/AdminUxSettingsTab';
 import { AdminAuthSettingsTab } from '@/components/admin/AdminAuthSettingsTab';
 import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
+import { AdminMaintenanceTab } from '@/components/admin/AdminMaintenanceTab';
 import { AdminSmsSettingsTab } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminGrowthSystemTab } from '@/components/admin/AdminGrowthSystemTab';
 import { AdminStockAlertsTab } from '@/components/admin/AdminStockAlertsTab';
@@ -152,6 +154,7 @@ type AdminTab =
   | 'ux-settings'
   | 'auth-settings'
   | 'security-settings'
+  | 'maintenance'
   | 'sms-settings'
   | 'growth-system'
   | 'parsik-settings'
@@ -189,6 +192,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'ux-settings',
   'auth-settings',
   'security-settings',
+  'maintenance',
   'sms-settings',
   'growth-system',
   'parsik-settings',
@@ -388,6 +392,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     });
   };
 
+  // Sync HttpOnly admin bypass cookie so Maintenance Mode lets signed-in admins browse the storefront
+  useEffect(() => {
+    if (!token || !user || (user.role !== 'ADMIN' && user.role !== 'STAFF')) return;
+    void fetch('/api/admin-preview-cookie', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => {});
+  }, [token, user]);
+
   // Core Data
   const [stats, setStats] = useState<StatsData | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
@@ -510,6 +523,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'ux-settings': 'settings',
       'auth-settings': 'settings',
       'security-settings': 'settings',
+  maintenance: 'settings',
       'sms-settings': 'integrations',
       'growth-system': 'integrations',
       'parsik-settings': 'integrations',
@@ -698,6 +712,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       case 'shipping':
       case 'ux-settings':
       case 'auth-settings':
+      case 'maintenance':
       case 'sms-settings':
       case 'header-settings':
       case 'footer-settings':
@@ -2085,6 +2100,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         ...(user?.role === 'ADMIN'
           ? [{ id: 'security-settings' as AdminTab, label: 'امنیت و رفع قفل', keywords: 'امنیت آی پی قفل ip rate limit بلاک لیست سفید سیاه توکن security', icon: <Lock className="h-4 w-4" /> }]
           : []),
+        { id: 'maintenance', label: 'حالت تعمیر و به‌زودی', keywords: 'تعمیر راه اندازی بستن سایت موقت maintenance coming soon', icon: <Construction className="h-4 w-4" /> },
         { id: 'system', label: 'ریدایرکت‌ها و خطاهای پارسیک', keywords: '301 seo خطا ارسال مجدد', icon: <Settings className="h-4 w-4" /> },
         { id: 'audit-logs', label: 'لاگ عملیات مدیران', keywords: 'audit log تاریخچه رویداد گزارش', icon: <History className="h-4 w-4" /> },
       ],
@@ -2534,6 +2550,24 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
           {/* Animated Tab Content */}
           <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+            {((siteSettings?.storefrontUx as { maintenance?: { enabled?: boolean } } | undefined)?.maintenance?.enabled === true) &&
+              activeTab !== 'maintenance' && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300/80 bg-rose-50 px-4 py-3 text-xs text-rose-900 shadow-2xs">
+                  <div className="flex items-center gap-2 font-bold">
+                    <Construction className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span>
+                      <strong>حالت تعمیر/راه‌اندازی فعال است:</strong> کاربران عادی فعلاً به صفحات فروشگاه دسترسی ندارند.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('maintenance')}
+                    className="cursor-pointer rounded-xl bg-white px-3 py-1.5 font-bold text-rose-900 ring-1 ring-rose-300 transition hover:bg-rose-100"
+                  >
+                    مدیریت حالت تعمیر
+                  </button>
+                </div>
+              )}
             {siteSettings?.seo &&
               typeof siteSettings.seo === 'object' &&
               (siteSettings.seo as { siteWideNoIndex?: boolean }).siteWideNoIndex === true &&
@@ -4230,6 +4264,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
+                  />
+                )}
+                {activeTab === 'maintenance' && token && (
+                  <AdminMaintenanceTab
+                    settings={siteSettings}
+                    apiBase={API_BASE}
+                    token={token}
+                    onSaved={(key, value) => {
+                      setSiteSettings((current) => {
+                        const next = { ...current, [key]: value };
+                        writeAdminCache('settings', next);
+                        return next;
+                      });
+                    }}
                   />
                 )}
                 {activeTab === 'sms-settings' && token && (

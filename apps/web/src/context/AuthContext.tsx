@@ -560,6 +560,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = useCallback(() => {
+    void fetch('/api/admin-preview-cookie', { method: 'DELETE' }).catch(() => {});
     persistUser(null, null);
     toast.info('از حساب کاربری خارج شدید');
   }, [persistUser]);

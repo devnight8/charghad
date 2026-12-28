@@ -6,7 +6,7 @@ export interface MediaSettings {
 }
 
 export const DEFAULT_MEDIA_SETTINGS: MediaSettings = {
-  enabled: false,
+  enabled: true,
   quality: 82,
   maxUploadWidth: 1200,
   cardThumbWidth: 480,

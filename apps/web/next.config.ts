@@ -63,7 +63,13 @@ const nextConfig: NextConfig = {
         ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
         : []),
     ];
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
   },
   transpilePackages: ['@charghad/shared'],
   images: {

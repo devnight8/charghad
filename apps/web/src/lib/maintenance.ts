@@ -219,6 +219,9 @@ export function renderMaintenanceHtml({
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>${safeTitle} | ${safeBrand}</title>
+<link rel="preload" href="${origin}/fonts/iransansx/IRANSansXFaNum-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+<link rel="preload" href="${origin}/fonts/iransansx/IRANSansXFaNum-Bold.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+<link rel="preload" href="${origin}/fonts/iransansx/IRANSansXFaNum-ExtraBold.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
 <style>
 @font-face{font-family:'IRANSansX';src:url('${origin}/fonts/iransansx/IRANSansXFaNum-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'IRANSansX';src:url('${origin}/fonts/iransansx/IRANSansXFaNum-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}

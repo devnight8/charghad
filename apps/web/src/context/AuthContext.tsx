@@ -109,7 +109,7 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
     id: 'addr-default-1',
     title: 'منزل',
     recipientName: 'زهرا محمدی',
-    recipientPhone: '09162913501',
+    recipientPhone: '09123456789',
     province: 'خوزستان',
     city: 'اهواز',
     postalCode: '6133512345',
@@ -218,7 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendOtp = async (phone: string, allowLocal = true): Promise<{ ok: boolean; devCode?: string }> => {
     if (!/^09\d{9}$/.test(phone)) {
-      toast.error('شماره موبایل معتبر نیست (مثال: 09162913501)');
+      toast.error('شماره موبایل معتبر نیست (مثال: 09123456789)');
       return { ok: false };
     }
 

@@ -1219,7 +1219,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           </div>
           <h1 className="mb-2 text-xl font-black text-stone-900">دسترسی ویژه مدیران چارقد</h1>
           <p className="mb-6 text-xs leading-6 text-stone-500">
-            برای ورود به پنل مدیریت فروشگاه، ابتدا با شماره موبایل مدیر (<b className="font-mono text-stone-800">09162913501</b>) وارد حساب کاربری شوید.
+            برای ورود به پنل مدیریت فروشگاه، ابتدا با حساب کاربری مدیر (مثال: <b className="font-mono text-stone-700" dir="ltr">09123456789</b>) وارد شوید.
           </p>
           <Link
             href="/my-account"

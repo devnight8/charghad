@@ -20,6 +20,7 @@ import {
 } from '@/lib/catalog';
 import type { StoreProduct } from '@/lib/catalog';
 import { fetchLiveProducts } from '@/lib/api';
+import { optimizedMediaUrl } from '@/lib/media-settings';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { SmartSizeFinder } from '@/components/v2/SmartSizeFinder';
 import { VideoTestimonialsSection } from '@/components/shared/VideoTestimonialsSection';
@@ -87,7 +88,7 @@ const V1_HERO_SLIDES = [
 ];
 
 export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
-  const { banners, ux, homeCategories } = useSiteConfig();
+  const { banners, ux, homeCategories, media } = useSiteConfig();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
   const productTabs = ux.homeProductTabs.filter((tab) => tab.enabled);
@@ -403,7 +404,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       >
                         {card.imageUrl && (
                           <img
-                            src={card.imageUrl}
+                            src={optimizedMediaUrl(card.imageUrl, media.cardThumbWidth, media.enabled)}
                             alt=""
                             width={300}
                             height={300}
@@ -435,7 +436,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     >
                       {card.imageUrl && (
                         <img
-                          src={card.imageUrl}
+                          src={optimizedMediaUrl(card.imageUrl, media.cardThumbWidth, media.enabled)}
                           alt=""
                           width={300}
                           height={300}

@@ -5,6 +5,7 @@ import { BRAND_CONFIG, shippingSettings, type ShippingSettings } from '@charghad
 import { DEFAULT_HEADER_SETTINGS, LiveHeaderSettings, resolveMegaMenuLayout } from '@/lib/header-config';
 import { DEFAULT_UX_SETTINGS, resolveUxSettings, StorefrontUxSettings } from '@/lib/ux-settings';
 import { AuthSettings, DEFAULT_AUTH_SETTINGS, resolveAuthSettings } from '@/lib/auth-settings';
+import { DEFAULT_MEDIA_SETTINGS, resolveMediaSettings, type MediaSettings } from '@/lib/media-settings';
 
 export interface LiveGeneralSettings {
   brandName: string;
@@ -455,6 +456,7 @@ const SiteConfigContext = createContext<{
   header: LiveHeaderSettings;
   ux: StorefrontUxSettings;
   auth: AuthSettings;
+  media: MediaSettings;
   homeCategories: HomeCategoriesSettings;
   theme: ThemeSettings;
   virtualTryOn: VirtualTryOnPublicSettings;
@@ -467,6 +469,7 @@ const SiteConfigContext = createContext<{
   header: DEFAULT_HEADER_SETTINGS,
   ux: DEFAULT_UX_SETTINGS,
   auth: DEFAULT_AUTH_SETTINGS,
+  media: DEFAULT_MEDIA_SETTINGS,
   homeCategories: DEFAULT_HOME_CATEGORIES,
   theme: DEFAULT_THEME_SETTINGS,
   virtualTryOn: DEFAULT_VIRTUAL_TRY_ON,
@@ -483,6 +486,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [header, setHeader] = useState<LiveHeaderSettings>(DEFAULT_HEADER_SETTINGS);
   const [ux, setUx] = useState<StorefrontUxSettings>(DEFAULT_UX_SETTINGS);
   const [auth, setAuth] = useState<AuthSettings>(DEFAULT_AUTH_SETTINGS);
+  const [media, setMedia] = useState<MediaSettings>(DEFAULT_MEDIA_SETTINGS);
   const [homeCategories, setHomeCategories] = useState<HomeCategoriesSettings>(DEFAULT_HOME_CATEGORIES);
   const [theme, setTheme] = useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
   const [virtualTryOn, setVirtualTryOn] = useState<VirtualTryOnPublicSettings>(DEFAULT_VIRTUAL_TRY_ON);
@@ -579,6 +583,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           }
           setUx(resolveUxSettings(data.settings?.storefrontUx));
           setAuth(resolveAuthSettings(data.settings?.authSettings));
+          setMedia(resolveMediaSettings(data.settings?.mediaSettings));
           if (data.settings?.theme && typeof data.settings.theme === 'object' && !Array.isArray(data.settings.theme)) {
             const rawTheme = data.settings.theme as Partial<ThemeSettings>;
             const num = (v: unknown, min: number, max: number, fallback: number) =>
@@ -709,7 +714,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ general, footer, header, ux, auth, homeCategories, theme, virtualTryOn, productSets, videos, banners }}>
+    <SiteConfigContext.Provider value={{ general, footer, header, ux, auth, media, homeCategories, theme, virtualTryOn, productSets, videos, banners }}>
       {children}
     </SiteConfigContext.Provider>
   );

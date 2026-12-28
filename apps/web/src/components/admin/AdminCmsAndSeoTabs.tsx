@@ -189,12 +189,14 @@ export function AdminSeoStudioTab({
   apiBase,
   token,
   onRefresh,
+  onSaved,
 }: {
   settings: Record<string, Record<string, unknown>>;
   redirects: AdminRedirectItem[];
   apiBase: string;
   token: string;
   onRefresh: () => void;
+  onSaved?: (key: string, value: Record<string, unknown>) => void;
 }) {
   const initialSeo = (settings.seo || {}) as Record<string, unknown>;
   const [siteTitle, setSiteTitle] = useState(
@@ -246,27 +248,35 @@ export function AdminSeoStudioTab({
   const persistSeo = async (overrideTemplates?: SeoTemplatesConfig) => {
     setSaving(true);
     try {
+      const nextSeo: Record<string, unknown> = {
+        ...settings.seo,
+        siteTitle,
+        titleTemplate,
+        metaDescription,
+        gscCode,
+        gaId,
+        ogImage,
+        robotsTxt,
+        siteWideNoIndex,
+        templates: overrideTemplates ?? seoTemplates,
+      };
       const res = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           key: 'seo',
-          value: {
-            ...settings.seo,
-            siteTitle,
-            titleTemplate,
-            metaDescription,
-            gscCode,
-            gaId,
-            ogImage,
-            robotsTxt,
-            siteWideNoIndex,
-            templates: overrideTemplates ?? seoTemplates,
-          },
+          value: nextSeo,
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success('تنظیمات استودیو سئو در دیتابیس ذخیره شد.');
+      onSaved?.('seo', nextSeo);
+      // Clear Next.js ISR cache immediately so title/meta changes appear right away
+      void fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token },
+      }).catch(() => {});
+      window.dispatchEvent(new Event('site-config:refresh'));
+      toast.success('تنظیمات سئو ذخیره و کش صفحات فوراً به‌روزرسانی شد.');
       onRefresh();
     } catch {
       toast.error('خطا در ذخیره تنظیمات سئو.');

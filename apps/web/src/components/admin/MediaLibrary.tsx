@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Edit3, Search, Trash2, Upload, X } from 'lucide-react';
+import { Check, Copy, Edit3, Save, Search, SlidersHorizontal, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from './CustomSelect';
+import { DEFAULT_MEDIA_SETTINGS, resolveMediaSettings, type MediaSettings } from '@/lib/media-settings';
 
 interface MediaImage {
   id: string;
@@ -40,10 +42,11 @@ export function mediaUrl(apiBase: string, id: string) {
   return `${apiBase.replace(/\/$/, '')}/media/${id}`;
 }
 
-export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange, multiple = true }: MediaAccess & {
+export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange, multiple = true, optimize }: MediaAccess & {
   onUploaded: (images: MediaImage[]) => void;
   onBusyChange?: (busy: boolean) => void;
   multiple?: boolean;
+  optimize?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const activeUpload = useRef<{ controller: AbortController; onBusyChange?: (busy: boolean) => void } | null>(null);
@@ -75,6 +78,9 @@ export function MediaUploadButton({ apiBase, token, onUploaded, onBusyChange, mu
         try {
           const body = new FormData();
           body.append('image', file);
+          if (typeof optimize === 'boolean') {
+            body.append('optimize', optimize ? '1' : '0');
+          }
           const response = await fetch(`${apiBase}/media`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${token}` },
@@ -137,6 +143,86 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
   const [editTitle, setEditTitle] = useState('');
   const [savingMeta, setSavingMeta] = useState(false);
 
+  // Optional WebP & Thumbnail Optimization settings
+  const [optOpen, setOptOpen] = useState(false);
+  const [optSettings, setOptSettings] = useState<MediaSettings>(DEFAULT_MEDIA_SETTINGS);
+  const [uploadOptimize, setUploadOptimize] = useState(false);
+  const [thumbInfo, setThumbInfo] = useState<{ count: number; bytes: number; webpSupported: boolean | null }>({
+    count: 0,
+    bytes: 0,
+    webpSupported: null,
+  });
+  const [savingOpt, setSavingOpt] = useState(false);
+  const [clearingThumbs, setClearingThumbs] = useState(false);
+
+  async function loadOptStatus() {
+    try {
+      const res = await fetch(`${apiBase}/media/settings`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = await res.json() as {
+        settings?: unknown;
+        webpSupported?: boolean;
+        thumbCount?: number;
+        thumbBytes?: number;
+      };
+      const resolved = resolveMediaSettings(data.settings);
+      setOptSettings(resolved);
+      setUploadOptimize(resolved.enabled);
+      setThumbInfo({
+        count: Number(data.thumbCount) || 0,
+        bytes: Number(data.thumbBytes) || 0,
+        webpSupported: typeof data.webpSupported === 'boolean' ? data.webpSupported : null,
+      });
+    } catch {
+      // Backend < v2.3.6 or offline — ignore silently
+    }
+  }
+
+  async function saveOptSettings() {
+    setSavingOpt(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ key: 'mediaSettings', value: optSettings }),
+      });
+      if (!res.ok) throw new Error();
+      setUploadOptimize(optSettings.enabled);
+      void fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+      window.dispatchEvent(new Event('site-config:refresh'));
+      toast.success('تنظیمات بهینه‌سازی تصاویر ذخیره شد.');
+    } catch {
+      toast.error('خطا در ذخیره تنظیمات بهینه‌سازی تصاویر.');
+    } finally {
+      setSavingOpt(false);
+    }
+  }
+
+  async function clearThumbCache() {
+    if (clearingThumbs) return;
+    setClearingThumbs(true);
+    try {
+      const res = await fetch(`${apiBase}/media/thumbs`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json() as { cleared?: number };
+      setThumbInfo((prev) => ({ ...prev, count: 0, bytes: 0 }));
+      toast.success(`${Number(data.cleared || 0).toLocaleString('fa-IR')} فایل کش thumbnail پاک شد.`);
+    } catch {
+      toast.error('پاک‌سازی کش انجام نشد (اطمینان حاصل کنید پچ v2.3.6 نصب است).');
+    } finally {
+      setClearingThumbs(false);
+    }
+  }
+
   async function load(nextSource = source, nextSearch = search) {
     setLoading(true);
     setFailed(false);
@@ -164,6 +250,11 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiBase, token, source, search]);
+
+  useEffect(() => {
+    if (!onSelect) void loadOptStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBase, token, onSelect]);
 
   async function copy(url: string) {
     try {
@@ -251,9 +342,126 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
               className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
           </div>
-          {!onSelect && <MediaUploadButton apiBase={apiBase} token={token} onUploaded={() => void load(source, search)} />}
+          {!onSelect && (
+            <>
+              <button
+                type="button"
+                onClick={() => setOptOpen((v) => !v)}
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                  optOpen
+                    ? 'border-[var(--brand-primary)] bg-pink-50 text-[var(--brand-primary)]'
+                    : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-300'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>بهینه‌سازی</span>
+                <span className={`h-2 w-2 rounded-full ${optSettings.enabled ? 'bg-emerald-500' : 'bg-stone-300'}`} />
+              </button>
+              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-bold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={uploadOptimize}
+                  onChange={(e) => setUploadOptimize(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                />
+                <span>فشرده‌سازی این آپلود</span>
+              </label>
+              <MediaUploadButton
+                apiBase={apiBase}
+                token={token}
+                optimize={uploadOptimize}
+                onUploaded={() => {
+                  void load(source, search);
+                  void loadOptStatus();
+                }}
+              />
+            </>
+          )}
         </div>
       </div>
+
+      {!onSelect && optOpen && (
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-black text-stone-900">
+              <Sparkles className="h-4 w-4 text-[var(--brand-primary)]" />
+              <span>تنظیمات اختیاری WebP و ساخت خودکار Thumbnail</span>
+              {thumbInfo.webpSupported === false && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  اکستنشن WebP روی سرور غیرفعال است
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={clearingThumbs || thumbInfo.count === 0}
+                onClick={() => void clearThumbCache()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>
+                  پاک‌سازی کش ({thumbInfo.count.toLocaleString('fa-IR')} فایل · {Math.round(thumbInfo.bytes / 1024).toLocaleString('fa-IR')} KB)
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={savingOpt}
+                onClick={() => void saveOptSettings()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1C1917] px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{savingOpt ? 'در حال ذخیره…' : 'ذخیره تنظیمات'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 font-bold text-stone-800">
+              <input
+                type="checkbox"
+                checked={optSettings.enabled}
+                onChange={(e) => setOptSettings((prev) => ({ ...prev, enabled: e.target.checked }))}
+                className="h-4 w-4 accent-[var(--brand-primary)]"
+              />
+              <span>فعال‌سازی خودکار روی کل سایت</span>
+            </label>
+
+            <div className="space-y-1">
+              <span className="block text-[11px] font-bold text-stone-600">کیفیت WebP</span>
+              <CustomSelect
+                aria-label="کیفیت WebP"
+                value={String(optSettings.quality)}
+                onChange={(val) => setOptSettings((prev) => ({ ...prev, quality: Number(val) }))}
+                options={[70, 75, 82, 88, 92].map((q) => ({ value: String(q), label: `${q.toLocaleString('fa-IR')}٪` }))}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <span className="block text-[11px] font-bold text-stone-600">حداکثر عرض آپلود جدید</span>
+              <CustomSelect
+                aria-label="حداکثر عرض آپلود جدید"
+                value={String(optSettings.maxUploadWidth)}
+                onChange={(val) => setOptSettings((prev) => ({ ...prev, maxUploadWidth: Number(val) }))}
+                options={[960, 1200, 1600, 1920].map((w) => ({ value: String(w), label: `${w.toLocaleString('fa-IR')} پیکسل` }))}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <span className="block text-[11px] font-bold text-stone-600">عرض Thumbnail کارت‌ها</span>
+              <CustomSelect
+                aria-label="عرض Thumbnail کارت‌ها"
+                value={String(optSettings.cardThumbWidth)}
+                onChange={(val) => setOptSettings((prev) => ({ ...prev, cardThumbWidth: Number(val) }))}
+                options={[320, 480, 640].map((w) => ({ value: String(w), label: `${w.toLocaleString('fa-IR')} پیکسل` }))}
+              />
+            </div>
+          </div>
+          <p className="text-[11px] text-stone-500">
+            با خاموش کردن این گزینه، تمام تصاویر با فایل و ابعاد اصلی نمایش داده می‌شوند. برای هر آپلود هم می‌توانید تیک «فشرده‌سازی این آپلود» را جداگانه خاموش/روشن کنید.
+          </p>
+        </div>
+      )}
 
       {editing && (
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-pink-200 bg-pink-50/40 p-4">

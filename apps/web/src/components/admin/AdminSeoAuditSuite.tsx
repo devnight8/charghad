@@ -342,6 +342,21 @@ export function AdminSeoAuditSuite({
         </div>
       ) : subTab === 'audit' && summary ? (
         <div className="space-y-4">
+          {/* Global template coverage notice */}
+          {(activeTemplates.products.titlePrefix.trim() ||
+            activeTemplates.products.titleSuffix.trim() ||
+            activeTemplates.categories.titlePrefix.trim() ||
+            activeTemplates.categories.titleSuffix.trim()) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-900">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>
+                <b>الگوی سراسری فعال است:</b> موارد بدون عنوان دستی در خروجی واقعی سایت به‌صورت خودکار با الگوی شما تولید می‌شوند (این چک‌لیست فقط فیلدهای خام دیتابیس را می‌شمارد).
+                {activeTemplates.products.titlePrefix.trim() ? ` محصولات: «${activeTemplates.products.titlePrefix.trim()} {نام محصول}»` : ''}
+                {activeTemplates.categories.titlePrefix.trim() ? ` · دسته‌بندی‌ها: «${activeTemplates.categories.titlePrefix.trim()} {نام دسته}»` : ''}
+              </span>
+            </div>
+          )}
+
           {/* Summary KPI Grid */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {[

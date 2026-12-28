@@ -4156,6 +4156,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
+                    onSaved={(key, value) => {
+                      setSiteSettings((current) => {
+                        const next = { ...current, [key]: value };
+                        writeAdminCache('settings', next);
+                        return next;
+                      });
+                    }}
                   />
                 )}
 

@@ -7,9 +7,12 @@ import { motion } from 'framer-motion';
 import { Check, Plus } from 'lucide-react';
 import { StoreProduct, formatToman } from '@/lib/catalog';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import { optimizedMediaUrl } from '@/lib/media-settings';
 
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
+  const { media } = useSiteConfig();
   const inStockVariants = product.variants.filter((v) => v.stock > 0);
   const sortedVariants = [...product.variants].sort(
     (a, b) => Number(b.stock > 0) - Number(a.stock > 0),
@@ -70,7 +73,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface">
         <Link href={`/product/${product.slug}`} draggable={false} className="block h-full w-full">
           <img
-            src={product.imageUrl || '/images/products/laya-2.webp'}
+            src={optimizedMediaUrl(product.imageUrl || '/images/products/laya-2.webp', media.cardThumbWidth, media.enabled)}
             alt={product.imageAlts?.[product.imageUrl] || product.title}
             width={300}
             height={400}

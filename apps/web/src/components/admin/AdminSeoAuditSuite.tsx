@@ -10,18 +10,41 @@ import {
   Loader2,
   RefreshCw,
   Save,
+  Search,
   SearchCheck,
+  Sparkles,
   Table2,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
+  buildSeoDescription,
   buildSeoTitle,
   DEFAULT_SEO_TEMPLATES,
   formatTitleWithGlobalTemplate,
   type SeoTemplatesConfig,
 } from '@/lib/seo-templates';
+
+function titleLenCls(len: number): string {
+  if (len === 0) return 'text-stone-400';
+  if (len > 65) return 'font-bold text-rose-600';
+  if (len >= 45 && len <= 60) return 'font-bold text-emerald-700';
+  return 'font-bold text-amber-600';
+}
+
+function descLenCls(len: number): string {
+  if (len === 0) return 'text-stone-400';
+  if (len > 165) return 'font-bold text-rose-600';
+  if (len >= 110 && len <= 155) return 'font-bold text-emerald-700';
+  return 'font-bold text-amber-600';
+}
+
+function titlePreviewCls(len: number): string {
+  if (len > 65) return 'bg-rose-50 text-rose-700';
+  if (len >= 45 && len <= 60) return 'bg-emerald-50 text-emerald-700';
+  return 'bg-amber-50 text-amber-700';
+}
 
 const REDIRECT_CODE_OPTIONS = [
   { value: '301', label: '301 — ریدایرکت دائمی' },
@@ -135,6 +158,8 @@ export function AdminSeoAuditSuite({
   const activeTemplates = seoTemplates ?? DEFAULT_SEO_TEMPLATES;
   const [subTab, setSubTab] = useState<'audit' | 'bulk' | '404'>('audit');
   const [bulkMode, setBulkMode] = useState<'products' | 'categories'>('products');
+  const [bulkSearch, setBulkSearch] = useState('');
+  const [bulkOnlyMissing, setBulkOnlyMissing] = useState(false);
   const [issueFilter, setIssueFilter] = useState<string>('ALL');
 
   const [loading, setLoading] = useState(true);
@@ -493,7 +518,172 @@ export function AdminSeoAuditSuite({
             </div>
           )}
         </div>
-      ) : subTab === 'bulk' ? (
+      ) : subTab === 'bulk' ? (() => {
+        const generateProductTitle = (name: string) => {
+          const tpl = activeTemplates.products;
+          const hasTpl = Boolean(tpl.titlePrefix.trim() || tpl.titleSuffix.trim());
+          const effectiveTpl = hasTpl ? tpl : { ...tpl, titlePrefix: 'خرید و قیمت' };
+          const resolved = buildSeoTitle({
+            manualTitle: '',
+            fallbackBase: name,
+            template: effectiveTpl,
+            vars: { title: name, brand: 'حجاب‌سرای چارقد' },
+            titleTemplate,
+          });
+          return resolved.text;
+        };
+
+        const generateCategoryTitle = (name: string) => {
+          const tpl = activeTemplates.categories;
+          const hasTpl = Boolean(tpl.titlePrefix.trim() || tpl.titleSuffix.trim());
+          const effectiveTpl = hasTpl ? tpl : { ...tpl, titlePrefix: 'خرید و قیمت انواع' };
+          const resolved = buildSeoTitle({
+            manualTitle: '',
+            fallbackBase: name,
+            template: effectiveTpl,
+            vars: { title: name, brand: 'حجاب‌سرای چارقد' },
+            titleTemplate,
+          });
+          return resolved.text;
+        };
+
+        const generateProductDesc = (name: string) =>
+          buildSeoDescription({
+            manualDesc: '',
+            fallbackDesc: `خرید اینترنتی ${name} با ضمانت اصالت پارچه، دوخت مزونی و ۷ روز ضمانت تعویض سایز از حجاب‌سرای چارقد.`,
+            template: activeTemplates.products,
+            vars: { title: name, brand: 'حجاب‌سرای چارقد' },
+          });
+
+        const generateCategoryDesc = (name: string) =>
+          buildSeoDescription({
+            manualDesc: '',
+            fallbackDesc: `قیمت و خرید آنلاین انواع ${name}، مقایسه مدل‌ها و مشاهده رنگ‌های موجود در حجاب‌سرای چارقد با ۷ روز ضمانت تعویض.`,
+            template: activeTemplates.categories,
+            vars: { title: name, brand: 'حجاب‌سرای چارقد' },
+          });
+
+        const autoFillEmptyTitles = () => {
+          if (bulkMode === 'products') {
+            const changed: string[] = [];
+            setBulkProducts((prev) =>
+              prev.map((r) => {
+                if (r.seoTitle.trim()) return r;
+                changed.push(r.id);
+                return { ...r, seoTitle: generateProductTitle(r.name) };
+              }),
+            );
+            if (!changed.length) {
+              toast.info('همه محصولات عنوان سئو دارند.');
+              return;
+            }
+            setDirtyProdIds((prev) => {
+              const next = new Set(prev);
+              changed.forEach((id) => next.add(id));
+              return next;
+            });
+            toast.success(`${changed.length.toLocaleString('fa-IR')} عنوان محصول پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
+          } else {
+            const changed: string[] = [];
+            setBulkCategories((prev) =>
+              prev.map((r) => {
+                if (r.seoTitle.trim()) return r;
+                changed.push(r.id);
+                return { ...r, seoTitle: generateCategoryTitle(r.name) };
+              }),
+            );
+            if (!changed.length) {
+              toast.info('همه دسته‌بندی‌ها عنوان سئو دارند.');
+              return;
+            }
+            setDirtyCatIds((prev) => {
+              const next = new Set(prev);
+              changed.forEach((id) => next.add(id));
+              return next;
+            });
+            toast.success(`${changed.length.toLocaleString('fa-IR')} عنوان دسته‌بندی پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
+          }
+        };
+
+        const autoFillEmptyDescs = () => {
+          if (bulkMode === 'products') {
+            const changed: string[] = [];
+            setBulkProducts((prev) =>
+              prev.map((r) => {
+                if (r.seoDescription.trim()) return r;
+                changed.push(r.id);
+                return { ...r, seoDescription: generateProductDesc(r.name) };
+              }),
+            );
+            if (!changed.length) {
+              toast.info('همه محصولات Meta Description دارند.');
+              return;
+            }
+            setDirtyProdIds((prev) => {
+              const next = new Set(prev);
+              changed.forEach((id) => next.add(id));
+              return next;
+            });
+            toast.success(`${changed.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
+          } else {
+            const changed: string[] = [];
+            setBulkCategories((prev) =>
+              prev.map((r) => {
+                if (r.seoDescription.trim()) return r;
+                changed.push(r.id);
+                return { ...r, seoDescription: generateCategoryDesc(r.name) };
+              }),
+            );
+            if (!changed.length) {
+              toast.info('همه دسته‌بندی‌ها Meta Description دارند.');
+              return;
+            }
+            setDirtyCatIds((prev) => {
+              const next = new Set(prev);
+              changed.forEach((id) => next.add(id));
+              return next;
+            });
+            toast.success(`${changed.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
+          }
+        };
+
+        const autoFillEmptyAlts = () => {
+          const changed: string[] = [];
+          setBulkProducts((prev) =>
+            prev.map((r) => {
+              if (!r.primaryImageId || r.primaryImageAlt.trim()) return r;
+              changed.push(r.id);
+              return { ...r, primaryImageAlt: r.name };
+            }),
+          );
+          if (!changed.length) {
+            toast.info('همه تصاویر اصلی Alt دارند.');
+            return;
+          }
+          setDirtyProdIds((prev) => {
+            const next = new Set(prev);
+            changed.forEach((id) => next.add(id));
+            return next;
+          });
+          toast.success(`${changed.length.toLocaleString('fa-IR')} متن Alt پر شد — پس از بررسی ذخیره کنید.`);
+        };
+
+        const q = bulkSearch.trim().toLowerCase();
+        const visibleProducts = bulkProducts.filter((r) => {
+          if (q && !r.name.toLowerCase().includes(q) && !r.slug.toLowerCase().includes(q)) return false;
+          if (bulkOnlyMissing) {
+            const missingAlt = Boolean(r.primaryImageId && !r.primaryImageAlt.trim());
+            return !r.seoTitle.trim() || !r.seoDescription.trim() || missingAlt;
+          }
+          return true;
+        });
+        const visibleCategories = bulkCategories.filter((r) => {
+          if (q && !r.name.toLowerCase().includes(q) && !r.slug.toLowerCase().includes(q)) return false;
+          if (bulkOnlyMissing) return !r.seoTitle.trim() || !r.seoDescription.trim();
+          return true;
+        });
+
+        return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1.5 rounded-xl bg-stone-100 p-1 text-xs font-bold">
@@ -528,6 +718,60 @@ export function AdminSeoAuditSuite({
             </button>
           </div>
 
+          {/* Search, Filter & Auto-Fill Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-52">
+                <Search className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+                <input
+                  type="search"
+                  value={bulkSearch}
+                  onChange={(e) => setBulkSearch(e.target.value)}
+                  placeholder={bulkMode === 'products' ? 'جستجوی محصول…' : 'جستجوی دسته‌بندی…'}
+                  className="h-9 w-full rounded-xl border border-stone-200 bg-white pr-8 pl-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-[11px] font-bold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={bulkOnlyMissing}
+                  onChange={(e) => setBulkOnlyMissing(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                />
+                <span>فقط موارد ناقص</span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={autoFillEmptyTitles}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-pink-200 bg-pink-50 px-3 text-[11px] font-bold text-[var(--brand-primary)] transition hover:bg-pink-100"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span>پر کردن عنوان‌های خالی</span>
+              </button>
+              <button
+                type="button"
+                onClick={autoFillEmptyDescs}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-3 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span>پر کردن دیسکریپشن‌های خالی</span>
+              </button>
+              {bulkMode === 'products' && (
+                <button
+                  type="button"
+                  onClick={autoFillEmptyAlts}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-3 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                >
+                  <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>پر کردن Altهای خالی</span>
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="overflow-x-auto">
             {bulkMode === 'products' ? (
               <table className="w-full min-w-[780px] text-right text-xs">
@@ -540,7 +784,7 @@ export function AdminSeoAuditSuite({
                   </tr>
                 </thead>
                 <tbody>
-                  {bulkProducts.map((row) => (
+                  {visibleProducts.map((row) => (
                     <tr key={row.id} className={`border-b border-stone-50 align-top ${dirtyProdIds.has(row.id) ? 'bg-pink-50/30' : ''}`}>
                       <td className="py-2.5 pl-3">
                         <div className="flex items-center gap-2">
@@ -555,17 +799,32 @@ export function AdminSeoAuditSuite({
                         </div>
                       </td>
                       <td className="py-2.5 pl-3">
-                        <input
-                          type="text"
-                          value={row.seoTitle}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: val } : r)));
-                            setDirtyProdIds((prev) => new Set(prev).add(row.id));
-                          }}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-                        />
-                        <span className={`mt-0.5 block text-[10px] ${row.seoTitle.length > 65 ? 'text-rose-600' : 'text-stone-400'}`}>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={row.seoTitle}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: val } : r)));
+                              setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          />
+                          <button
+                            type="button"
+                            title="درج خودکار عنوان بر اساس الگو"
+                            onClick={() => {
+                              const generated = generateProductTitle(row.name);
+                              setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: generated } : r)));
+                              setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-pink-200 bg-pink-50 px-2 text-[10px] font-bold text-[var(--brand-primary)] hover:bg-pink-100"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            <span>درج</span>
+                          </button>
+                        </div>
+                        <span className={`mt-0.5 block text-[10px] ${titleLenCls(row.seoTitle.length)}`}>
                           {row.seoTitle.length.toLocaleString('fa-IR')} کاراکتر
                         </span>
                         {(() => {
@@ -582,40 +841,69 @@ export function AdminSeoAuditSuite({
                           });
                           const preview = formatTitleWithGlobalTemplate(resolved, titleTemplate);
                           return (
-                        <span className="mt-1 block truncate rounded bg-stone-100/90 px-1.5 py-0.5 text-[10px] text-stone-600" title={preview}>
+                            <span className={`mt-1 block truncate rounded px-1.5 py-0.5 text-[10px] font-medium ${titlePreviewCls(preview.length)}`} title={preview}>
                               خروجی: {preview} ({preview.length.toLocaleString('fa-IR')})
                             </span>
                           );
                         })()}
                       </td>
                       <td className="py-2.5 pl-3">
-                        <input
-                          type="text"
-                          value={row.seoDescription}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: val } : r)));
-                            setDirtyProdIds((prev) => new Set(prev).add(row.id));
-                          }}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-                        />
-                        <span className={`mt-0.5 block text-[10px] ${row.seoDescription.length > 160 ? 'text-rose-600' : 'text-stone-400'}`}>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={row.seoDescription}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: val } : r)));
+                              setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          />
+                          <button
+                            type="button"
+                            title="درج خودکار Meta Description"
+                            onClick={() => {
+                              const generated = generateProductDesc(row.name);
+                              setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: generated } : r)));
+                              setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-[10px] font-bold text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <span className={`mt-0.5 block text-[10px] ${descLenCls(row.seoDescription.length)}`}>
                           {row.seoDescription.length.toLocaleString('fa-IR')} کاراکتر
                         </span>
                       </td>
                       <td className="py-2.5">
-                        <input
-                          type="text"
-                          disabled={!row.primaryImageId}
-                          placeholder={row.primaryImageId ? 'توضیح تصویر…' : 'بدون تصویر'}
-                          value={row.primaryImageAlt}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, primaryImageAlt: val } : r)));
-                            setDirtyProdIds((prev) => new Set(prev).add(row.id));
-                          }}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white disabled:opacity-50"
-                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            disabled={!row.primaryImageId}
+                            placeholder={row.primaryImageId ? 'توضیح تصویر…' : 'بدون تصویر'}
+                            value={row.primaryImageAlt}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, primaryImageAlt: val } : r)));
+                              setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white disabled:opacity-50"
+                          />
+                          {row.primaryImageId && (
+                            <button
+                              type="button"
+                              title="درج نام محصول در Alt"
+                              onClick={() => {
+                                setBulkProducts((prev) => prev.map((r) => (r.id === row.id ? { ...r, primaryImageAlt: r.name } : r)));
+                                setDirtyProdIds((prev) => new Set(prev).add(row.id));
+                              }}
+                              className="flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-stone-200 bg-white px-2 text-[10px] font-bold text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                            >
+                              <Sparkles className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -626,25 +914,43 @@ export function AdminSeoAuditSuite({
                 <thead>
                   <tr className="border-b border-stone-100 text-[11px] text-stone-500">
                     <th className="py-2 pl-3 font-bold">دسته‌بندی</th>
-                    <th className="py-2 pl-3 font-bold">Meta Title</th>
-                    <th className="py-2 font-bold">Meta Description</th>
+                    <th className="py-2 pl-3 font-bold">Meta Title (۵۰–۶۰)</th>
+                    <th className="py-2 font-bold">Meta Description (۱۲۰–۱۵۵)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {bulkCategories.map((row) => (
+                  {visibleCategories.map((row) => (
                     <tr key={row.id} className={`border-b border-stone-50 align-top ${dirtyCatIds.has(row.id) ? 'bg-pink-50/30' : ''}`}>
                       <td className="py-2.5 pl-3 font-bold text-stone-900">{row.name}</td>
                       <td className="py-2.5 pl-3">
-                        <input
-                          type="text"
-                          value={row.seoTitle}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: val } : r)));
-                            setDirtyCatIds((prev) => new Set(prev).add(row.id));
-                          }}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={row.seoTitle}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: val } : r)));
+                              setDirtyCatIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          />
+                          <button
+                            type="button"
+                            title="درج خودکار عنوان بر اساس الگو"
+                            onClick={() => {
+                              const generated = generateCategoryTitle(row.name);
+                              setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoTitle: generated } : r)));
+                              setDirtyCatIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-pink-200 bg-pink-50 px-2 text-[10px] font-bold text-[var(--brand-primary)] hover:bg-pink-100"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            <span>درج</span>
+                          </button>
+                        </div>
+                        <span className={`mt-0.5 block text-[10px] ${titleLenCls(row.seoTitle.length)}`}>
+                          {row.seoTitle.length.toLocaleString('fa-IR')} کاراکتر
+                        </span>
                         {(() => {
                           const hasRule = Boolean(
                             activeTemplates.categories.titlePrefix.trim() || activeTemplates.categories.titleSuffix.trim(),
@@ -659,23 +965,40 @@ export function AdminSeoAuditSuite({
                           });
                           const preview = formatTitleWithGlobalTemplate(resolved, titleTemplate);
                           return (
-                        <span className="mt-1 block truncate rounded bg-stone-100/90 px-1.5 py-0.5 text-[10px] text-stone-600" title={preview}>
+                            <span className={`mt-1 block truncate rounded px-1.5 py-0.5 text-[10px] font-medium ${titlePreviewCls(preview.length)}`} title={preview}>
                               خروجی: {preview} ({preview.length.toLocaleString('fa-IR')})
                             </span>
                           );
                         })()}
                       </td>
                       <td className="py-2.5">
-                        <input
-                          type="text"
-                          value={row.seoDescription}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: val } : r)));
-                            setDirtyCatIds((prev) => new Set(prev).add(row.id));
-                          }}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={row.seoDescription}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: val } : r)));
+                              setDirtyCatIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          />
+                          <button
+                            type="button"
+                            title="درج خودکار Meta Description"
+                            onClick={() => {
+                              const generated = generateCategoryDesc(row.name);
+                              setBulkCategories((prev) => prev.map((r) => (r.id === row.id ? { ...r, seoDescription: generated } : r)));
+                              setDirtyCatIds((prev) => new Set(prev).add(row.id));
+                            }}
+                            className="flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-stone-200 bg-white px-2 text-[10px] font-bold text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <span className={`mt-0.5 block text-[10px] ${descLenCls(row.seoDescription.length)}`}>
+                          {row.seoDescription.length.toLocaleString('fa-IR')} کاراکتر
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -684,7 +1007,8 @@ export function AdminSeoAuditSuite({
             )}
           </div>
         </div>
-      ) : (
+        );
+      })() : (
         <div className="space-y-3">
           {notFoundItems.length === 0 ? (
             <p className="rounded-2xl bg-stone-50 py-8 text-center text-xs font-semibold text-stone-500">

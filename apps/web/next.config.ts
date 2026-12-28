@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
     : {}),
   async redirects() {
     return [
+      // Single-hop HTTPS 301 redirect from www to apex domain (replaces Liara's 2-hop http redirect)
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.charghadhejab.com' }],
+        destination: 'https://charghadhejab.com/:path*',
+        statusCode: 301,
+      },
       { source: '/abaya-manto', destination: '/abaya-manteau', permanent: true },
       { source: '/wedding-chador', destination: '/wedding', permanent: true },
       { source: '/hijab-style', destination: '/women-style', permanent: true },

@@ -185,7 +185,7 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
   if (style === 'skeleton') {
     return (
       <div
-        className="relative min-h-[65vh] bg-[#FAFAF9]"
+        className="relative min-h-[110vh] bg-[#FAFAF9]"
         dir="rtl"
         aria-live="polite"
         aria-busy="true"
@@ -200,7 +200,7 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
   if (style === 'brand') {
     return (
       <div
-        className="relative flex min-h-[65vh] flex-col items-center justify-center bg-[#FAFAF9] px-4"
+        className="relative flex min-h-[110vh] flex-col items-center justify-start bg-[#FAFAF9] px-4 pt-[32vh]"
         dir="rtl"
         aria-live="polite"
         aria-busy="true"
@@ -223,7 +223,7 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
   // Default: sleek top progress bar only (no center dot)
   return (
     <div
-      className="relative min-h-[60vh] bg-[#FAFAF9]"
+      className="relative min-h-[110vh] bg-[#FAFAF9]"
       aria-live="polite"
       aria-busy="true"
       aria-label="در حال بارگذاری"

@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { readStorefront } from './storefront-read';
+import type { SeoTemplatesConfig } from './seo-templates';
 
 interface SiteSeoSettings {
   siteTitle?: string;
@@ -10,6 +11,7 @@ interface SiteSeoSettings {
   gaId?: string;
   robotsTxt?: string;
   siteWideNoIndex?: boolean;
+  templates?: Partial<SeoTemplatesConfig>;
 }
 
 export const fetchSiteSettings = cache(async () => {

@@ -100,6 +100,8 @@ export function FooterView({
               <img
                 src={footer.logoUrl || SITE_ASSETS.logoUrl}
                 alt={general.brandName}
+                width={157}
+                height={logoH}
                 style={{ height: `${logoH}px` }}
                 className="w-auto object-contain"
               />
@@ -258,6 +260,9 @@ export function FooterView({
                   <img
                     src={trustImg}
                     alt={footer.trustLabel || footer.trustTitle}
+                    width={104}
+                    height={104}
+                    loading="lazy"
                     className="max-h-26 max-w-26 w-auto object-contain"
                   />
                 </a>

@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
+import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
+import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } from '@/lib/seo-templates';
 import {
   ArrowDown,
   ArrowUp,
@@ -194,7 +196,7 @@ export function AdminSeoStudioTab({
   token: string;
   onRefresh: () => void;
 }) {
-  const initialSeo = (settings.seo || {}) as Record<string, string | boolean>;
+  const initialSeo = (settings.seo || {}) as Record<string, unknown>;
   const [siteTitle, setSiteTitle] = useState(
     String(initialSeo.siteTitle || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری'),
   );
@@ -217,6 +219,9 @@ export function AdminSeoStudioTab({
         'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my-account\nSitemap: https://charghadhejab.com/sitemap.xml',
     ),
   );
+  const [seoTemplates, setSeoTemplates] = useState<SeoTemplatesConfig>(() =>
+    resolveSeoTemplates(initialSeo.templates),
+  );
   const [saving, setSaving] = useState(false);
 
   // 301 Redirects
@@ -224,7 +229,7 @@ export function AdminSeoStudioTab({
   const [toPath, setToPath] = useState('');
 
   useEffect(() => {
-    const s = (settings.seo || {}) as Record<string, string | boolean>;
+    const s = (settings.seo || {}) as Record<string, unknown>;
     if (typeof s.siteTitle === 'string') setSiteTitle(s.siteTitle);
     if (typeof s.titleTemplate === 'string') setTitleTemplate(s.titleTemplate);
     if (typeof s.metaDescription === 'string') setMetaDescription(s.metaDescription);
@@ -233,10 +238,12 @@ export function AdminSeoStudioTab({
     if (typeof s.ogImage === 'string') setOgImage(s.ogImage);
     if (typeof s.robotsTxt === 'string') setRobotsTxt(s.robotsTxt);
     setSiteWideNoIndex(s.siteWideNoIndex === true);
+    if (s.templates !== undefined) {
+      setSeoTemplates(resolveSeoTemplates(s.templates));
+    }
   }, [settings.seo]);
 
-  const handleSaveSeo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistSeo = async (overrideTemplates?: SeoTemplatesConfig) => {
     setSaving(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {
@@ -244,7 +251,18 @@ export function AdminSeoStudioTab({
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           key: 'seo',
-          value: { ...settings.seo, siteTitle, titleTemplate, metaDescription, gscCode, gaId, ogImage, robotsTxt, siteWideNoIndex },
+          value: {
+            ...settings.seo,
+            siteTitle,
+            titleTemplate,
+            metaDescription,
+            gscCode,
+            gaId,
+            ogImage,
+            robotsTxt,
+            siteWideNoIndex,
+            templates: overrideTemplates ?? seoTemplates,
+          },
         }),
       });
       if (!res.ok) throw new Error();
@@ -255,6 +273,11 @@ export function AdminSeoStudioTab({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveSeo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await persistSeo();
   };
 
   const addRedirect = async (e: React.FormEvent) => {
@@ -559,8 +582,23 @@ export function AdminSeoStudioTab({
         </div>
       </div>
 
+      {/* Global Prefix/Suffix Templates for Products, Categories & Tags */}
+      <AdminSeoTemplatesSection
+        templates={seoTemplates ?? DEFAULT_SEO_TEMPLATES}
+        titleTemplate={titleTemplate}
+        saving={saving}
+        onChange={setSeoTemplates}
+        onSave={() => void persistSeo()}
+      />
+
       {/* SEO Audit, Bulk Meta/Alt Editor & 404 Tracker */}
-      <AdminSeoAuditSuite apiBase={apiBase} token={token} onRedirectsChanged={onRefresh} />
+      <AdminSeoAuditSuite
+        apiBase={apiBase}
+        token={token}
+        onRedirectsChanged={onRefresh}
+        seoTemplates={seoTemplates}
+        titleTemplate={titleTemplate}
+      />
     </div>
   );
 }

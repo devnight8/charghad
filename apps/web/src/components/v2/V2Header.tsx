@@ -196,6 +196,8 @@ export function V2Header() {
               <img
                 src={header.logoUrl}
                 alt={general.brandName}
+                width={130}
+                height={40}
                 className="h-9 w-auto object-contain transition duration-300 group-hover:opacity-85 sm:h-10"
               />
             </Link>
@@ -497,6 +499,7 @@ export function V2Header() {
           />
           <aside
             aria-hidden={!mobileOpen}
+            inert={!mobileOpen}
             className={`fixed inset-y-0 right-0 z-[80] flex w-[340px] max-w-[88vw] flex-col bg-white p-3.5 shadow-2xl transition-transform duration-300 ease-out will-change-transform lg:hidden ${
               mobileOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
             }`}
@@ -504,7 +507,7 @@ export function V2Header() {
           >
             <div className="mb-4 flex items-center justify-between border-b pb-4" style={{ borderColor: header.borderColor }}>
               <Link href="/" onClick={() => setMobileOpen(false)} aria-label={general.brandName}>
-                <img src={header.logoUrl} alt={general.brandName} className="h-8 w-auto" />
+                <img src={header.logoUrl} alt={general.brandName} width={104} height={32} className="h-8 w-auto" />
               </Link>
               <button
                 type="button"

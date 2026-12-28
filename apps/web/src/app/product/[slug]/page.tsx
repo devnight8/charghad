@@ -2,6 +2,8 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
+import { fetchSiteSeo } from '@/lib/site-seo';
+import { buildSeoDescription, buildSeoTitle, formatTitleWithGlobalTemplate, resolveSeoTemplates } from '@/lib/seo-templates';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
 import { ProductDetailLoader } from '@/components/shop/ProductDetailLoader';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
@@ -10,6 +12,10 @@ const loadProduct = cache(fetchLiveProductBySlug);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 function stripHtmlForSeo(input?: string | null): string {
   if (!input) return '';
@@ -28,20 +34,39 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await loadProduct(decodeURIComponent(slug));
+  const [product, seo] = await Promise.all([loadProduct(decodeURIComponent(slug)), fetchSiteSeo()]);
   if (!product) {
     return { title: 'محصول یافت نشد' };
   }
-  const cleanDesc =
-    stripHtmlForSeo(product.seoDescription) ||
+  const templates = resolveSeoTemplates(seo.templates);
+  const vars = {
+    title: product.title,
+    category: product.categoryName,
+    brand: 'حجاب‌سرای چارقد',
+  };
+  const resolvedTitle = buildSeoTitle({
+    manualTitle: product.seoTitle,
+    fallbackBase: product.title,
+    template: templates.products,
+    vars,
+    titleTemplate: seo.titleTemplate,
+  });
+  const ogTitle = formatTitleWithGlobalTemplate(resolvedTitle, seo.titleTemplate);
+  const fallbackDesc =
     stripHtmlForSeo(product.shortDescription) ||
     `خرید اینترنتی ${product.title} با ضمانت اصالت پارچه و دوخت مزونی از حجاب‌سرای چارقد.`;
+  const cleanDesc = buildSeoDescription({
+    manualDesc: stripHtmlForSeo(product.seoDescription),
+    fallbackDesc,
+    template: templates.products,
+    vars,
+  });
   return {
-    title: product.seoTitle || product.title,
+    title: resolvedTitle.absolute ? { absolute: resolvedTitle.text } : resolvedTitle.text,
     description: cleanDesc,
     alternates: { canonical: `/product/${product.slug}` },
     openGraph: {
-      title: product.seoTitle || product.title,
+      title: ogTitle,
       description: cleanDesc || product.title,
       url: `${SITE_URL}/product/${product.slug}`,
       images: [product.imageUrl],

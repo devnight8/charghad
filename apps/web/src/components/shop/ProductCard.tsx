@@ -70,8 +70,10 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface">
         <Link href={`/product/${product.slug}`} draggable={false} className="block h-full w-full">
           <img
-            src={product.imageUrl}
+            src={product.imageUrl || '/images/products/laya-2.webp'}
             alt={product.imageAlts?.[product.imageUrl] || product.title}
+            width={300}
+            height={400}
             draggable={false}
             className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
             loading="lazy"
@@ -150,7 +152,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
 
       {/* Product Info */}
       <div className="flex flex-1 flex-col p-2.5 sm:p-4">
-        <span className="text-[10px] font-medium text-stone-400 sm:text-[11px]">{product.categoryName}</span>
+        <span className="text-[10px] font-medium text-stone-600 sm:text-[11px]">{product.categoryName}</span>
         <Link
           href={`/product/${product.slug}`}
           draggable={false}
@@ -182,7 +184,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               </span>
             )
           ) : (
-            <span className="text-sm font-bold text-ink-muted">ناموجود</span>
+            <span className="text-sm font-bold text-stone-600">ناموجود</span>
           )}
         </div>
 
@@ -197,7 +199,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                   key={v.id}
                   type="button"
                   onClick={() => setSelectedVariantId(v.id)}
-                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition ${
+                  className={`min-h-[28px] min-w-[32px] rounded-md px-2.5 py-1 text-[10px] font-bold transition ${
                     active ? 'bg-[#1C1917] text-white' : 'bg-stone-100 text-stone-700'
                   }`}
                 >
@@ -237,7 +239,8 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         ) : (
           <Link
             href={`/product/${product.slug}`}
-            className="mt-3 block w-full rounded-lg bg-surface py-2.5 text-center text-xs font-bold text-ink-muted"
+            aria-label={`مشاهده جزئیات ${product.title}`}
+            className="mt-3 block w-full rounded-lg bg-surface py-2.5 text-center text-xs font-bold text-stone-800 transition hover:bg-stone-200"
           >
             مشاهده جزئیات
           </Link>

@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronLeft, Tag as TagIcon } from 'lucide-react';
 import { fetchCatalogProducts, fetchLiveTagBySlug } from '@/lib/api';
+import { fetchSiteSeo } from '@/lib/site-seo';
+import { buildSeoDescription, buildSeoTitle, formatTitleWithGlobalTemplate, resolveSeoTemplates } from '@/lib/seo-templates';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { CategorySeoSection } from '@/components/shop/CategorySeoSection';
 
@@ -11,25 +13,41 @@ const loadTag = cache(fetchLiveTagBySlug);
 
 export const revalidate = 120;
 
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const result = await loadTag((await params).slug);
+  const [result, seo] = await Promise.all([loadTag((await params).slug), fetchSiteSeo()]);
   if (result.status === 'missing') return { robots: { index: false } };
   if (result.status === 'unavailable') return {};
   const { tag } = result;
 
-  const title = tag.seoTitle?.trim() || `${tag.name} | خرید آنلاین از حجاب‌سرای چارقد`;
-  const description =
-    tag.seoDescription?.trim() ||
-    `مشاهده و خرید جدیدترین مدل‌های ${tag.name} با ضمانت اصالت و راهنمای انتخاب سایز در حجاب‌سرای چارقد.`;
+  const templates = resolveSeoTemplates(seo.templates);
+  const vars = { title: tag.name, brand: 'حجاب‌سرای چارقد' };
+  const resolvedTitle = buildSeoTitle({
+    manualTitle: tag.seoTitle,
+    fallbackBase: tag.name,
+    template: templates.tags,
+    vars,
+    titleTemplate: seo.titleTemplate,
+  });
+  const ogTitle = formatTitleWithGlobalTemplate(resolvedTitle, seo.titleTemplate);
+  const description = buildSeoDescription({
+    manualDesc: tag.seoDescription,
+    fallbackDesc: `مشاهده و خرید جدیدترین مدل‌های ${tag.name} با ضمانت اصالت و راهنمای انتخاب سایز در حجاب‌سرای چارقد.`,
+    template: templates.tags,
+    vars,
+  });
   const canonical = tag.seoCanonical?.trim() || `/tag/${encodeURIComponent(tag.slug)}`;
 
   return {
-    title,
+    title: resolvedTitle.absolute ? { absolute: resolvedTitle.text } : resolvedTitle.text,
     description,
     alternates: { canonical },
     ...(tag.seoNoIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: canonical.startsWith('http') ? canonical : `${SITE_URL}${canonical}`,
       ...(tag.imageUrl ? { images: [tag.imageUrl] } : {}),

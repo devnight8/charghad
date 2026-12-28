@@ -15,6 +15,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  buildSeoTitle,
+  DEFAULT_SEO_TEMPLATES,
+  formatTitleWithGlobalTemplate,
+  type SeoTemplatesConfig,
+} from '@/lib/seo-templates';
 
 interface AuditSummary {
   totalProducts: number;
@@ -100,11 +106,16 @@ export function AdminSeoAuditSuite({
   apiBase,
   token,
   onRedirectsChanged,
+  seoTemplates,
+  titleTemplate,
 }: {
   apiBase: string;
   token: string;
   onRedirectsChanged?: () => void;
+  seoTemplates?: SeoTemplatesConfig;
+  titleTemplate?: string;
 }) {
+  const activeTemplates = seoTemplates ?? DEFAULT_SEO_TEMPLATES;
   const [subTab, setSubTab] = useState<'audit' | 'bulk' | '404'>('audit');
   const [bulkMode, setBulkMode] = useState<'products' | 'categories'>('products');
   const [issueFilter, setIssueFilter] = useState<string>('ALL');
@@ -508,6 +519,25 @@ export function AdminSeoAuditSuite({
                         <span className={`mt-0.5 block text-[10px] ${row.seoTitle.length > 65 ? 'text-rose-600' : 'text-stone-400'}`}>
                           {row.seoTitle.length.toLocaleString('fa-IR')} کاراکتر
                         </span>
+                        {(() => {
+                          const hasRule = Boolean(
+                            activeTemplates.products.titlePrefix.trim() || activeTemplates.products.titleSuffix.trim(),
+                          );
+                          if (!hasRule) return null;
+                          const resolved = buildSeoTitle({
+                            manualTitle: row.seoTitle,
+                            fallbackBase: row.name,
+                            template: activeTemplates.products,
+                            vars: { title: row.name, brand: 'حجاب‌سرای چارقد' },
+                            titleTemplate,
+                          });
+                          const preview = formatTitleWithGlobalTemplate(resolved, titleTemplate);
+                          return (
+                        <span className="mt-1 block truncate rounded bg-stone-100/90 px-1.5 py-0.5 text-[10px] text-stone-600" title={preview}>
+                              خروجی: {preview} ({preview.length.toLocaleString('fa-IR')})
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 pl-3">
                         <input
@@ -566,6 +596,25 @@ export function AdminSeoAuditSuite({
                           }}
                           className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
                         />
+                        {(() => {
+                          const hasRule = Boolean(
+                            activeTemplates.categories.titlePrefix.trim() || activeTemplates.categories.titleSuffix.trim(),
+                          );
+                          if (!hasRule) return null;
+                          const resolved = buildSeoTitle({
+                            manualTitle: row.seoTitle,
+                            fallbackBase: row.name,
+                            template: activeTemplates.categories,
+                            vars: { title: row.name, brand: 'حجاب‌سرای چارقد' },
+                            titleTemplate,
+                          });
+                          const preview = formatTitleWithGlobalTemplate(resolved, titleTemplate);
+                          return (
+                        <span className="mt-1 block truncate rounded bg-stone-100/90 px-1.5 py-0.5 text-[10px] text-stone-600" title={preview}>
+                              خروجی: {preview} ({preview.length.toLocaleString('fa-IR')})
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5">
                         <input

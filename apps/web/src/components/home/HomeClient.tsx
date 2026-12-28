@@ -301,7 +301,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-xs font-bold leading-5 text-ink-heading sm:text-sm">{content[item.title]}</h2>
-                  <p className="mt-0.5 text-[11px] font-medium leading-4 text-brand sm:mt-0 sm:text-xs">{content[item.text]}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold leading-4 text-[var(--brand-primary-hover)] sm:mt-0 sm:text-xs">{content[item.text]}</p>
                 </div>
               </div>
             );
@@ -404,9 +404,12 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                         {card.imageUrl && (
                           <img
                             src={card.imageUrl}
-                            alt={card.title}
+                            alt=""
+                            width={300}
+                            height={300}
                             className={imgFitClass}
                             loading="lazy"
+                            decoding="async"
                           />
                         )}
                       </div>
@@ -433,9 +436,12 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       {card.imageUrl && (
                         <img
                           src={card.imageUrl}
-                          alt={card.title}
+                          alt=""
+                          width={300}
+                          height={300}
                           className={imgFitClass}
                           loading="lazy"
+                          decoding="async"
                         />
                       )}
                       <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-2xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md transition group-hover:bg-[#1C1917]/90">
@@ -562,7 +568,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
 
               {newPageCount > 1 && (
-                <div className="mt-2 flex items-center justify-center gap-1.5" aria-label="صفحه‌های محصولات جدید">
+                <div className="mt-2 flex items-center justify-center gap-0.5" aria-label="صفحه‌های محصولات جدید">
                   {Array.from({ length: newPageCount }).map((_, idx) => (
                     <button
                       key={idx}
@@ -574,12 +580,16 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                         if (!el) return;
                         el.scrollTo({ left: -idx * getNewSliderStep(el), behavior: 'smooth' });
                       }}
-                      className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
-                        newActivePage === idx
-                          ? 'w-6 bg-brand'
-                          : 'w-2 bg-stone-300 hover:bg-stone-400'
-                      }`}
-                    />
+                      className="flex min-h-[24px] min-w-[24px] cursor-pointer items-center justify-center rounded-full"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          newActivePage === idx
+                            ? 'w-6 bg-brand'
+                            : 'w-2 bg-stone-400 hover:bg-stone-500'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               )}
@@ -821,7 +831,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
 
               {specialProducts.length > 2 && (
-                <div className="mt-3 flex items-center justify-center gap-1.5 sm:hidden">
+                <div className="mt-3 flex items-center justify-center gap-0.5 sm:hidden">
                   {specialProducts.map((p, idx) => (
                     <button
                       key={p.id}
@@ -832,10 +842,14 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                         if (!el) return;
                         el.scrollTo({ left: -idx * el.clientWidth, behavior: 'smooth' });
                       }}
-                      className={`h-1.5 cursor-pointer rounded-full transition-all ${
-                        activeOfferSlide === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/45'
-                      }`}
-                    />
+                      className="flex min-h-[24px] min-w-[24px] cursor-pointer items-center justify-center rounded-full"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full transition-all ${
+                          activeOfferSlide === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/55'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               )}
@@ -850,7 +864,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-extrabold text-ink-heading">{content.magazineTitle}</h2>
-            <p className="mt-1 whitespace-pre-line text-xs text-ink-muted">{content.magazineText}</p>
+            <p className="mt-1 whitespace-pre-line text-xs text-stone-600">{content.magazineText}</p>
           </div>
           <Link href="/mag" className="flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
             <span>{content.magazineLink}</span>
@@ -866,10 +880,13 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             >
               <div className="relative h-44 overflow-hidden bg-surface">
                 <img
-                  src={post.coverImage}
+                  src={post.coverImage || '/images/mag/chador-size-guide.webp'}
                   alt={post.title}
+                  width={400}
+                  height={176}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   loading="lazy"
+                  decoding="async"
                 />
                 <span className="absolute top-3 right-3 rounded-pill bg-brand px-3 py-1 text-[10px] font-bold text-white">
                   {post.category}
@@ -877,11 +894,11 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               </div>
 
               <div className="flex flex-1 flex-col p-4">
-                <span className="text-[11px] text-ink-muted">{post.publishedAt}</span>
+                <span className="text-[11px] text-stone-600">{post.publishedAt}</span>
                 <h3 className="mt-1.5 line-clamp-2 text-sm font-bold leading-6 text-ink-heading group-hover:text-brand">
                   {post.title}
                 </h3>
-                <p className="mt-2 line-clamp-2 text-xs leading-6 text-ink-body">{post.excerpt}</p>
+                <p className="mt-2 line-clamp-2 text-xs leading-6 text-stone-600">{post.excerpt}</p>
                 <div className="mt-auto pt-4">
                   <Link
                     href={`/mag/${post.slug}`}

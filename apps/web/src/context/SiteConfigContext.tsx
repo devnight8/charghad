@@ -374,7 +374,7 @@ export const DEFAULT_FOOTER_SERVICES: LiveFooterServiceItem[] = [
   { title: 'ارسال سریع سراسری', subtitle: 'بسته‌بندی شیک و مطمئن' },
   { title: 'پشتیبانی پاسخگو', subtitle: '۷ روز هفته کنار شما' },
   { title: 'پرداخت امن شاپرک', subtitle: 'درگاه رسمی و مطمئن' },
-  { title: '۷ روز ضمانت تعویض', subtitle: 'تعویض قد بدون دردسر' },
+  { title: 'دوخت مزونی دقیق', subtitle: 'کنترل کیفیت پیش از ارسال' },
   { title: 'ضمانت اصالت پارچه', subtitle: 'دوخت مزونی درجه‌یک' },
 ];
 

@@ -144,9 +144,7 @@ export default async function ProductPage({
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'IR',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
-        returnMethod: 'https://schema.org/ReturnByMail',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
@@ -208,8 +206,8 @@ export default async function ProductPage({
       answer: 'بله، تمامی محصولات حجاب‌سرای چارقد با ضمانت اصالت پارچه، دوخت مزونی دقیق و کنترل کیفیت قبل از ارسال ارائه می‌شوند.',
     },
     {
-      question: 'شرایط تعویض سایز و مرجوعی این محصول چیست؟',
-      answer: 'تا ۷ روز پس از تحویل سفارش می‌توانید در صورت عدم استفاده و حفظ برچسب محصول، درخواست تعویض سایز یا مرجوعی ثبت کنید.',
+      question: 'قبل از ثبت سفارش چطور قد و سایز مناسب را انتخاب کنم؟',
+      answer: 'می‌توانید از جدول راهنمای سایز داخل صفحه محصول یا مشاوره رایگان پشتیبانی پیش از نهایی کردن سفارش استفاده کنید.',
     },
   ];
   const faqSchema = {

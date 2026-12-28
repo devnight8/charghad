@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
+  Award,
   Check,
   CreditCard,
   MapPin,
   Package,
-  RefreshCcw,
   ShieldCheck,
   Tag,
   Truck,
@@ -1261,15 +1261,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
               <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[10px] font-bold text-stone-500">
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span>پرداخت امن</span>
+                  <span>{ux.checkoutTrustBadges[0]}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
-                  <RefreshCcw className="h-4 w-4 text-brand" />
-                  <span>۷ روز تعویض</span>
+                  <Award className="h-4 w-4 text-brand" />
+                  <span>{ux.checkoutTrustBadges[1]}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
                   <Truck className="h-4 w-4 text-stone-600" />
-                  <span>ارسال سریع</span>
+                  <span>{ux.checkoutTrustBadges[2]}</span>
                 </div>
               </div>
             </div>

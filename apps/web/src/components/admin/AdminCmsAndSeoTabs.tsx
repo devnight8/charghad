@@ -213,7 +213,7 @@ export function AdminSeoStudioTab({
   const [metaDescription, setMetaDescription] = useState(
     String(
       initialSeo.metaDescription ||
-        'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت کیفیت پارچه، دوخت مزونی و ۷ روز ضمانت تعویض سایز.',
+        'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع به سراسر ایران.',
     ),
   );
   const [gscCode, setGscCode] = useState(String(initialSeo.gscCode || ''));

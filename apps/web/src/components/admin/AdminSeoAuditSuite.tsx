@@ -550,7 +550,7 @@ export function AdminSeoAuditSuite({
         const generateProductDesc = (name: string) =>
           buildSeoDescription({
             manualDesc: '',
-            fallbackDesc: `خرید اینترنتی ${name} با ضمانت اصالت پارچه، دوخت مزونی و ۷ روز ضمانت تعویض سایز از حجاب‌سرای چارقد.`,
+            fallbackDesc: `خرید اینترنتی ${name} با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع سراسری از حجاب‌سرای چارقد.`,
             template: activeTemplates.products,
             vars: { title: name, brand: 'حجاب‌سرای چارقد' },
           });
@@ -558,7 +558,7 @@ export function AdminSeoAuditSuite({
         const generateCategoryDesc = (name: string) =>
           buildSeoDescription({
             manualDesc: '',
-            fallbackDesc: `قیمت و خرید آنلاین انواع ${name}، مقایسه مدل‌ها و مشاهده رنگ‌های موجود در حجاب‌سرای چارقد با ۷ روز ضمانت تعویض.`,
+            fallbackDesc: `قیمت و خرید آنلاین انواع ${name}، مقایسه مدل‌ها و مشاهده رنگ‌های موجود در حجاب‌سرای چارقد با ضمانت اصالت کالا.`,
             template: activeTemplates.categories,
             vars: { title: name, brand: 'حجاب‌سرای چارقد' },
           });

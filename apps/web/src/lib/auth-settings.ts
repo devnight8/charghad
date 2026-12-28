@@ -61,7 +61,7 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   brandDescription:
     'با ورود به حساب کاربری، از پروفایل سایز اختصاصی، پیگیری لحظه‌ای سفارش‌ها، کیف پول و امتیاز باشگاه مشتریان بهره‌مند شوید.',
   brandBullet1: 'پیشنهاد هوشمند قد چادر و عبا در تمام محصولات',
-  brandBullet2: 'ضمانت تعویض سایز آنلاین و بازگشت وجه آنی به کیف پول',
+  brandBullet2: 'ضمانت اصالت کالا و کنترل کیفیت پیش از ارسال',
 
   welcomeCardEnabled: true,
   welcomeAskName: true,

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Check, ChevronDown, Minus, Plus, RefreshCcw, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { ArrowLeft, Award, Check, ChevronDown, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { CartReminder } from '@/components/Club';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { methodIds, shippingFee } from '@charghad/shared';
@@ -29,7 +29,7 @@ export default function CartPage() {
   const [couponSubmitting, setCouponSubmitting] = useState(false);
 
   const discountAmount = appliedCoupon?.discountAmount || 0;
-  const { general } = useSiteConfig();
+  const { general, ux } = useSiteConfig();
   const rule = methodIds.map(id => general.shipping[id]).find(method => method.enabled)!;
   const shippingCost = items.length ? shippingFee(rule, subtotal - discountAmount) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
@@ -421,15 +421,15 @@ export default function CartPage() {
               <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[10px] font-bold text-stone-500">
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span>پرداخت امن</span>
+                  <span>{ux.checkoutTrustBadges[0]}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
-                  <RefreshCcw className="h-4 w-4 text-brand" />
-                  <span>۷ روز تعویض</span>
+                  <Award className="h-4 w-4 text-brand" />
+                  <span>{ux.checkoutTrustBadges[1]}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl bg-stone-50/80 py-2">
                   <Truck className="h-4 w-4 text-stone-600" />
-                  <span>ارسال سریع</span>
+                  <span>{ux.checkoutTrustBadges[2]}</span>
                 </div>
               </div>
 

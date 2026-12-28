@@ -375,6 +375,28 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh, onOpen
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
             />
           </div>
+          <div className="space-y-2 border-t border-stone-100 pt-3">
+            <span className="block text-xs font-bold text-stone-700">متن ۳ نشان اعتماد در سبد خرید و تسویه‌حساب</span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[0, 1, 2].map((idx) => (
+                <input
+                  key={idx}
+                  type="text"
+                  value={form.checkoutTrustBadges[idx]}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((prev) => {
+                      const next: [string, string, string] = [...prev.checkoutTrustBadges];
+                      next[idx] = val;
+                      return { ...prev, checkoutTrustBadges: next };
+                    });
+                  }}
+                  placeholder={idx === 0 ? 'پرداخت امن' : idx === 1 ? 'اصالت کالا' : 'ارسال سریع'}
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

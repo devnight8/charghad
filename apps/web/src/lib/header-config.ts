@@ -180,7 +180,7 @@ export const DEFAULT_HEADER_SETTINGS: LiveHeaderSettings = {
   showPromoBar: true,
   promoMessages: [
     'ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان به سراسر ایران',
-    'ضمانت ۷ روزه تعویض سایز و قدبندی بدون دردسر',
+    'ضمانت اصالت پارچه و دوخت مزونی در تمام محصولات',
     'مشاوره رایگان انتخاب پارچه و قد چادر: {phone}',
   ],
   promoIntervalMs: 4200,

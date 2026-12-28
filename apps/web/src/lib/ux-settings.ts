@@ -54,6 +54,8 @@ export interface StorefrontUxSettings {
   // SEO Analyzer Thresholds
   seoMinProductWords: number;
   seoMinArticleWords: number;
+  // Cart & Checkout Mini Trust Strip Labels
+  checkoutTrustBadges: [string, string, string];
 }
 
 export const DEFAULT_CHADOR_MODELS: ChadorModelRow[] = [
@@ -131,7 +133,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   senderPhone: '09162913501',
   senderPostalCode: '',
   senderAddress: 'اهواز — فروشگاه اینترنتی حجاب‌سرای چارقد',
-  invoiceFooterNote: 'از اعتماد و خرید شما سپاسگزاریم · امکان تعویض سایز تا ۷ روز پس از تحویل',
+  invoiceFooterNote: 'از اعتماد و خرید شما سپاسگزاریم · ضمانت اصالت پارچه و دوخت مزونی',
   defaultProvince: 'خوزستان',
   strictPostalCodeValidation: true,
   showArticleProducts: true,
@@ -139,6 +141,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   articleProductsCount: 3,
   seoMinProductWords: 180,
   seoMinArticleWords: 300,
+  checkoutTrustBadges: ['پرداخت امن', 'اصالت کالا', 'ارسال سریع'],
 };
 
 export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
@@ -215,5 +218,13 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
       Number.isInteger(src.seoMinArticleWords) && src.seoMinArticleWords! >= 100 && src.seoMinArticleWords! <= 5000
         ? src.seoMinArticleWords!
         : DEFAULT_UX_SETTINGS.seoMinArticleWords,
+    checkoutTrustBadges:
+      Array.isArray(src.checkoutTrustBadges) && src.checkoutTrustBadges.length === 3
+        ? [
+            String(src.checkoutTrustBadges[0] || DEFAULT_UX_SETTINGS.checkoutTrustBadges[0]),
+            String(src.checkoutTrustBadges[1] || DEFAULT_UX_SETTINGS.checkoutTrustBadges[1]),
+            String(src.checkoutTrustBadges[2] || DEFAULT_UX_SETTINGS.checkoutTrustBadges[2]),
+          ]
+        : DEFAULT_UX_SETTINGS.checkoutTrustBadges,
   };
 }

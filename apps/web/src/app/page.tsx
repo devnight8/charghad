@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = seo.siteTitle?.trim() || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری';
   const description =
     seo.metaDescription?.trim() ||
-    'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت کیفیت پارچه، دوخت مزونی و ۷ روز ضمانت تعویض سایز.';
+    'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع به سراسر ایران.';
   const ogImage = seo.ogImage?.trim() || '/images/mag/chador-size-guide.webp';
 
   return {

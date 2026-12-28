@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { readStorefront } from './storefront-read';
 import type { SeoTemplatesConfig } from './seo-templates';
 import type { LocalBusinessSettings } from './local-seo';
+import type { ProductCanonicalSettings } from './product-canonicals';
 
 interface SiteSeoSettings {
   siteTitle?: string;
@@ -14,6 +15,7 @@ interface SiteSeoSettings {
   siteWideNoIndex?: boolean;
   templates?: Partial<SeoTemplatesConfig>;
   localBusiness?: Partial<LocalBusinessSettings>;
+  canonical?: Partial<ProductCanonicalSettings>;
 }
 
 export const fetchSiteSettings = cache(async () => {

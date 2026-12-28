@@ -4,8 +4,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
 import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
+import { AdminSeoCanonicalsSection } from '@/components/admin/AdminSeoCanonicalsSection';
 import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } from '@/lib/seo-templates';
 import { resolveLocalBusiness, type LocalBusinessSettings } from '@/lib/local-seo';
+import { resolveCanonicalSettings, type ProductCanonicalSettings } from '@/lib/product-canonicals';
 import {
   ArrowDown,
   ArrowUp,
@@ -232,6 +234,9 @@ export function AdminSeoStudioTab({
   const [localBusiness, setLocalBusiness] = useState<LocalBusinessSettings>(() =>
     resolveLocalBusiness(initialSeo.localBusiness),
   );
+  const [canonicalSettings, setCanonicalSettings] = useState<ProductCanonicalSettings>(() =>
+    resolveCanonicalSettings(initialSeo.canonical),
+  );
   const [saving, setSaving] = useState(false);
 
   // Redirects (301 / 302 / 307 / 308 / 410)
@@ -255,9 +260,12 @@ export function AdminSeoStudioTab({
     if (s.localBusiness !== undefined) {
       setLocalBusiness(resolveLocalBusiness(s.localBusiness));
     }
+    if (s.canonical !== undefined) {
+      setCanonicalSettings(resolveCanonicalSettings(s.canonical));
+    }
   }, [settings.seo]);
 
-  const persistSeo = async (overrideTemplates?: SeoTemplatesConfig) => {
+  const persistSeo = async (overrideTemplates?: SeoTemplatesConfig, overrideCanonical?: ProductCanonicalSettings) => {
     setSaving(true);
     try {
       const nextSeo: Record<string, unknown> = {
@@ -272,6 +280,7 @@ export function AdminSeoStudioTab({
         siteWideNoIndex,
         templates: overrideTemplates ?? seoTemplates,
         localBusiness,
+        canonical: overrideCanonical ?? canonicalSettings,
       };
       const res = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
@@ -672,6 +681,16 @@ export function AdminSeoStudioTab({
         saving={saving}
         onChange={setLocalBusiness}
         onSave={() => void persistSeo()}
+      />
+
+      {/* Product Canonicals (Manual, Bulk & Auto-Grouping) */}
+      <AdminSeoCanonicalsSection
+        apiBase={apiBase}
+        token={token}
+        value={canonicalSettings}
+        saving={saving}
+        onChange={setCanonicalSettings}
+        onSave={(override) => void persistSeo(undefined, override)}
       />
 
       {/* SEO Audit, Bulk Meta/Alt Editor & 404 Tracker */}

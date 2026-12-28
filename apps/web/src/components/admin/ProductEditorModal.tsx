@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Columns2, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns2, GitBranch, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -13,6 +13,12 @@ import { ProductTagPicker } from './ProductTagPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
 import { toEnglishSlug } from '@/lib/persian-slug';
+import {
+  resolveCanonicalSettings,
+  resolveProductCanonical,
+  wouldCreateCanonicalLoop,
+  type CanonicalProductLite,
+} from '@/lib/product-canonicals';
 
 export interface AdminProductEditorData {
   id: string;
@@ -50,6 +56,8 @@ export interface AdminProductEditorData {
 interface ProductEditorModalProps {
   product: AdminProductEditorData | null;
   allProducts?: AdminProductEditorData[];
+  seoSettings?: Record<string, unknown>;
+  onSeoSaved?: (nextSeo: Record<string, unknown>) => void;
   categories: ProductCategoryOption[];
   attributes: AdminAttributeRow[];
   apiBase: string;
@@ -196,6 +204,8 @@ function getVariantDrafts(product: AdminProductEditorData | null): VariantDraft[
 export function ProductEditorModal({
   product,
   allProducts = [],
+  seoSettings,
+  onSeoSaved,
   categories,
   attributes,
   apiBase,
@@ -211,6 +221,16 @@ export function ProductEditorModal({
     product ? productSets[product.slug] || productSets[product.id] || [] : [],
   );
   const [setSearch, setSetSearch] = useState('');
+  const initialCanonicalSettings = useMemo(
+    () => resolveCanonicalSettings(seoSettings?.canonical),
+    [seoSettings?.canonical],
+  );
+  const initialCanonicalRaw = product ? initialCanonicalSettings.overrides[product.slug] || '' : '';
+  const [canonicalTarget, setCanonicalTarget] = useState<string>(initialCanonicalRaw);
+  const [canonicalCustomMode, setCanonicalCustomMode] = useState<boolean>(
+    () => Boolean(initialCanonicalRaw && (initialCanonicalRaw.startsWith('/') || /^https?:\/\//i.test(initialCanonicalRaw))),
+  );
+  const [canonicalSearch, setCanonicalSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [showMedia, setShowMedia] = useState(false);
@@ -243,6 +263,14 @@ export function ProductEditorModal({
     );
     setSetSearch('');
   }, [product, productSets]);
+
+  useEffect(() => {
+    const cfg = resolveCanonicalSettings(seoSettings?.canonical);
+    const val = product ? cfg.overrides[product.slug] || '' : '';
+    setCanonicalTarget(val);
+    setCanonicalCustomMode(Boolean(val && (val.startsWith('/') || /^https?:\/\//i.test(val))));
+    setCanonicalSearch('');
+  }, [product, seoSettings?.canonical]);
 
   const discountPercent = useMemo(() => {
     const price = Number(draft.basePrice);
@@ -458,6 +486,69 @@ export function ProductEditorModal({
           },
           body: JSON.stringify({ key: 'productSets', value: nextSets }),
         }).catch(() => null);
+
+        // Persist canonical override into settings.seo.canonical only when changed
+        const cleanedCanonical = canonicalTarget.trim();
+        const slugChanged = Boolean(product?.slug && product.slug !== targetSlug);
+        const canonicalChanged = cleanedCanonical !== initialCanonicalRaw || (slugChanged && Boolean(initialCanonicalRaw));
+        if (canonicalChanged) {
+          if (
+            cleanedCanonical &&
+            !canonicalCustomMode &&
+            wouldCreateCanonicalLoop(targetSlug, cleanedCanonical, initialCanonicalSettings.overrides)
+          ) {
+            toast.warning('کنونیکال انتخاب‌شده حلقه ایجاد می‌کرد و ذخیره نشد.');
+          } else {
+            // Defensively read latest settings.seo if not loaded in props so we never wipe saved SEO keys
+            let baseSeo: Record<string, unknown> | null =
+              seoSettings && Object.keys(seoSettings).length > 0 ? seoSettings : null;
+            if (!baseSeo) {
+              const cfgRes = await fetch(`${apiBase}/site-config`, {
+                headers: { Accept: 'application/json' },
+              }).catch(() => null);
+              if (cfgRes?.ok) {
+                const cfgData = (await cfgRes.json().catch(() => null)) as {
+                  settings?: { seo?: Record<string, unknown> };
+                } | null;
+                if (cfgData?.settings?.seo && typeof cfgData.settings.seo === 'object') {
+                  baseSeo = cfgData.settings.seo;
+                }
+              }
+            }
+            if (baseSeo) {
+              const latestCanonical = resolveCanonicalSettings(baseSeo.canonical);
+              const nextOverrides = { ...latestCanonical.overrides };
+              if (product?.slug && product.slug !== targetSlug) {
+                delete nextOverrides[product.slug];
+              }
+              if (cleanedCanonical && cleanedCanonical !== targetSlug) {
+                nextOverrides[targetSlug] = cleanedCanonical;
+              } else {
+                delete nextOverrides[targetSlug];
+              }
+              const nextSeo: Record<string, unknown> = {
+                ...baseSeo,
+                canonical: { ...latestCanonical, overrides: nextOverrides },
+              };
+              const seoRes = await fetch(`${apiBase}/admin/settings`, {
+                method: 'PATCH',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ key: 'seo', value: nextSeo }),
+              }).catch(() => null);
+              if (seoRes?.ok) {
+                onSeoSaved?.(nextSeo);
+                void fetch('/api/revalidate', {
+                  method: 'POST',
+                  headers: { Authorization: 'Bearer ' + token },
+                }).catch(() => {});
+              }
+            }
+          }
+        }
         window.dispatchEvent(new Event('site-config:refresh'));
       }
       toast.success(product ? 'اطلاعات کامل محصول ذخیره شد.' : 'محصول جدید با موفقیت ثبت شد.');
@@ -1250,6 +1341,169 @@ export function ProductEditorModal({
             htmlContent={draft.description}
             minWords={ux.seoMinProductWords}
           />
+
+          {/* Canonical Product Picker */}
+          {(() => {
+            const curSlug = (draft.slug || product?.slug || '').trim();
+            const liteList: CanonicalProductLite[] = allProducts.map((p) => ({
+              slug: p.slug,
+              title: p.title,
+              status: p.status,
+              totalStock: p.totalStock,
+              basePrice: p.basePrice,
+              seoTitle: p.seoTitle,
+              seoDescription: p.seoDescription,
+              imageUrl: p.images?.[0]?.url ?? null,
+            }));
+            const draftOverrides = { ...initialCanonicalSettings.overrides };
+            if (curSlug) {
+              if (canonicalTarget.trim() && canonicalTarget.trim() !== curSlug) {
+                draftOverrides[curSlug] = canonicalTarget.trim();
+              } else {
+                delete draftOverrides[curSlug];
+              }
+            }
+            const resolved = curSlug
+              ? resolveProductCanonical(curSlug, liteList, { ...initialCanonicalSettings, overrides: draftOverrides })
+              : null;
+            const hasLoop = Boolean(
+              curSlug &&
+                canonicalTarget.trim() &&
+                !canonicalCustomMode &&
+                wouldCreateCanonicalLoop(curSlug, canonicalTarget.trim(), initialCanonicalSettings.overrides),
+            );
+            const q = canonicalSearch.trim().toLowerCase();
+            const candidateProducts = allProducts.filter(
+              (p) =>
+                p.slug !== curSlug &&
+                p.status === 'PUBLISHED' &&
+                (!q || p.title.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q)),
+            );
+            const badgeLabel = !resolved || resolved.isSelf
+              ? 'خودارجاع (پیش‌فرض)'
+              : resolved.source === 'manual'
+                ? 'تنظیم دستی'
+                : resolved.source === 'auto'
+                  ? 'تشخیص اتومات'
+                  : 'آدرس دلخواه';
+            const badgeClass = !resolved || resolved.isSelf
+              ? 'bg-stone-100 text-stone-600'
+              : resolved.source === 'manual'
+                ? 'bg-emerald-100 text-emerald-800'
+                : resolved.source === 'auto'
+                  ? 'bg-pink-100 text-[var(--brand-primary)]'
+                  : 'bg-sky-100 text-sky-800';
+
+            return (
+              <div className="space-y-2.5 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-800">
+                    <GitBranch className="h-4 w-4 text-[var(--brand-primary)]" />
+                    <span>محصول اصلی (تگ Canonical)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badgeLabel}</span>
+                    {canonicalTarget.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCanonicalTarget('');
+                          setCanonicalCustomMode(false);
+                        }}
+                        className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600 hover:bg-stone-100"
+                      >
+                        بازگشت به خودارجاع
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[10px] leading-5 text-stone-500">
+                  اگر این محصول نسخه رنگ یا قد متفاوت از یک محصول اصلی است، محصول اصلی را انتخاب کنید تا اعتبار سئو یکجا جمع شود و از سایت‌مپ حذف گردد.
+                </p>
+
+                <div className="inline-flex rounded-xl bg-white p-0.5 text-[10px] font-bold ring-1 ring-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCanonicalCustomMode(false);
+                      if (canonicalTarget.startsWith('/') || /^https?:\/\//i.test(canonicalTarget)) {
+                        setCanonicalTarget('');
+                      }
+                    }}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 ${!canonicalCustomMode ? 'bg-[#1C1917] text-white' : 'text-stone-500'}`}
+                  >
+                    انتخاب محصول اصلی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCanonicalCustomMode(true)}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 ${canonicalCustomMode ? 'bg-[#1C1917] text-white' : 'text-stone-500'}`}
+                  >
+                    آدرس URL دلخواه
+                  </button>
+                </div>
+
+                {canonicalCustomMode ? (
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={canonicalTarget}
+                    onChange={(e) => setCanonicalTarget(e.target.value)}
+                    placeholder="/product/main-product یا https://charghadhejab.com/..."
+                    className={fieldClass + ' font-mono'}
+                  />
+                ) : (
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      value={canonicalSearch}
+                      onChange={(e) => setCanonicalSearch(e.target.value)}
+                      placeholder="جستجوی محصول اصلی (نام یا slug)..."
+                      className={fieldClass}
+                    />
+                    <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-stone-200 bg-white p-1.5">
+                      {candidateProducts.length === 0 ? (
+                        <div className="py-3 text-center text-[11px] text-stone-400">محصولی یافت نشد.</div>
+                      ) : (
+                        candidateProducts.slice(0, 40).map((cand) => {
+                          const selected = canonicalTarget === cand.slug;
+                          return (
+                            <button
+                              key={cand.id}
+                              type="button"
+                              onClick={() => setCanonicalTarget(selected ? '' : cand.slug)}
+                              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-right text-[11px] transition ${
+                                selected
+                                  ? 'bg-emerald-50 font-bold text-emerald-900 ring-1 ring-emerald-300'
+                                  : 'text-stone-700 hover:bg-stone-50'
+                              }`}
+                            >
+                              <span className="truncate">{cand.title}</span>
+                              <span dir="ltr" className="shrink-0 font-mono text-[10px] text-stone-400">
+                                /{cand.slug}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {resolved && (
+                  <div className="truncate rounded-lg bg-white px-2.5 py-1.5 text-[10px] text-stone-600 ring-1 ring-stone-200/70" dir="ltr">
+                    rel=&quot;canonical&quot; → <b>{resolved.canonicalUrl}</b>
+                  </div>
+                )}
+                {(hasLoop || resolved?.warning) && (
+                  <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{hasLoop ? 'هشدار: این انتخاب حلقه کنونیکال ایجاد می‌کند (A → B → A).' : resolved?.warning}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </section>
 
           </div>

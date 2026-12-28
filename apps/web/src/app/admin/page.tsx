@@ -4369,6 +4369,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         <ProductEditorModal
           product={editingProd}
           allProducts={products}
+          seoSettings={siteSettings.seo}
+          onSeoSaved={(nextSeo) => {
+            setSiteSettings((current) => {
+              const next = { ...current, seo: nextSeo };
+              writeAdminCache('settings', next);
+              return next;
+            });
+          }}
           categories={categoriesList}
           attributes={attributesList}
           apiBase={API_BASE}

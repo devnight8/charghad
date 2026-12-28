@@ -1,11 +1,13 @@
 import { cache } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BookOpen, ChevronLeft } from 'lucide-react';
+import { BookOpen, ChevronLeft, GitBranch } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo } from '@/lib/site-seo';
+import { fetchProductDirectory } from '@/lib/product-directory';
+import { getSiblingProducts, resolveCanonicalSettings, resolveProductCanonical } from '@/lib/product-canonicals';
 import { buildSeoDescription, buildSeoTitle, formatTitleWithGlobalTemplate, resolveSeoTemplates } from '@/lib/seo-templates';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
 import { ProductDetailLoader } from '@/components/shop/ProductDetailLoader';
@@ -37,10 +39,16 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const [product, seo] = await Promise.all([loadProduct(decodeURIComponent(slug)), fetchSiteSeo()]);
+  const [product, seo, directory] = await Promise.all([
+    loadProduct(decodeURIComponent(slug)),
+    fetchSiteSeo(),
+    fetchProductDirectory(),
+  ]);
   if (!product) {
     return { title: 'محصول یافت نشد' };
   }
+  const canonicalSettings = resolveCanonicalSettings(seo.canonical);
+  const resolvedCanonical = resolveProductCanonical(product.slug, directory, canonicalSettings, SITE_URL);
   const templates = resolveSeoTemplates(seo.templates);
   const vars = {
     title: product.title,
@@ -67,11 +75,11 @@ export async function generateMetadata({
   return {
     title: resolvedTitle.absolute ? { absolute: resolvedTitle.text } : resolvedTitle.text,
     description: cleanDesc,
-    alternates: { canonical: `/product/${product.slug}` },
+    alternates: { canonical: resolvedCanonical.canonicalUrl },
     openGraph: {
       title: ogTitle,
       description: cleanDesc || product.title,
-      url: `${SITE_URL}/product/${product.slug}`,
+      url: resolvedCanonical.canonicalUrl,
       images: [product.imageUrl],
     },
   };
@@ -84,14 +92,19 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const [product, allArticles] = await Promise.all([
+  const [product, allArticles, seo, directory] = await Promise.all([
     loadProduct(decodedSlug),
     fetchMagazineArticles().catch(() => []),
+    fetchSiteSeo(),
+    fetchProductDirectory(),
   ]);
 
   if (!product) {
     return <ProductDetailLoader slug={decodedSlug} />;
   }
+
+  const canonicalSettings = resolveCanonicalSettings(seo.canonical);
+  const siblingGroup = getSiblingProducts(product.slug, directory, canonicalSettings);
 
   // Pick up to 3 relevant magazine articles for smart internal linking
   const matchedArticles = allArticles.filter((art) => {
@@ -242,6 +255,55 @@ export default async function ProductPage({
         />
       )}
       <ProductDetailView key={product.id} product={product} />
+      {siblingGroup && siblingGroup.siblings.length >= 2 && (
+        <section className="store-container pb-5">
+          <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
+                <GitBranch className="h-4 w-4 text-[var(--brand-primary)]" />
+                <span>سایر رنگ‌ها و قدهای مدل «{siblingGroup.baseTitle}»</span>
+              </h2>
+              <span className="text-[11px] font-bold text-stone-500">
+                {siblingGroup.siblings.length.toLocaleString('fa-IR')} مدل هم‌خانواده
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {siblingGroup.siblings.map((sib) => (
+                <Link
+                  key={sib.slug}
+                  href={`/product/${encodeURIComponent(sib.slug)}`}
+                  aria-current={sib.isCurrent ? 'page' : undefined}
+                  className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition ${
+                    sib.isCurrent
+                      ? 'border-[var(--brand-primary)] bg-pink-50/70 font-black text-[var(--brand-primary)] ring-1 ring-pink-200'
+                      : 'border-stone-200 bg-stone-50/60 font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:bg-white'
+                  } ${!sib.inStock ? 'opacity-60' : ''}`}
+                >
+                  {sib.imageUrl ? (
+                    <img
+                      src={sib.imageUrl}
+                      alt={sib.title}
+                      width={24}
+                      height={30}
+                      loading="lazy"
+                      className="h-7 w-6 rounded-md object-cover"
+                    />
+                  ) : null}
+                  <span>{sib.label}</span>
+                  {sib.isMaster && (
+                    <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-black text-emerald-800">
+                      اصلی
+                    </span>
+                  )}
+                  {!sib.inStock && (
+                    <span className="text-[10px] font-normal text-stone-400">ناموجود</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       {relatedArticles.length > 0 && (
         <section className="store-container pb-10">
           <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs sm:p-6">

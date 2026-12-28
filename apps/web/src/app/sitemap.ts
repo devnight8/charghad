@@ -3,6 +3,8 @@ import { FALLBACK_CATEGORIES } from '@/lib/catalog';
 import { fetchLiveCategoryTree, fetchLiveTags, type LiveCategoryNode } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
+import { fetchProductDirectory } from '@/lib/product-directory';
+import { resolveCanonicalSettings, resolveProductCanonical } from '@/lib/product-canonicals';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 
@@ -19,45 +21,10 @@ function flattenCategories(nodes: LiveCategoryNode[]): string[] {
 
 export const revalidate = 300;
 
-async function fetchSitemapProducts(): Promise<Array<{ slug: string; imageUrl?: string | null; gallery?: string[]; updatedAt?: string | null }>> {
-  const apiBase = (
-    (typeof window === 'undefined' && process.env.SERVER_API_URL) ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    'https://api-v2.charghadhejab.com/api/v1'
-  ).replace(/\/+$/, '');
-  try {
-    const res = await fetch(`${apiBase}/products?limit=500`, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout?.(15000),
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
-      items?: Array<{
-        slug?: string;
-        imageUrl?: string | null;
-        images?: Array<{ url?: string }>;
-        updatedAt?: string | null;
-      }>;
-    };
-    if (!Array.isArray(data?.items)) return [];
-    return data.items
-      .filter((item) => typeof item?.slug === 'string' && item.slug.trim() !== '')
-      .map((item) => ({
-        slug: item.slug!.trim(),
-        imageUrl: item.imageUrl ?? item.images?.[0]?.url ?? null,
-        gallery: Array.isArray(item.images)
-          ? item.images.map((img) => img?.url).filter((u): u is string => typeof u === 'string' && u.trim() !== '')
-          : [],
-        updatedAt: item.updatedAt ?? null,
-      }));
-  } catch {
-    return [];
-  }
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  if (isSiteNoIndex(await fetchSiteSeo())) return [];
+  const seo = await fetchSiteSeo();
+  if (isSiteNoIndex(seo)) return [];
+  const canonicalSettings = resolveCanonicalSettings(seo.canonical);
 
   const now = new Date();
 
@@ -85,8 +52,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  const liveProducts = await fetchSitemapProducts();
-  const productRoutes: MetadataRoute.Sitemap = liveProducts.map((prod) => {
+  const liveProducts = await fetchProductDirectory();
+  const sitemapProducts = canonicalSettings.excludeFromSitemap
+    ? liveProducts.filter((prod) => resolveProductCanonical(prod.slug, liveProducts, canonicalSettings, SITE_URL).isSelf)
+    : liveProducts;
+  const productRoutes: MetadataRoute.Sitemap = sitemapProducts.map((prod) => {
     const rawImgs = Array.isArray(prod.gallery) && prod.gallery.length > 0 ? prod.gallery : prod.imageUrl ? [prod.imageUrl] : [];
     const images = Array.from(
       new Set(

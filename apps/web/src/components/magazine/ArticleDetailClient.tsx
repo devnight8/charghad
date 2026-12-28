@@ -178,7 +178,7 @@ export function ArticleDetailClient({
               <span className="hidden text-stone-200 sm:inline">|</span>
               <span className="flex items-center gap-1 font-semibold">
                 <Calendar className="h-3.5 w-3.5 text-stone-400" />
-                {article.publishedAt}
+                <time>{article.publishedAt}</time>
               </span>
               <span className="flex items-center gap-1 font-semibold">
                 <Clock className="h-3.5 w-3.5 text-stone-400" />
@@ -250,6 +250,8 @@ export function ArticleDetailClient({
                 <img
                   src={article.coverImage}
                   alt={article.title}
+                  loading="eager"
+                  fetchPriority="high"
                   className="h-full w-full object-cover"
                 />
               </div>

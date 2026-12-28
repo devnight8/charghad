@@ -184,7 +184,7 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
 
   if (style === 'skeleton') {
     return (
-      <main
+      <div
         className="relative min-h-[65vh] bg-[#FAFAF9]"
         dir="rtl"
         aria-live="polite"
@@ -193,13 +193,13 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
       >
         <div className="charghad-loading-bar" aria-hidden="true" />
         <PageSkeleton variant={resolvedVariant} />
-      </main>
+      </div>
     );
   }
 
   if (style === 'brand') {
     return (
-      <main
+      <div
         className="relative flex min-h-[65vh] flex-col items-center justify-center bg-[#FAFAF9] px-4"
         dir="rtl"
         aria-live="polite"
@@ -216,19 +216,19 @@ export function PageLoader({ variant }: { variant?: LoaderVariant }) {
           </div>
           <p className="text-xs font-semibold text-stone-500">در حال بارگذاری…</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   // Default: sleek top progress bar only (no center dot)
   return (
-    <main
+    <div
       className="relative min-h-[60vh] bg-[#FAFAF9]"
       aria-live="polite"
       aria-busy="true"
       aria-label="در حال بارگذاری"
     >
       <div className="charghad-loading-bar" aria-hidden="true" />
-    </main>
+    </div>
   );
 }

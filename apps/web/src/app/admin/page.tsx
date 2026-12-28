@@ -504,7 +504,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'magazine-cms': 'content',
       videos: 'content',
       media: 'content',
-      'seo-studio': 'content',
+      'seo-studio': 'settings',
       'site-settings': 'settings',
       shipping: 'settings',
       'ux-settings': 'settings',
@@ -2054,12 +2054,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     },
     {
       key: 'content',
-      title: 'محتوا، مجله و سئو',
+      title: 'محتوا و مجله',
       items: [
         { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته', icon: <BookOpen className="h-4 w-4" /> },
         { id: 'videos', label: 'ویدیوهای مشتری', keywords: 'تجربه ویدیو', icon: <Video className="h-4 w-4" /> },
         { id: 'media', label: 'کتابخانه رسانه', keywords: 'عکس تصویر آپلود', icon: <ImageIcon className="h-4 w-4" /> },
-        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات', icon: <Globe className="h-4 w-4" /> },
       ],
     },
     {
@@ -2079,6 +2078,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
         { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات sitemap robots meta', icon: <Globe className="h-4 w-4" /> },
         { id: 'auth-settings', label: 'ورود و ثبت‌نام', keywords: 'ورود ثبت نام otp پیامک رمز عبور تایمر خوشامدگویی قوانین auth login', icon: <ShieldCheck className="h-4 w-4" /> },
         ...(user?.role === 'ADMIN'
           ? [{ id: 'security-settings' as AdminTab, label: 'امنیت و رفع قفل', keywords: 'امنیت آی پی قفل ip rate limit بلاک لیست سفید سیاه توکن security', icon: <Lock className="h-4 w-4" /> }]

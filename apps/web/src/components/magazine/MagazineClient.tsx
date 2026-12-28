@@ -339,7 +339,7 @@ export function MagazineClient({
                           <Clock className="h-3 w-3 shrink-0" /> {article.readTime}
                         </span>
                         <span className="flex items-center gap-1 whitespace-nowrap">
-                          <Calendar className="h-3 w-3 shrink-0" /> {article.publishedAt}
+                          <Calendar className="h-3 w-3 shrink-0" /> <time>{article.publishedAt}</time>
                         </span>
                       </div>
 

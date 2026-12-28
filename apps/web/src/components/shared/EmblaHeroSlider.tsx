@@ -114,6 +114,9 @@ export function EmblaHeroSlider() {
                     <img
                       src={slide.image}
                       alt={slide.title}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={idx === 0 ? 'high' : 'auto'}
+                      decoding={idx === 0 ? 'sync' : 'async'}
                       className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
                         selectedIndex === idx ? 'scale-105' : 'scale-100'
                       }`}
@@ -127,9 +130,15 @@ export function EmblaHeroSlider() {
                         <Sparkles className="h-3.5 w-3.5" />
                         {slide.badge}
                       </span>
-                      <h1 className="text-2xl font-black leading-snug sm:text-4xl lg:text-[42px]">
-                        {slide.title}
-                      </h1>
+                      {idx === 0 ? (
+                        <h1 className="text-2xl font-black leading-snug sm:text-4xl lg:text-[42px]">
+                          {slide.title}
+                        </h1>
+                      ) : (
+                        <h2 className="text-2xl font-black leading-snug sm:text-4xl lg:text-[42px]">
+                          {slide.title}
+                        </h2>
+                      )}
                       <p className="text-xs leading-7 text-stone-200 sm:text-sm sm:leading-8">
                         {slide.subtitle}
                       </p>

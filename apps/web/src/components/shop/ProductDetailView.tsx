@@ -382,6 +382,8 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               <img
                 src={currentImage}
                 alt={product.imageAlts?.[currentImage] || product.title}
+                loading="eager"
+                fetchPriority="high"
                 style={
                   lensPos
                     ? { transformOrigin: `${lensPos.x}% ${lensPos.y}%`, transform: 'scale(1.85)' }

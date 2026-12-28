@@ -470,6 +470,38 @@ export function AdminSeoStudioTab({
               onChange={(e) => setRobotsTxt(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 font-mono text-[11px] text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
             />
+            <p className="mt-1 text-[10px] leading-4 text-stone-500">
+              قفل ایمنی: مسیرهای <span dir="ltr" className="font-mono">/checkout, /cart, /track-order, /wishlist, /retry</span> همیشه به‌صورت خودکار مسدود می‌مانند.
+            </p>
+            <div className="mt-2 rounded-xl border border-stone-200/80 bg-stone-50 p-2.5">
+              <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-stone-500">
+                <span>پیش‌نمایش خروجی زنده robots.txt</span>
+                <a
+                  href="https://charghadhejab.com/robots.txt"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[var(--brand-primary)] hover:underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>مشاهده فایل زنده</span>
+                </a>
+              </div>
+              <pre dir="ltr" className="overflow-x-auto font-mono text-[10px] leading-4 text-stone-700">
+                {(() => {
+                  const protectedPaths = ['/admin', '/my-account', '/checkout', '/cart', '/track-order', '/wishlist', '/retry'];
+                  const lines = robotsTxt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                  const disallows = new Set<string>();
+                  let sitemapLine = 'Sitemap: https://charghadhejab.com/sitemap.xml';
+                  for (const line of lines) {
+                    const lower = line.toLowerCase();
+                    if (lower.startsWith('disallow:')) disallows.add(line.slice(9).trim());
+                    else if (lower.startsWith('sitemap:')) sitemapLine = line;
+                  }
+                  for (const p of protectedPaths) disallows.add(p);
+                  return ['User-Agent: *', 'Allow: /', ...Array.from(disallows).filter(Boolean).map((p) => `Disallow: ${p}`), '', sitemapLine].join('\n');
+                })()}
+              </pre>
+            </div>
           </div>
         </div>
       </form>

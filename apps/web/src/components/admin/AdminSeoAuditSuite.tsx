@@ -565,107 +565,114 @@ export function AdminSeoAuditSuite({
 
         const autoFillEmptyTitles = () => {
           if (bulkMode === 'products') {
-            const changed: string[] = [];
-            setBulkProducts((prev) =>
-              prev.map((r) => {
-                if (r.seoTitle.trim()) return r;
-                changed.push(r.id);
-                return { ...r, seoTitle: generateProductTitle(r.name) };
-              }),
-            );
-            if (!changed.length) {
+            const changedIds = bulkProducts.filter((r) => !r.seoTitle.trim()).map((r) => r.id);
+            if (!changedIds.length) {
               toast.info('همه محصولات عنوان سئو دارند.');
               return;
             }
+            const changedSet = new Set(changedIds);
+            setBulkProducts((prev) =>
+              prev.map((r) =>
+                changedSet.has(r.id) && !r.seoTitle.trim()
+                  ? { ...r, seoTitle: generateProductTitle(r.name) }
+                  : r,
+              ),
+            );
             setDirtyProdIds((prev) => {
               const next = new Set(prev);
-              changed.forEach((id) => next.add(id));
+              changedIds.forEach((id) => next.add(id));
               return next;
             });
-            toast.success(`${changed.length.toLocaleString('fa-IR')} عنوان محصول پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
+            toast.success(`${changedIds.length.toLocaleString('fa-IR')} عنوان محصول پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
           } else {
-            const changed: string[] = [];
-            setBulkCategories((prev) =>
-              prev.map((r) => {
-                if (r.seoTitle.trim()) return r;
-                changed.push(r.id);
-                return { ...r, seoTitle: generateCategoryTitle(r.name) };
-              }),
-            );
-            if (!changed.length) {
+            const changedIds = bulkCategories.filter((r) => !r.seoTitle.trim()).map((r) => r.id);
+            if (!changedIds.length) {
               toast.info('همه دسته‌بندی‌ها عنوان سئو دارند.');
               return;
             }
+            const changedSet = new Set(changedIds);
+            setBulkCategories((prev) =>
+              prev.map((r) =>
+                changedSet.has(r.id) && !r.seoTitle.trim()
+                  ? { ...r, seoTitle: generateCategoryTitle(r.name) }
+                  : r,
+              ),
+            );
             setDirtyCatIds((prev) => {
               const next = new Set(prev);
-              changed.forEach((id) => next.add(id));
+              changedIds.forEach((id) => next.add(id));
               return next;
             });
-            toast.success(`${changed.length.toLocaleString('fa-IR')} عنوان دسته‌بندی پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
+            toast.success(`${changedIds.length.toLocaleString('fa-IR')} عنوان دسته‌بندی پر شد — پس از بررسی «ذخیره تغییرات» را بزنید.`);
           }
         };
 
         const autoFillEmptyDescs = () => {
           if (bulkMode === 'products') {
-            const changed: string[] = [];
-            setBulkProducts((prev) =>
-              prev.map((r) => {
-                if (r.seoDescription.trim()) return r;
-                changed.push(r.id);
-                return { ...r, seoDescription: generateProductDesc(r.name) };
-              }),
-            );
-            if (!changed.length) {
+            const changedIds = bulkProducts.filter((r) => !r.seoDescription.trim()).map((r) => r.id);
+            if (!changedIds.length) {
               toast.info('همه محصولات Meta Description دارند.');
               return;
             }
+            const changedSet = new Set(changedIds);
+            setBulkProducts((prev) =>
+              prev.map((r) =>
+                changedSet.has(r.id) && !r.seoDescription.trim()
+                  ? { ...r, seoDescription: generateProductDesc(r.name) }
+                  : r,
+              ),
+            );
             setDirtyProdIds((prev) => {
               const next = new Set(prev);
-              changed.forEach((id) => next.add(id));
+              changedIds.forEach((id) => next.add(id));
               return next;
             });
-            toast.success(`${changed.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
+            toast.success(`${changedIds.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
           } else {
-            const changed: string[] = [];
-            setBulkCategories((prev) =>
-              prev.map((r) => {
-                if (r.seoDescription.trim()) return r;
-                changed.push(r.id);
-                return { ...r, seoDescription: generateCategoryDesc(r.name) };
-              }),
-            );
-            if (!changed.length) {
+            const changedIds = bulkCategories.filter((r) => !r.seoDescription.trim()).map((r) => r.id);
+            if (!changedIds.length) {
               toast.info('همه دسته‌بندی‌ها Meta Description دارند.');
               return;
             }
+            const changedSet = new Set(changedIds);
+            setBulkCategories((prev) =>
+              prev.map((r) =>
+                changedSet.has(r.id) && !r.seoDescription.trim()
+                  ? { ...r, seoDescription: generateCategoryDesc(r.name) }
+                  : r,
+              ),
+            );
             setDirtyCatIds((prev) => {
               const next = new Set(prev);
-              changed.forEach((id) => next.add(id));
+              changedIds.forEach((id) => next.add(id));
               return next;
             });
-            toast.success(`${changed.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
+            toast.success(`${changedIds.length.toLocaleString('fa-IR')} توضیحات متا پر شد — پس از بررسی ذخیره کنید.`);
           }
         };
 
         const autoFillEmptyAlts = () => {
-          const changed: string[] = [];
-          setBulkProducts((prev) =>
-            prev.map((r) => {
-              if (!r.primaryImageId || r.primaryImageAlt.trim()) return r;
-              changed.push(r.id);
-              return { ...r, primaryImageAlt: r.name };
-            }),
-          );
-          if (!changed.length) {
+          const changedIds = bulkProducts
+            .filter((r) => Boolean(r.primaryImageId) && !r.primaryImageAlt.trim())
+            .map((r) => r.id);
+          if (!changedIds.length) {
             toast.info('همه تصاویر اصلی Alt دارند.');
             return;
           }
+          const changedSet = new Set(changedIds);
+          setBulkProducts((prev) =>
+            prev.map((r) =>
+              changedSet.has(r.id) && r.primaryImageId && !r.primaryImageAlt.trim()
+                ? { ...r, primaryImageAlt: r.name }
+                : r,
+            ),
+          );
           setDirtyProdIds((prev) => {
             const next = new Set(prev);
-            changed.forEach((id) => next.add(id));
+            changedIds.forEach((id) => next.add(id));
             return next;
           });
-          toast.success(`${changed.length.toLocaleString('fa-IR')} متن Alt پر شد — پس از بررسی ذخیره کنید.`);
+          toast.success(`${changedIds.length.toLocaleString('fa-IR')} متن Alt پر شد — پس از بررسی ذخیره کنید.`);
         };
 
         const q = bulkSearch.trim().toLowerCase();

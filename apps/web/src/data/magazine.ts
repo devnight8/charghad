@@ -21,6 +21,7 @@ export interface MagazineArticle {
   category: string;
   readTime: string;
   publishedAt: string;
+  publishedAtIso?: string | null;
   views: string;
   initialLikes: number;
   author: {

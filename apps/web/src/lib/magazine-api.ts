@@ -51,6 +51,7 @@ function mapArticle(post: PublicMagazineArticle): MagazineArticle {
     category: post.categoryName || 'راهنمای خرید',
     readTime: legacy?.readTime || `${minutes.toLocaleString('fa-IR')} دقیقه مطالعه`,
     publishedAt: legacy?.publishedAt || (date ? date.toLocaleDateString('fa-IR', { dateStyle: 'long' }) : ''),
+    publishedAtIso: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
     updatedAt: post.updatedAt,
     views: legacy?.views || '۰',
     initialLikes: legacy?.initialLikes || 0,

@@ -1,7 +1,10 @@
 import { cache } from 'react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
+import { BookOpen, ChevronLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { fetchLiveProductBySlug } from '@/lib/api';
+import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo } from '@/lib/site-seo';
 import { buildSeoDescription, buildSeoTitle, formatTitleWithGlobalTemplate, resolveSeoTemplates } from '@/lib/seo-templates';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
@@ -81,11 +84,39 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const product = await loadProduct(decodedSlug);
+  const [product, allArticles] = await Promise.all([
+    loadProduct(decodedSlug),
+    fetchMagazineArticles().catch(() => []),
+  ]);
 
   if (!product) {
     return <ProductDetailLoader slug={decodedSlug} />;
   }
+
+  // Pick up to 3 relevant magazine articles for smart internal linking
+  const matchedArticles = allArticles.filter((art) => {
+    if (art.relatedProductSlugs?.includes(product.slug)) return true;
+    const cat = (product.categoryName || '').trim();
+    if (cat && (art.title.includes(cat) || art.category.includes(cat))) return true;
+    if (Array.isArray(product.tags)) {
+      return product.tags.some((t) => t.name && art.title.includes(t.name));
+    }
+    return false;
+  });
+  const relatedArticles = (matchedArticles.length >= 2 ? matchedArticles : allArticles).slice(0, 3);
+
+  const productVideoSchema =
+    product.videoUrl && product.videoUrl.trim()
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'VideoObject',
+          name: `ویدئوی بررسی ${product.title}`,
+          description: stripHtmlForSeo(product.shortDescription) || `مشاهده جزئیات و ریزش پارچه ${product.title}`,
+          thumbnailUrl: /^https?:\/\//i.test(product.imageUrl) ? product.imageUrl : `${SITE_URL}${product.imageUrl}`,
+          contentUrl: /^https?:\/\//i.test(product.videoUrl) ? product.videoUrl : `${SITE_URL}${product.videoUrl}`,
+          uploadDate: '2026-12-01T00:00:00+03:30',
+        }
+      : null;
 
   // Product + Offer + AggregateRating JSON-LD Schema for Google Rich Snippets
   const productSchema = {
@@ -206,7 +237,53 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
+      {productVideoSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productVideoSchema).replace(/</g, '\\u003c') }}
+        />
+      )}
       <ProductDetailView key={product.id} product={product} />
+      {relatedArticles.length > 0 && (
+        <section className="store-container pb-10">
+          <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
+                <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />
+                <span>راهنمای خرید و مقالات مرتبط</span>
+              </h2>
+              <Link href="/mag" className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-primary)] hover:underline">
+                <span>مشاهده همه مقالات مجله</span>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {relatedArticles.map((art) => (
+                <Link
+                  key={art.slug}
+                  href={`/mag/${encodeURIComponent(art.slug)}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50/70 p-2.5 transition hover:border-pink-200 hover:bg-pink-50/30"
+                >
+                  <img
+                    src={art.coverImage || '/images/mag/chador-size-guide.webp'}
+                    alt={art.title}
+                    width={80}
+                    height={64}
+                    loading="lazy"
+                    className="h-16 w-20 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0">
+                    <span className="line-clamp-2 text-xs font-bold leading-5 text-stone-800 group-hover:text-[var(--brand-primary)]">
+                      {art.title}
+                    </span>
+                    <span className="mt-1 block text-[10px] font-medium text-stone-500">{art.readTime}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
+import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
 import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } from '@/lib/seo-templates';
+import { resolveLocalBusiness, type LocalBusinessSettings } from '@/lib/local-seo';
 import {
   ArrowDown,
   ArrowUp,
@@ -224,6 +226,9 @@ export function AdminSeoStudioTab({
   const [seoTemplates, setSeoTemplates] = useState<SeoTemplatesConfig>(() =>
     resolveSeoTemplates(initialSeo.templates),
   );
+  const [localBusiness, setLocalBusiness] = useState<LocalBusinessSettings>(() =>
+    resolveLocalBusiness(initialSeo.localBusiness),
+  );
   const [saving, setSaving] = useState(false);
 
   // 301 Redirects
@@ -243,6 +248,9 @@ export function AdminSeoStudioTab({
     if (s.templates !== undefined) {
       setSeoTemplates(resolveSeoTemplates(s.templates));
     }
+    if (s.localBusiness !== undefined) {
+      setLocalBusiness(resolveLocalBusiness(s.localBusiness));
+    }
   }, [settings.seo]);
 
   const persistSeo = async (overrideTemplates?: SeoTemplatesConfig) => {
@@ -259,6 +267,7 @@ export function AdminSeoStudioTab({
         robotsTxt,
         siteWideNoIndex,
         templates: overrideTemplates ?? seoTemplates,
+        localBusiness,
       };
       const res = await fetch(`${apiBase}/admin/settings`, {
         method: 'PATCH',
@@ -598,6 +607,14 @@ export function AdminSeoStudioTab({
         titleTemplate={titleTemplate}
         saving={saving}
         onChange={setSeoTemplates}
+        onSave={() => void persistSeo()}
+      />
+
+      {/* Local SEO (ClothingStore / LocalBusiness Schema) */}
+      <AdminLocalSeoSection
+        value={localBusiness}
+        saving={saving}
+        onChange={setLocalBusiness}
         onSave={() => void persistSeo()}
       />
 

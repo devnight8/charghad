@@ -442,15 +442,30 @@ export function AdminSeoAuditSuite({
                         </div>
                       </td>
                       <td className="py-2.5">
-                        <a
-                          href={publicHref(row.kind, row.slug)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>باز کردن</span>
-                        </a>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(row.kind === 'product' || row.kind === 'category') &&
+                            (row.issues.includes('MISSING_TITLE') || row.issues.includes('MISSING_DESC') || row.issues.includes('MISSING_ALT')) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBulkMode(row.kind === 'category' ? 'categories' : 'products');
+                                  setSubTab('bulk');
+                                }}
+                                className="cursor-pointer rounded-lg bg-pink-50 px-2 py-1 text-[10px] font-bold text-[var(--brand-primary)] hover:bg-pink-100"
+                              >
+                                ویرایش سریع
+                              </button>
+                            )}
+                          <a
+                            href={publicHref(row.kind, row.slug)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>باز کردن</span>
+                          </a>
+                        </div>
                       </td>
                     </tr>
                   ))}

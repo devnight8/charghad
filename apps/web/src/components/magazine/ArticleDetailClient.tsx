@@ -161,7 +161,15 @@ export function ArticleDetailClient({
           <h1 className="text-2xl font-black leading-snug text-[#1C1917] sm:text-3xl lg:text-[34px]">
             {article.title}
           </h1>
-          <p className="mt-3 text-sm leading-8 text-stone-600">{article.excerpt}</p>
+          {article.excerpt && (
+            <div className="mt-4 rounded-2xl border border-pink-100 bg-pink-50/40 p-4 text-sm leading-8 text-stone-700">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-black text-[var(--brand-primary)]">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>خلاصه سریع این راهنما</span>
+              </div>
+              <p>{article.excerpt}</p>
+            </div>
+          )}
 
           {/* Meta & Quick Interaction Bar */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-stone-100 pt-5">
@@ -178,7 +186,7 @@ export function ArticleDetailClient({
               <span className="hidden text-stone-200 sm:inline">|</span>
               <span className="flex items-center gap-1 font-semibold">
                 <Calendar className="h-3.5 w-3.5 text-stone-400" />
-                <time>{article.publishedAt}</time>
+                <time dateTime={article.publishedAtIso || undefined}>{article.publishedAt}</time>
               </span>
               <span className="flex items-center gap-1 font-semibold">
                 <Clock className="h-3.5 w-3.5 text-stone-400" />
@@ -533,6 +541,24 @@ export function ArticleDetailClient({
                   >
                     <ThumbsDown className="h-3.5 w-3.5" /> نه چندان
                   </button>
+                </div>
+              </div>
+
+              {/* E-E-A-T Author Bio & Editorial Standards Card */}
+              <div className="flex flex-wrap items-start gap-3.5 rounded-2xl border border-stone-200/80 bg-white p-5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
+                  <User className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-black text-stone-900">{article.author.name}</span>
+                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[10px] font-bold text-stone-600">
+                      {article.author.role}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-6 text-stone-600">
+                    این راهنما توسط تیم تحریریه و متخصصان دوخت و پارچه حجاب‌سرای چارقد بر اساس تجربه عملی الگوسازی و بازخورد خریداران تهیه و بازبینی شده است.
+                  </p>
                 </div>
               </div>
 

@@ -5,6 +5,7 @@ import { fetchPageContent } from '@/lib/page-content-api';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 import { fetchHomeCatalog } from '@/lib/home-catalog';
 import { fetchSiteSeo, fetchSiteSettings } from '@/lib/site-seo';
+import { buildLocalBusinessJsonLd, resolveLocalBusiness } from '@/lib/local-seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
 
@@ -86,6 +87,14 @@ export default async function HomePage() {
     },
   };
 
+  const localBusinessSchema = buildLocalBusinessJsonLd({
+    local: resolveLocalBusiness(settings?.seo?.localBusiness),
+    siteUrl: SITE_URL,
+    logoUrl,
+    fallbackPhone: phone,
+    sameAs,
+  });
+
   return (
     <>
       <script
@@ -96,6 +105,12 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema).replace(/</g, '\\u003c') }}
       />
+      {localBusinessSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema).replace(/</g, '\\u003c') }}
+        />
+      )}
       <StorefrontEditLink kind="page" slug="home" />
       <HomeClient articles={articles.slice(0, 4)} content={content} catalog={catalog} />
     </>

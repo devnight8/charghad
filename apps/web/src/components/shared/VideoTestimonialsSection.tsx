@@ -212,9 +212,39 @@ export function VideoTestimonialsSection({
   }, [activeIndex, testimonialReels.length]);
 
   const activeReel = activeIndex !== null ? testimonialReels[activeIndex] : null;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
+  const toAbsUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : `${siteUrl}${u.startsWith('/') ? '' : '/'}${u}`);
+  const toIsoDuration = (raw: string): string | undefined => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec((raw || '').trim());
+    if (!m) return undefined;
+    return `PT${Number(m[1])}M${Number(m[2])}S`;
+  };
+  const videoSchemas = testimonialReels
+    .filter((r) => r.videoUrl && r.posterUrl)
+    .slice(0, 6)
+    .map((r) => ({
+      '@type': 'VideoObject',
+      name: `تجربه خرید ${r.customerName} — ${r.productTitle}`,
+      description: r.quote.replace(/[«»]/g, '').trim() || `ویدئوی رضایت مشتری از ${r.productTitle} در حجاب‌سرای چارقد`,
+      thumbnailUrl: toAbsUrl(r.posterUrl),
+      contentUrl: toAbsUrl(r.videoUrl),
+      uploadDate: '2026-12-01T00:00:00+03:30',
+      ...(toIsoDuration(r.duration) ? { duration: toIsoDuration(r.duration) } : {}),
+    }));
 
   return (
     <section className="store-container">
+      {videoSchemas.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@graph': videoSchemas,
+            }).replace(/</g, '\\u003c'),
+          }}
+        />
+      )}
       <Reveal>
         <div
           className={`relative overflow-hidden rounded-[2rem] p-6 md:p-10 ${

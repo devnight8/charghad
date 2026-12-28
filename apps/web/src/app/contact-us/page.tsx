@@ -1,13 +1,37 @@
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 import { fetchPageContent } from '@/lib/page-content-api';
+import { fetchSiteSettings } from '@/lib/site-seo';
+import { buildLocalBusinessJsonLd, resolveLocalBusiness } from '@/lib/local-seo';
 import { ContactUsClient } from './ContactUsClient';
+
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
 
 export const revalidate = 3600;
 
 export default async function ContactUsPage() {
-  const content = await fetchPageContent('contact-us');
+  const [content, settings] = await Promise.all([
+    fetchPageContent('contact-us'),
+    fetchSiteSettings(),
+  ]);
+  const general = settings?.general ?? {};
+  const phone = typeof general.phone === 'string' && general.phone.trim() ? general.phone.trim() : undefined;
+  const logoRaw = typeof general.logoUrl === 'string' && general.logoUrl.trim() ? general.logoUrl.trim() : '/images/logo.png';
+  const logoUrl = /^https?:\/\//i.test(logoRaw) ? logoRaw : `${SITE_URL}${logoRaw.startsWith('/') ? '' : '/'}${logoRaw}`;
+  const localBusinessSchema = buildLocalBusinessJsonLd({
+    local: resolveLocalBusiness(settings?.seo?.localBusiness),
+    siteUrl: SITE_URL,
+    logoUrl,
+    fallbackPhone: phone,
+  });
+
   return (
     <>
+      {localBusinessSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema).replace(/</g, '\\u003c') }}
+        />
+      )}
       <StorefrontEditLink kind="page" slug="contact-us" />
       <ContactUsClient content={content} />
     </>

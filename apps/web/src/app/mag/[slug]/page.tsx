@@ -43,19 +43,37 @@ export default async function SingleArticlePage({
 
   const relatedArticles = (await fetchMagazineArticles()).filter((a) => a.slug !== article.slug).slice(0, 3);
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
+  const toAbs = (url: string) => (/^https?:\/\//i.test(url) ? url : `${siteUrl}${url.startsWith('/') ? '' : '/'}${url}`);
+  const articleUrl = `${siteUrl}/mag/${encodeURIComponent(article.slug)}`;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': articleUrl,
+    },
+    url: articleUrl,
+    inLanguage: 'fa-IR',
     headline: article.title,
-    description: article.excerpt,
-    image: article.coverImage,
+    description: article.seoDescription || article.excerpt,
+    image: [toAbs(article.coverImage || '/images/mag/chador-size-guide.webp')],
+    ...(article.publishedAtIso ? { datePublished: article.publishedAtIso } : {}),
+    ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
     author: {
       '@type': 'Person',
       name: article.author.name,
+      ...(article.author.role ? { jobTitle: article.author.role } : {}),
     },
     publisher: {
       '@type': 'Organization',
       name: 'حجاب‌سرای چارقد',
+      url: `${siteUrl}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/images/logo.png`,
+      },
     },
   };
 

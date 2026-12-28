@@ -30,8 +30,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     return { rules: { userAgent: '*', disallow: '/' } };
   }
 
-  const seo = await fetchSiteSeo().catch(() => ({}));
-  const customRaw = typeof seo.robotsTxt === 'string' ? seo.robotsTxt.trim() : '';
+  const seo = await fetchSiteSeo().catch(() => null);
+  const customRaw = typeof seo?.robotsTxt === 'string' ? seo.robotsTxt.trim() : '';
 
   if (customRaw) {
     const parsed = parseRobotsTxt(customRaw);

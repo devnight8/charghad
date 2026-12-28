@@ -28,7 +28,7 @@ export interface AdminProductEditorData {
   accountingCode?: string | null;
   shortDescription?: string | null;
   description?: string | null;
-  specs?: Array<{ label: string; value: string }> | null;
+  specs?: Array<{ label?: string | null; key?: string | null; value?: string | null }> | null;
   productType: 'SIMPLE' | 'VARIABLE';
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   basePrice: number;
@@ -144,31 +144,43 @@ function formatPriceInput(value: string): string {
 
 function getDraft(product: AdminProductEditorData | null): ProductDraft {
   if (!product) return EMPTY_DRAFT;
+  const rawImages = Array.isArray(product.images) ? product.images.filter((image) => Boolean(image && image.url)) : [];
   return {
-    title: product.title,
-    slug: product.slug,
+    title: product.title || '',
+    slug: product.slug || '',
     sku: product.sku || '',
     accountingCode: product.accountingCode || '',
     shortDescription: product.shortDescription || '',
     description: product.description || '',
-    basePrice: String(product.basePrice),
+    basePrice: String(product.basePrice ?? 0),
     compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : '',
-    totalStock: String(product.totalStock),
+    totalStock: String(product.totalStock ?? 0),
     productType:
       product.variants && product.variants.length > 0
         ? 'VARIABLE'
         : product.productType || ((product as unknown as { type?: string }).type === 'VARIABLE' ? 'VARIABLE' : 'SIMPLE'),
-    status: product.status,
-    isFeatured: product.isFeatured,
-    isSpecialOffer: product.isSpecialOffer,
+    status: product.status || 'DRAFT',
+    isFeatured: Boolean(product.isFeatured),
+    isSpecialOffer: Boolean(product.isSpecialOffer),
     seoTitle: product.seoTitle || '',
     seoDescription: product.seoDescription || '',
-    imageUrls: productImageUrls(product.images).join('\n'),
-    imageAlts: Object.fromEntries((product.images ?? []).map((image) => [image.url, image.alt ?? ''])),
-    categoryIds: product.categories?.map((item) => item.category.id) || [],
-    tagIds: product.tags?.map((item) => item.id) || [],
+    imageUrls: productImageUrls(rawImages).join('\n'),
+    imageAlts: Object.fromEntries(rawImages.map((image) => [image.url, image.alt ?? ''])),
+    categoryIds: Array.isArray(product.categories)
+      ? product.categories.map((item) => item?.category?.id).filter((id): id is string => Boolean(id))
+      : [],
+    tagIds: Array.isArray(product.tags)
+      ? product.tags.map((item) => item?.id).filter((id): id is string => Boolean(id))
+      : [],
     attributeValueIds: [],
-    specs: product.specs?.map((spec) => ({ label: spec.label, value: spec.value })) || [],
+    specs: Array.isArray(product.specs)
+      ? product.specs
+          .filter((spec): spec is { label?: string | null; key?: string | null; value?: string | null } => Boolean(spec && typeof spec === 'object'))
+          .map((spec) => ({
+            label: typeof spec.label === 'string' ? spec.label : typeof spec.key === 'string' ? spec.key : '',
+            value: spec.value != null ? String(spec.value) : '',
+          }))
+      : [],
   };
 }
 
@@ -368,7 +380,7 @@ export function ProductEditorModal({
 
     const imageUrls = draft.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
     const specs = draft.specs
-      .map((spec) => ({ label: spec.label.trim(), value: spec.value.trim() }))
+      .map((spec) => ({ label: (spec.label ?? '').trim(), value: (spec.value ?? '').trim() }))
       .filter((spec) => spec.label && spec.value);
     const compareAtPrice = draft.compareAtPrice.trim() ? Number(draft.compareAtPrice) : null;
     const isVariable = draft.productType === 'VARIABLE';
@@ -811,9 +823,9 @@ export function ProductEditorModal({
                           toast.error('ردیف معتبری در جدول توضیحات پیدا نشد.');
                           return;
                         }
-                        const existingLabels = new Set(draft.specs.map((s) => s.label.trim()));
+                        const existingLabels = new Set(draft.specs.map((s) => (s.label ?? '').trim()));
                         const merged = [
-                          ...draft.specs.filter((s) => s.label.trim() || s.value.trim()),
+                          ...draft.specs.filter((s) => (s.label ?? '').trim() || (s.value ?? '').trim()),
                           ...extracted.filter((s) => !existingLabels.has(s.label)),
                         ];
                         updateDraft('specs', merged);
@@ -849,7 +861,7 @@ export function ProductEditorModal({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-bold text-stone-400">قالب آماده:</span>
               {['جنس پارچه', 'کشور مبدأ پارچه', 'قدبندی (سایز)', 'نوع مچ و آستین', 'نحوه بسته شدن', 'کاربرد', 'میزان چروک‌پذیری', 'ایستایی و وزن', 'نحوه شستشو', 'برند / تولیدکننده'].map((tpl) => {
-                const exists = draft.specs.some((s) => s.label.trim() === tpl);
+                const exists = draft.specs.some((s) => (s.label ?? '').trim() === tpl);
                 return (
                   <button
                     key={tpl}
@@ -1375,9 +1387,10 @@ export function ProductEditorModal({
             const q = canonicalSearch.trim().toLowerCase();
             const candidateProducts = allProducts.filter(
               (p) =>
+                p.slug &&
                 p.slug !== curSlug &&
                 p.status === 'PUBLISHED' &&
-                (!q || p.title.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q)),
+                (!q || (p.title || '').toLowerCase().includes(q) || p.slug.toLowerCase().includes(q)),
             );
             const badgeLabel = !resolved || resolved.isSelf
               ? 'خودارجاع (پیش‌فرض)'

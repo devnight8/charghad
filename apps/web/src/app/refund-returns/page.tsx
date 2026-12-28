@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'شرایط تعویض سایز و مرجوعی | حجاب‌سرای چارقد',
   description:
     'قوانین شفاف و آسان تعویض قد چادر و عبا و ضمانت ۷ روزه بازگشت کالا در فروشگاه اینترنتی حجاب‌سرای چارقد.',
+  alternates: { canonical: '/refund-returns' },
 };
 
 const STEPS = [

@@ -21,8 +21,9 @@ export async function generateMetadata({
     return { title: 'مقاله یافت نشد | مجله چارقد' };
   }
   return {
-    title: article.seoTitle || `${article.title} | مجله حجاب‌سرای چارقد`,
+    title: article.seoTitle || `${article.title} | مجله چارقد`,
     description: article.seoDescription || article.excerpt,
+    alternates: { canonical: `/mag/${encodeURIComponent(article.slug)}` },
     openGraph: {
       title: article.title,
       description: article.excerpt,

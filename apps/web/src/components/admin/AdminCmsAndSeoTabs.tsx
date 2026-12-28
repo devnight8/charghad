@@ -121,9 +121,12 @@ const FOOTER_COLOR_FIELDS: {
 
 export interface AdminRedirectItem {
   id: string;
-  fromPath: string;
-  toPath: string;
-  statusCode: number;
+  fromPath?: string;
+  toPath?: string;
+  statusCode?: number;
+  from_path?: string;
+  to_path?: string;
+  status_code?: number;
 }
 
 function SerpPreviewCard({
@@ -606,11 +609,13 @@ export function AdminSeoStudioTab({
             <p className="text-xs text-stone-400">هنوز ریدایرکتی ثبت نشده است.</p>
           ) : (
             redirects.map((r) => {
-              let decodedFrom = r.fromPath;
-              let decodedTo = r.toPath;
-              try { decodedFrom = decodeURIComponent(r.fromPath); } catch {}
-              try { decodedTo = decodeURIComponent(r.toPath); } catch {}
-              const code = Number(r.statusCode) || 301;
+              const rawFrom = String(r.fromPath ?? r.from_path ?? '');
+              const rawTo = String(r.toPath ?? r.to_path ?? '');
+              let decodedFrom = rawFrom;
+              let decodedTo = rawTo;
+              try { decodedFrom = decodeURIComponent(rawFrom); } catch {}
+              try { decodedTo = decodeURIComponent(rawTo); } catch {}
+              const code = Number(r.statusCode ?? r.status_code ?? 301) || 301;
               const badgeCls =
                 code === 410
                   ? 'bg-rose-100 text-rose-800'
@@ -625,7 +630,7 @@ export function AdminSeoStudioTab({
                     <span className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-black ${badgeCls}`}>
                       {code}
                     </span>
-                    <div className="break-all font-mono text-[11px]" dir="ltr" title={r.fromPath}>
+                    <div className="break-all font-mono text-[11px]" dir="ltr" title={rawFrom}>
                       <span className="text-stone-600">{decodedFrom}</span>
                       {code === 410 ? (
                         <span className="mr-2 font-sans text-[10px] font-bold text-rose-600"> (حذف دائمی)</span>

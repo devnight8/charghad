@@ -231,9 +231,10 @@ export function AdminSeoStudioTab({
   );
   const [saving, setSaving] = useState(false);
 
-  // 301 Redirects
+  // Redirects (301 / 302 / 307 / 308 / 410)
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
+  const [statusCode, setStatusCode] = useState('301');
 
   useEffect(() => {
     const s = (settings.seo || {}) as Record<string, unknown>;
@@ -301,22 +302,24 @@ export function AdminSeoStudioTab({
 
   const addRedirect = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fromPath.trim() || !toPath.trim()) {
-      toast.error('مسیر قدیم و جدید را وارد کنید.');
+    const code = Number(statusCode) || 301;
+    if (!fromPath.trim() || (code !== 410 && !toPath.trim())) {
+      toast.error(code === 410 ? 'مسیر مبدأ را وارد کنید.' : 'مسیر قدیم و جدید را وارد کنید.');
       return;
     }
     const res = await fetch(`${apiBase}/admin/redirects`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ fromPath: fromPath.trim(), toPath: toPath.trim(), statusCode: 301 }),
+      body: JSON.stringify({ fromPath: fromPath.trim(), toPath: code === 410 ? '' : toPath.trim(), statusCode: code }),
     });
     if (res.ok) {
-      toast.success('ریدایرکت ۳۰۱ ثبت شد.');
+      toast.success(code === 410 ? 'وضعیت ۴۱۰ (حذف دائمی) ثبت شد.' : `ریدایرکت ${code} ثبت شد.`);
       setFromPath('');
       setToPath('');
       onRefresh();
     } else {
-      toast.error('مسیر مبدا تکراری است.');
+      const err = await res.json().catch(() => null);
+      toast.error(typeof err?.message === 'string' ? err.message : 'ثبت ریدایرکت انجام نشد.');
     }
   };
 
@@ -548,55 +551,102 @@ export function AdminSeoStudioTab({
         </div>
       </form>
 
-      {/* 301 Redirects Manager */}
+      {/* Redirects & HTTP Status Manager (301 / 302 / 307 / 308 / 410) */}
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">
           <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
-          مدیریت ریدایرکت‌های ۳۰۱ (حفظ رتبه‌های گوگل پس از مهاجرت)
+          مدیریت ریدایرکت‌ها (301 / 302 / 307 / 308) و حذف دائمی (410)
         </h3>
-        <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2.5 lg:grid-cols-12">
+          <div className="lg:col-span-3">
+            <CustomSelect
+              aria-label="نوع ریدایرکت"
+              value={statusCode}
+              onChange={setStatusCode}
+              options={[
+                { value: '301', label: '301 — دائمی' },
+                { value: '302', label: '302 — موقت' },
+                { value: '307', label: '307 — موقت (متد)' },
+                { value: '308', label: '308 — دائمی (متد)' },
+                { value: '410', label: '410 — حذف دائمی' },
+              ]}
+            />
+          </div>
           <input
             type="text"
             dir="ltr"
             value={fromPath}
             onChange={(e) => setFromPath(e.target.value)}
             placeholder="/product/old-url"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+            className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white lg:col-span-4"
           />
-          <input
-            type="text"
-            dir="ltr"
-            value={toPath}
-            onChange={(e) => setToPath(e.target.value)}
-            placeholder="/product/new-url"
-            className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-          />
+          {statusCode === '410' ? (
+            <div className="flex h-10 items-center rounded-xl border border-rose-200 bg-rose-50/70 px-3 text-[11px] font-semibold text-rose-800 lg:col-span-3">
+              بدون نیاز به مقصد (حذف دائمی)
+            </div>
+          ) : (
+            <input
+              type="text"
+              dir="ltr"
+              value={toPath}
+              onChange={(e) => setToPath(e.target.value)}
+              placeholder="/product/new-url"
+              className="h-10 rounded-xl border border-stone-200 bg-stone-50 px-3.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white lg:col-span-3"
+            />
+          )}
           <button
             type="submit"
-            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] lg:col-span-2"
           >
-            <Plus className="h-4 w-4" /> افزودن ریدایرکت ۳۰۱
+            <Plus className="h-4 w-4 shrink-0" /> ثبت {statusCode}
           </button>
         </form>
         <div className="space-y-2">
           {redirects.length === 0 ? (
             <p className="text-xs text-stone-400">هنوز ریدایرکتی ثبت نشده است.</p>
           ) : (
-            redirects.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-xl border border-stone-100 bg-stone-50/70 px-4 py-2.5 text-xs">
-                <div className="font-mono text-[11px]" dir="ltr">
-                  <span className="text-stone-500">{r.fromPath}</span> → <b className="text-emerald-700">{r.toPath}</b>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => deleteRedirect(r.id)}
-                  aria-label="حذف ریدایرکت"
-                  className="cursor-pointer rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                >
+            redirects.map((r) => {
+              let decodedFrom = r.fromPath;
+              let decodedTo = r.toPath;
+              try { decodedFrom = decodeURIComponent(r.fromPath); } catch {}
+              try { decodedTo = decodeURIComponent(r.toPath); } catch {}
+              const code = Number(r.statusCode) || 301;
+              const badgeCls =
+                code === 410
+                  ? 'bg-rose-100 text-rose-800'
+                  : code === 302 || code === 307
+                    ? 'bg-sky-100 text-sky-800'
+                    : code === 308
+                      ? 'bg-indigo-100 text-indigo-800'
+                      : 'bg-emerald-100 text-emerald-800';
+              return (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-100 bg-stone-50/70 px-4 py-2.5 text-xs">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-black ${badgeCls}`}>
+                      {code}
+                    </span>
+                    <div className="break-all font-mono text-[11px]" dir="ltr" title={r.fromPath}>
+                      <span className="text-stone-600">{decodedFrom}</span>
+                      {code === 410 ? (
+                        <span className="mr-2 font-sans text-[10px] font-bold text-rose-600"> (حذف دائمی)</span>
+                      ) : (
+                        <>
+                          {' '}→ <b className="text-emerald-700">{decodedTo}</b>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteRedirect(r.id)}
+                    aria-label="حذف ریدایرکت"
+                    className="shrink-0 cursor-pointer rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                  >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

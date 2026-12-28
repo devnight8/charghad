@@ -15,12 +15,29 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   buildSeoTitle,
   DEFAULT_SEO_TEMPLATES,
   formatTitleWithGlobalTemplate,
   type SeoTemplatesConfig,
 } from '@/lib/seo-templates';
+
+const REDIRECT_CODE_OPTIONS = [
+  { value: '301', label: '301 — ریدایرکت دائمی' },
+  { value: '302', label: '302 — ریدایرکت موقت' },
+  { value: '307', label: '307 — موقت (حفظ متد)' },
+  { value: '308', label: '308 — دائمی (حفظ متد)' },
+  { value: '410', label: '410 — حذف دائمی (Gone)' },
+];
+
+function safeDecodePath(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
 interface AuditSummary {
   totalProducts: number;
@@ -133,6 +150,7 @@ export function AdminSeoAuditSuite({
 
   const [notFoundItems, setNotFoundItems] = useState<NotFoundRow[]>([]);
   const [targets, setTargets] = useState<Record<number, string>>({});
+  const [statusCodes, setStatusCodes] = useState<Record<number, string>>({});
   const [busy404Id, setBusy404Id] = useState<number | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -230,8 +248,9 @@ export function AdminSeoAuditSuite({
   };
 
   const handleCreateRedirect = async (row: NotFoundRow) => {
+    const code = Number(statusCodes[row.id] || '301');
     const toPath = (targets[row.id] || '').trim();
-    if (!toPath) {
+    if (code !== 410 && !toPath) {
       toast.error('آدرس مقصد را وارد کنید (مثلاً /shop).');
       return;
     }
@@ -244,14 +263,14 @@ export function AdminSeoAuditSuite({
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ toPath }),
+        body: JSON.stringify({ toPath: code === 410 ? '' : toPath, statusCode: code }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || 'ثبت ریدایرکت انجام نشد.');
+        toast.error(data.message || 'ثبت عملیات انجام نشد.');
         return;
       }
-      toast.success(data.message || 'ریدایرکت 301 ثبت شد.');
+      toast.success(data.message || (code === 410 ? 'وضعیت ۴۱۰ ثبت شد.' : `ریدایرکت ${code} ثبت شد.`));
       setNotFoundItems((prev) => prev.filter((item) => item.id !== row.id));
       onRedirectsChanged?.();
     } catch {
@@ -307,7 +326,7 @@ export function AdminSeoAuditSuite({
         {[
           { id: 'audit', label: 'چک‌لیست سلامت سئو', count: issues.length, icon: <SearchCheck className="h-3.5 w-3.5" /> },
           { id: 'bulk', label: 'ویرایش گروهی متا و Alt', count: totalDirty > 0 ? totalDirty : undefined, icon: <Table2 className="h-3.5 w-3.5" /> },
-          { id: '404', label: 'گزارش ۴۰۴ها و ریدایرکت ۳۰۱', count: notFoundItems.length, icon: <Link2 className="h-3.5 w-3.5" /> },
+          { id: '404', label: 'گزارش ۴۰۴ها و ریدایرکت', count: notFoundItems.length, icon: <Link2 className="h-3.5 w-3.5" /> },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -672,62 +691,91 @@ export function AdminSeoAuditSuite({
               هنوز لینک ۴۰۴ حل‌نشده‌ای ثبت نشده است.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-right text-xs">
-                <thead>
-                  <tr className="border-b border-stone-100 text-[11px] text-stone-500">
-                    <th className="py-2 pl-3 font-bold">آدرس ۴۰۴</th>
-                    <th className="py-2 pl-3 font-bold">تعداد بازدید</th>
-                    <th className="py-2 pl-3 font-bold">مقصد ریدایرکت ۳۰۱</th>
-                    <th className="py-2 font-bold">عملیات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {notFoundItems.map((row) => (
-                    <tr key={row.id} className="border-b border-stone-50 last:border-0">
-                      <td className="py-2.5 pl-3 font-mono text-[11px] text-rose-700" dir="ltr">
-                        {row.path}
+            <div className="space-y-3">
+              {notFoundItems.map((row) => {
+                const selectedCode = statusCodes[row.id] || '301';
+                const isGone = selectedCode === '410';
+                const decoded = safeDecodePath(row.path);
+                const btnCls = isGone
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : selectedCode === '302' || selectedCode === '307'
+                    ? 'bg-sky-600 hover:bg-sky-700'
+                    : 'bg-emerald-600 hover:bg-emerald-700';
+                return (
+                  <div
+                    key={row.id}
+                    className="space-y-3 rounded-2xl border border-stone-200/80 bg-stone-50/50 p-4 transition hover:border-stone-300"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className="break-all font-mono text-xs font-bold text-rose-700"
+                          dir="ltr"
+                          title={row.path}
+                        >
+                          {decoded}
+                        </div>
                         {row.referrer && (
-                          <div className="mt-0.5 truncate text-[10px] text-stone-400">از: {row.referrer}</div>
+                          <div className="mt-1 truncate text-[11px] text-stone-500" dir="ltr">
+                            منبع: {safeDecodePath(row.referrer)}
+                          </div>
                         )}
-                      </td>
-                      <td className="py-2.5 pl-3 font-black tabular-nums text-stone-800">{row.hits.toLocaleString('fa-IR')}</td>
-                      <td className="py-2.5 pl-3">
+                      </div>
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-black text-rose-800 tabular-nums">
+                        {row.hits.toLocaleString('fa-IR')} بازدید
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+                      <div className="w-full shrink-0 lg:w-52">
+                        <CustomSelect
+                          aria-label="نوع ریدایرکت یا وضعیت HTTP"
+                          value={selectedCode}
+                          onChange={(val) => setStatusCodes((prev) => ({ ...prev, [row.id]: val }))}
+                          options={REDIRECT_CODE_OPTIONS}
+                        />
+                      </div>
+
+                      {isGone ? (
+                        <div className="flex-1 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2 text-[11px] font-semibold text-rose-800">
+                          بدون مقصد — به گوگل اعلام می‌شود این صفحه برای همیشه حذف شده است (۴۱۰).
+                        </div>
+                      ) : (
                         <input
                           type="text"
                           dir="ltr"
-                          placeholder="/shop"
+                          placeholder="/shop یا /product/..."
                           value={targets[row.id] ?? ''}
                           onChange={(e) => setTargets((prev) => ({ ...prev, [row.id]: e.target.value }))}
-                          className="h-9 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 font-mono text-[11px] outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3.5 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-pink-500/15"
                         />
-                      </td>
-                      <td className="py-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy404Id === row.id}
-                            onClick={() => void handleCreateRedirect(row)}
-                            className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            <Link2 className="h-3.5 w-3.5" />
-                            <span>ریدایرکت ۳۰۱</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy404Id === row.id}
-                            onClick={() => void handleDelete404(row.id)}
-                            aria-label="حذف"
-                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      )}
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busy404Id === row.id}
+                          onClick={() => void handleCreateRedirect(row)}
+                          className={`inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-bold text-white transition disabled:opacity-50 ${btnCls}`}
+                        >
+                          <Link2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>{isGone ? 'ثبت ۴۱۰' : `اعمال ${selectedCode}`}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy404Id === row.id}
+                          onClick={() => void handleDelete404(row.id)}
+                          aria-label="حذف"
+                          title="حذف از گزارش ۴۰۴"
+                          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-500 transition hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

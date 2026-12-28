@@ -688,6 +688,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         return ['posts'];
       case 'videos':
         return ['videos'];
+      case 'seo-studio':
+        return ['settings', 'redirects'];
       case 'system':
         return ['redirects'];
       case 'audit-logs':

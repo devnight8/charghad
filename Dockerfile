@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM node:22-alpine AS builder
 WORKDIR /app
 
@@ -13,8 +11,9 @@ COPY apps/web/package.json ./apps/web/package.json
 COPY apps/api/package.json ./apps/api/package.json
 
 # Install WITH devDependencies (typescript, tailwindcss, postcss) BEFORE setting NODE_ENV=production
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --include=dev --no-audit --no-fund --prefer-offline --workspace=@charghad/shared --workspace=@charghad/web --include-workspace-root
+# Clean npm cache in the same layer so legacy Docker builders commit fast without cache bloat.
+RUN npm ci --include=dev --no-audit --no-fund --cache /tmp/.npm --workspace=@charghad/shared --workspace=@charghad/web --include-workspace-root \
+ && rm -rf /tmp/.npm /root/.npm
 
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
@@ -26,9 +25,9 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
-RUN --mount=type=cache,target=/app/apps/web/.next/cache \
-    npm run build --workspace=@charghad/shared \
- && npm run build --workspace=@charghad/web
+RUN npm run build --workspace=@charghad/shared \
+ && npm run build --workspace=@charghad/web \
+ && rm -rf apps/web/.next/cache
 
 FROM node:22-alpine AS runner
 WORKDIR /app

@@ -827,7 +827,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       {/* 3 Tabs: توضیحات محصول | مشخصات محصول | نظرات کاربران */}
       {(() => {
         const validSpecs = (product.specs || []).filter(
-          (spec) => spec && spec.label?.trim() && spec.value?.trim()
+          (spec) => spec && spec.label?.trim() && spec.value?.trim() && spec.label.trim() !== 'نام محصول',
         );
         const tabs = [
           { id: 'description', label: 'توضیحات محصول' },
@@ -839,7 +839,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
             <div className="flex items-center gap-2.5 border-b border-line-light bg-stone-50/90 px-4 py-3 sm:px-5">
               <span className="h-4 w-1 rounded-full bg-brand" />
               <h3 className="text-sm font-extrabold text-ink-heading sm:text-base">
-                مشخصات فنی محصول
+                مشخصات و ویژگی‌های محصول
               </h3>
             </div>
             <dl className="divide-y divide-line-light/80">

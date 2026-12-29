@@ -789,7 +789,7 @@ export function ProductEditorModal({
           <div className="space-y-3 rounded-xl border border-stone-200/80 bg-stone-50/60 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold text-stone-800">مشخصات فنی و ویژگی‌های محصول</span>
+                <span className="text-xs font-extrabold text-stone-800">مشخصات و ویژگی‌های محصول</span>
                 <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-500 ring-1 ring-stone-200">
                   {draft.specs.length.toLocaleString('fa-IR')} مورد
                 </span>

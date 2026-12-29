@@ -7,7 +7,7 @@ import { fetchPageContent } from '@/lib/page-content-api';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'درباره حجاب‌سرای چارقد | داستان برند و کیفیت دوخت مزونی',
+  title: 'درباره ما؛ داستان برند و کیفیت دوخت مزونی',
   description:
     'آشنایی با حجاب‌سرای چارقد؛ فروشگاه تخصصی چادر مشکی، عبا جده، مانتو عبایی و روسری با ضمانت اصالت پارچه و دوخت مزونی دقیق.',
   alternates: { canonical: '/about-us' },

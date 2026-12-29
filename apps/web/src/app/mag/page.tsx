@@ -7,7 +7,7 @@ import { fetchMagazineArticles } from '@/lib/magazine-api';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'مجله مد، استایل و حجاب چارقد | راهنمای خرید چادر و عبا',
+  title: 'مجله مد و حجاب؛ راهنمای خرید چادر و عبا',
   description:
     'مقالات تخصصی راهنمای انتخاب قد چادر، شناخت پارچه‌های کرپ و کن‌کن، اصول ست کردن عبا جده و نگهداری از لباس‌های مشکی در مجله حجاب‌سرای چارقد.',
   alternates: { canonical: '/mag' },

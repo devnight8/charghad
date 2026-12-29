@@ -10,7 +10,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'تماس با ما | پشتیبانی حجاب‌سرای چارقد',
+  title: 'تماس با ما و پشتیبانی',
   description:
     'راه‌های ارتباط با حجاب‌سرای چارقد؛ آدرس فروشگاه حضوری در اهواز، شماره تماس پشتیبانی، ساعات پاسخگویی و مشاوره انتخاب قد و سایز چادر و عبا.',
   alternates: { canonical: '/contact-us' },

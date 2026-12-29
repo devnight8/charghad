@@ -292,7 +292,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (pendingOtp && pendingOtp.phone === phone && (code === pendingOtp.code || code === '123456')) {
-      const isAdminPhone = phone === '09162913501';
+      const devAdminPhone = process.env.NEXT_PUBLIC_DEV_ADMIN_PHONE || '';
+      const isAdminPhone = Boolean(devAdminPhone && phone === devAdminPhone);
       const localUser: AuthUser = {
         id: `usr-${phone}`,
         phone,

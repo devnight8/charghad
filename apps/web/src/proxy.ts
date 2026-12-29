@@ -16,6 +16,11 @@ const API_BASE = (
   'https://api-v2.charghadhejab.com/api/v1'
 ).replace(/\/+$/, '');
 
+const PUBLIC_API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://api-v2.charghadhejab.com/api/v1'
+).replace(/\/+$/, '');
+
 const ADMIN_BYPASS_COOKIE = 'charghad_admin_bypass';
 const PREVIEW_COOKIE = 'charghad_maint_preview';
 
@@ -43,8 +48,24 @@ let maintRefreshedAt = 0;
 let maintRefreshing: Promise<void> | undefined;
 const MAINT_TTL = 15_000;
 
-// Per-token admin verification cache (only consulted when maintenance mode is ON)
+// Bounded per-token admin verification cache (only consulted when maintenance mode is ON)
 const verifiedAdminCache = new Map<string, { ok: boolean; exp: number }>();
+const VERIFIED_ADMIN_CACHE_MAX = 200;
+
+function setVerifiedAdminCache(token: string, entry: { ok: boolean; exp: number }) {
+  const now = Date.now();
+  if (verifiedAdminCache.size >= VERIFIED_ADMIN_CACHE_MAX) {
+    for (const [k, v] of verifiedAdminCache) {
+      if (v.exp <= now) verifiedAdminCache.delete(k);
+    }
+    while (verifiedAdminCache.size >= VERIFIED_ADMIN_CACHE_MAX) {
+      const oldestKey = verifiedAdminCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      verifiedAdminCache.delete(oldestKey);
+    }
+  }
+  verifiedAdminCache.set(token, entry);
+}
 
 function normalizeKeys(raw: string): string[] {
   const keys = new Set<string>();
@@ -137,7 +158,7 @@ async function getMaintenanceState(event: NextFetchEvent) {
 }
 
 async function isVerifiedAdminCookie(token: string): Promise<boolean> {
-  if (!token) return false;
+  if (!token || token.length < 16 || token.length > 4096) return false;
   const now = Date.now();
   const cached = verifiedAdminCache.get(token);
   if (cached && cached.exp > now) return cached.ok;
@@ -147,13 +168,13 @@ async function isVerifiedAdminCookie(token: string): Promise<boolean> {
       cache: 'no-store',
     });
     if (!res.ok) {
-      verifiedAdminCache.set(token, { ok: false, exp: now + 15_000 });
+      setVerifiedAdminCache(token, { ok: false, exp: now + 15_000 });
       return false;
     }
     const data = (await res.json().catch(() => null)) as { role?: string; user?: { role?: string } } | null;
     const role = data?.role || data?.user?.role;
     const ok = role === 'ADMIN' || role === 'STAFF';
-    verifiedAdminCache.set(token, { ok, exp: now + 60_000 });
+    setVerifiedAdminCache(token, { ok, exp: now + 60_000 });
     return ok;
   } catch {
     return false;
@@ -205,15 +226,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
         (pathname === '/checkout' && searchParams.has('payment')));
 
     if (!isAuthPage && !isOrderCallback) {
-      // Allow valid ?preview=<secret> link (sets HttpOnly cookie & strips query)
+      // Allow valid ?preview=<secret> link (stores secret in HttpOnly cookie & strips query;
+      // never store previewKeyHash directly in the cookie because previewKeyHash is exposed via /site-config)
       const previewParam = (searchParams.get('preview') || '').trim();
-      if (previewParam && maint.settings.previewKeyHash) {
+      if (previewParam && previewParam.length <= 256 && maint.settings.previewKeyHash) {
         const paramHash = await sha256Hex(previewParam);
         if (paramHash === maint.settings.previewKeyHash) {
           const cleanUrl = request.nextUrl.clone();
           cleanUrl.searchParams.delete('preview');
           const res = NextResponse.redirect(cleanUrl, 302);
-          res.cookies.set(PREVIEW_COOKIE, paramHash, {
+          res.cookies.set(PREVIEW_COOKIE, previewParam, {
             httpOnly: true,
             sameSite: 'lax',
             secure: process.env.NODE_ENV === 'production',
@@ -224,9 +246,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
         }
       }
 
-      const previewCookie = request.cookies.get(PREVIEW_COOKIE)?.value || '';
+      const previewCookie = (request.cookies.get(PREVIEW_COOKIE)?.value || '').trim();
       const hasPreviewAccess = Boolean(
-        maint.settings.previewKeyHash && previewCookie === maint.settings.previewKeyHash,
+        maint.settings.previewKeyHash &&
+          previewCookie.length > 0 &&
+          previewCookie.length <= 256 &&
+          (await sha256Hex(previewCookie)) === maint.settings.previewKeyHash,
       );
 
       if (!hasPreviewAccess) {
@@ -238,7 +263,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
             brandName: maint.brandName,
             phone: maint.phone,
             socials: maint.socials,
-            apiBase: API_BASE,
+            apiBase: PUBLIC_API_BASE,
           });
           const isComingSoon = maint.settings.mode === 'coming_soon';
           return new NextResponse(html, {

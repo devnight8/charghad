@@ -2,14 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 export class SendOtpDto {
-  @ApiProperty({ example: '09162913501', description: 'شماره موبایل ایران (11 رقم)' })
+  @ApiProperty({ example: '09123456789', description: 'شماره موبایل ایران (11 رقم)' })
   @IsString()
   @Matches(/^09\d{9}$/, { message: 'شماره موبایل معتبر نیست (مثال: 09123456789)' })
   phone!: string;
 }
 
 export class VerifyOtpDto {
-  @ApiProperty({ example: '09162913501' })
+  @ApiProperty({ example: '09123456789' })
   @IsString()
   @Matches(/^09\d{9}$/, { message: 'شماره موبایل معتبر نیست' })
   phone!: string;

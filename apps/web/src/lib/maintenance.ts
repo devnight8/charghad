@@ -139,8 +139,9 @@ export function renderMaintenanceHtml({
   const safeTitle = escHtml(settings.title);
   const safeMsg = escHtml(settings.message).replace(/\n/g, '<br/>');
   const safeApi = escHtml(apiBase.replace(/\/+$/, ''));
-  const targetIso = settings.launchAt ? new Date(settings.launchAt).toISOString() : '';
-  const hasTimer = Boolean(settings.showTimer && targetIso && !Number.isNaN(Date.parse(targetIso)));
+  const parsedLaunchMs = settings.launchAt ? Date.parse(settings.launchAt) : Number.NaN;
+  const targetIso = Number.isFinite(parsedLaunchMs) ? new Date(parsedLaunchMs).toISOString() : '';
+  const hasTimer = Boolean(settings.showTimer && targetIso);
 
   const hidden = new Set(settings.hiddenSocialNames.map((n) => n.trim().toLowerCase()));
   const socialItems: MaintenanceContactLink[] = [];

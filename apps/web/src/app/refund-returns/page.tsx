@@ -7,9 +7,9 @@ import { fetchPageContent } from '@/lib/page-content-api';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'شرایط تعویض سایز و مرجوعی | حجاب‌سرای چارقد',
+  title: 'شرایط سفارش، پشتیبانی و ضمانت اصالت | حجاب‌سرای چارقد',
   description:
-    'قوانین شفاف و آسان تعویض قد چادر و عبا و ضمانت ۷ روزه بازگشت کالا در فروشگاه اینترنتی حجاب‌سرای چارقد.',
+    'قوانین شفاف سفارش، راهنمای انتخاب دقیق قد و سایز چادر و عبا و ضمانت اصالت پارچه و دوخت مزونی در فروشگاه اینترنتی حجاب‌سرای چارقد.',
   alternates: { canonical: '/refund-returns' },
 };
 

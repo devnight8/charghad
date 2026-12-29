@@ -130,7 +130,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   cardRejectSmsText:
     'حجاب‌سرای چارقد: رسید کارت‌به‌کارت سفارش {orderNumber} تأیید نشد. لطفاً کد پیگیری را در حساب کاربری اصلاح کنید.',
   senderName: 'حجاب‌سرای چارقد',
-  senderPhone: '09162913501',
+  senderPhone: '',
   senderPostalCode: '',
   senderAddress: 'اهواز — فروشگاه اینترنتی حجاب‌سرای چارقد',
   invoiceFooterNote: 'از اعتماد و خرید شما سپاسگزاریم · ضمانت اصالت پارچه و دوخت مزونی',

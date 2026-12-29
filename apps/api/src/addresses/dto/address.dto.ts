@@ -11,7 +11,7 @@ export class CreateAddressDto {
   @IsString()
   recipientName!: string;
 
-  @ApiProperty({ example: '09162913501' })
+  @ApiProperty({ example: '09123456789' })
   @IsString()
   @Matches(/^09\d{9}$/, { message: 'شماره موبایل گیرنده معتبر نیست' })
   recipientPhone!: string;

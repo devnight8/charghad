@@ -2005,7 +2005,7 @@ export function AdminSiteSettingsTab({
   const [footerDraft, setFooterDraft] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [savingFooter, setSavingFooter] = useState(false);
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
-  const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || '09162913501'));
+  const [phonePrimary, setPhonePrimary] = useState(String(gen.phonePrimary || ''));
   const [phoneSecondary, setPhoneSecondary] = useState(String(gen.phoneSecondary || '06132221234'));
   const [faviconUrl, setFaviconUrl] = useState(String(gen.faviconUrl || ''));
   const [uploadingFavicon, setUploadingFavicon] = useState(false);

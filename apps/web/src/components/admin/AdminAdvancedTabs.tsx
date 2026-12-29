@@ -1187,7 +1187,7 @@ export function AdminSystemTab({
                     {
                       placement: 'HERO_SLIDER',
                       title: 'چادرهای مشکی کرپ مات بدون چروک و پرز',
-                      subtitle: 'قدبندی دقیق ۱۵۰ تا ۱۷۰ سانتی‌متر با ضمانت ۷ روزه تعویض سایز و ارسال سریع سراسری.',
+                      subtitle: 'قدبندی دقیق ۱۵۰ تا ۱۷۰ سانتی‌متر با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع سراسری.',
                       ctaText: 'خرید چادر مشکی',
                       ctaUrl: '/chador',
                       imageUrl: '/images/mag/chador-size-guide.webp',

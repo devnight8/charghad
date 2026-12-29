@@ -19,7 +19,9 @@ function flattenCategories(nodes: LiveCategoryNode[]): string[] {
   return out;
 }
 
-export const revalidate = 300;
+// Always generate on request (underlying fetches remain cached via revalidate: 300)
+// so a fast offline Docker build can never bake an empty sitemap.
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const seo = await fetchSiteSeo();

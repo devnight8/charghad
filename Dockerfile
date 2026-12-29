@@ -25,8 +25,13 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
-RUN npm run build --workspace=@charghad/shared \
- && npm run build --workspace=@charghad/web \
+RUN npm run build --workspace=@charghad/shared
+
+# Skip slow/flaky remote API calls during Docker static generation; live ISR
+# populates pages directly from SERVER_API_URL in the runner stage.
+RUN NODE_OPTIONS="--max-old-space-size=1536" \
+    SERVER_API_URL="http://127.0.0.1:9/api/v1" \
+    npm run build --workspace=@charghad/web \
  && rm -rf apps/web/.next/cache
 
 FROM node:22-alpine AS runner

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
+  ChevronDown,
   Download,
   History,
   RefreshCw,
@@ -79,6 +80,11 @@ const ACTION_META: Record<string, { label: string; badge: string; category: stri
   ATTRIBUTE_UPDATE: { label: 'ویرایش ویژگی محصول', badge: 'bg-sky-50 text-sky-700 border-sky-200', category: 'catalog' },
   ATTRIBUTE_DELETE: { label: 'حذف ویژگی محصول', badge: 'bg-rose-50 text-rose-700 border-rose-200', category: 'danger' },
   PARSIK_ACTION: { label: 'همگام‌سازی پارسیک', badge: 'bg-teal-50 text-teal-700 border-teal-200', category: 'system' },
+  PARSIK_SYNC: { label: 'همگام‌سازی پارسیک', badge: 'bg-teal-50 text-teal-700 border-teal-200', category: 'system' },
+  DATABASE_MIGRATE: { label: 'ارتقای دیتابیس', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', category: 'system' },
+  BACKUP_SETTINGS_UPDATE: { label: 'تنظیمات بکاپ', badge: 'bg-sky-50 text-sky-700 border-sky-200', category: 'system' },
+  BACKUP_RUN: { label: 'اجرای بکاپ دیتابیس', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', category: 'system' },
+  BACKUP_TEST: { label: 'تست ارسال بکاپ', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200', category: 'system' },
   BACKUP: { label: 'بکاپ دیتابیس', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', category: 'system' },
   CLEAR_CACHE: { label: 'پاک‌سازی کش', badge: 'bg-stone-100 text-stone-700 border-stone-200', category: 'system' },
   CLEAR_LOGS: { label: 'پاک‌سازی لاگ خطا', badge: 'bg-stone-100 text-stone-700 border-stone-200', category: 'system' },
@@ -147,6 +153,91 @@ function actorKeyOf(log: AuditLogEntry): string {
   return (log.actorPhone || log.actorName || 'system').trim();
 }
 
+const TABLE_LABELS: Record<string, string> = {
+  admin_audit_logs: 'لاگ مدیران',
+  return_requests: 'مرجوعی‌ها',
+  stock_alerts: 'خبرم کن',
+  club_members: 'اعضای باشگاه',
+  sms_logs: 'لاگ پیامک',
+};
+
+interface ParsedAuditDetails {
+  summary: string;
+  chips: Array<{ label: string; cls: string }>;
+  raw?: string;
+}
+
+function parseAuditDetails(rawInput?: string | null, action?: string): ParsedAuditDetails {
+  const raw = (rawInput || '').trim();
+  if (!raw) return { summary: '—', chips: [] };
+
+  const act = (action || '').toUpperCase();
+
+  // Database migration + backfill JSON summary
+  const migrateMatch = raw.match(/Ran migrate\s+--force\s*&\s*backfill:\s*(\{[\s\S]*\})/i);
+  if (migrateMatch) {
+    try {
+      const parsed = JSON.parse(migrateMatch[1]) as Record<string, unknown>;
+      const entries = Object.entries(parsed);
+      const chips = entries.map(([k, v]) => ({
+        label: `${TABLE_LABELS[k] || k}: ${Number(v || 0).toLocaleString('fa-IR')}`,
+        cls: Number(v || 0) > 0
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          : 'border-stone-200 bg-stone-50 text-stone-600',
+      }));
+      const totalMoved = entries.reduce((sum, [, v]) => sum + (Number(v) || 0), 0);
+      return {
+        summary:
+          totalMoved > 0
+            ? `ارتقای ساختار دیتابیس انجام شد و ${totalMoved.toLocaleString('fa-IR')} رکورد به جداول جدید منتقل شد.`
+            : 'ساختار دیتابیس بررسی و ارتقا یافت؛ رکورد جدیدی برای انتقال وجود نداشت.',
+        chips,
+        raw,
+      };
+    } catch {
+      return { summary: 'ارتقای ساختار دیتابیس و انتقال جداول انجام شد.', chips: [], raw };
+    }
+  }
+
+  // Backup settings string: "Telegram=off | S3=off | keep=14"
+  const backupMatch = raw.match(/Telegram=(on|off)\s*\|\s*S3=(on|off)\s*\|\s*keep=([0-9۰-۹]+)/i);
+  if (backupMatch || act === 'BACKUP_SETTINGS_UPDATE') {
+    if (backupMatch) {
+      const tgOn = backupMatch[1].toLowerCase() === 'on';
+      const s3On = backupMatch[2].toLowerCase() === 'on';
+      const keepDigits = backupMatch[3].replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      const keepNum = Number(keepDigits) || 0;
+      return {
+        summary: 'تنظیمات بکاپ خودکار دیتابیس ذخیره شد.',
+        chips: [
+          {
+            label: tgOn ? 'تلگرام: روشن' : 'تلگرام: خاموش',
+            cls: tgOn ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-stone-200 bg-stone-100 text-stone-600',
+          },
+          {
+            label: s3On ? 'فضای ابری S3: روشن' : 'فضای ابری S3: خاموش',
+            cls: s3On ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-stone-200 bg-stone-100 text-stone-600',
+          },
+          {
+            label: `نگهداری: ${keepNum.toLocaleString('fa-IR')} نسخه محلی`,
+            cls: 'border-sky-200 bg-sky-50 text-sky-800',
+          },
+        ],
+        raw,
+      };
+    }
+  }
+
+  if (/^Executed optimize:clear$/i.test(raw)) {
+    return { summary: 'کش داخلی سرور (لاراول) به‌صورت کامل پاک‌سازی شد.', chips: [], raw };
+  }
+  if (/^Full SQL backup download$/i.test(raw)) {
+    return { summary: 'دانلود نسخه پشتیبان کامل دیتابیس (SQL).', chips: [], raw };
+  }
+
+  return { summary: raw, chips: [] };
+}
+
 function formatAuditDate(value?: string | null): string {
   if (!value) return '—';
   const d = new Date(value);
@@ -167,6 +258,7 @@ export function AdminAuditLogsTab({
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [actionFilter, setActionFilter] = useState('ALL');
   const [entityFilter, setEntityFilter] = useState('ALL');
+  const [expandedRawIds, setExpandedRawIds] = useState<Record<string, boolean>>({});
   const [page, setPage] = useState(1);
   const pageSize = 25;
 
@@ -235,9 +327,10 @@ export function AdminAuditLogsTab({
       if (actionFilter === 'SETTINGS' && meta.category !== 'settings' && meta.category !== 'seo') return false;
       if (actionFilter === 'CATALOG' && meta.category !== 'catalog' && meta.category !== 'content') return false;
       if (actionFilter === 'ORDER' && meta.category !== 'order') return false;
+      if (actionFilter === 'SYSTEM' && meta.category !== 'system') return false;
       if (
         actionFilter !== 'ALL' &&
-        !['DANGER', 'FINANCE', 'SECURITY', 'SETTINGS', 'CATALOG', 'ORDER'].includes(actionFilter)
+        !['DANGER', 'FINANCE', 'SECURITY', 'SETTINGS', 'CATALOG', 'ORDER', 'SYSTEM'].includes(actionFilter)
       ) {
         if ((l.action || '') !== actionFilter) return false;
       }
@@ -276,7 +369,7 @@ export function AdminAuditLogsTab({
       getActionMeta(l.action).label,
       (l.entity && ENTITY_LABEL[l.entity]) || l.entity || '',
       l.entityId || '',
-      (l.details || '').replace(/\n/g, ' '),
+      parseAuditDetails(l.details, l.action).summary,
     ]);
     const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -335,8 +428,8 @@ export function AdminAuditLogsTab({
       </div>
 
       {/* Filters & Actions */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-3xl border border-stone-200/80 bg-white p-3.5 shadow-2xs sm:p-4">
-        <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
+      <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-stone-200/80 bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px]">
           <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
           <input
             type="search"
@@ -345,13 +438,13 @@ export function AdminAuditLogsTab({
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="جستجو بر اساس نام ادمین، موبایل، IP، عملیات یا جزئیات..."
+            placeholder="جستجو در نام، موبایل، IP یا عملیات..."
             className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
           />
         </div>
 
         {/* Filter by specific Manager / Admin / Staff */}
-        <div className="w-full sm:w-52">
+        <div className="w-full sm:w-44">
           <CustomSelect
             value={actorFilter}
             onChange={(val) => {
@@ -370,7 +463,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Role */}
-        <div className="w-full sm:w-40">
+        <div className="w-full sm:w-32">
           <CustomSelect
             value={roleFilter}
             onChange={(val) => {
@@ -388,7 +481,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Operation Category */}
-        <div className="w-full sm:w-44">
+        <div className="w-full sm:w-40">
           <CustomSelect
             value={actionFilter}
             onChange={(val) => {
@@ -401,6 +494,7 @@ export function AdminAuditLogsTab({
               { value: 'CATALOG', label: 'محصولات، دسته و محتوا' },
               { value: 'ORDER', label: 'سفارش‌ها و مرجوعی' },
               { value: 'SETTINGS', label: 'تنظیمات و سئو' },
+              { value: 'SYSTEM', label: 'سیستم، دیتابیس و بکاپ' },
               { value: 'FINANCE', label: 'مالی، کیف پول و پرداخت' },
               { value: 'SECURITY', label: 'تغییر نقش و امنیت' },
               { value: 'DANGER', label: 'حذف‌ها (حساس)' },
@@ -409,7 +503,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Entity */}
-        <div className="w-full sm:w-36">
+        <div className="w-full sm:w-32">
           <CustomSelect
             value={entityFilter}
             onChange={(val) => {
@@ -424,29 +518,31 @@ export function AdminAuditLogsTab({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[var(--brand-primary)]' : ''}`} />
-          بروزرسانی
-        </button>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          خروجی CSV
-        </button>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="inline-flex h-10 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold text-stone-700 transition hover:bg-stone-50 sm:flex-none"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[var(--brand-primary)]' : ''}`} />
+            بروزرسانی
+          </button>
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="inline-flex h-10 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-stone-900 px-3 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] sm:flex-none"
+          >
+            <Download className="h-3.5 w-3.5" />
+            خروجی CSV
+          </button>
+        </div>
       </div>
 
       {/* Full Data Table */}
       <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-right text-xs">
+          <table className="w-full min-w-[820px] text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
               <tr>
                 <th className="px-4 py-3.5">زمان</th>
@@ -507,8 +603,55 @@ export function AdminAuditLogsTab({
                       <td className="whitespace-nowrap px-4 py-3 text-[11px] text-stone-500" dir="ltr">
                         {log.entityId ? String(log.entityId).slice(0, 20) : '—'}
                       </td>
-                      <td className="max-w-xs px-4 py-3 text-[11px] leading-6 text-stone-700">
-                        {log.details || '—'}
+                      <td className="min-w-[230px] max-w-md px-4 py-3 text-[11px] leading-6 text-stone-700">
+                        {(() => {
+                          const parsed = parseAuditDetails(log.details, log.action);
+                          const isRawOpen = Boolean(expandedRawIds[log.id]);
+                          return (
+                            <div className="space-y-1.5">
+                              <p className="break-words">{parsed.summary}</p>
+                              {parsed.chips.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {parsed.chips.map((chip) => (
+                                    <span
+                                      key={chip.label}
+                                      className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold ${chip.cls}`}
+                                    >
+                                      {chip.label}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {parsed.raw && (
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedRawIds((prev) => ({
+                                        ...prev,
+                                        [log.id]: !prev[log.id],
+                                      }))
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-0.5 text-[10px] font-bold text-stone-400 transition hover:text-stone-700"
+                                  >
+                                    <span>{isRawOpen ? 'بستن جزئیات فنی' : 'جزئیات فنی'}</span>
+                                    <ChevronDown
+                                      className={`h-3 w-3 transition-transform ${isRawOpen ? 'rotate-180' : ''}`}
+                                    />
+                                  </button>
+                                  {isRawOpen && (
+                                    <pre
+                                      dir="ltr"
+                                      className="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-stone-200 bg-stone-50 p-2 font-mono text-[10px] leading-4 text-stone-600"
+                                    >
+                                      {parsed.raw}
+                                    </pre>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );

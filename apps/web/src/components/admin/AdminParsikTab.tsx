@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  Clock,
+  Copy,
   Eye,
   EyeOff,
   Link2,
@@ -20,13 +24,41 @@ import { CustomSelect } from '@/components/admin/CustomSelect';
 import { AdminParsikDataView, type ParsikSubTab } from '@/components/admin/AdminParsikSections';
 
 interface ParsikSyncSummary {
+  status?: boolean;
+  batchSize?: number;
+  pagesFetched?: number;
   totalFetched?: number;
   matchedProducts?: number;
   matchedVariants?: number;
+  matchedByFallback?: number;
   updatedPrices?: number;
   updatedStocks?: number;
   unmatched?: number;
+  missingCount?: number;
+  missingSkus?: string[];
+  partial?: boolean;
   lastSyncAt?: string;
+}
+
+function formatSyncTime(value?: string): { exact: string; relative: string } {
+  if (!value) return { exact: 'نامشخص', relative: '' };
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return { exact: value, relative: '' };
+  const exact = d.toLocaleString('fa-IR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Tehran',
+  });
+  const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+  const relative =
+    diffMin < 1
+      ? 'لحظاتی پیش'
+      : diffMin < 60
+        ? `${diffMin.toLocaleString('fa-IR')} دقیقه پیش`
+        : diffMin < 1440
+          ? `${Math.floor(diffMin / 60).toLocaleString('fa-IR')} ساعت پیش`
+          : `${Math.floor(diffMin / 1440).toLocaleString('fa-IR')} روز پیش`;
+  return { exact, relative };
 }
 
 interface ParsikSettingsValue {
@@ -164,6 +196,7 @@ export function AdminParsikTab({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [showMissingSkus, setShowMissingSkus] = useState(false);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -341,15 +374,166 @@ export function AdminParsikTab({
           </div>
         </div>
 
-        {form.lastSyncSummary && (
-          <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs text-emerald-900">
-            <span className="inline-flex items-center gap-1.5 font-black">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              آخرین همگام‌سازی:
-            </span>{' '}
-            دریافت‌شده <b>{form.lastSyncSummary.totalFetched ?? 0}</b> · تنوع <b>{form.lastSyncSummary.matchedVariants ?? 0}</b> · محصول <b>{form.lastSyncSummary.matchedProducts ?? 0}</b> · قیمت آپدیت‌شده <b>{form.lastSyncSummary.updatedPrices ?? 0}</b> · موجودی آپدیت‌شده <b>{form.lastSyncSummary.updatedStocks ?? 0}</b>
-          </div>
-        )}
+        {form.lastSyncSummary && (() => {
+          const sum = form.lastSyncSummary;
+          const isOk = sum.status !== false && !sum.partial;
+          const isPartial = Boolean(sum.partial);
+          const syncTime = formatSyncTime(sum.lastSyncAt || form.lastSyncAt);
+          const missingList = Array.isArray(sum.missingSkus) ? sum.missingSkus.filter(Boolean) : [];
+          const missingCount = Number(sum.missingCount ?? missingList.length) || 0;
+          const fallbackCount = Number(sum.matchedByFallback ?? 0) || 0;
+          const pagesFetched = Number(sum.pagesFetched ?? 0) || 0;
+          const totalFetched = Number(sum.totalFetched ?? 0) || 0;
+          const kpis = [
+            {
+              label: 'دریافت‌شده از پارسیک',
+              value: totalFetched,
+              hint: 'کل ردیف‌های خوانده‌شده از انبار',
+              tone: 'text-stone-900',
+            },
+            {
+              label: 'تنوع‌های متصل',
+              value: Number(sum.matchedVariants ?? 0) || 0,
+              hint: 'سایز/قد/رنگ‌های متصل به سایت',
+              tone: 'text-indigo-700',
+            },
+            {
+              label: 'محصولات ساده متصل',
+              value: Number(sum.matchedProducts ?? 0) || 0,
+              hint: 'کالاهای بدون تنوع قدبندی',
+              tone: 'text-stone-700',
+            },
+            {
+              label: 'قیمت آپدیت‌شده',
+              value: Number(sum.updatedPrices ?? 0) || 0,
+              hint: 'تغییر قیمت در آخرین اجرا',
+              tone: (Number(sum.updatedPrices ?? 0) || 0) > 0 ? 'text-emerald-700' : 'text-stone-700',
+            },
+            {
+              label: 'موجودی آپدیت‌شده',
+              value: Number(sum.updatedStocks ?? 0) || 0,
+              hint: 'تغییر موجودی در آخرین اجرا',
+              tone: (Number(sum.updatedStocks ?? 0) || 0) > 0 ? 'text-emerald-700' : 'text-stone-700',
+            },
+          ];
+
+          return (
+            <div
+              className={`mt-5 space-y-3 rounded-2xl border p-4 ${
+                isPartial
+                  ? 'border-amber-200 bg-amber-50/50'
+                  : isOk
+                    ? 'border-emerald-200/80 bg-emerald-50/40'
+                    : 'border-rose-200 bg-rose-50/50'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {isPartial ? (
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                  ) : isOk ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                  )}
+                  <span className="text-xs font-black text-stone-900">
+                    آخرین همگام‌سازی:{' '}
+                    <span className={isPartial ? 'text-amber-800' : isOk ? 'text-emerald-800' : 'text-rose-800'}>
+                      {isPartial ? 'ناقص (محدودیت زمان)' : isOk ? 'موفق و کامل' : 'همراه با خطا'}
+                    </span>
+                  </span>
+                  {pagesFetched > 0 && (
+                    <span className="rounded-full border border-stone-200/80 bg-white px-2.5 py-0.5 text-[10px] font-bold text-stone-600">
+                      {pagesFetched.toLocaleString('fa-IR')} صفحه بررسی شد
+                    </span>
+                  )}
+                </div>
+                {(sum.lastSyncAt || form.lastSyncAt) && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-stone-600">
+                    <Clock className="h-3.5 w-3.5 text-stone-400" />
+                    <span>{syncTime.exact}</span>
+                    {syncTime.relative && (
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-stone-500 border border-stone-200/70">
+                        {syncTime.relative}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                {kpis.map((item) => (
+                  <div key={item.label} className="rounded-xl border border-stone-200/70 bg-white p-3">
+                    <div className="text-[11px] font-bold text-stone-500">{item.label}</div>
+                    <div className={`mt-1 text-xl font-black tabular-nums ${item.tone}`}>
+                      {item.value.toLocaleString('fa-IR')}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-stone-400">{item.hint}</div>
+                  </div>
+                ))}
+              </div>
+
+              {fallbackCount > 0 && (
+                <p className="text-[11px] font-semibold text-stone-600">
+                  {fallbackCount.toLocaleString('fa-IR')} مورد با تطبیق جایگزین (fallback) پیدا و همگام‌سازی شدند.
+                </p>
+              )}
+
+              {missingCount > 0 ? (
+                <div className="rounded-xl border border-amber-200 bg-white/90 p-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowMissingSkus((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 text-right text-xs font-bold text-amber-900"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      {missingCount.toLocaleString('fa-IR')} کد کالای سایت در پاسخ پارسیک پیدا نشد
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-amber-600 transition-transform ${showMissingSkus ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {showMissingSkus && missingList.length > 0 && (
+                    <div className="mt-2.5 space-y-2 border-t border-amber-100 pt-2.5">
+                      <div className="flex flex-wrap gap-1.5" dir="ltr">
+                        {missingList.map((sku) => (
+                          <span
+                            key={sku}
+                            className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10.5px] font-bold text-amber-900"
+                          >
+                            {sku}
+                          </span>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            .writeText(missingList.join(', '))
+                            .then(() => toast.success('کدهای پیدانشده کپی شدند.'))
+                            .catch(() => toast.error('کپی انجام نشد.'));
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                      >
+                        <Copy className="h-3 w-3" />
+                        کپی لیست کدها
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                totalFetched > 0 &&
+                !isPartial && (
+                  <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/80 px-3 py-1.5 text-[11px] font-bold text-emerald-700 border border-emerald-200/70">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    همه کدهای فعال سایت با پارسیک تطابق داشتند.
+                  </div>
+                )
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Section 1: Web Service Connection */}

@@ -345,23 +345,40 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
     }
   };
 
-  const numInput = (key: keyof SecuritySettings, label: string, min: number, max: number, hint?: string) => (
-    <div>
-      <label className="mb-1 block text-xs font-bold text-stone-700">{label}</label>
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={settings[key] as number}
-        onChange={(e) =>
-          setSettings((prev) => ({
-            ...prev,
-            [key]: Math.min(max, Math.max(min, Number(e.target.value) || min)),
-          }))
-        }
-        className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-center text-sm font-bold text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
-      />
-      {hint && <span className="mt-1 block text-[10px] text-stone-400">{hint}</span>}
+  const numInput = (
+    key: keyof SecuritySettings,
+    label: string,
+    min: number,
+    max: number,
+    opts: { desc: string; unit: string; defaultValue: number },
+  ) => (
+    <div className="flex flex-col justify-between gap-2 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5">
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <label className="text-xs font-extrabold leading-5 text-stone-800">{label}</label>
+          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-500 border border-stone-200/70">
+            پیش‌فرض: {opts.defaultValue.toLocaleString('fa-IR')}
+          </span>
+        </div>
+        <p className="mt-1 text-[11px] leading-5 text-stone-500">{opts.desc}</p>
+      </div>
+      <div className="flex items-center gap-2 pt-1">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          value={settings[key] as number}
+          onChange={(e) =>
+            setSettings((prev) => ({
+              ...prev,
+              [key]: Math.min(max, Math.max(min, Number(e.target.value) || min)),
+            }))
+          }
+          className="h-10 w-24 shrink-0 rounded-xl border border-stone-200 bg-white px-3 text-center text-base font-black tabular-nums text-stone-900 outline-none focus:border-[var(--brand-primary)] sm:text-sm"
+        />
+        <span className="text-[11px] font-bold text-stone-600">{opts.unit}</span>
+      </div>
     </div>
   );
 
@@ -662,37 +679,129 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
       </div>
 
       {/* Rate-Limit & Token Settings */}
-      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[var(--brand-primary)]" />
+      <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-4">
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-[var(--brand-primary)]">
+              <KeyRound className="h-4 w-4" />
+            </span>
             <div>
-              <h3 className="text-sm font-black text-stone-900">تنظیمات محدودیت تلاش (Rate Limit) و انقضای توکن</h3>
-              <p className="text-[11px] text-stone-500">مقادیر بلافاصله روی سرور اعمال می‌شوند.</p>
+              <h3 className="text-sm font-black text-stone-900">محدودیت تلاش‌های ورود و مدت ماندگاری نشست</h3>
+              <p className="mt-0.5 text-xs leading-5 text-stone-500">
+                این اعداد برای جلوگیری از سوءاستفاده، پیامک‌باران و حدس‌زدن رمز تنظیم شده‌اند. هر تغییر پس از ذخیره بلافاصله روی سرور اعمال می‌شود.
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSaveSettings()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 py-2 text-xs font-bold text-white shadow-xs hover:brightness-110 disabled:opacity-60"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span>ذخیره محدودیت‌ها</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSettings((prev) => ({
+                  ...prev,
+                  otpSendMaxPerIp: DEFAULT_SETTINGS.otpSendMaxPerIp,
+                  otpSendMaxPerPhone: DEFAULT_SETTINGS.otpSendMaxPerPhone,
+                  otpVerifyMaxPerIp: DEFAULT_SETTINGS.otpVerifyMaxPerIp,
+                  otpVerifyMaxPerPhone: DEFAULT_SETTINGS.otpVerifyMaxPerPhone,
+                  otpCodeMaxAttempts: DEFAULT_SETTINGS.otpCodeMaxAttempts,
+                  pwdLoginMaxPerIp: DEFAULT_SETTINGS.pwdLoginMaxPerIp,
+                  pwdLoginMaxPerPhone: DEFAULT_SETTINGS.pwdLoginMaxPerPhone,
+                  pwdRegisterMaxPerIp: DEFAULT_SETTINGS.pwdRegisterMaxPerIp,
+                  windowMinutes: DEFAULT_SETTINGS.windowMinutes,
+                  tokenExpiryDays: DEFAULT_SETTINGS.tokenExpiryDays,
+                }));
+                toast.info('مقادیر پیشنهادی اعمال شد؛ برای ثبت نهایی «ذخیره محدودیت‌ها» را بزنید.');
+              }}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs font-bold text-stone-700 transition hover:bg-stone-100"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>پیش‌فرض پیشنهادی</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveSettings()}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 text-xs font-bold text-white shadow-xs hover:brightness-110 disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              <span>ذخیره محدودیت‌ها</span>
+            </button>
+          </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {numInput('otpSendMaxPerIp', 'ارسال OTP / IP', 5, 200, 'پیش‌فرض: ۲۰')}
-          {numInput('otpSendMaxPerPhone', 'ارسال OTP / شماره', 2, 50, 'پیش‌فرض: ۵')}
-          {numInput('otpVerifyMaxPerIp', 'تایید OTP / IP', 5, 300, 'پیش‌فرض: ۳۰')}
-          {numInput('otpVerifyMaxPerPhone', 'تایید OTP / شماره', 3, 50, 'پیش‌فرض: ۸')}
-          {numInput('otpCodeMaxAttempts', 'تلاش غلط روی هر کد', 3, 15, 'پیش‌فرض: ۵')}
-          {numInput('pwdLoginMaxPerIp', 'ورود رمز / IP', 5, 300, 'پیش‌فرض: ۳۰')}
-          {numInput('pwdLoginMaxPerPhone', 'ورود رمز / شماره', 3, 50, 'پیش‌فرض: ۸')}
-          {numInput('pwdRegisterMaxPerIp', 'ثبت‌نام رمز / IP', 3, 100, 'پیش‌فرض: ۱۵')}
-          {numInput('windowMinutes', 'مدت پنجره قفل (دقیقه)', 1, 120, 'پیش‌فرض: ۱۰')}
-          {numInput('tokenExpiryDays', 'انقضای نشست (روز)', 1, 365, 'پیش‌فرض: ۳۰')}
+        {/* Group 1: OTP / SMS */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-black text-stone-900">۱. پیامک و کد تایید ورود (OTP)</h4>
+            <span className="text-[11px] font-semibold text-stone-400">
+              بازه محاسبه فعلی: هر {settings.windowMinutes.toLocaleString('fa-IR')} دقیقه
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {numInput('otpSendMaxPerPhone', 'درخواست پیامک برای هر شماره موبایل', 2, 50, {
+              desc: 'یک شماره مشتری حداکثر چند بار می‌تواند پیامک کد ورود دریافت کند (جلوگیری از مصرف بی‌رویه پنل پیامک).',
+              unit: `پیامک در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.otpSendMaxPerPhone,
+            })}
+            {numInput('otpSendMaxPerIp', 'درخواست پیامک برای هر اینترنت (IP)', 5, 200, {
+              desc: 'سقف ارسال پیامک از یک شبکه اینترنتی؛ اگر چند نفر روی یک وای‌فای هستند عدد بزرگ‌تر بگذارید.',
+              unit: `پیامک در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.otpSendMaxPerIp,
+            })}
+            {numInput('otpCodeMaxAttempts', 'تعداد مجاز اشتباه روی یک کد پیامکی', 3, 15, {
+              desc: 'اگر کاربر این تعداد بار کد را اشتباه وارد کند، همان کد باطل می‌شود و باید کد جدید بگیرد.',
+              unit: 'بار تلاش اشتباه',
+              defaultValue: DEFAULT_SETTINGS.otpCodeMaxAttempts,
+            })}
+            {numInput('otpVerifyMaxPerPhone', 'تلاش برای واردکردن کد (هر شماره)', 3, 50, {
+              desc: 'حداکثر چند بار یک شماره موبایل می‌تواند دکمه تایید کد را امتحان کند.',
+              unit: `تلاش در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.otpVerifyMaxPerPhone,
+            })}
+            {numInput('otpVerifyMaxPerIp', 'تلاش برای واردکردن کد (هر اینترنت)', 5, 300, {
+              desc: 'جلوگیری از حدس‌زدن خودکار کدهای پیامکی توسط ربات‌ها از یک IP.',
+              unit: `تلاش در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.otpVerifyMaxPerIp,
+            })}
+          </div>
+        </div>
+
+        {/* Group 2: Password & Registration */}
+        <div className="space-y-3 border-t border-stone-100 pt-4">
+          <h4 className="text-xs font-black text-stone-900">۲. ورود با رمز عبور و ثبت‌نام جدید</h4>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {numInput('pwdLoginMaxPerPhone', 'تلاش ورود با رمز (هر شماره موبایل)', 3, 50, {
+              desc: 'اگر کسی رمز یک حساب را اشتباه بزند، پس از این تعداد تلاش موقتاً متوقف می‌شود.',
+              unit: `تلاش در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.pwdLoginMaxPerPhone,
+            })}
+            {numInput('pwdLoginMaxPerIp', 'تلاش ورود با رمز (هر اینترنت)', 5, 300, {
+              desc: 'جلوگیری از امتحان کردن پشت‌سرهم رمز حساب‌های مختلف از یک IP.',
+              unit: `تلاش در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.pwdLoginMaxPerIp,
+            })}
+            {numInput('pwdRegisterMaxPerIp', 'ساخت حساب جدید با رمز (هر اینترنت)', 3, 100, {
+              desc: 'حداکثر تعداد ثبت‌نام جدید مجاز از یک اینترنت برای جلوگیری از حساب‌های جعلی و رباتی.',
+              unit: `ثبت‌نام در هر ${settings.windowMinutes.toLocaleString('fa-IR')} دقیقه`,
+              defaultValue: DEFAULT_SETTINGS.pwdRegisterMaxPerIp,
+            })}
+          </div>
+        </div>
+
+        {/* Group 3: Lock Duration & Session Expiry */}
+        <div className="space-y-3 border-t border-stone-100 pt-4">
+          <h4 className="text-xs font-black text-stone-900">۳. مدت قفل موقت و ماندگاری ورود کاربران</h4>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {numInput('windowMinutes', 'مدت انتظار / پنجره قفل موقت', 1, 120, {
+              desc: 'وقتی کاربری از سقف‌های بالا رد شود، باید این تعداد دقیقه صبر کند تا شمارنده‌ها صفر شوند و دوباره امتحان کند.',
+              unit: 'دقیقه',
+              defaultValue: DEFAULT_SETTINGS.windowMinutes,
+            })}
+            {numInput('tokenExpiryDays', 'مدت ماندگاری ورود در حساب کاربری', 1, 365, {
+              desc: 'مشتری یا مدیر پس از یک‌بار ورود، تا این تعداد روز بدون نیاز به لاگین مجدد وارد حسابش می‌ماند.',
+              unit: 'روز',
+              defaultValue: DEFAULT_SETTINGS.tokenExpiryDays,
+            })}
+          </div>
         </div>
       </section>
 

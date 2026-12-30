@@ -84,9 +84,12 @@ const BANNER_PLACEMENT_LABELS: Record<AdminBannerRow['placement'], string> = {
 
 export interface AdminRedirectRow {
   id: string;
-  fromPath: string;
-  toPath: string;
-  statusCode: number;
+  fromPath?: string;
+  toPath?: string;
+  statusCode?: number;
+  from_path?: string;
+  to_path?: string;
+  status_code?: number;
 }
 
 export interface AdminAuditRow {
@@ -917,6 +920,7 @@ export function AdminSystemTab({
   const [copyingBannerId, setCopyingBannerId] = useState<string | null>(null);
   const [fromPath, setFromPath] = useState('');
   const [toPath, setToPath] = useState('');
+  const [redirectStatus, setRedirectStatus] = useState('301');
 
   const addBanner = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1049,22 +1053,28 @@ export function AdminSystemTab({
 
   const addRedirect = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fromPath.trim() || !toPath.trim()) {
-      toast.error('مسیر مبدا و مقصد را وارد کنید.');
+    const code = Number(redirectStatus) || 301;
+    if (!fromPath.trim() || (code !== 410 && !toPath.trim())) {
+      toast.error(code === 410 ? 'مسیر مبدأ را وارد کنید.' : 'مسیر مبدأ و مقصد را وارد کنید.');
       return;
     }
     const res = await fetch(`${apiBase}/admin/redirects`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ fromPath, toPath, statusCode: 301 }),
+      body: JSON.stringify({
+        fromPath: fromPath.trim(),
+        toPath: code === 410 ? '' : toPath.trim(),
+        statusCode: code,
+      }),
     });
     if (res.ok) {
-      toast.success('ریدایرکت ۳۰۱ ثبت شد.');
+      toast.success(code === 410 ? 'وضعیت ۴۱۰ (حذف دائمی) ثبت شد.' : `ریدایرکت ${code} ثبت شد.`);
       setFromPath('');
       setToPath('');
       onRefresh();
     } else {
-      toast.error('مسیر مبدا تکراری است.');
+      const err = await res.json().catch(() => null);
+      toast.error(typeof err?.message === 'string' ? err.message : 'مسیر مبدأ تکراری است یا ثبت انجام نشد.');
     }
   };
 
@@ -1342,51 +1352,111 @@ export function AdminSystemTab({
       </div>
       )}
 
-      {/* 301 SEO Redirects */}
+      {/* SEO Redirects (301 / 302 / 307 / 308 / 410) */}
       {view !== 'banners' && (
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-          <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
-          مدیریت ریدایرکت‌های ۳۰۱ سئو (مهاجرت از وردپرس)
-        </h3>
-        <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
+            <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
+            مدیریت ریدایرکت‌های سئو (۳۰۱ تا ۴۱۰)
+          </h3>
+          <a
+            href="/admin?tab=seo-studio"
+            className="text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
+          >
+            گزارش ۴۰۴ در سئو ←
+          </a>
+        </div>
+        <form noValidate onSubmit={addRedirect} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-12">
           <input
             type="text"
             value={fromPath}
             onChange={(e) => setFromPath(e.target.value)}
             placeholder="مسیر قدیم (/product/old)"
             dir="ltr"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+            className={`h-10 rounded-xl border border-gray-200 px-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs ${
+              redirectStatus === '410' ? 'sm:col-span-7' : 'sm:col-span-4'
+            }`}
           />
-          <input
-            type="text"
-            value={toPath}
-            onChange={(e) => setToPath(e.target.value)}
-            placeholder="مسیر جدید (/product/new)"
-            dir="ltr"
-            className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)]"
-          />
+          {redirectStatus !== '410' && (
+            <input
+              type="text"
+              value={toPath}
+              onChange={(e) => setToPath(e.target.value)}
+              placeholder="مسیر جدید (/product/new)"
+              dir="ltr"
+              className="h-10 rounded-xl border border-gray-200 px-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:col-span-4 sm:text-xs"
+            />
+          )}
+          <div className="sm:col-span-2">
+            <CustomSelect
+              value={redirectStatus}
+              onChange={(val) => setRedirectStatus(val)}
+              buttonClassName="h-10 rounded-xl text-xs font-bold"
+              options={[
+                { value: '301', label: '301 دائمی' },
+                { value: '302', label: '302 موقت' },
+                { value: '307', label: '307 موقت' },
+                { value: '308', label: '308 دائمی' },
+                { value: '410', label: '410 حذف‌شده' },
+              ]}
+            />
+          </div>
           <button
             type="submit"
-            className="flex items-center justify-center gap-1 rounded-xl bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+            className="flex h-10 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-3 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)] sm:col-span-2"
           >
-            <Plus className="h-3.5 w-3.5" /> ثبت ۳۰۱
+            <Plus className="h-3.5 w-3.5 shrink-0" /> ثبت {redirectStatus}
           </button>
         </form>
         <div className="space-y-2">
           {redirects.length === 0 ? (
             <p className="text-xs text-gray-400">هنوز ریدایرکتی ثبت نشده است.</p>
           ) : (
-            redirects.map((r) => (
-              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2.5 text-xs sm:flex-nowrap">
-                <div className="min-w-0 flex-1 break-all font-mono text-[11px]" dir="ltr">
-                  <span className="text-gray-500">{r.fromPath}</span> → <b className="text-emerald-700">{r.toPath}</b>
+            redirects.map((r) => {
+              const rawFrom = String(r.fromPath ?? r.from_path ?? '');
+              const rawTo = String(r.toPath ?? r.to_path ?? '');
+              let decodedFrom = rawFrom;
+              let decodedTo = rawTo;
+              try { decodedFrom = decodeURIComponent(rawFrom); } catch {}
+              try { decodedTo = decodeURIComponent(rawTo); } catch {}
+              const code = Number(r.statusCode ?? r.status_code ?? 301) || 301;
+              const badgeCls =
+                code === 410
+                  ? 'bg-rose-100 text-rose-800'
+                  : code === 302 || code === 307
+                    ? 'bg-sky-100 text-sky-800'
+                    : code === 308
+                      ? 'bg-indigo-100 text-indigo-800'
+                      : 'bg-emerald-100 text-emerald-800';
+              return (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-100 bg-stone-50/70 px-3 py-2.5 text-xs sm:flex-nowrap">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-black ${badgeCls}`}>
+                      {code}
+                    </span>
+                    <div className="min-w-0 break-all font-mono text-[11px]" dir="ltr" title={rawFrom}>
+                      <span className="text-stone-600">{decodedFrom || '—'}</span>
+                      {code === 410 ? (
+                        <span className="mr-2 font-sans text-[10px] font-bold text-rose-600"> (حذف دائمی)</span>
+                      ) : (
+                        <>
+                          {' '}→ <b className="text-emerald-700">{decodedTo || '—'}</b>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="حذف ریدایرکت"
+                    onClick={() => deleteRedirect(r.id)}
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
-                <button type="button" aria-label="حذف ریدایرکت" onClick={() => deleteRedirect(r.id)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -1405,19 +1475,24 @@ export function AdminSystemTab({
             const isSent = rawStatus.startsWith('SENT:');
             const invoiceNo = isSent ? rawStatus.slice(5) : '';
             const isPending = rawStatus === 'PENDING' || rawStatus === 'SENDING';
+            const isReview = rawStatus === 'REVIEW_REQUIRED';
             const displayAmount = o.totalAmount > 0 ? o.totalAmount : Math.max(0, (o.subtotal ?? 0) + (o.shippingCost ?? 0));
             const statusLabel = isSent
               ? `ثبت‌شده · فاکتور ${invoiceNo}`
-              : rawStatus === 'SENDING'
-                ? 'در حال ارسال…'
-                : rawStatus === 'PENDING'
-                  ? 'در انتظار ارسال'
-                  : 'نیازی به ارسال نیست';
+              : isReview
+                ? 'نیازمند بررسی فاکتور'
+                : rawStatus === 'SENDING'
+                  ? 'در حال ارسال…'
+                  : rawStatus === 'PENDING'
+                    ? 'در انتظار ارسال'
+                    : 'خارج از صف ارسال';
             const statusCls = isSent
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : isPending
-                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                : 'border-stone-200 bg-stone-100 text-stone-600';
+              : isReview
+                ? 'border-rose-200 bg-rose-50 text-rose-700'
+                : isPending
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-stone-200 bg-stone-100 text-stone-600';
 
             return (
               <div
@@ -1440,9 +1515,16 @@ export function AdminSystemTab({
                     <button
                       type="button"
                       onClick={() => retryParsik(o.id)}
-                      className="flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                      title={isReview ? 'پیش از ارسال مجدد، ثبت‌نشدن فاکتور در پارسیک را چک کنید' : 'ارسال فاکتور این سفارش به پارسیک'}
+                      className={`flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        isPending
+                          ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                          : isReview
+                            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                            : 'border-stone-200 bg-white text-stone-600 hover:border-amber-300 hover:text-amber-800'
+                      }`}
                     >
-                      <RefreshCw className="h-3 w-3" /> ارسال مجدد
+                      <RefreshCw className="h-3 w-3" /> {isPending || isReview ? 'ارسال مجدد' : 'ارسال دستی'}
                     </button>
                   )}
                 </div>

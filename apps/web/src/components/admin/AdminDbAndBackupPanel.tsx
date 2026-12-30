@@ -269,8 +269,11 @@ export function AdminDbAndBackupPanel({
       } else {
         toast.error(typeof data.message === 'string' ? data.message : 'تست اتصال تلگرام ناموفق بود.');
       }
-    } catch {
-      toast.error('خطا در ارتباط با سرور هنگام تست تلگرام.');
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      toast.error(
+        `اتصال به سرور تست تلگرام قطع شد یا زمان آن تمام شد${detail}. اگر api.telegram.org روی هاست ایران فیلتر است، از Cloudflare Worker استفاده کنید.`,
+      );
     } finally {
       setTestingTg(false);
     }
@@ -447,7 +450,7 @@ export function AdminDbAndBackupPanel({
                 ) : null}
               </h4>
               <p className="mt-0.5 text-[11px] text-stone-500">
-                نسخه فشرده دیتابیس (`.sql.gz`) مستقیم به ربات تلگرام خصوصی شما یا فضای ابری S3 ارسال می‌شود.
+                نسخه فشرده دیتابیس (<code dir="ltr" className="font-mono">.sql.gz</code>) مستقیم به ربات تلگرام خصوصی شما یا فضای ابری S3 ارسال می‌شود.
               </p>
             </div>
           </div>
@@ -522,11 +525,14 @@ export function AdminDbAndBackupPanel({
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
-              <label className="mb-1 flex items-center justify-between text-[11px] font-bold text-stone-700">
-                <span>توکن ربات تلگرام (`Bot Token`)</span>
+              <label className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-stone-700">
+                <span>توکن ربات تلگرام (Bot Token)</span>
                 {backupMeta?.hasTelegramToken && (
-                  <span className="font-mono text-[10px] text-emerald-700" dir="ltr">
-                    ذخیره‌شده: {backupMeta.telegramTokenMasked}
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                    <span>ذخیره‌شده:</span>
+                    <span className="font-mono [unicode-bidi:isolate]" dir="ltr">
+                      {backupMeta.telegramTokenMasked}
+                    </span>
                   </span>
                 )}
               </label>
@@ -565,7 +571,7 @@ export function AdminDbAndBackupPanel({
 
             <div>
               <label className="mb-1 block text-[11px] font-bold text-stone-700">
-                شناسه چت یا کانال خصوصی (`Chat ID`)
+                شناسه چت یا کانال خصوصی (Chat ID)
               </label>
               <input
                 type="text"
@@ -576,7 +582,7 @@ export function AdminDbAndBackupPanel({
                 className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-sky-500 focus:bg-white"
               />
               <p className="mt-1 text-[10px] text-stone-500">
-                ابتدا ربات را در کانال/چت خصوصی ادمین کنید (یا یک پیام `/start` به ربات بفرستید).
+                ابتدا ربات را در کانال/چت خصوصی ادمین کنید (یا یک پیام <code dir="ltr" className="font-mono">/start</code> به ربات بفرستید).
               </p>
             </div>
 

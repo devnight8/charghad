@@ -133,21 +133,6 @@ export interface HomeCategoriesSettings {
   items: HomeCategoryCard[];
 }
 
-const LOCAL_CATEGORY_IMAGES = new Set([
-  'chador-1.webp',
-  'scarves-and-shawls.webp',
-  'maghnaeh.webp',
-  'abaya-manteau-1.webp',
-  'hijab-products.webp',
-  'hijab-accessories.webp',
-  'wedding.webp',
-  'women-style.webp',
-  'kids-and-teens.webp',
-  'bags-and-shoes.webp',
-  'pants.webp',
-  'cultural-products.webp',
-]);
-
 const MIGRATED_CATEGORY_MEDIA_MAP: Record<string, string> = {
   '9a33e1cb-4145-4731-ac24-d94ddeb2526e': '/images/categories/chador-1.webp',
   '98142a79-b4dc-4988-9908-7cad70360cc9': '/images/categories/scarves-and-shawls.webp',
@@ -167,10 +152,6 @@ function resolveHomeCategoryImage(raw: string): string {
   const mediaMatch = raw.match(/\/api\/v1\/media\/([0-9a-f-]{36})/i);
   if (mediaMatch && MIGRATED_CATEGORY_MEDIA_MAP[mediaMatch[1].toLowerCase()]) {
     return MIGRATED_CATEGORY_MEDIA_MAP[mediaMatch[1].toLowerCase()];
-  }
-  const match = raw.match(/\/wp-content\/uploads\/2026\/11\/([^/?#]+)$/i);
-  if (match && LOCAL_CATEGORY_IMAGES.has(match[1].toLowerCase())) {
-    return `/images/categories/${match[1].toLowerCase()}`;
   }
   return raw;
 }

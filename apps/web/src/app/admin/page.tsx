@@ -445,6 +445,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     sales: true,
     catalog: false,
     growth: false,
+    magazine: true,
     appearance: false,
     media: false,
     integrations: false,
@@ -524,7 +525,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'stock-alerts': 'catalog',
       coupons: 'growth',
       'seo-studio': 'growth',
-      'magazine-cms': 'growth',
+      'magazine-cms': 'magazine',
       'header-settings': 'appearance',
       'footer-settings': 'appearance',
       banners: 'appearance',
@@ -2076,7 +2077,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Ticket className="h-4 w-4" /> },
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات sitemap robots meta ریدایرکت 404 410 کنونیکال', icon: <Globe className="h-4 w-4" /> },
-        { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته محتوا سئو', icon: <BookOpen className="h-4 w-4" /> },
+      ],
+    },
+    {
+      key: 'magazine',
+      title: 'مجله و مقالات',
+      items: [
+        { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته محتوا مقاله سئو', icon: <BookOpen className="h-4 w-4" /> },
       ],
     },
     {
@@ -2250,12 +2257,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       {/* Navigation Groups (Hidden native scrollbar for clean look) */}
       <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleNavGroups.map((group) => {
-          const isGroupOpen = collapsed || Boolean(menuQuery) || Boolean(openNavGroups[group.key]);
+          const isStandalone = group.items.length === 1 && !menuQuery;
+          const isGroupOpen = isStandalone || collapsed || Boolean(menuQuery) || Boolean(openNavGroups[group.key]);
           const alertSum = group.items.reduce((sum, item) => sum + (item.isAlert && item.badge ? item.badge : 0), 0);
 
           return (
           <div key={group.key}>
-            {!collapsed ? (
+            {!collapsed && !isStandalone ? (
               <button
                 type="button"
                 aria-expanded={isGroupOpen}
@@ -2282,9 +2290,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   }`}
                 />
               </button>
-            ) : (
+            ) : collapsed ? (
               <div className={`mx-auto mb-2 h-px w-6 ${darkMode ? 'bg-white/10' : 'bg-stone-200'}`} />
-            )}
+            ) : null}
 
             <AnimatePresence initial={false}>
               {isGroupOpen && (
@@ -2840,11 +2848,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           )}
                         </div>
 
-                        <div className="flex h-auto max-w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold sm:h-9 sm:shrink-0">
+                        <div className="flex h-auto max-w-full min-w-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:h-9 sm:shrink-0">
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('all')}
-                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
                               productQuickFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                             }`}
                           >
@@ -2853,7 +2861,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('zero-price')}
-                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
                               productQuickFilter === 'zero-price' ? 'bg-rose-600 text-white shadow-2xs' : 'text-rose-600 hover:bg-rose-50'
                             }`}
                           >
@@ -2862,7 +2870,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('out-of-stock')}
-                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
                               productQuickFilter === 'out-of-stock' ? 'bg-amber-600 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
                             }`}
                           >

@@ -627,13 +627,20 @@ export function AdminSeoStudioTab({
         className="flex items-center gap-1.5 overflow-x-auto rounded-3xl border border-stone-200/90 bg-white p-2 shadow-2xs"
       >
         {([
-          { id: 'general' as SeoSubTab, label: 'عمومی و گوگل', icon: Globe, dirty: dirtyByTab.general, warnNoIndex: settingsReady && siteWideNoIndex },
-          { id: 'templates' as SeoSubTab, label: 'الگوهای خودکار', icon: Sliders, dirty: dirtyByTab.templates },
-          { id: 'local' as SeoSubTab, label: 'سئوی محلی', icon: MapPin, dirty: dirtyByTab.local },
-          { id: 'canonicals' as SeoSubTab, label: 'کنونیکال محصولات', icon: FolderTree, dirty: dirtyByTab.canonicals },
-          { id: 'redirects' as SeoSubTab, label: 'ریدایرکت‌ها', icon: Link2, count: redirects.length },
-          { id: 'audit' as SeoSubTab, label: 'بررسی و ویرایش گروهی', icon: Search },
-        ]).map((tab) => {
+          { id: 'general', label: 'عمومی و گوگل', icon: Globe, dirty: dirtyByTab.general, warnNoIndex: settingsReady && siteWideNoIndex, count: undefined },
+          { id: 'templates', label: 'الگوهای خودکار', icon: Sliders, dirty: dirtyByTab.templates, warnNoIndex: false, count: undefined },
+          { id: 'local', label: 'سئوی محلی', icon: MapPin, dirty: dirtyByTab.local, warnNoIndex: false, count: undefined },
+          { id: 'canonicals', label: 'کنونیکال محصولات', icon: FolderTree, dirty: dirtyByTab.canonicals, warnNoIndex: false, count: undefined },
+          { id: 'redirects', label: 'ریدایرکت‌ها', icon: Link2, dirty: false, warnNoIndex: false, count: redirects.length },
+          { id: 'audit', label: 'بررسی و ویرایش گروهی', icon: Search, dirty: false, warnNoIndex: false, count: undefined },
+        ] as Array<{
+          id: SeoSubTab;
+          label: string;
+          icon: React.ComponentType<{ className?: string }>;
+          dirty: boolean;
+          warnNoIndex: boolean;
+          count?: number;
+        }>).map((tab) => {
           const Icon = tab.icon;
           const active = seoSubTab === tab.id;
           return (

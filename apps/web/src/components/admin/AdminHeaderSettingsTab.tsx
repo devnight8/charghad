@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
 import {
   ArrowDown,
@@ -362,7 +362,7 @@ export function AdminHeaderSettingsTab({
     () => getInitialHeaderSettings(settings).megaCategories[0]?.slug || '',
   );
   const [saving, setSaving] = useState(false);
-  const lastHeaderSigRef = React.useRef<string>('');
+  const lastHeaderSigRef = useRef<string>('');
 
   useEffect(() => {
     if (settingsStatus !== 'ready') return;

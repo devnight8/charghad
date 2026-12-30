@@ -67,17 +67,18 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     const parsed = parseRobotsTxt(customRaw);
     if (parsed.groups.length > 0) {
       let hasWildcard = false;
-      const rules = parsed.groups.map((g) => {
-        const isWild = g.userAgent.includes('*');
-        if (isWild) hasWildcard = true;
-        return {
-          userAgent: g.userAgent.length === 1 ? g.userAgent[0] : g.userAgent,
-          ...(g.allow.length > 0 ? { allow: g.allow } : {}),
-          disallow: isWild
-            ? Array.from(new Set([...g.disallow, ...DEFAULT_DISALLOW]))
-            : g.disallow,
-        };
-      });
+      const rules: Array<{ userAgent: string | string[]; allow?: string[]; disallow?: string[] }> =
+        parsed.groups.map((g) => {
+          const isWild = g.userAgent.includes('*');
+          if (isWild) hasWildcard = true;
+          return {
+            userAgent: g.userAgent.length === 1 ? g.userAgent[0] : g.userAgent,
+            ...(g.allow.length > 0 ? { allow: g.allow } : {}),
+            disallow: isWild
+              ? Array.from(new Set([...g.disallow, ...DEFAULT_DISALLOW]))
+              : g.disallow,
+          };
+        });
 
       if (!hasWildcard) {
         rules.unshift({

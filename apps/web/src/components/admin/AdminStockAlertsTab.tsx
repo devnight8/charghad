@@ -220,15 +220,15 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
       {/* Controls */}
       <div className="rounded-2xl border border-stone-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <div className="flex w-full min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px] sm:max-w-xs">
               <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="جستجوی محصول، نام یا موبایل..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pr-9 pl-3 text-xs font-semibold text-stone-800 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pr-9 pl-3 text-base font-semibold text-stone-800 outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:h-9 sm:text-xs"
               />
             </div>
             <div className="inline-flex rounded-xl border border-stone-200 bg-stone-50 p-1">
@@ -241,7 +241,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                   key={opt.id}
                   type="button"
                   onClick={() => setStatusFilter(opt.id as typeof statusFilter)}
-                  className={`cursor-pointer rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+                  className={`min-h-8 cursor-pointer rounded-lg px-3 py-1 text-[11px] font-bold transition ${
                     statusFilter === opt.id
                       ? 'bg-white text-[var(--brand-primary)] shadow-2xs'
                       : 'text-stone-600 hover:text-stone-900'
@@ -259,7 +259,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                 value={selectedPatternCode}
                 onChange={setSelectedPatternCode}
                 aria-label="انتخاب پترن پیامک برای ارسال"
-                className="!w-52"
+                className="w-full sm:!w-52"
                 options={[
                   { value: '', label: 'پترن پیش‌فرض (خبرم کن)' },
                   ...usablePatterns.map((p) => ({
@@ -428,7 +428,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                               href={`/product/${row.productSlug}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center rounded-xl border border-stone-200 bg-white p-1.5 text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
                               title="مشاهده محصول"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -438,7 +438,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                             type="button"
                             disabled={isBusy}
                             onClick={() => void notifyIds([row.id])}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-1.5 text-[11px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-[var(--brand-primary)] hover:text-white disabled:opacity-50"
+                            className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-1.5 text-[11px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-[var(--brand-primary)] hover:text-white disabled:opacity-50"
                             title="ارسال پیامک موجود شدن"
                           >
                             <Send className="h-3.5 w-3.5" />
@@ -448,7 +448,7 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmDelete(row)}
-                            className="inline-flex cursor-pointer items-center rounded-xl border border-rose-200 bg-rose-50 p-1.5 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
                             title="حذف درخواست"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

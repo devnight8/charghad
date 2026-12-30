@@ -309,7 +309,7 @@ export function AdminThemeTab({ settings, settingsStatus = 'ready', apiBase, tok
                   key={preset.id}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className={`flex cursor-pointer items-center justify-between rounded-2xl border p-3.5 text-right transition ${
+                  className={`flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-2xl border p-3.5 text-right transition ${
                     isSelected
                       ? 'border-[var(--brand-primary)] bg-stone-50 ring-2 ring-[var(--brand-primary)]/15'
                       : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/70'
@@ -374,7 +374,7 @@ export function AdminThemeTab({ settings, settingsStatus = 'ready', apiBase, tok
                       }
                     }
                   }}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs font-bold uppercase text-stone-800 outline-none focus:border-[var(--brand-primary)]"
+                  className="h-10 min-w-0 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-base font-bold uppercase text-stone-800 outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                 />
               </div>
             </div>
@@ -399,11 +399,11 @@ export function AdminThemeTab({ settings, settingsStatus = 'ready', apiBase, tok
               تعیین کنید رنگ‌های جدید فقط روی ویترین فروشگاه اعمال شوند یا روی پنل مدیریت هم تغییر کنند.
             </p>
           </div>
-          <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-stone-200 bg-white p-1">
             <button
               type="button"
               onClick={() => updateField('applyToAdmin', true)}
-              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`min-h-9 cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 form.applyToAdmin
                   ? 'bg-[var(--brand-primary)] text-white'
                   : 'text-stone-600 hover:text-stone-900'
@@ -414,7 +414,7 @@ export function AdminThemeTab({ settings, settingsStatus = 'ready', apiBase, tok
             <button
               type="button"
               onClick={() => updateField('applyToAdmin', false)}
-              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`min-h-9 cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 !form.applyToAdmin
                   ? 'bg-stone-900 text-white'
                   : 'text-stone-600 hover:text-stone-900'

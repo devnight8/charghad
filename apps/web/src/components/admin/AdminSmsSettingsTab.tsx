@@ -861,7 +861,7 @@ export function AdminSmsSettingsTab({
                           }))
                         }
                         aria-label="حالت ارسال پترن"
-                        className="!w-44"
+                        className="w-full sm:!w-44"
                         options={[
                           { value: 'pattern', label: 'ارسال با پترن (سریع)' },
                           { value: 'webservice', label: 'ارسال ساده / بدون پترن' },
@@ -1050,8 +1050,8 @@ export function AdminSmsSettingsTab({
                   ev.enabled ? 'border-stone-200 bg-stone-50/70' : 'border-stone-100 bg-stone-50/30 opacity-65'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-stone-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex min-w-0 cursor-pointer items-center gap-2 text-xs font-extrabold text-stone-800">
                     <input
                       type="checkbox"
                       checked={ev.enabled}
@@ -1064,11 +1064,11 @@ export function AdminSmsSettingsTab({
                           },
                         }))
                       }
-                      className="h-4 w-4 accent-[var(--brand-primary)]"
+                      className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
                     />
-                    <span>{meta.label}</span>
+                    <span className="break-words">{meta.label}</span>
                   </label>
-                  <code dir="ltr" className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-400 ring-1 ring-stone-200">
+                  <code dir="ltr" className="max-w-full break-all rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-400 ring-1 ring-stone-200">
                     {meta.vars}
                   </code>
                 </div>
@@ -1109,12 +1109,12 @@ export function AdminSmsSettingsTab({
             <RotateCcw className="h-3.5 w-3.5" /> بازنشانی متن‌های پیش‌فرض
           </button>
 
-          <div className="mr-auto flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:mr-auto sm:w-auto">
             <CustomSelect
               value={testCustomerEvent}
               onChange={setTestCustomerEvent}
               aria-label="رویداد تست پیامک مشتری"
-              className="!w-48"
+              className="w-full sm:!w-48"
               options={CUSTOMER_EVENT_META.map((m) => ({ value: m.key, label: m.label }))}
               buttonClassName="!rounded-xl !bg-stone-50 !px-2.5 !py-2 !text-[11px] !font-bold"
             />
@@ -1124,7 +1124,7 @@ export function AdminSmsSettingsTab({
               value={testCustomerPhone}
               onChange={(e) => setTestCustomerPhone(e.target.value)}
               placeholder="0916..."
-              className="w-32 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:w-32 sm:flex-none sm:text-xs"
             />
             <button
               type="button"
@@ -1160,7 +1160,7 @@ export function AdminSmsSettingsTab({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { key: 'notifyOnNewOrder' as const, label: 'سفارش جدید پرداخت‌شده' },
               { key: 'notifyOnCardReceipt' as const, label: 'ثبت رسید کارت‌به‌کارت' },

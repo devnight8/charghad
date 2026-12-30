@@ -472,8 +472,8 @@ export function AdminParsikDataView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="w-36">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="w-full sm:w-40">
             <CustomSelect
               value={String(pageSize)}
               onChange={(val) => handlePageSizeChange(Number(val))}
@@ -585,7 +585,7 @@ export function AdminParsikDataView({
       {/* Skeleton Loader */}
       {loading && (
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
+          <table className="w-full min-w-[680px] text-right text-xs">
             <tbody className="divide-y divide-stone-100">
               {Array.from({ length: Math.min(8, pageSize) }).map((_, rIdx) => (
                 <tr key={rIdx}>
@@ -611,7 +611,7 @@ export function AdminParsikDataView({
       {/* Invoices Table */}
       {!loading && visibleItems.length > 0 && tab === 'invoices' && (
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
+          <table className="w-full min-w-[680px] text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
               <tr>
                 <th className="px-4 py-3">شماره سفارش</th>
@@ -666,7 +666,7 @@ export function AdminParsikDataView({
       {/* Other Parsik Data Tables */}
       {!loading && visibleItems.length > 0 && tab !== 'invoices' && (
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
+          <table className="w-full min-w-[640px] text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
               <tr>
                 {tab === 'products' && (

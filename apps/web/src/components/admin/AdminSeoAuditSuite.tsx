@@ -464,7 +464,7 @@ export function AdminSeoAuditSuite({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[680px] text-right text-xs">
                 <thead>
                   <tr className="border-b border-stone-100 text-[11px] text-stone-500">
                     <th className="py-2 pl-3 font-bold">نوع</th>
@@ -741,15 +741,15 @@ export function AdminSeoAuditSuite({
 
           {/* Search, Filter & Auto-Fill Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-52">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="relative w-full min-w-0 sm:w-52">
                 <Search className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
                 <input
                   type="search"
                   value={bulkSearch}
                   onChange={(e) => setBulkSearch(e.target.value)}
                   placeholder={bulkMode === 'products' ? 'جستجوی محصول…' : 'جستجوی دسته‌بندی…'}
-                  className="h-9 w-full rounded-xl border border-stone-200 bg-white pr-8 pl-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                  className="h-10 w-full rounded-xl border border-stone-200 bg-white pr-8 pl-3 text-base outline-none focus:border-[var(--brand-primary)] sm:h-9 sm:text-xs"
                 />
               </div>
               <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-[11px] font-bold text-stone-700">

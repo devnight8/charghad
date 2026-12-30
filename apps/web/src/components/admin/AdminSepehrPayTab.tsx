@@ -278,32 +278,32 @@ export function AdminSepehrPayTab({
       )}
 
       {/* Unified Gateways Overview */}
-      <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+      <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
               <CreditCard className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-black text-stone-900">مدیریت درگاه‌های پرداخت</h2>
+            <div className="min-w-0">
+              <h2 className="text-base font-black text-stone-900 sm:text-lg">مدیریت درگاه‌های پرداخت</h2>
               <p className="text-xs text-stone-500">
                 همه روش‌های پرداخت آنلاین و کارت‌به‌کارت را یکجا فعال، غیرفعال و پیکربندی کنید.
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
             <ShieldCheck className="h-3.5 w-3.5" />
             محفوظ برای ADMIN
           </span>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] shadow-xs">
                 <CreditCard className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-sm font-black text-stone-900">سپهر پی (بانک صادرات)</div>
                 <div className="text-[11px] text-stone-500">درگاه شتابی / شاپرک</div>
               </div>
@@ -312,7 +312,7 @@ export function AdminSepehrPayTab({
               type="button"
               disabled={!settingsReady || togglingGateway !== null}
               onClick={() => void toggleGateway('sepehr')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 sepehr.enabled
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
@@ -323,12 +323,12 @@ export function AdminSepehrPayTab({
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-stone-800 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-stone-800 shadow-xs">
                 <Building2 className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-sm font-black text-stone-900">کارت‌به‌کارت بانکی</div>
                 <div className="text-[11px] text-stone-500">انتقال مستقیم با آپلود رسید</div>
               </div>
@@ -337,7 +337,7 @@ export function AdminSepehrPayTab({
               type="button"
               disabled={!settingsReady || togglingGateway !== null}
               onClick={() => void toggleGateway('card')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 card.enabled
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
@@ -360,12 +360,12 @@ export function AdminSepehrPayTab({
       {/* Section 1: SepehrPay Settings */}
       <form
         onSubmit={handleSaveSepehr}
-        className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+        className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-black text-stone-900">۱. تنظیمات درگاه سپهر پی (شاپرک)</h3>
           <span
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
               sepehr.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
             }`}
           >
@@ -386,12 +386,13 @@ export function AdminSepehrPayTab({
                 placeholder="کد ترمینال سپهر پی"
                 value={sepehr.terminalId}
                 onChange={(e) => setSepehr((p) => ({ ...p, terminalId: e.target.value }))}
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-12 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
               />
               <button
                 type="button"
+                aria-label={showTerminal ? 'مخفی کردن ترمینال' : 'نمایش ترمینال'}
                 onClick={() => setShowTerminal((v) => !v)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                className="absolute left-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 hover:text-stone-700"
               >
                 {showTerminal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -451,10 +452,10 @@ export function AdminSepehrPayTab({
           </div>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs">
+        <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-3.5 text-xs sm:p-4">
           <div className="mb-1.5 font-bold text-stone-800">آدرس بازگشت (Callback URL):</div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <code className="font-mono text-[11px] text-stone-700" dir="ltr">
+            <code className="min-w-0 max-w-full break-all font-mono text-[11px] text-stone-700" dir="ltr">
               {callbackUrl}
             </code>
             <button
@@ -492,12 +493,12 @@ export function AdminSepehrPayTab({
       {/* Section 2: Card-to-Card Settings */}
       <form
         onSubmit={handleSaveCard}
-        className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+        className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-black text-stone-900">۲. تنظیمات کارت‌به‌کارت بانکی</h3>
           <span
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
               card.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
             }`}
           >
@@ -562,7 +563,7 @@ export function AdminSepehrPayTab({
                 {card.enabled ? 'فعال در تسویه' : 'غیرفعال'}
               </span>
             </div>
-            <div className="my-6 text-center font-mono text-lg font-black tracking-[0.2em]" dir="ltr">
+            <div className="my-6 whitespace-nowrap text-center font-mono text-[clamp(0.9rem,4.4vw,1.125rem)] font-black tracking-normal sm:tracking-[0.2em]" dir="ltr">
               {formattedCardNumber || '•••• •••• •••• ••••'}
             </div>
             <div className="flex items-center justify-between text-xs">

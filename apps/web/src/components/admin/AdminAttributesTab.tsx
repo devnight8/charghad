@@ -178,7 +178,7 @@ export function AdminAttributesTab({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-bold text-stone-700">نام ویژگی</label>
             <input
@@ -240,11 +240,11 @@ export function AdminAttributesTab({
             >
               <div>
                 <div className="mb-3 flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-sm font-black text-stone-900">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-black text-stone-900">
                       {meta.icon}
-                      <span>{attr.name}</span>
-                      <span className="rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-normal text-stone-500">
+                      <span className="break-words">{attr.name}</span>
+                      <span className="break-all rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-normal text-stone-500">
                         {attr.slug}
                       </span>
                     </div>
@@ -283,9 +283,9 @@ export function AdminAttributesTab({
                           type="button"
                           onClick={() => handleDeleteValue(val.id)}
                           aria-label={`حذف ${val.label}`}
-                          className="cursor-pointer text-stone-400 transition hover:text-rose-600"
+                          className="cursor-pointer rounded-full p-1 text-stone-400 transition hover:bg-rose-50 hover:text-rose-600"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </span>
                     ))

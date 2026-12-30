@@ -324,13 +324,13 @@ export function ShippingTab({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={!rule.enabled}
                     onClick={() => setDefaultMethod(id)}
                     title="انتخاب به‌عنوان روش پیش‌فرض در تسویه‌حساب"
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                       rule.isDefault
                         ? 'border-amber-300 bg-amber-50 text-amber-800'
                         : 'border-stone-200 bg-white text-stone-500 hover:border-amber-200 hover:text-amber-700'
@@ -340,7 +340,7 @@ export function ShippingTab({
                     {rule.isDefault ? 'پیش‌فرض' : 'انتخاب پیش‌فرض'}
                   </button>
 
-                  <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-bold">
+                  <label className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold">
                     <input
                       className="size-4 accent-brand"
                       type="checkbox"
@@ -576,9 +576,9 @@ export function ShippingTab({
                 <button
                   type="button"
                   onClick={() => setAdvancedOpen((prev) => ({ ...prev, [id]: !prev[id] }))}
-                  className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold text-stone-700"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-right text-xs font-bold text-stone-700"
                 >
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
                     <SlidersHorizontal className="h-3.5 w-3.5 text-stone-400" />
                     محدودیت شهر/استان و بازه مبلغ سفارش
                     {(csvToList(cityInputs[id]).length > 0 ||

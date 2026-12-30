@@ -375,7 +375,7 @@ export function AdminParsikTab({
               dir="ltr"
               value={form.baseUrl}
               onChange={(e) => setForm((p) => ({ ...p, baseUrl: e.target.value }))}
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
             />
           </div>
           <div>
@@ -387,12 +387,13 @@ export function AdminParsikTab({
                 value={form.token}
                 onChange={(e) => setForm((p) => ({ ...p, token: e.target.value }))}
                 placeholder="توکن وب‌سرویس پارسیک"
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-11 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 pl-12 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowToken((v) => !v)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                aria-label={showToken ? 'مخفی کردن توکن' : 'نمایش توکن'}
+                className="absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-stone-400 hover:text-stone-700"
               >
                 {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -411,7 +412,7 @@ export function AdminParsikTab({
               onChange={(e) =>
                 setForm((p) => ({ ...p, variantRequestTimeout: Number(e.target.value) || 15 }))
               }
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
             />
           </div>
           <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-800">

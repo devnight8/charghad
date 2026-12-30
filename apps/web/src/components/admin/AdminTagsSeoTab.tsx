@@ -244,16 +244,16 @@ export function AdminTagsSeoTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 sm:p-4">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+          <div className="relative w-full min-w-0 sm:w-72">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="جستجوی برچسب، نامک یا کلمه کلیدی..."
-              className="w-64 rounded-xl border border-stone-200 py-2 pr-9 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] sm:w-72"
+              className="h-10 w-full rounded-xl border border-stone-200 py-2 pr-9 pl-3 text-base outline-none focus:border-[var(--brand-primary)] sm:h-9 sm:text-xs"
             />
           </div>
           <span className="rounded-xl bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
@@ -278,7 +278,7 @@ export function AdminTagsSeoTab({
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-stone-200/80 bg-white">
-        <table className="w-full text-right text-xs">
+        <table className="w-full min-w-[680px] text-right text-xs">
           <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
             <tr>
               <th className="px-4 py-3">برچسب</th>
@@ -392,22 +392,23 @@ export function AdminTagsSeoTab({
 
       {/* Create / Edit & SEO Modal */}
       {draft && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
-              <h3 className="text-base font-black text-stone-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-4">
+          <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone-200 px-4 py-3.5 sm:px-6 sm:py-4">
+              <h3 className="min-w-0 truncate text-sm font-black text-stone-900 sm:text-base">
                 {draft.id ? `ویرایش و سئوی برچسب «${draft.name}»` : 'تعریف برچسب سئوشده جدید'}
               </h3>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setDraft(null)}
-                className="cursor-pointer rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-stone-500 hover:bg-stone-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="flex-1 space-y-4 overflow-y-auto p-6 text-xs">
+            <form onSubmit={handleSave} className="flex-1 space-y-4 overflow-y-auto p-4 text-xs sm:p-6">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block space-y-1">
                   <span className="font-bold text-stone-800">نام برچسب (نمایش در سایت) *</span>
@@ -645,7 +646,7 @@ export function AdminTagsSeoTab({
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => setDraft(null)}

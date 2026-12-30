@@ -148,12 +148,12 @@ function SerpPreviewCard({
   const descLen = description.length;
   return (
     <div className="rounded-2xl border border-stone-200 bg-[#FAFAF9] p-4">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-stone-500">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-stone-500">
         <span className="flex items-center gap-1.5">
-          <Search className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
           پیش‌نمایش زنده نتیجه گوگل (Google SERP)
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className={`rounded-md px-2 py-0.5 text-[10px] ${
               titleLen > 0 && titleLen <= 60
@@ -175,8 +175,8 @@ function SerpPreviewCard({
         </div>
       </div>
 
-      <div className="rounded-xl border border-stone-200/70 bg-white p-4">
-        <div className="text-[11px] text-stone-500" dir="ltr">
+      <div className="rounded-xl border border-stone-200/70 bg-white p-3.5 sm:p-4">
+        <div className="break-all text-[11px] text-stone-500" dir="ltr">
           https://charghadhejab.com{slugPath}
         </div>
         <div className="mt-1 text-base font-bold text-[#1a0dab]">
@@ -542,12 +542,12 @@ export function AdminSeoStudioTab({
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           نقشه سایت خودکار (sitemap.xml) و robots.txt فعال هستند
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href="/sitemap.xml"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
           >
             مشاهده sitemap.xml <ExternalLink className="h-3 w-3" />
           </a>
@@ -555,7 +555,7 @@ export function AdminSeoStudioTab({
             href="/robots.txt"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-stone-800 shadow-2xs transition hover:text-[var(--brand-primary)]"
           >
             مشاهده robots.txt <ExternalLink className="h-3 w-3" />
           </a>
@@ -1423,7 +1423,7 @@ export function AdminCategoriesSeoTab({
                             onClick={() => void reorderSibling(cat, 'up', siblings)}
                             aria-label={`بالا بردن ${cat.name}`}
                             title="انتقال به بالا"
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -1433,7 +1433,7 @@ export function AdminCategoriesSeoTab({
                             onClick={() => void reorderSibling(cat, 'down', siblings)}
                             aria-label={`پایین آوردن ${cat.name}`}
                             title="انتقال به پایین"
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -1466,23 +1466,24 @@ export function AdminCategoriesSeoTab({
       </div>
 
       {(editing || creating) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
           <form
             noValidate
             onSubmit={handleSave}
-            className="max-h-[92vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[92dvh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-6"
           >
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-black text-stone-900">
+            <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
+              <h3 className="min-w-0 truncate text-sm font-black text-stone-900 sm:text-base">
                 {editing ? `ویرایش دسته‌بندی: ${editing.name}` : 'ایجاد دسته‌بندی جدید'}
               </h3>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => {
                   setEditing(null);
                   setCreating(false);
                 }}
-                className="cursor-pointer rounded-lg p-1 hover:bg-stone-100"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-stone-100"
               >
                 <X className="h-5 w-5 text-stone-500" />
               </button>
@@ -1565,7 +1566,7 @@ export function AdminCategoriesSeoTab({
               const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
               return (
                 <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-black text-stone-800">آنالیز زنده سئو دسته‌بندی</span>
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-black ${
@@ -1684,7 +1685,7 @@ export function AdminCategoriesSeoTab({
 
             {/* Category FAQ Builder (Generates FAQPage Schema) */}
             <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-black text-stone-800">سوالات متداول دسته‌بندی (FAQPage Schema)</h4>
                   <p className="text-[11px] text-stone-500">هم در پایین صفحه دسته‌بندی نمایش داده می‌شود و هم اسکیمای رسمی گوگل می‌سازد</p>
@@ -1694,14 +1695,14 @@ export function AdminCategoriesSeoTab({
                   onClick={() =>
                     setForm((prev) => ({ ...prev, seoFaqs: [...prev.seoFaqs, { question: '', answer: '' }] }))
                   }
-                  className="cursor-pointer rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)]"
+                  className="min-h-9 shrink-0 cursor-pointer rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)]"
                 >
                   + افزودن سوال
                 </button>
               </div>
               {form.seoFaqs.map((faq, idx) => (
                 <div key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                     <input
                       type="text"
                       placeholder="متن سوال (مثلاً: بهترین پارچه برای این مدل چیست؟)"
@@ -1712,14 +1713,14 @@ export function AdminCategoriesSeoTab({
                           seoFaqs: prev.seoFaqs.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item)),
                         }))
                       }
-                      className="flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
+                      className="min-h-10 min-w-0 flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-base font-bold outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                     />
                     <button
                       type="button"
                       onClick={() =>
                         setForm((prev) => ({ ...prev, seoFaqs: prev.seoFaqs.filter((_, i) => i !== idx) }))
                       }
-                      className="cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
+                      className="min-h-9 shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
                     >
                       حذف
                     </button>
@@ -1899,35 +1900,37 @@ export function AdminMagazineCmsTab({
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {posts.map((p) => (
-            <div key={p.id} className="flex items-start justify-between gap-3 rounded-3xl border border-stone-200/90 bg-white p-4 shadow-2xs">
-              <div className="flex items-start gap-3">
+            <div key={p.id} className="flex flex-col justify-between gap-3 rounded-3xl border border-stone-200/90 bg-white p-4 shadow-2xs sm:flex-row sm:items-start">
+              <div className="flex min-w-0 items-start gap-3">
                 <img
                   src={p.coverImageUrl || '/images/mag/chador-size-guide.webp'}
                   alt={p.title}
-                  className="h-16 w-24 shrink-0 rounded-xl object-cover"
+                  className="h-16 w-20 shrink-0 rounded-xl object-cover sm:w-24"
                 />
-                <div>
+                <div className="min-w-0">
                   <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                     {p.categoryName || 'مجله'}
                   </span>
-                  <div className="mt-1 text-xs font-extrabold text-stone-900">{p.title}</div>
-                  <div className="mt-0.5 font-mono text-[10px] text-stone-400">/mag/{p.slug}</div>
+                  <div className="mt-1 break-words text-xs font-extrabold text-stone-900">{p.title}</div>
+                  <div dir="ltr" className="mt-0.5 truncate text-right font-mono text-[10px] text-stone-400">/mag/{p.slug}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center justify-end gap-1.5">
                 <button
                   type="button"
+                  aria-label={`ویرایش ${p.title}`}
                   onClick={() => startEdit(p)}
-                  className="cursor-pointer rounded-xl border border-stone-200 p-2 text-stone-600 hover:text-[var(--brand-primary)]"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:text-[var(--brand-primary)]"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
+                  <Edit3 className="h-4 w-4" />
                 </button>
                 {canDelete && <button
                   type="button"
+                  aria-label={`حذف ${p.title}`}
                   onClick={() => handleDelete(p.id)}
-                  className="cursor-pointer rounded-xl bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>}
               </div>
             </div>
@@ -1936,17 +1939,17 @@ export function AdminMagazineCmsTab({
       )}
 
       {openModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
           <form
             noValidate
             onSubmit={handleSave}
-            className="max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-6"
           >
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-black text-stone-900">
+            <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
+              <h3 className="min-w-0 truncate text-sm font-black text-stone-900 sm:text-base">
                 {editing ? 'ویرایش مقاله مجله' : 'انتشار مقاله جدید سئو‌شده'}
               </h3>
-              <button type="button" onClick={() => setOpenModal(false)} className="cursor-pointer rounded-lg p-1 hover:bg-stone-100">
+              <button type="button" aria-label="بستن" onClick={() => setOpenModal(false)} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-stone-100">
                 <X className="h-5 w-5 text-stone-500" />
               </button>
             </div>
@@ -2090,7 +2093,7 @@ function AdminFooterLivePreview({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-2">
           <Eye className="h-4 w-4 text-pink-600" />
           <div>
@@ -2996,7 +2999,7 @@ export function AdminSiteSettingsTab({
               {footerDraft.socialLinks.map((social, index) => (
                 <div
                   key={social.id}
-                  className="grid items-end gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_170px_110px_auto]"
+                  className="grid items-end gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.5fr_170px_110px_auto]"
                 >
                   <label className="block space-y-1.5">
                     <span className="text-[11px] font-bold text-stone-600">نام شبکه</span>
@@ -3223,7 +3226,7 @@ export function AdminSiteSettingsTab({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <label className="flex items-center gap-1.5 text-[11px] text-stone-600">
                       <input
                         type="checkbox"
@@ -3239,7 +3242,7 @@ export function AdminSiteSettingsTab({
                       value={v.sortOrder ?? 0}
                       onChange={(e) => updateVideo(v, { sortOrder: Number(e.target.value) })}
                       title="ترتیب نمایش"
-                      className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-center text-xs"
+                      className="h-9 w-16 rounded-lg border border-stone-200 px-2 text-center text-base sm:h-8 sm:text-xs"
                     />
                     <button
                       type="button"

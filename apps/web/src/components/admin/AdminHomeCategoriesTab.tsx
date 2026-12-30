@@ -310,18 +310,18 @@ export function AdminHomeCategoriesTab({
             {saving ? 'در حال ذخیره…' : 'ذخیره همه تغییرات'}
           </button>
         </div>
-        <div className="bg-stone-50 p-5">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div>
+        <div className="bg-stone-50 p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:gap-3">
+            <div className="min-w-0">
               <span className="text-[10px] font-bold text-[#A16207]">{draft.label}</span>
-              <h4 className="text-base font-black text-stone-900">{draft.title}</h4>
+              <h4 className="break-words text-base font-black text-stone-900">{draft.title}</h4>
             </div>
-            <span className="flex items-center gap-1 text-[10px] font-bold text-stone-600">
+            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold text-stone-600">
               {draft.linkText}
               <ChevronLeft className="h-3 w-3" />
             </span>
           </div>
-          <div className={`grid gap-3 ${draft.columns === 2 ? 'grid-cols-2' : draft.columns === 3 ? 'grid-cols-3' : draft.columns === 5 ? 'grid-cols-5' : draft.columns === 6 ? 'grid-cols-6' : 'grid-cols-4'}`}>
+          <div className={`grid gap-3 ${draft.columns === 2 ? 'grid-cols-2' : draft.columns === 3 ? 'grid-cols-2 sm:grid-cols-3' : draft.columns === 5 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : draft.columns === 6 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
             {activePreview.slice(0, 8).map((card) => {
               const pAspect =
                 draft.aspectRatio === '1/1'
@@ -736,7 +736,7 @@ export function AdminHomeCategoriesTab({
             return (
               <div
                 key={tab.id}
-                className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 sm:grid-cols-[auto_1fr_1.3fr_auto_auto] sm:items-center"
+                className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 md:grid-cols-[auto_1fr_1.3fr_auto_auto] md:items-center"
               >
                 <div className="flex items-center gap-1">
                   <button
@@ -764,7 +764,7 @@ export function AdminHomeCategoriesTab({
                   value={tab.label}
                   onChange={(e) => updateProductTab(index, 'label', e.target.value)}
                   placeholder="عنوان تب (مثلاً همه)"
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-900 outline-none focus:border-[var(--brand-primary)]"
+                  className="h-10 rounded-lg border border-stone-200 bg-white px-3 py-2 text-base font-bold text-stone-900 outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                 />
 
                 <CustomSelect

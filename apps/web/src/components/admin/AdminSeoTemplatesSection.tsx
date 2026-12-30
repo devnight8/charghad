@@ -155,7 +155,7 @@ export function AdminSeoTemplatesSection({
 
       {/* Entity Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-2xl bg-stone-100 p-1 text-xs font-bold">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl bg-stone-100 p-1 text-xs font-bold">
           {(['products', 'categories', 'tags'] as EntityKey[]).map((key) => {
             const Icon = ENTITY_META[key].icon;
             const active = activeEntity === key;
@@ -170,7 +170,7 @@ export function AdminSeoTemplatesSection({
                 key={key}
                 type="button"
                 onClick={() => setActiveEntity(key)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
+                className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 transition ${
                   active ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
@@ -240,7 +240,7 @@ export function AdminSeoTemplatesSection({
               <button
                 type="button"
                 onClick={() => insertToken('titlePrefix', '{category}')}
-                className="cursor-pointer rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-bold text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                className="min-h-8 cursor-pointer rounded-md bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-bold text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
               >
                 {'{category}'}
               </button>
@@ -248,7 +248,7 @@ export function AdminSeoTemplatesSection({
             <button
               type="button"
               onClick={() => insertToken('titlePrefix', '{brand}')}
-              className="cursor-pointer rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-bold text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+              className="min-h-8 cursor-pointer rounded-md bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-bold text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]"
             >
               {'{brand}'}
             </button>

@@ -304,7 +304,7 @@ export function AdminAuditLogsTab({
             <span>مدیران و ادمین‌ها</span>
             <Users className="h-4 w-4 text-amber-600" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-2xl font-black text-stone-900">{stats.actors.toLocaleString('fa-IR')}</span>
             <span className="text-[11px] font-bold text-amber-700">
               ({stats.staffOps.toLocaleString('fa-IR')} عملیات همکار)
@@ -335,8 +335,8 @@ export function AdminAuditLogsTab({
       </div>
 
       {/* Filters & Actions */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs">
-        <div className="relative min-w-[200px] flex-1">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-3xl border border-stone-200/80 bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
           <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
           <input
             type="search"
@@ -346,12 +346,12 @@ export function AdminAuditLogsTab({
               setPage(1);
             }}
             placeholder="جستجو بر اساس نام ادمین، موبایل، IP، عملیات یا جزئیات..."
-            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
           />
         </div>
 
         {/* Filter by specific Manager / Admin / Staff */}
-        <div className="w-52">
+        <div className="w-full sm:w-52">
           <CustomSelect
             value={actorFilter}
             onChange={(val) => {
@@ -370,7 +370,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Role */}
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <CustomSelect
             value={roleFilter}
             onChange={(val) => {
@@ -388,7 +388,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Operation Category */}
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <CustomSelect
             value={actionFilter}
             onChange={(val) => {
@@ -409,7 +409,7 @@ export function AdminAuditLogsTab({
         </div>
 
         {/* Filter by Entity */}
-        <div className="w-36">
+        <div className="w-full sm:w-36">
           <CustomSelect
             value={entityFilter}
             onChange={(val) => {

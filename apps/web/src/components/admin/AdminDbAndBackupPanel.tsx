@@ -543,12 +543,12 @@ export function AdminDbAndBackupPanel({
                   value={telegramBotToken}
                   onChange={(e) => setTelegramBotToken(e.target.value)}
                   placeholder={backupMeta?.hasTelegramToken ? 'برای حفظ توکن قبلی خالی بگذارید' : '123456789:AAH...'}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 pl-9 font-mono text-xs outline-none focus:border-sky-500 focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 pl-12 font-mono text-base outline-none focus:border-sky-500 focus:bg-white sm:text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => setShowTgToken((v) => !v)}
-                  className="absolute top-1/2 left-2.5 -translate-y-1/2 cursor-pointer text-stone-400 hover:text-stone-700"
+                  className="absolute top-1/2 left-1 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:text-stone-700"
                   aria-label="نمایش توکن"
                 >
                   {showTgToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -625,12 +625,12 @@ export function AdminDbAndBackupPanel({
 
           {showWorkerHint && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-[11px]">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="font-bold text-sky-900">کد Cloudflare Worker (رایگان — آدرس Worker را در فیلد بالا قرار دهید):</span>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 font-bold text-sky-900">کد Cloudflare Worker (رایگان — آدرس Worker را در فیلد بالا قرار دهید):</span>
                 <button
                   type="button"
                   onClick={() => copyText(WORKER_SNIPPET, 'کد Worker')}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-bold text-sky-800"
+                  className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-[10px] font-bold text-sky-800"
                 >
                   <Copy className="h-3 w-3" /> کپی کد
                 </button>
@@ -647,7 +647,7 @@ export function AdminDbAndBackupPanel({
           <button
             type="button"
             onClick={() => setShowS3((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-xs font-bold text-stone-700 hover:bg-stone-50"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-right text-xs font-bold text-stone-700 hover:bg-stone-50"
           >
             <span>تنظیمات فضای ابری S3 (اختیاری — لیارا / ابرآروان / R2)</span>
             {showS3 ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -731,15 +731,15 @@ export function AdminDbAndBackupPanel({
         {/* Save Bar & Cron Command */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {backupMeta?.cronCommand && (
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[10px]">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[10px] sm:flex-1 sm:flex-nowrap">
               <span className="shrink-0 font-bold text-stone-600">کران روزانه cPanel:</span>
-              <code dir="ltr" className="truncate font-mono text-stone-700">
+              <code dir="ltr" className="min-w-0 flex-1 break-all font-mono text-stone-700 sm:truncate">
                 {backupMeta.cronCommand}
               </code>
               <button
                 type="button"
                 onClick={() => copyText(backupMeta.cronCommand, 'دستور کران‌جاب')}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[10px] font-bold text-stone-800 hover:bg-stone-200"
+                className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1 text-[10px] font-bold text-stone-800 hover:bg-stone-200"
               >
                 <Copy className="h-3 w-3" /> کپی
               </button>

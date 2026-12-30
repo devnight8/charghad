@@ -154,7 +154,7 @@ export function AdminVirtualTryOnTab({
         </div>
 
         {/* Enable toggle */}
-        <label className="mb-5 flex cursor-pointer items-center justify-between rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+        <label className="mb-5 flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
           <div>
             <div className="text-sm font-extrabold text-stone-900">فعال‌سازی دکمه پرو مجازی در صفحه محصول</div>
             <p className="mt-0.5 text-[11px] text-stone-500">
@@ -193,12 +193,13 @@ export function AdminVirtualTryOnTab({
                   placeholder="API Key را وارد کنید"
                   value={form.apiKey}
                   onChange={(e) => setForm((p) => ({ ...p, apiKey: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 pl-10 font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 pl-12 font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                 />
                 <button
                   type="button"
+                  aria-label={showKey ? 'مخفی کردن کلید' : 'نمایش کلید'}
                   onClick={() => setShowKey((v) => !v)}
-                  className="absolute top-1/2 left-3 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                  className="absolute top-1/2 left-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 hover:text-stone-700"
                 >
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -239,7 +240,7 @@ export function AdminVirtualTryOnTab({
                 className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
-            <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-700">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2.5 self-end rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-700">
               <input
                 type="checkbox"
                 checked={form.requireLogin}

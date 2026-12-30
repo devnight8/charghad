@@ -472,7 +472,7 @@ export function AdminSeoCanonicalsSection({
                                     {m.variantLabel}
                                   </span>
                                 )}
-                                <span dir="ltr" className="truncate font-mono">
+                                <span dir="ltr" className="max-w-full truncate font-mono">
                                   /{m.slug}
                                 </span>
                               </div>
@@ -487,7 +487,7 @@ export function AdminSeoCanonicalsSection({
                             <button
                               type="button"
                               onClick={() => setGroupMaster(group.baseKey, m.slug)}
-                              className="shrink-0 cursor-pointer rounded-lg border border-stone-200 bg-white px-2 py-1 text-[10px] font-bold text-stone-600 hover:border-emerald-400 hover:text-emerald-700"
+                              className="min-h-8 shrink-0 cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[10px] font-bold text-stone-600 hover:border-emerald-400 hover:text-emerald-700"
                             >
                               انتخاب اصلی
                             </button>
@@ -510,7 +510,7 @@ export function AdminSeoCanonicalsSection({
             <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
             افزودن / مدیریت قوانین دستی کنونیکال ({overrideEntries.length.toLocaleString('fa-IR')})
           </h4>
-          <div className="inline-flex rounded-xl bg-stone-100 p-0.5 text-[11px] font-bold">
+          <div className="flex max-w-full flex-wrap rounded-xl bg-stone-100 p-0.5 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setManualTargetMode('product')}
@@ -584,11 +584,11 @@ export function AdminSeoCanonicalsSection({
                 <div key={childSlug} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="truncate font-bold text-stone-900">{childProd?.title || childSlug}</span>
-                    <span dir="ltr" className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-500 ring-1 ring-stone-200">
+                    <span dir="ltr" className="max-w-full break-all rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-500 ring-1 ring-stone-200">
                       /product/{childSlug}
                     </span>
                     <span className="font-black text-stone-400">→</span>
-                    <span dir="ltr" className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                    <span dir="ltr" className="max-w-full break-all rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
                       {targetRaw.startsWith('/') || /^https?:\/\//i.test(targetRaw) ? targetRaw : `/product/${targetRaw}`}
                     </span>
                     {resolved.warning && (

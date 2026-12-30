@@ -137,11 +137,11 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setForm(DEFAULT_UX_SETTINGS)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>بازنشانی پیش‌فرض</span>
@@ -150,7 +150,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
             <span>{saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات UX'}</span>
@@ -312,7 +312,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
           <h3 className="text-sm font-black text-stone-900">۲. جستجوهای پرتکرار در هدر</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={newTerm}
@@ -324,12 +324,12 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
                 }
               }}
               placeholder="مثلاً: چادر بحرینی"
-              className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-brand focus:bg-white focus:outline-none"
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base focus:border-brand focus:bg-white focus:outline-none sm:text-xs"
             />
             <button
               type="button"
               onClick={addSearchTerm}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>افزودن</span>
@@ -450,7 +450,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
 
         <div className="space-y-3">
           {form.chadorModels.map((row, idx) => (
-            <div key={idx} className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div key={idx} className="grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-2 xl:grid-cols-6">
               <input
                 type="text"
                 placeholder="نام مدل (مثلاً عربی اصیل)"
@@ -492,13 +492,13 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
                   placeholder="ریزش و ایستایی"
                   value={row.drape}
                   onChange={(e) => updateModel(idx, 'drape', e.target.value)}
-                  className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs"
+                  className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-base sm:text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => removeModel(idx)}
                   aria-label="حذف مدل"
-                  className="shrink-0 cursor-pointer rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-stone-400 hover:bg-red-50 hover:text-red-600"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

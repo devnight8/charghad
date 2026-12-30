@@ -269,18 +269,18 @@ export function AdminMaintenanceTab({
 
   return (
     <div className="space-y-6">
-      <section className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
+      <section className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-4 shadow-2xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
-          <div>
+          <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-base font-black text-stone-900">
-              <Construction className="h-5 w-5 text-[var(--brand-primary)]" />
+              <Construction className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
               حالت تعمیر و به‌روزرسانی / صفحه به‌زودی
             </h2>
             <p className="mt-0.5 text-xs text-stone-500">
               وقتی فعال باشد، هیچ کاربری به صفحات فروشگاه دسترسی ندارد و فقط مدیر واردشده (یا دارنده لینک پیش‌نمایش) سایت را می‌بیند.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setForm(DEFAULT_MAINTENANCE_SETTINGS)}
@@ -450,7 +450,7 @@ export function AdminMaintenanceTab({
 
           {form.showTimer && (
             <div className="space-y-3 pt-1">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-5">
                 <div>
                   <span className="mb-1 block text-[11px] font-bold text-stone-600">روز</span>
                   <CustomSelect aria-label="روز شمسی" value={String(jalaliDt.jd)} onChange={(v) => setJalaliPart({ jd: Number(v) })} options={dayOptions} />
@@ -606,9 +606,7 @@ export function AdminMaintenanceTab({
                 className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
-          ) : (
-            <div />
-          )}
+          ) : null}
           <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800">
             <input
               type="checkbox"

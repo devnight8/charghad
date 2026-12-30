@@ -29,17 +29,17 @@ export function AdminLocalSeoSection({
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-900">
+      <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3 text-xs font-bold text-stone-900">
         <span className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={value.enabled}
             onChange={(e) => update({ enabled: e.target.checked })}
-            className="h-4 w-4 accent-[var(--brand-primary)]"
+            className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
           />
           <span>فعال‌سازی اسکیمای ClothingStore / LocalBusiness روی سایت</span>
         </span>
-        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${value.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${value.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}`}>
           {value.enabled ? 'فعال' : 'غیرفعال'}
         </span>
       </label>
@@ -222,7 +222,7 @@ export function AdminLocalSeoSection({
             href="https://business.google.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
           >
             گوگل مپ (GBP) <ExternalLink className="h-3 w-3" />
           </a>
@@ -230,7 +230,7 @@ export function AdminLocalSeoSection({
             href="https://neshan.org/maps"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
           >
             نقشه نشان <ExternalLink className="h-3 w-3" />
           </a>
@@ -238,7 +238,7 @@ export function AdminLocalSeoSection({
             href="https://balad.ir/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
           >
             نقشه بلد <ExternalLink className="h-3 w-3" />
           </a>

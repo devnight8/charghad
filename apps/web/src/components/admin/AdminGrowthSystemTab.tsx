@@ -546,7 +546,7 @@ export function AdminGrowthSystemTab({
                   value={bdayName}
                   onChange={(e) => setBdayName(e.target.value)}
                   placeholder="نام مشتری"
-                  className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="min-h-10 min-w-0 flex-1 basis-32 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
                 <input
                   type="tel"
@@ -554,13 +554,13 @@ export function AdminGrowthSystemTab({
                   value={bdayPhone}
                   onChange={(e) => setBdayPhone(e.target.value)}
                   placeholder="0916..."
-                  className="w-36 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="min-h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:w-36 sm:text-xs"
                 />
                 <button
                   type="button"
                   disabled={sendingBday}
                   onClick={() => handleSendManual('birthday')}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-60"
+                  className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-60 sm:w-auto"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{sendingBday ? '...' : 'ارسال'}</span>
@@ -576,7 +576,7 @@ export function AdminGrowthSystemTab({
                   value={reorderName}
                   onChange={(e) => setReorderName(e.target.value)}
                   placeholder="نام مشتری"
-                  className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="min-h-10 min-w-0 flex-1 basis-32 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
                 <input
                   type="tel"
@@ -584,13 +584,13 @@ export function AdminGrowthSystemTab({
                   value={reorderPhone}
                   onChange={(e) => setReorderPhone(e.target.value)}
                   placeholder="0916..."
-                  className="w-36 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="min-h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:w-36 sm:text-xs"
                 />
                 <button
                   type="button"
                   disabled={sendingReorder}
                   onClick={() => handleSendManual('reorder')}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-60"
+                  className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-60 sm:w-auto"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{sendingReorder ? '...' : 'ارسال'}</span>
@@ -619,7 +619,7 @@ export function AdminGrowthSystemTab({
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl bg-stone-50 p-3 text-center">
               <p className="text-[11px] font-bold text-stone-500">کل پیامک‌ها</p>
               <p className="mt-1 text-xl font-black text-stone-900">{smsStats.total.toLocaleString('fa-IR')}</p>

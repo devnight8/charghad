@@ -532,7 +532,7 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="w-full min-w-[620px] text-right text-xs">
               <thead>
                 <tr className="border-b border-stone-100 text-[11px] text-stone-500">
                   <th className="py-2 pl-3 font-bold">IP</th>
@@ -587,19 +587,19 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
               </button>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               dir="ltr"
               placeholder="185.x.x.x"
               value={newAllowIp}
               onChange={(e) => setNewAllowIp(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-mono text-stone-900 outline-none focus:border-emerald-500 focus:bg-white"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 font-mono text-base text-stone-900 outline-none focus:border-emerald-500 focus:bg-white sm:text-xs"
             />
             <button
               type="button"
               onClick={() => void handleAddAllowIp()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl bg-stone-900 px-3 text-xs font-bold text-white hover:bg-emerald-600"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white hover:bg-emerald-600"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>افزودن</span>
@@ -612,8 +612,8 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
               settings.ipAllowlist.map((ip) => (
                 <span key={ip} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-mono text-[11px] font-bold text-emerald-800">
                   <bdi dir="ltr">{ip}</bdi>
-                  <button type="button" onClick={() => void handleRemoveAllowIp(ip)} className="cursor-pointer text-emerald-600 hover:text-rose-600">
-                    <Trash2 className="h-3 w-3" />
+                  <button type="button" aria-label={`حذف ${ip}`} onClick={() => void handleRemoveAllowIp(ip)} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-emerald-600 hover:bg-emerald-100 hover:text-rose-600">
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </span>
               ))
@@ -626,19 +626,19 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
             <Ban className="h-4 w-4 text-rose-600" />
             <h3 className="text-sm font-black text-stone-900">لیست سیاه IP (مسدودسازی دستی)</h3>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               dir="ltr"
               placeholder="IP مزاحم را وارد کنید"
               value={newBlockIp}
               onChange={(e) => setNewBlockIp(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-mono text-stone-900 outline-none focus:border-rose-500 focus:bg-white"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 font-mono text-base text-stone-900 outline-none focus:border-rose-500 focus:bg-white sm:text-xs"
             />
             <button
               type="button"
               onClick={() => void handleBlockIp()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-rose-600 px-3.5 text-xs font-bold text-white hover:bg-rose-700"
             >
               <Ban className="h-3.5 w-3.5" />
               <span>مسدود</span>
@@ -651,8 +651,8 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
               settings.ipBlocklist.map((ip) => (
                 <span key={ip} className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 font-mono text-[11px] font-bold text-rose-800">
                   <bdi dir="ltr">{ip}</bdi>
-                  <button type="button" onClick={() => void handleUnblockIp(ip)} className="cursor-pointer text-rose-600 hover:text-emerald-700">
-                    <Trash2 className="h-3 w-3" />
+                  <button type="button" aria-label={`رفع مسدودیت ${ip}`} onClick={() => void handleUnblockIp(ip)} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-rose-600 hover:bg-rose-100 hover:text-emerald-700">
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </span>
               ))
@@ -708,7 +708,7 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="w-full min-w-[640px] text-right text-xs">
               <thead>
                 <tr className="border-b border-stone-100 text-[11px] text-stone-500">
                   <th className="py-2 pl-3 font-bold">نوع</th>

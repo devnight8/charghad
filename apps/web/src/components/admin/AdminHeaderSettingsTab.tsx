@@ -589,7 +589,7 @@ export function AdminHeaderSettingsTab({
           </section>
 
           <section className="rounded-2xl border border-stone-200 bg-white p-5">
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-stone-800">نوار اطلاع‌رسانی بالا</h3>
                 <p className="mt-1 text-xs text-stone-500">پیام‌ها به‌صورت چرخشی در بالای سایت نمایش داده می‌شوند.</p>
@@ -637,7 +637,7 @@ export function AdminHeaderSettingsTab({
                   <button
                     type="button"
                     aria-label="حذف پیام"
-                    className="rounded-lg p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600"
                     onClick={() => update('promoMessages', draft.promoMessages.filter((_, itemIndex) => itemIndex !== index))}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -905,7 +905,7 @@ export function AdminHeaderSettingsTab({
                 </div>
 
                 <div className="border-t border-stone-100 pt-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h4 className="text-sm font-black text-stone-800">پیوندهای زیردسته</h4>
                       <p className="mt-1 text-xs text-stone-500">این پیوندها در پنل اصلی مگامنو دیده می‌شوند.</p>
@@ -942,7 +942,7 @@ export function AdminHeaderSettingsTab({
                         <button
                           type="button"
                           aria-label="حذف پیوند"
-                          className="rounded-lg px-3 text-rose-500 hover:bg-rose-50"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
                           onClick={() =>
                             updateCategory(selectedCategoryIndex, {
                               subLinks: selectedCategory.subLinks.filter((_, index) => index !== linkIndex),

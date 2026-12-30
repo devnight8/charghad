@@ -230,8 +230,8 @@ export function AdminTagsSeoTab({
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
-      t.name.toLowerCase().includes(q) ||
-      t.slug.toLowerCase().includes(q) ||
+      (t.name || '').toLowerCase().includes(q) ||
+      (t.slug || '').toLowerCase().includes(q) ||
       (t.seoFocusKeyword || '').toLowerCase().includes(q)
     );
   });

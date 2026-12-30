@@ -315,11 +315,18 @@ export function AdminSeoAuditSuite({
   const handleDelete404 = async (id: number) => {
     setBusy404Id(id);
     try {
-      await fetch(`${apiBase}/admin/seo/not-found/${id}`, {
+      const res = await fetch(`${apiBase}/admin/seo/not-found/${id}`, {
         method: 'DELETE',
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(typeof data.message === 'string' ? data.message : 'حذف گزارش ۴۰۴ انجام نشد.');
+        return;
+      }
       setNotFoundItems((prev) => prev.filter((item) => item.id !== id));
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
     } finally {
       setBusy404Id(null);
     }

@@ -1451,10 +1451,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       return [
         review.body,
         review.title || '',
-        review.product.title,
-        review.user.phone,
-        review.user.firstName || '',
-        review.user.lastName || '',
+        review.product?.title || '',
+        review.user?.phone || '',
+        review.user?.firstName || '',
+        review.user?.lastName || '',
       ].some((value) => value.toLowerCase().includes(query));
     })
     .sort((a, b) => {
@@ -1474,11 +1474,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     const rows = filteredReviews.map((review) =>
       [
         new Date(review.createdAt).toLocaleDateString('fa-IR'),
-        review.product.title,
+        review.product?.title || '—',
         String(review.rating),
         review.status,
         review.isVerifiedBuyer ? 'تأییدشده' : 'ثبت‌عادی',
-        [review.user.firstName, review.user.lastName].filter(Boolean).join(' ') || review.user.phone,
+        [review.user?.firstName, review.user?.lastName].filter(Boolean).join(' ') || review.user?.phone || '—',
         review.body,
         review.storeReply || '',
       ].map((value) => escapeCsv(String(value))),
@@ -1572,6 +1572,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       toast.error('کد تخفیف را وارد کنید.');
       return;
     }
+    let expiresAtIso: string | undefined;
+    if (expiry) {
+      const parsed = new Date(expiry);
+      if (Number.isNaN(parsed.getTime())) {
+        toast.error('تاریخ انقضای واردشده معتبر نیست.');
+        return;
+      }
+      expiresAtIso = parsed.toISOString();
+    }
     const res = await fetch(`${API_BASE}/admin/coupons`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -1579,7 +1588,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         code: couponCode.trim().toUpperCase(),
         type: couponType,
         value: Number(couponValue) || 10,
-        expiresAt: expiry ? new Date(expiry).toISOString() : undefined,
+        expiresAt: expiresAtIso,
       }),
     });
     if (res.ok) {
@@ -1594,12 +1603,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
   const handleDeleteCoupon = async (id: string) => {
     if (!token) return;
-    await fetch(`${API_BASE}/admin/coupons/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    toast.success('کد تخفیف حذف شد.');
-    fetchAll();
+    if (!window.confirm('آیا از حذف این کد تخفیف مطمئن هستید؟')) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/coupons/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'حذف کد تخفیف انجام نشد.');
+        return;
+      }
+      toast.success('کد تخفیف حذف شد.');
+      fetchAll();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام حذف کد تخفیف.');
+    }
   };
 
   const handleDeleteProduct = (productId: string, title: string) => {
@@ -4646,6 +4665,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           setConfirmBusy(true);
           try {
             await confirmState.onConfirm();
+          } catch (err) {
+            toast.error(err instanceof Error && err.message ? err.message : 'اجرای عملیات با خطا مواجه شد.');
           } finally {
             setConfirmBusy(false);
             setConfirmState(null);

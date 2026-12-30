@@ -460,8 +460,14 @@ export function AdminSepehrPayTab({
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard.writeText(callbackUrl);
-                toast.success('آدرس بازگشت کپی شد.');
+                if (!navigator.clipboard?.writeText) {
+                  toast.error('کپی خودکار در این مرورگر در دسترس نیست.');
+                  return;
+                }
+                navigator.clipboard
+                  .writeText(callbackUrl)
+                  .then(() => toast.success('آدرس بازگشت کپی شد.'))
+                  .catch(() => toast.error('کپی آدرس بازگشت انجام نشد؛ لطفاً دستی کپی کنید.'));
               }}
               className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
             >

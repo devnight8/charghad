@@ -72,10 +72,10 @@ function PrivateReceiptPreview({
 export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()=>void}){
   const [reference,setReference]=useState('');
   const [sent,setSent]=useState(row.refId);
-  const [receiptUrl,setReceiptUrl]=useState(row.rawResponse.receiptImageUrl||'');
+  const destination = row.rawResponse ?? ({ number: '', bank: '', holder: '', enabled: false } as Receipt['rawResponse']);
+  const [receiptUrl,setReceiptUrl]=useState(destination.receiptImageUrl||'');
   const [uploading,setUploading]=useState(false);
   const [busy,setBusy]=useState(false);
-  const destination=row.rawResponse;
   const uploadReceiptImage = async (file: File) => {
     setUploading(true);
     try {
@@ -97,14 +97,20 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
     }
   };
   return <section className="mx-auto my-6 max-w-lg space-y-4 rounded-3xl border border-stone-200 bg-white p-6 text-center text-sm">
-    <h2 className="font-bold">کارت به کارت · سفارش <bdi>{row.order.orderNumber}</bdi></h2>
-    <strong className="block text-xl">{row.amount.toLocaleString('fa-IR')} تومان</strong>
+    <h2 className="font-bold">کارت به کارت · سفارش <bdi>{row.order?.orderNumber || '—'}</bdi></h2>
+    <strong className="block text-xl">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
     {sent?<p className="rounded-xl bg-amber-50 p-4 text-amber-900">کد پیگیری <bdi>{sent}</bdi> ثبت شد. منتظر تأیید فروشگاه باشید (پس از بررسی پیامک ارسال می‌شود).</p>:<>
-      {destination.rejected&&<p className="text-red-600">رسید تأیید نشد. قبل از واریز مجدد، کد پیگیری را بررسی کنید.</p>}
+      {destination?.rejected&&<p className="text-red-600">رسید تأیید نشد. قبل از واریز مجدد، کد پیگیری را بررسی کنید.</p>}
       <div className="rounded-2xl bg-stone-900 p-5 text-white">
-        <p>{destination.bank} · {destination.holder}</p>
-        <p dir="ltr" className="my-3 font-mono text-xl">{destination.number.match(/.{4}/g)?.join(' ')}</p>
-        <button onClick={()=>navigator.clipboard.writeText(destination.number).then(()=>toast.success('شماره کارت کپی شد')).catch(()=>toast.error('شماره را دستی کپی کنید'))}>کپی شماره کارت</button>
+        <p>{destination?.bank || 'بانک'} · {destination?.holder || ''}</p>
+        <p dir="ltr" className="my-3 font-mono text-xl">{(destination?.number || '').match(/.{1,4}/g)?.join(' ') || '—'}</p>
+        <button onClick={()=>{
+          if (!destination?.number || !navigator.clipboard?.writeText) {
+            toast.error('شماره را دستی کپی کنید');
+            return;
+          }
+          navigator.clipboard.writeText(destination.number).then(()=>toast.success('شماره کارت کپی شد')).catch(()=>toast.error('شماره را دستی کپی کنید'));
+        }}>کپی شماره کارت</button>
       </div>
       <input className={field} dir="ltr" aria-label="کد پیگیری بانکی" placeholder="کد پیگیری بانکی پس از واریز" inputMode="numeric" value={reference} onChange={event=>setReference(digits(event.target.value).slice(0,24))}/>
       <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-3 text-xs">
@@ -302,12 +308,14 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
         ) : (
           <div className="space-y-2.5">
             {rows.map((row) => {
+              const orderStatus = row.order?.status;
+              const raw = row.rawResponse;
               const canReview =
                 view === 'pending' ||
                 (row.status === 'PENDING' &&
                   Boolean(row.refId) &&
-                  row.order.status !== 'CANCELLED' &&
-                  row.order.status !== 'REFUNDED');
+                  orderStatus !== 'CANCELLED' &&
+                  orderStatus !== 'REFUNDED');
               return (
               <div
                 key={row.id}
@@ -315,11 +323,11 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="font-bold text-[#1C1917]">
-                    سفارش <bdi dir="ltr">{row.order.orderNumber}</bdi>
+                    سفارش <bdi dir="ltr">{row.order?.orderNumber || '—'}</bdi>
                   </span>
-                  <strong className="text-pink-700">{row.amount.toLocaleString('fa-IR')} تومان</strong>
+                  <strong className="text-pink-700">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
                   <span className="text-stone-500">
-                    مقصد: {row.rawResponse.bank} · {row.rawResponse.number.slice(-4)}
+                    مقصد: {raw?.bank || '—'} · {(raw?.number || '').slice(-4) || '—'}
                   </span>
                   <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700 ring-1 ring-stone-200">
                     پیگیری: <bdi dir="ltr">{row.refId || 'ثبت نشده'}</bdi>
@@ -329,27 +337,27 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         row.status === 'VERIFIED'
                           ? 'bg-emerald-50 text-emerald-700'
-                          : row.order.status === 'CANCELLED' || row.order.status === 'REFUNDED'
+                          : orderStatus === 'CANCELLED' || orderStatus === 'REFUNDED'
                             ? 'bg-red-50 text-red-700'
-                            : row.rawResponse.rejected
+                            : raw?.rejected
                               ? 'bg-amber-50 text-amber-800'
                               : 'bg-stone-200/80 text-stone-700'
                       }`}
                     >
                       {row.status === 'VERIFIED'
                         ? 'تأییدشده'
-                        : row.order.status === 'REFUNDED'
+                        : orderStatus === 'REFUNDED'
                           ? 'سفارش مرجوع‌شده'
-                          : row.order.status === 'CANCELLED'
+                          : orderStatus === 'CANCELLED'
                             ? 'سفارش لغوشده'
-                            : row.rawResponse.rejected
+                            : raw?.rejected
                               ? 'رد شده (منتظر اصلاح)'
                               : row.refId
                                 ? 'در انتظار تأیید'
                                 : 'منتظر ثبت کد پیگیری'}
                     </span>
                   )}
-                  {row.rawResponse.receiptImageUrl && (
+                  {raw?.receiptImageUrl && (
                     <PrivateReceiptPreview paymentId={row.id} token={token} compact />
                   )}
                 </div>

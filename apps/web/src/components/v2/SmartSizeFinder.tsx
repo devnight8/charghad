@@ -5,17 +5,8 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, Ruler, Sparkles } from 'lucide-react';
 import { Reveal } from '@/components/motion/MotionPrimitives';
+import { recommendChadorSize } from '@charghad/shared';
 import type { PageContent } from '@/lib/page-content';
-
-function recommendSize(heightCm: number, preferLonger: boolean): string {
-  const adjusted = preferLonger ? heightCm + 4 : heightCm;
-  if (adjusted <= 155) return '150';
-  if (adjusted <= 160) return '155';
-  if (adjusted <= 165) return '160';
-  if (adjusted <= 170) return '165';
-  if (adjusted <= 175) return '170';
-  return '175';
-}
 
 export function SmartSizeFinder({
   variant = 'luxury',
@@ -27,7 +18,7 @@ export function SmartSizeFinder({
   const [height, setHeight] = useState<number>(162);
   const [preferLonger, setPreferLonger] = useState<boolean>(false);
 
-  const recommended = recommendSize(height, preferLonger);
+  const recommended = recommendChadorSize(height, preferLonger ? 'LOOSE' : 'STANDARD');
   const isClassic = variant === 'classic';
 
   return (

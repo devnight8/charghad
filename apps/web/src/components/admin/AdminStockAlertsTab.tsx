@@ -94,10 +94,10 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
       if (statusFilter === 'notified' && !r.notified) return false;
       if (!q) return true;
       return (
-        r.productTitle.toLowerCase().includes(q) ||
+        (r.productTitle || '').toLowerCase().includes(q) ||
         (r.variantLabel || '').toLowerCase().includes(q) ||
         (r.userName || '').toLowerCase().includes(q) ||
-        r.phone.toLowerCase().includes(q)
+        (r.phone || '').toLowerCase().includes(q)
       );
     });
   }, [rows, search, statusFilter]);
@@ -393,11 +393,14 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                               <CheckCircle2 className="h-3.5 w-3.5" /> ارسال شده
                             </span>
-                            {row.notifiedAt && (
-                              <span className="text-[10px] font-medium text-stone-400">
-                                {new Date(row.notifiedAt).toLocaleDateString('fa-IR')}
-                              </span>
-                            )}
+                            {row.notifiedAt && (() => {
+                              const d = new Date(row.notifiedAt);
+                              return Number.isNaN(d.getTime()) ? null : (
+                                <span className="text-[10px] font-medium text-stone-400">
+                                  {d.toLocaleDateString('fa-IR')}
+                                </span>
+                              );
+                            })()}
                           </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
@@ -406,13 +409,17 @@ export function AdminStockAlertsTab({ apiBase, token, smsPatterns = [] }: AdminS
                         )}
                       </td>
                       <td className="px-4 py-3 text-[11px] font-semibold text-stone-500">
-                        {row.createdAt
-                          ? new Date(row.createdAt).toLocaleDateString('fa-IR', {
-                              year: 'numeric',
-                              month: '2-digit',
-                              day: '2-digit',
-                            })
-                          : '—'}
+                        {(() => {
+                          if (!row.createdAt) return '—';
+                          const d = new Date(row.createdAt);
+                          return Number.isNaN(d.getTime())
+                            ? '—'
+                            : d.toLocaleDateString('fa-IR', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                              });
+                        })()}
                       </td>
                       <td className="px-4 py-3 text-left">
                         <div className="inline-flex items-center gap-1.5">

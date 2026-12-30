@@ -45,7 +45,7 @@ export function AdminStickySaveBar({
   useEffect(() => {
     if (!enableShortcut) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if ((e.ctrlKey || e.metaKey) && typeof e.key === 'string' && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (!isDisabled) onSave();
       }

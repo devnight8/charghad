@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { recommendChadorSize } from '@charghad/shared';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import {
   ArrowRightLeft,
@@ -89,16 +90,7 @@ export function SmartSizeProfileTab({
   const [preferredStyle, setPreferredStyle] = useState(user.preferredStyle || 'BOTH');
   const [saving, setSaving] = useState(false);
 
-  const previewSize = (() => {
-    let eff = heightCm;
-    if (fitPreference === 'TALL_HEELS') eff += 5;
-    if (fitPreference === 'LOOSE') eff += 3;
-    if (eff <= 152) return '150';
-    if (eff <= 158) return '155';
-    if (eff <= 164) return '160';
-    if (eff <= 169) return '165';
-    return '170';
-  })();
+  const previewSize = recommendChadorSize(heightCm, fitPreference);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,6 +348,12 @@ export function ReturnsAndAlertsTab({
   const [requestedSize, setRequestedSize] = useState('165');
   const [reason, setReason] = useState('');
 
+  useEffect(() => {
+    if (!orderId && orders.length > 0 && orders[0]?.id) {
+      setOrderId(orders[0].id);
+    }
+  }, [orders, orderId]);
+
   const handleSubmitReturn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !orderId) {
@@ -388,12 +386,20 @@ export function ReturnsAndAlertsTab({
 
   const removeAlert = async (id: string) => {
     if (!token) return;
-    await fetch(`${apiBase}/account/stock-alerts/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    toast.info('اطلاع‌رسانی موجودی حذف شد.');
-    onRefresh();
+    try {
+      const res = await fetch(`${apiBase}/account/stock-alerts/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        toast.error('حذف اطلاع‌رسانی موجودی انجام نشد.');
+        return;
+      }
+      toast.info('اطلاع‌رسانی موجودی حذف شد.');
+      onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    }
   };
 
   return (
@@ -650,7 +656,7 @@ export function TicketsAndReviewsTab({
                 <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] text-[var(--brand-primary)]">{t.status}</span>
               </div>
               <div className="mb-2 max-h-36 space-y-1.5 overflow-y-auto">
-                {t.messages.map((m) => (
+                {(Array.isArray(t.messages) ? t.messages : []).map((m) => (
                   <div
                     key={m.id}
                     className={`rounded-xl p-2.5 ${
@@ -691,12 +697,16 @@ export function TicketsAndReviewsTab({
             هنوز دیدگاهی برای محصولات ثبت نکرده‌اید.
           </div>
         ) : (
-          reviews.map((r) => (
+          (Array.isArray(reviews) ? reviews : []).map((r) => (
             <div key={r.id} className="rounded-2xl border border-stone-100 p-4 text-xs">
               <div className="mb-1.5 flex items-center justify-between">
-                <Link href={`/product/${r.product.slug}`} className="font-extrabold text-stone-900 hover:text-[var(--brand-primary)]">
-                  {r.product.title}
-                </Link>
+                {r.product?.slug ? (
+                  <Link href={`/product/${r.product.slug}`} className="font-extrabold text-stone-900 hover:text-[var(--brand-primary)]">
+                    {r.product?.title || 'محصول'}
+                  </Link>
+                ) : (
+                  <span className="font-extrabold text-stone-900">{r.product?.title || 'محصول حذف‌شده'}</span>
+                )}
                 <span className="rounded-lg bg-amber-50 px-2 py-0.5 font-black text-amber-600">★ {r.rating}</span>
               </div>
               <p className="leading-6 text-stone-600">{r.body}</p>

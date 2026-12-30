@@ -24,7 +24,12 @@ type Order = PrintableOrder & {
 type Customer = { phone: string; firstName?: string | null; lastName?: string | null; role: string };
 type Cost = { orderId: string; amount: number };
 
-const money = (value: number) => value.toLocaleString('fa-IR');
+const money = (value: number) => (Number.isFinite(value) ? value : 0).toLocaleString('fa-IR');
+const formatDateSafe = (value?: string | null) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('fa-IR');
+};
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   VERIFIED: { label: 'موفق', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -85,7 +90,13 @@ export function Finance({
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
       })
-      .then((rows: Cost[]) => setCosts(Object.fromEntries(rows.map((row) => [row.orderId, row.amount]))))
+      .then((rows: Cost[]) =>
+        setCosts(
+          Object.fromEntries(
+            (Array.isArray(rows) ? rows : []).map((row) => [row.orderId, Number(row.amount) || 0]),
+          ),
+        ),
+      )
       .catch(() => {
         if (!controller.signal.aborted) toast.error('هزینه‌ها دریافت نشد', { id: 'admin-costs' });
       });
@@ -93,8 +104,10 @@ export function Finance({
   }, [admin, token]);
 
   const allTransactions = orders.flatMap((order) => {
-    const titles = [...new Set(order.items.map((item) => item.titleSnapshot).filter(Boolean))];
-    return (order.payments || []).map((payment) => ({
+    const titles = [
+      ...new Set((Array.isArray(order.items) ? order.items : []).map((item) => item.titleSnapshot).filter(Boolean)),
+    ];
+    return (Array.isArray(order.payments) ? order.payments : []).map((payment) => ({
       ...payment,
       number: order.orderNumber,
       products: titles.join('، ') || 'نام محصول ثبت نشده',
@@ -310,7 +323,7 @@ export function Finance({
                           </div>
                         </td>
                         <td className="px-3.5 py-3 text-stone-500">
-                          {new Date(payment.createdAt).toLocaleString('fa-IR')}
+                          {formatDateSafe(payment.createdAt)}
                         </td>
                         <td className="px-3.5 py-3 font-semibold text-stone-700">
                           {GATEWAY_LABELS[payment.gateway] || payment.gateway}

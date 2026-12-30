@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Check, Ruler, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { recommendChadorSize } from '@charghad/shared';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 
 const CHADOR_MODELS = [
@@ -51,14 +52,7 @@ const CHADOR_MODELS = [
 ];
 
 export function computeChadorSize(heightCm: number, fitPreference: 'STANDARD' | 'LOOSE' | 'TALL_HEELS'): string {
-  let effective = heightCm;
-  if (fitPreference === 'TALL_HEELS') effective += 5;
-  if (fitPreference === 'LOOSE') effective += 3;
-  if (effective <= 152) return '150';
-  if (effective <= 158) return '155';
-  if (effective <= 164) return '160';
-  if (effective <= 169) return '165';
-  return '170';
+  return recommendChadorSize(heightCm, fitPreference);
 }
 
 export function ChadorComparisonModal({

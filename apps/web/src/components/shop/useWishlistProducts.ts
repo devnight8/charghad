@@ -51,7 +51,7 @@ export function useWishlistProducts(enabled = true) {
       id,
       title: live?.title ?? snapshot?.title ?? 'محصول ذخیره‌شده',
       slug: live?.slug,
-      imageUrl: live?.images[0]?.url ?? snapshot?.imageUrl,
+      imageUrl: live?.images?.[0]?.url ?? snapshot?.imageUrl,
       basePrice: live?.basePrice,
     };
   });

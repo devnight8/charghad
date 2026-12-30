@@ -101,7 +101,7 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     ratingCount: raw.ratingCount || 0,
     soldCount: raw.soldCount || 0,
     categorySlug: primaryCat?.slug || fallbackMatch?.categorySlug || 'chador',
-    categorySlugs: raw.categories?.map(({ category }) => category.slug),
+    categorySlugs: raw.categories?.map((item) => item?.category?.slug).filter((s): s is string => typeof s === 'string'),
     categoryName: primaryCat?.name || fallbackMatch?.categoryName || 'چادر',
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => ({ id: String(t.id), name: String(t.name), slug: String(t.slug) }))
@@ -119,14 +119,16 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
         compareAtPrice: v.compareAtPrice,
         stock: v.stock,
         attributes:
-          v.attributes?.map((a) => ({
-            attributeName: a.attributeValue.attribute.name,
-            attributeSlug: a.attributeValue.attribute.slug,
-            displayType: a.attributeValue.attribute.displayType,
-            label: a.attributeValue.label,
-            slug: a.attributeValue.slug,
-            hexColor: a.attributeValue.hexColor,
-          })) || [],
+          v.attributes
+            ?.filter((a) => Boolean(a?.attributeValue?.attribute))
+            .map((a) => ({
+              attributeName: a.attributeValue.attribute.name,
+              attributeSlug: a.attributeValue.attribute.slug,
+              displayType: a.attributeValue.attribute.displayType,
+              label: a.attributeValue.label,
+              slug: a.attributeValue.slug,
+              hexColor: a.attributeValue.hexColor,
+            })) || [],
       })) ||
       fallbackMatch?.variants ||
       [],

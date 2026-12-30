@@ -4,18 +4,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Ruler, Sparkles, X } from 'lucide-react';
 import type { AuthUser } from '@/context/AuthContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
-
-function recommendChadorSize(heightCm: number, fitPreference?: string | null): string {
-  let eff = heightCm;
-  if (fitPreference === 'TALL_HEELS') eff += 5;
-  if (fitPreference === 'LOOSE') eff += 3;
-  if (eff <= 152) return '150';
-  if (eff <= 158) return '155';
-  if (eff <= 163) return '160';
-  if (eff <= 168) return '165';
-  if (eff <= 173) return '170';
-  return '175';
-}
+import { recommendChadorSize } from '@charghad/shared';
 
 export function FirstLoginWelcomeCard({
   user,

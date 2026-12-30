@@ -2,6 +2,7 @@
 
 import { clientApiUrl as API_URL } from '@/lib/client-api-url';
 
+import { recommendChadorSize } from '@charghad/shared';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -503,14 +504,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     preferredStyle: string;
   }): Promise<string | null> => {
     if (!user) return null;
-    let effective = data.heightCm;
-    if (data.fitPreference === 'TALL_HEELS') effective += 5;
-    if (data.fitPreference === 'LOOSE') effective += 3;
-    let recommendedSize = '170';
-    if (effective <= 152) recommendedSize = '150';
-    else if (effective <= 158) recommendedSize = '155';
-    else if (effective <= 164) recommendedSize = '160';
-    else if (effective <= 169) recommendedSize = '165';
+    let recommendedSize = recommendChadorSize(data.heightCm, data.fitPreference);
 
     if (token && !token.startsWith('dev-jwt-')) {
       try {

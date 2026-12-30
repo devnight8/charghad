@@ -92,13 +92,21 @@ export function AdminAttributesTab({
   };
 
   const handleDeleteAttribute = async (attr: AdminAttributeRow) => {
-    const res = await fetch(`${apiBase}/admin/attributes/${attr.id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
+    if (!window.confirm(`آیا از حذف ویژگی «${attr.name}» و همه مقادیر آن مطمئن هستید؟`)) return;
+    try {
+      const res = await fetch(`${apiBase}/admin/attributes/${attr.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'حذف ویژگی انجام نشد.');
+        return;
+      }
       toast.success(`ویژگی «${attr.name}» حذف شد.`);
       onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام حذف ویژگی.');
     }
   };
 
@@ -110,35 +118,45 @@ export function AdminAttributesTab({
       return;
     }
     const finalSlug = cur.slug.trim() || `val-${Date.now().toString().slice(-5)}`;
-    const res = await fetch(`${apiBase}/admin/attributes/${attr.id}/values`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        label: cur.label.trim(),
-        slug: finalSlug,
-        hexColor: attr.displayType === 'COLOR_SWATCH' ? cur.hexColor || '#1C1917' : undefined,
-      }),
-    });
-    if (res.ok) {
-      toast.success(`مقدار «${cur.label.trim()}» به ${attr.name} اضافه شد.`);
-      setValInputs((prev) => ({
-        ...prev,
-        [attr.id]: { label: '', slug: '', hexColor: '#1C1917' },
-      }));
-      onRefresh();
-    } else {
-      toast.error('خطا در افزودن مقدار (ممکن است نامک تکراری باشد).');
+    try {
+      const res = await fetch(`${apiBase}/admin/attributes/${attr.id}/values`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          label: cur.label.trim(),
+          slug: finalSlug,
+          hexColor: attr.displayType === 'COLOR_SWATCH' ? cur.hexColor || '#1C1917' : undefined,
+        }),
+      });
+      if (res.ok) {
+        toast.success(`مقدار «${cur.label.trim()}» به ${attr.name} اضافه شد.`);
+        setValInputs((prev) => ({
+          ...prev,
+          [attr.id]: { label: '', slug: '', hexColor: '#1C1917' },
+        }));
+        onRefresh();
+      } else {
+        toast.error('خطا در افزودن مقدار (ممکن است نامک تکراری باشد).');
+      }
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام افزودن مقدار.');
     }
   };
 
   const handleDeleteValue = async (valueId: string) => {
-    const res = await fetch(`${apiBase}/admin/attributes/values/${valueId}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`${apiBase}/admin/attributes/values/${valueId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        toast.error('حذف مقدار ویژگی انجام نشد.');
+        return;
+      }
       toast.info('مقدار ویژگی حذف شد.');
       onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
     }
   };
 
@@ -211,7 +229,8 @@ export function AdminAttributesTab({
       {/* Attributes List + Inline Values Management */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {attributes.map((attr) => {
-          const meta = DISPLAY_TYPE_META[attr.displayType];
+          const meta = DISPLAY_TYPE_META[attr.displayType] ?? DISPLAY_TYPE_META.TEXT;
+          const attrValues = Array.isArray(attr.values) ? attr.values : [];
           const curVal = valInputs[attr.id] || { label: '', slug: '', hexColor: '#1C1917' };
 
           return (
@@ -230,7 +249,7 @@ export function AdminAttributesTab({
                       </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-stone-400">
-                      {meta.label} • {attr.values.length} مقدار تعریف‌شده
+                      {meta.label} • {attrValues.length} مقدار تعریف‌شده
                     </div>
                   </div>
                   <button
@@ -245,10 +264,10 @@ export function AdminAttributesTab({
 
                 {/* Existing Values Pills */}
                 <div className="mb-4 flex flex-wrap gap-2">
-                  {attr.values.length === 0 ? (
+                  {attrValues.length === 0 ? (
                     <span className="text-xs text-stone-400">هنوز مقداری برای این ویژگی ثبت نشده است.</span>
                   ) : (
-                    attr.values.map((val) => (
+                    attrValues.map((val) => (
                       <span
                         key={val.id}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-800"

@@ -1,4 +1,5 @@
 export * from './shipping';
+export * from './sizing';
 
 export const BRAND_CONFIG = {
   name: 'حجاب‌سرای چارقد',

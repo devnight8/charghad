@@ -230,11 +230,11 @@ export function BulkStockTab({
     setSaving(true);
     try {
       const items = dirtyIds.map((id) => {
-        const orig = variants.find((v) => v.id === id)!;
+        const orig = variants.find((v) => v.id === id);
         return {
           id,
           price: edits[id].price,
-          compareAtPrice: orig.compareAtPrice ?? null,
+          compareAtPrice: orig?.compareAtPrice ?? null,
           stock: edits[id].stock,
         };
       });
@@ -516,7 +516,7 @@ export function BulkStockTab({
                         onChange={(e) =>
                           setEdits((prev) => ({
                             ...prev,
-                            [v.id]: { price: priceVal, stock: Math.max(0, Number(e.target.value)) },
+                            [v.id]: { price: priceVal, stock: Math.max(0, Number(e.target.value) || 0) },
                           }))
                         }
                         className={`w-20 rounded-lg border px-2.5 py-1.5 text-center font-bold tabular-nums outline-none focus:border-[var(--brand-primary)] ${
@@ -837,7 +837,7 @@ export function AdminTicketsTab({ tickets, apiBase, token, onRefresh }: TicketsT
             </div>
 
             <div className="mb-3 max-h-48 space-y-2 overflow-y-auto rounded-xl bg-gray-50 p-3">
-              {t.messages.map((m) => (
+              {(Array.isArray(t.messages) ? t.messages : []).map((m) => (
                 <div
                   key={m.id}
                   className={`rounded-xl p-2.5 text-xs ${
@@ -1069,22 +1069,38 @@ export function AdminSystemTab({
   };
 
   const deleteRedirect = async (id: string) => {
-    await fetch(`${apiBase}/admin/redirects/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    toast.success('ریدایرکت حذف شد.');
-    onRefresh();
+    try {
+      const res = await fetch(`${apiBase}/admin/redirects/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'حذف ریدایرکت انجام نشد.');
+        return;
+      }
+      toast.success('ریدایرکت حذف شد.');
+      onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام حذف ریدایرکت.');
+    }
   };
 
   const retryParsik = async (orderId: string) => {
-    const res = await fetch(`${apiBase}/admin/parsik-sync/${orderId}/retry`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik-sync/${orderId}/retry`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'ارسال مجدد به پارسیک ناموفق بود.');
+        return;
+      }
       toast.success('سفارش در صف ارسال مجدد به پارسیک حساب قرار گرفت.');
       onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام ارسال مجدد به پارسیک.');
     }
   };
 

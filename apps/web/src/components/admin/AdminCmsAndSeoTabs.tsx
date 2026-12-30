@@ -476,12 +476,21 @@ export function AdminSeoStudioTab({
   };
 
   const deleteRedirect = async (id: string) => {
-    await fetch(`${apiBase}/admin/redirects/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: 'Bearer ' + token },
-    });
-    toast.success('ریدایرکت حذف شد.');
-    onRefresh();
+    try {
+      const res = await fetch(`${apiBase}/admin/redirects/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'حذف ریدایرکت انجام نشد.');
+        return;
+      }
+      toast.success('ریدایرکت حذف شد.');
+      onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام حذف ریدایرکت.');
+    }
   };
 
   return (
@@ -1843,12 +1852,22 @@ export function AdminMagazineCmsTab({
   };
 
   const handleDelete = async (id: string) => {
-    await fetch(`${apiBase}/admin/posts/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: 'Bearer ' + token },
-    });
-    toast.success('مقاله حذف شد.');
-    onRefresh();
+    if (!window.confirm('آیا از حذف این مقاله مطمئن هستید؟ این عملیات قابل بازگشت نیست.')) return;
+    try {
+      const res = await fetch(`${apiBase}/admin/posts/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'حذف مقاله انجام نشد.');
+        return;
+      }
+      toast.success('مقاله حذف شد.');
+      onRefresh();
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام حذف مقاله.');
+    }
   };
 
   return (

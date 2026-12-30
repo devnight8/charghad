@@ -86,8 +86,8 @@ const REFRESH_OPTIONS = [
 function buildParsikForm(initial: Partial<ParsikSettingsValue>): ParsikSettingsValue {
   return {
     enabled: Boolean(initial.enabled),
-    baseUrl: initial.baseUrl || 'http://shop.zomorodonline.ir/api/',
-    token: initial.token || '',
+    baseUrl: String(initial.baseUrl ?? '').trim() || 'http://shop.zomorodonline.ir/api/',
+    token: typeof initial.token === 'string' ? initial.token : String(initial.token ?? ''),
     variantRequestTimeout: Number(initial.variantRequestTimeout) || 15,
     priceSymbolSite: initial.priceSymbolSite === 'rial' ? 'rial' : 'toman',
     priceUnit: initial.priceUnit === 'toman' ? 'toman' : 'rial',
@@ -105,13 +105,13 @@ function buildParsikForm(initial: Partial<ParsikSettingsValue>): ParsikSettingsV
     defaultPostStatus: initial.defaultPostStatus === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
     invoiceEnabled: Boolean(initial.invoiceEnabled),
     autoPushOrder: initial.autoPushOrder !== false,
-    bankAccount: initial.bankAccount || '',
+    bankAccount: typeof initial.bankAccount === 'string' ? initial.bankAccount : String(initial.bankAccount ?? ''),
     settlementType: typeof initial.settlementType === 'number' ? initial.settlementType : 0,
-    shippingProductId: initial.shippingProductId || '',
+    shippingProductId: typeof initial.shippingProductId === 'string' ? initial.shippingProductId : String(initial.shippingProductId ?? ''),
     orderCustomerType: initial.orderCustomerType === 'per_customer' ? 'per_customer' : 'default',
-    defaultCustomerCode: initial.defaultCustomerCode || '',
+    defaultCustomerCode: typeof initial.defaultCustomerCode === 'string' ? initial.defaultCustomerCode : String(initial.defaultCustomerCode ?? ''),
     showCustomerBilling: initial.showCustomerBilling !== false,
-    billingMenuTitle: initial.billingMenuTitle || 'صورتحساب نرم‌افزار',
+    billingMenuTitle: typeof initial.billingMenuTitle === 'string' && initial.billingMenuTitle.trim() ? initial.billingMenuTitle : 'صورتحساب نرم‌افزار',
     productRefreshInterval:
       initial.productRefreshInterval != null && String(initial.productRefreshInterval) !== ''
         ? String(initial.productRefreshInterval)
@@ -185,12 +185,12 @@ export function AdminParsikTab({
           key: 'parsik',
           value: {
             ...form,
-            baseUrl: form.baseUrl.trim(),
-            token: form.token.trim(),
-            defaultCustomerCode: form.defaultCustomerCode.trim(),
-            bankAccount: form.bankAccount.trim(),
-            shippingProductId: form.shippingProductId.trim(),
-            billingMenuTitle: form.billingMenuTitle.trim() || 'صورتحساب نرم‌افزار',
+            baseUrl: String(form.baseUrl ?? '').trim(),
+            token: String(form.token ?? '').trim(),
+            defaultCustomerCode: String(form.defaultCustomerCode ?? '').trim(),
+            bankAccount: String(form.bankAccount ?? '').trim(),
+            shippingProductId: String(form.shippingProductId ?? '').trim(),
+            billingMenuTitle: String(form.billingMenuTitle ?? '').trim() || 'صورتحساب نرم‌افزار',
             variantRequestTimeout: Math.min(120, Math.max(10, Number(form.variantRequestTimeout) || 15)),
           },
         }),

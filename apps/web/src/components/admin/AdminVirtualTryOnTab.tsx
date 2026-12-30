@@ -31,16 +31,16 @@ function buildForm(raw?: Partial<VirtualTryOnAdminValue> | null): VirtualTryOnAd
     enabled: raw?.enabled === true,
     mode: 'ai',
     provider,
-    apiKey: raw?.apiKey ?? '',
-    mageModel: raw?.mageModel?.trim() || 'flux2-dev',
+    apiKey: typeof raw?.apiKey === 'string' ? raw.apiKey : '',
+    mageModel: (typeof raw?.mageModel === 'string' ? raw.mageModel.trim() : '') || 'flux2-dev',
     magePrompt:
-      raw?.magePrompt?.trim() ||
+      (typeof raw?.magePrompt === 'string' ? raw.magePrompt.trim() : '') ||
       'Keep the exact person, face, pose, and background from the first image. Dress the person realistically in the exact modest garment (chador/abaya/hijab) from the second image with natural fabric drape, lighting, and folds.',
     dailyLimit: typeof raw?.dailyLimit === 'number' && Number.isFinite(raw.dailyLimit) ? raw.dailyLimit : 5,
     requireLogin: raw?.requireLogin !== false,
-    buttonLabel: raw?.buttonLabel?.trim() || 'پرو مجازی',
+    buttonLabel: (typeof raw?.buttonLabel === 'string' ? raw.buttonLabel.trim() : '') || 'پرو مجازی',
     privacyNote:
-      raw?.privacyNote?.trim() ||
+      (typeof raw?.privacyNote === 'string' ? raw.privacyNote.trim() : '') ||
       'تصویر شما کاملاً محفوظ است، روی سرور ذخیره نمی‌شود و بلافاصله بعد از پرو حذف می‌گردد.',
     allowedCategorySlugs: Array.isArray(raw?.allowedCategorySlugs)
       ? raw.allowedCategorySlugs.filter((s): s is string => typeof s === 'string')
@@ -105,7 +105,7 @@ export function AdminVirtualTryOnTab({
           key: 'virtualTryOn',
           value: {
             ...form,
-            apiKey: form.apiKey.trim(),
+            apiKey: String(form.apiKey ?? '').trim(),
             dailyLimit: Math.max(0, Number(form.dailyLimit) || 0),
           },
         }),

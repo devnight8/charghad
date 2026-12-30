@@ -147,6 +147,12 @@ function actorKeyOf(log: AuditLogEntry): string {
   return (log.actorPhone || log.actorName || 'system').trim();
 }
 
+function formatAuditDate(value?: string | null): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('fa-IR');
+}
+
 export function AdminAuditLogsTab({
   logs,
   onRefresh,
@@ -197,7 +203,7 @@ export function AdminAuditLogsTab({
       if (cat === 'danger' || cat === 'security') danger++;
       if ((l.actorRole || '').toUpperCase() === 'STAFF') staffOps++;
     }
-    const latest = safeLogs[0]?.createdAt ? new Date(safeLogs[0].createdAt).toLocaleString('fa-IR') : '—';
+    const latest = formatAuditDate(safeLogs[0]?.createdAt);
     return {
       total: safeLogs.length,
       actors: uniqueActors.length,
@@ -262,7 +268,7 @@ export function AdminAuditLogsTab({
   const exportCsv = () => {
     const header = ['تاریخ و ساعت', 'نام انجام‌دهنده', 'شماره موبایل', 'نقش', 'IP', 'نوع عملیات', 'بخش', 'شناسه', 'جزئیات'];
     const rows = filtered.map((l) => [
-      new Date(l.createdAt).toLocaleString('fa-IR'),
+      formatAuditDate(l.createdAt),
       l.actorName || '—',
       l.actorPhone || 'سیستم',
       getRoleMeta(l.actorRole).label,
@@ -468,7 +474,7 @@ export function AdminAuditLogsTab({
                   return (
                     <tr key={log.id} className="transition hover:bg-stone-50/70">
                       <td className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold text-stone-500">
-                        {new Date(log.createdAt).toLocaleString('fa-IR')}
+                        {formatAuditDate(log.createdAt)}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-1">

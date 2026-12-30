@@ -1361,7 +1361,7 @@ export function AdminSystemTab({
             مدیریت ریدایرکت‌های سئو (۳۰۱ تا ۴۱۰)
           </h3>
           <a
-            href="/admin?tab=seo-studio"
+            href="/admin?tab=seo-studio&seoTab=audit"
             className="text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
           >
             گزارش ۴۰۴ در سئو ←

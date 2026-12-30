@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
 import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
@@ -26,6 +26,7 @@ import {
   GripVertical,
   Link2,
   Loader2,
+  MapPin,
   Plus,
   RefreshCw,
   Save,
@@ -305,6 +306,90 @@ export function AdminSeoStudioTab({
   const [toPath, setToPath] = useState('');
   const [statusCode, setStatusCode] = useState('301');
 
+  // Sub-tab navigation (persisted in ?seoTab=... + lazy mount for heavy tabs)
+  type SeoSubTab = 'general' | 'templates' | 'local' | 'canonicals' | 'redirects' | 'audit';
+  const VALID_SEO_SUB_TABS: SeoSubTab[] = ['general', 'templates', 'local', 'canonicals', 'redirects', 'audit'];
+  const [seoSubTab, setSeoSubTab] = useState<SeoSubTab>('general');
+  const [visitedSeoTabs, setVisitedSeoTabs] = useState<Set<SeoSubTab>>(() => new Set<SeoSubTab>(['general']));
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('seoTab') as SeoSubTab | null;
+      if (raw && VALID_SEO_SUB_TABS.includes(raw)) {
+        setSeoSubTab(raw);
+        setVisitedSeoTabs((prev) => {
+          if (prev.has(raw)) return prev;
+          const next = new Set(prev);
+          next.add(raw);
+          return next;
+        });
+      }
+    } catch {
+      // ignore URL parsing issues
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const switchSeoSubTab = useCallback((nextTab: SeoSubTab) => {
+    setSeoSubTab(nextTab);
+    setVisitedSeoTabs((prev) => {
+      if (prev.has(nextTab)) return prev;
+      const next = new Set(prev);
+      next.add(nextTab);
+      return next;
+    });
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('seoTab', nextTab);
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+
+  const dirtyByTab = useMemo(() => {
+    let saved: Record<string, unknown> = {};
+    try {
+      saved = JSON.parse(savedSeoSnapshot) as Record<string, unknown>;
+    } catch {
+      saved = {};
+    }
+    const generalDirty =
+      siteTitle !== saved.siteTitle ||
+      titleTemplate !== saved.titleTemplate ||
+      metaDescription !== saved.metaDescription ||
+      gscCode !== saved.gscCode ||
+      gaId !== saved.gaId ||
+      ogImage !== saved.ogImage ||
+      robotsTxt !== saved.robotsTxt ||
+      siteWideNoIndex !== saved.siteWideNoIndex;
+    const templatesDirty = JSON.stringify(seoTemplates) !== JSON.stringify(saved.templates);
+    const localDirty = JSON.stringify(localBusiness) !== JSON.stringify(saved.localBusiness);
+    const canonicalsDirty = JSON.stringify(canonicalSettings) !== JSON.stringify(saved.canonical);
+    return { general: generalDirty, templates: templatesDirty, local: localDirty, canonicals: canonicalsDirty };
+  }, [
+    savedSeoSnapshot,
+    siteTitle,
+    titleTemplate,
+    metaDescription,
+    gscCode,
+    gaId,
+    ogImage,
+    robotsTxt,
+    siteWideNoIndex,
+    seoTemplates,
+    localBusiness,
+    canonicalSettings,
+  ]);
+
+  const dirtyTabLabels = [
+    dirtyByTab.general ? 'عمومی و گوگل' : null,
+    dirtyByTab.templates ? 'الگوهای خودکار' : null,
+    dirtyByTab.local ? 'سئوی محلی' : null,
+    dirtyByTab.canonicals ? 'کنونیکال محصولات' : null,
+  ].filter(Boolean) as string[];
+
   useEffect(() => {
     if (settingsStatus !== 'ready') return;
     // Never overwrite unsaved user edits during background revalidation once hydrated
@@ -536,6 +621,65 @@ export function AdminSeoStudioTab({
         </div>
       )}
 
+      {/* 6-Tab Navigation Bar for SEO Studio */}
+      <nav
+        aria-label="بخش‌های سئو و متاتگ‌ها"
+        className="flex items-center gap-1.5 overflow-x-auto rounded-3xl border border-stone-200/90 bg-white p-2 shadow-2xs"
+      >
+        {([
+          { id: 'general' as SeoSubTab, label: 'عمومی و گوگل', icon: Globe, dirty: dirtyByTab.general, warnNoIndex: settingsReady && siteWideNoIndex },
+          { id: 'templates' as SeoSubTab, label: 'الگوهای خودکار', icon: Sliders, dirty: dirtyByTab.templates },
+          { id: 'local' as SeoSubTab, label: 'سئوی محلی', icon: MapPin, dirty: dirtyByTab.local },
+          { id: 'canonicals' as SeoSubTab, label: 'کنونیکال محصولات', icon: FolderTree, dirty: dirtyByTab.canonicals },
+          { id: 'redirects' as SeoSubTab, label: 'ریدایرکت‌ها', icon: Link2, count: redirects.length },
+          { id: 'audit' as SeoSubTab, label: 'بررسی و ویرایش گروهی', icon: Search },
+        ]).map((tab) => {
+          const Icon = tab.icon;
+          const active = seoSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => switchSeoSubTab(tab.id)}
+              className={`relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl px-3.5 py-2 text-xs font-bold transition ${
+                active
+                  ? 'bg-[var(--brand-primary)] text-white shadow-sm shadow-pink-500/20'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums leading-none ${
+                    active ? 'bg-white/25 text-white' : 'bg-stone-100 text-stone-700'
+                  }`}
+                >
+                  {tab.count.toLocaleString('fa-IR')}
+                </span>
+              )}
+              {tab.warnNoIndex && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
+                    active ? 'bg-amber-300 text-amber-950' : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  noindex
+                </span>
+              )}
+              {settingsReady && tab.dirty && (
+                <span
+                  title="تغییر ذخیره‌نشده در این تب"
+                  className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-amber-200' : 'bg-amber-500'}`}
+                />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* TAB 1: General & Google (Sitemap/Robots strip + Global SEO Form) */}
+      <div className={seoSubTab === 'general' ? 'space-y-6' : 'hidden'}>
       {/* Live Sitemap & Robots Status Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-xs">
         <div className="flex items-center gap-2 font-bold text-emerald-900">
@@ -759,8 +903,10 @@ export function AdminSeoStudioTab({
           </div>
         </div>
       </form>
+      </div>
 
-      {/* Redirects & HTTP Status Manager (301 / 302 / 307 / 308 / 410) */}
+      {/* TAB 5: Redirects & HTTP Status Manager (301 / 302 / 307 / 308 / 410) */}
+      <div className={seoSubTab === 'redirects' ? '' : 'hidden'}>
       <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">
           <Link2 className="h-4 w-4 text-[var(--brand-primary)]" />
@@ -861,53 +1007,72 @@ export function AdminSeoStudioTab({
           )}
         </div>
       </div>
+      </div>
 
-      {/* Global Prefix/Suffix Templates for Products, Categories & Tags */}
-      <AdminSeoTemplatesSection
-        templates={seoTemplates ?? DEFAULT_SEO_TEMPLATES}
-        titleTemplate={titleTemplate}
-        saving={saving}
-        onChange={setSeoTemplates}
-        onSave={() => void persistSeo()}
-      />
+      {/* TAB 2: Global Prefix/Suffix Templates for Products, Categories & Tags */}
+      <div className={seoSubTab === 'templates' ? '' : 'hidden'}>
+        <AdminSeoTemplatesSection
+          templates={seoTemplates ?? DEFAULT_SEO_TEMPLATES}
+          titleTemplate={titleTemplate}
+          saving={saving}
+          onChange={setSeoTemplates}
+          onSave={() => void persistSeo()}
+        />
+      </div>
 
-      {/* Local SEO (ClothingStore / LocalBusiness Schema) */}
-      <AdminLocalSeoSection
-        value={localBusiness}
-        saving={saving}
-        onChange={setLocalBusiness}
-        onSave={() => void persistSeo()}
-      />
+      {/* TAB 3: Local SEO (ClothingStore / LocalBusiness Schema) */}
+      <div className={seoSubTab === 'local' ? '' : 'hidden'}>
+        <AdminLocalSeoSection
+          value={localBusiness}
+          saving={saving}
+          onChange={setLocalBusiness}
+          onSave={() => void persistSeo()}
+        />
+      </div>
 
-      {/* Product Canonicals (Manual, Bulk & Auto-Grouping) */}
-      <AdminSeoCanonicalsSection
-        apiBase={apiBase}
-        token={token}
-        value={canonicalSettings}
-        saving={saving}
-        onChange={setCanonicalSettings}
-        onSave={(override) => void persistSeo(undefined, override)}
-      />
+      {/* TAB 4: Product Canonicals (Lazy-mounted on first visit) */}
+      {visitedSeoTabs.has('canonicals') && (
+        <div className={seoSubTab === 'canonicals' ? '' : 'hidden'}>
+          <AdminSeoCanonicalsSection
+            apiBase={apiBase}
+            token={token}
+            value={canonicalSettings}
+            saving={saving}
+            onChange={setCanonicalSettings}
+            onSave={(override) => void persistSeo(undefined, override)}
+          />
+        </div>
+      )}
 
-      {/* SEO Audit, Bulk Meta/Alt Editor & 404 Tracker */}
-      <AdminSeoAuditSuite
-        apiBase={apiBase}
-        token={token}
-        onRedirectsChanged={onRefresh}
-        seoTemplates={seoTemplates}
-        titleTemplate={titleTemplate}
-      />
+      {/* TAB 6: SEO Audit, Bulk Meta/Alt Editor & 404 Tracker (Lazy-mounted on first visit) */}
+      {visitedSeoTabs.has('audit') && (
+        <div className={seoSubTab === 'audit' ? '' : 'hidden'}>
+          <AdminSeoAuditSuite
+            apiBase={apiBase}
+            token={token}
+            onRedirectsChanged={onRefresh}
+            seoTemplates={seoTemplates}
+            titleTemplate={titleTemplate}
+          />
+        </div>
+      )}
 
-      {/* Unified Sticky Save Bar for ALL SEO sections */}
-      <AdminStickySaveBar
-        saving={saving}
-        disabled={!settingsReady}
-        isDirty={settingsReady ? isSeoDirty : false}
-        label="ذخیره همه تنظیمات سئو"
-        dirtyLabel="تغییرات سئو ذخیره‌نشده دارید (متا، الگو، محلی یا کنونیکال)"
-        cleanLabel={settingsReady ? 'همه تنظیمات سئو ذخیره شده‌اند' : 'در حال همگام‌سازی با سرور...'}
-        onSave={() => void persistSeo()}
-      />
+      {/* Unified Sticky Save Bar for ALL SEO settings tabs (hidden on audit tab which has its own save bar) */}
+      {seoSubTab !== 'audit' && (seoSubTab !== 'redirects' || isSeoDirty) && (
+        <AdminStickySaveBar
+          saving={saving}
+          disabled={!settingsReady}
+          isDirty={settingsReady ? isSeoDirty : false}
+          label="ذخیره همه تنظیمات سئو"
+          dirtyLabel={
+            dirtyTabLabels.length > 0
+              ? `تغییرات ذخیره‌نشده در: ${dirtyTabLabels.join('، ')}`
+              : 'تغییرات سئو ذخیره‌نشده دارید'
+          }
+          cleanLabel={settingsReady ? 'همه تنظیمات سئو ذخیره شده‌اند' : 'در حال همگام‌سازی با سرور...'}
+          onSave={() => void persistSeo()}
+        />
+      )}
     </div>
   );
 }

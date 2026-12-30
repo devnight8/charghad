@@ -58,9 +58,9 @@ const nextConfig: NextConfig = {
       { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
       { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
       {
-        key: 'Content-Security-Policy-Report-Only',
+        key: 'Content-Security-Policy',
         value:
-          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://trustseal.enamad.ir https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://api-v2.charghadhejab.com https://charghadhejab.com https://www.google-analytics.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://trustseal.enamad.ir https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://api-v2.charghadhejab.com https://charghadhejab.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://trustseal.enamad.ir; form-action 'self' https://api-v2.charghadhejab.com https://sepehr.shaparak.ir https://mabna.shaparak.ir; frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
       },
       ...(process.env.NEXT_PUBLIC_PREVIEW === 'true'
         ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]

@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AdminDbAndBackupPanel } from '@/components/admin/AdminDbAndBackupPanel';
 
 type SubTab = 'loyalty' | 'sms-logs' | 'health';
 
@@ -1018,6 +1019,13 @@ export function AdminGrowthSystemTab({
               {loadingHealth ? 'در حال دریافت وضعیت سلامت سرور...' : 'برای دریافت اطلاعات روی «بررسی مجدد» کلیک کنید.'}
             </div>
           )}
+
+          <AdminDbAndBackupPanel
+            apiBase={apiBase}
+            token={token}
+            isAdmin={isAdmin}
+            onAfterChange={() => void fetchHealth()}
+          />
         </section>
       )}
     </div>

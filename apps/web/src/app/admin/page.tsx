@@ -2045,11 +2045,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const navGroups: Array<{
     key: string;
     title: string;
+    icon: React.ReactNode;
     items: Array<{ id: AdminTab; label: string; keywords?: string; icon: React.ReactNode; badge?: number; isAlert?: boolean }>;
   }> = [
     {
       key: 'sales',
       title: 'فروش و مشتریان',
+      icon: <ShoppingBag className="h-4 w-4" />,
       items: [
         { id: 'overview', label: 'داشبورد و مالی', keywords: 'آمار گزارش سود کارت به کارت رسید اکسل', icon: <LayoutDashboard className="h-4 w-4" /> },
         { id: 'orders', label: 'سفارش‌ها و چاپ', keywords: 'فاکتور برچسب پستی رهگیری گروهی', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders, isAlert: true },
@@ -2062,6 +2064,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'catalog',
       title: 'فروشگاه و انبار',
+      icon: <Package className="h-4 w-4" />,
       items: [
         { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
         { id: 'categories-seo', label: 'دسته‌بندی‌ها', keywords: 'زیردسته محتوا faq سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
@@ -2074,6 +2077,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'growth',
       title: 'رشد، تخفیف و سئو',
+      icon: <TrendingUp className="h-4 w-4" />,
       items: [
         { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Ticket className="h-4 w-4" /> },
         { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات sitemap robots meta ریدایرکت 404 410 کنونیکال', icon: <Globe className="h-4 w-4" /> },
@@ -2082,6 +2086,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'magazine',
       title: 'مجله و مقالات',
+      icon: <BookOpen className="h-4 w-4" />,
       items: [
         { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته محتوا مقاله سئو', icon: <BookOpen className="h-4 w-4" /> },
       ],
@@ -2089,6 +2094,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'appearance',
       title: 'ظاهر و ویترین سایت',
+      icon: <Palette className="h-4 w-4" />,
       items: [
         { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا مگامنو مگا منو', icon: <Menu className="h-4 w-4" /> },
         { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام اینماد', icon: <PanelBottom className="h-4 w-4" /> },
@@ -2101,6 +2107,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'media',
       title: 'رسانه و فایل‌ها',
+      icon: <ImageIcon className="h-4 w-4" />,
       items: [
         { id: 'media', label: 'کتابخانه رسانه', keywords: 'عکس تصویر آپلود بهینه‌سازی webp', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'videos', label: 'ویدیوهای مشتری', keywords: 'تجربه ویدیو', icon: <Video className="h-4 w-4" /> },
@@ -2109,6 +2116,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'integrations',
       title: 'درگاه‌ها و اتصال‌ها',
+      icon: <Link2 className="h-4 w-4" />,
       items: [
         { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
         { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو هشدار تلگرام بله', icon: <MessageSquare className="h-4 w-4" /> },
@@ -2119,6 +2127,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     {
       key: 'settings',
       title: 'تنظیمات و امنیت',
+      icon: <Settings className="h-4 w-4" />,
       items: [
         { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو فاوآیکون', icon: <Sliders className="h-4 w-4" /> },
         { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس پیک رایگان', icon: <Truck className="h-4 w-4" /> },
@@ -2270,13 +2279,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 onClick={() =>
                   setOpenNavGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
                 }
-                className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${
                   darkMode
                     ? 'text-stone-400 hover:bg-white/5 hover:text-stone-200'
                     : 'text-stone-500 hover:bg-stone-100/80 hover:text-stone-800'
                 }`}
               >
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2.5">
+                  <span className={`shrink-0 ${darkMode ? 'text-stone-500' : 'text-stone-400'}`}>
+                    {group.icon}
+                  </span>
                   <span>{group.title}</span>
                   {!isGroupOpen && alertSum > 0 && (
                     <span className="rounded-full bg-[var(--brand-primary)] px-1.5 py-0.5 text-[9px] font-black text-white">

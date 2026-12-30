@@ -6,7 +6,7 @@ import { useSiteConfig } from '@/context/SiteConfigContext';
 export type LoaderVariant = 'home' | 'catalog' | 'product' | 'article' | 'admin' | 'account';
 
 function detectVariant(pathname: string): LoaderVariant {
-  if (pathname === '/' || pathname === '/v2') return 'home';
+  if (pathname === '/') return 'home';
   if (pathname.startsWith('/admin')) return 'admin';
   if (pathname.startsWith('/product/')) return 'product';
   if (pathname.startsWith('/mag/')) return 'article';

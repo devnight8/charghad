@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { fetchSiteSeo } from '@/lib/site-seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
-const DEFAULT_DISALLOW = ['/admin', '/my-account', '/checkout', '/cart', '/track-order', '/wishlist', '/retry', '/v2'];
+const DEFAULT_DISALLOW = ['/admin', '/my-account', '/checkout', '/cart', '/track-order', '/wishlist', '/retry'];
 
 type RobotRuleGroup = {
   userAgent: string[];

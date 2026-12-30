@@ -98,7 +98,6 @@ function PageContentForm({ page, saved, apiBase, token, onSaved }: {
           {page === 'home' ? 'ویرایش صفحهٔ اصلی' : `ویرایش صفحهٔ ${PAGE_CONTENT[page].name}`}
         </h2>
         <div className="flex flex-wrap gap-3 text-sm font-bold text-pink-700">
-          {page === 'home' && <Link prefetch={false} href="/v2" className="hover:underline">مشاهدهٔ نسخهٔ مدرن</Link>}
           <Link prefetch={false} href={pageContentHref(page)} className="inline-flex items-center gap-1.5 hover:underline">
             <ExternalLink aria-hidden="true" className="h-4 w-4" />
             مشاهدهٔ صفحه

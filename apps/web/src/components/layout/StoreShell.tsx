@@ -13,7 +13,6 @@ import { NavigationProgress } from './NavigationProgress';
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isV2 = pathname.startsWith('/v2');
   const isAdmin = pathname.startsWith('/admin');
 
   const toaster = (
@@ -39,18 +38,6 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       <MotionRoot>
         <NavigationProgress />
         <main className="flex-1">{children}</main>
-        {toaster}
-      </MotionRoot>
-    );
-  }
-
-  if (isV2) {
-    return (
-      <MotionRoot>
-        <NavigationProgress />
-        <StorefrontAdminToolbar />
-        <main className="flex-1 bg-[#FAFAF9] text-[#0C0A09]">{children}</main>
-        <CartDrawer />
         {toaster}
       </MotionRoot>
     );

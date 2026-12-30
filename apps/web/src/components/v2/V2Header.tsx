@@ -3,7 +3,6 @@
 import { fetchLiveProducts } from '@/lib/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
@@ -28,9 +27,7 @@ import { MegaMenu } from './MegaMenu';
 import { useMegaCategories } from './useMegaCategories';
 
 export function V2Header() {
-  const pathname = usePathname();
-  const isV2 = pathname.startsWith('/v2');
-  const homeHref = isV2 ? '/v2' : '/';
+  const homeHref = '/';
   const { totalQuantity, openDrawer } = useCart();
   const { user, isAuthenticated } = useAuth();
   const accountName =

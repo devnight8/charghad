@@ -34,6 +34,9 @@ const nextConfig: NextConfig = {
       { source: '/checkout-2', destination: '/checkout', permanent: true },
       { source: '/my-account-2', destination: '/my-account', permanent: true },
       { source: '/blog/:slug', destination: '/mag/:slug', permanent: true },
+      // Retired /v2 preview route — permanent 301 to homepage
+      { source: '/v2', destination: '/', statusCode: 301 },
+      { source: '/v2/:path*', destination: '/', statusCode: 301 },
     ];
   },
   async rewrites() {

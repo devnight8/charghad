@@ -24,10 +24,6 @@ const SECTION_LINKS: Record<string, { tab: string; label: string }[]> = {
     { tab: 'banners', label: 'بنرهای صفحهٔ اصلی' },
     { tab: 'videos', label: 'ویدیوهای مشتریان' },
   ],
-  '/v2': [
-    { tab: 'banners', label: 'بنرهای صفحهٔ اصلی' },
-    { tab: 'videos', label: 'ویدیوهای مشتریان' },
-  ],
   '/mag': [{ tab: 'magazine-cms', label: 'مدیریت مقاله‌ها' }],
   '/shop': [
     { tab: 'products', label: 'مدیریت محصولات' },

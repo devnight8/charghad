@@ -407,7 +407,7 @@ export function CustomerLogin({
                 setUserPickedMethod(true);
                 setAuthMethod('otp');
               }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                 authMethod === 'otp'
                   ? 'bg-white text-stone-900 shadow-sm'
                   : 'text-stone-500 hover:text-stone-800'
@@ -422,7 +422,7 @@ export function CustomerLogin({
                 setUserPickedMethod(true);
                 setAuthMethod('password');
               }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                 authMethod === 'password'
                   ? 'bg-white text-stone-900 shadow-sm'
                   : 'text-stone-500 hover:text-stone-800'
@@ -625,7 +625,6 @@ export function CustomerLogin({
                   maxLength={14}
                   placeholder={phonePlaceholder}
                   autoComplete="tel"
-                  autoFocus={!modal}
                   value={phone}
                   onBlur={() => setPhoneTouched(true)}
                   onChange={(e) => handlePhoneChange(e.target.value)}

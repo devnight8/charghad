@@ -1214,14 +1214,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   if (!canAccessAdmin) {
     if (process.env.NEXT_PUBLIC_PREVIEW === 'true') return <CustomerLogin managerOnly />;
     return (
-      <div className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-[#FAFAF9] to-pink-50/40 px-4 py-16">
-        <div className="w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-xl shadow-stone-200/50">
+      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-[#FAFAF9] to-pink-50/40 px-4 py-12 sm:py-16">
+        <div className="w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-6 text-center shadow-xl shadow-stone-200/50 sm:p-8">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--brand-primary)] to-pink-600 text-white shadow-lg shadow-pink-500/25">
             <ShieldAlert className="h-8 w-8" />
           </div>
           <h1 className="mb-2 text-xl font-black text-stone-900">دسترسی ویژه مدیران چارقد</h1>
           <p className="mb-6 text-xs leading-6 text-stone-500">
-            برای ورود به پنل مدیریت فروشگاه، ابتدا با حساب کاربری مدیر (مثال: <b className="font-mono text-stone-700" dir="ltr">09123456789</b>) وارد شوید.
+            برای ورود به پنل مدیریت فروشگاه، ابتدا با حساب کاربری مدیر (مثال: <bdi dir="ltr" className="font-bold tabular-nums text-stone-700">۰۹۱۲۳۴۵۶۷۸۹</bdi>) وارد شوید.
           </p>
           <Link
             href="/my-account"

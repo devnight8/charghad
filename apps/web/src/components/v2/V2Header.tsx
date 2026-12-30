@@ -284,7 +284,7 @@ export function V2Header() {
                   href="/wishlist"
                   aria-label={header.wishlistLabel}
                   title={header.wishlistLabel}
-                  className="hidden h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 sm:flex"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 lg:flex"
                   style={{ color: header.textColor }}
                 >
                   <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} />
@@ -296,7 +296,7 @@ export function V2Header() {
                   href="/my-account"
                   aria-label={isAuthenticated ? `${accountLabel} ${accountName ?? ''}` : accountLabel}
                   title={isAuthenticated ? `${accountLabel} - ${accountName ?? ''}` : accountLabel}
-                  className="hidden min-h-9 max-w-56 items-center gap-2 rounded-full border bg-white/80 px-3 transition hover:bg-black/5 sm:flex"
+                  className="hidden min-h-9 max-w-56 items-center gap-2 rounded-full border bg-white/80 px-3 transition hover:bg-black/5 lg:flex"
                   style={{ color: header.textColor, borderColor: header.borderColor }}
                 >
                   {isAuthenticated ? (
@@ -315,7 +315,7 @@ export function V2Header() {
 
               {(header.showWishlist || header.showAccount) && (
                 <span
-                  className="mx-1 hidden h-4 w-px sm:block"
+                  className="mx-1 hidden h-4 w-px lg:block"
                   style={{ backgroundColor: header.borderColor }}
                   aria-hidden="true"
                 />

@@ -13,9 +13,9 @@ import { optimizedMediaUrl } from '@/lib/media-settings';
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const { media } = useSiteConfig();
-  const inStockVariants = product.variants.filter((v) => v.stock > 0);
+  const inStockVariants = product.variants.filter((v) => v.stock > 0 && v.price > 0);
   const sortedVariants = [...product.variants].sort(
-    (a, b) => Number(b.stock > 0) - Number(a.stock > 0),
+    (a, b) => Number(b.stock > 0 && b.price > 0) - Number(a.stock > 0 && a.price > 0),
   );
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
@@ -29,7 +29,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
   const canQuickAdd = inStockVariants.length > 0 || canQuickAddSimple;
 
   const handleQuickAdd = () => {
-    if (selectedVariant && selectedVariant.stock > 0) {
+    if (selectedVariant && selectedVariant.stock > 0 && selectedVariant.price > 0) {
       const variantLabel = selectedVariant.attributes
         .map((a) => `${a.attributeName}: ${a.label}`)
         .join(' | ');

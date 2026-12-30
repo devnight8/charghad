@@ -21,7 +21,7 @@ export function CompleteTheLook({
     .filter(
       (p) =>
         p.id !== mainProduct.id &&
-        (p.variants.some((v) => v.stock > 0) ||
+        (p.variants.some((v) => v.stock > 0 && v.price > 0) ||
           (p.variants.length === 0 && p.totalStock > 0 && p.basePrice > 0)),
     )
     .slice(0, 3);
@@ -32,7 +32,7 @@ export function CompleteTheLook({
 
   const activeSelection = candidates.filter((p) => selectedIds.includes(p.id));
   const bundleTotal = activeSelection.reduce((sum, p) => {
-    const v = p.variants.find((item) => item.stock > 0);
+    const v = p.variants.find((item) => item.stock > 0 && item.price > 0);
     return sum + (v?.price ?? p.basePrice);
   }, 0);
 
@@ -43,7 +43,7 @@ export function CompleteTheLook({
   const handleAddBundle = () => {
     if (activeSelection.length === 0) return;
     for (const p of activeSelection) {
-      const v = p.variants.find((item) => item.stock > 0);
+      const v = p.variants.find((item) => item.stock > 0 && item.price > 0);
       if (v) {
         const variantLabel = v.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
         addItem({

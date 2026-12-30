@@ -88,7 +88,7 @@ export default async function TagPage({
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'خانه', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: 'فروشگاه', item: `${SITE_URL}/shop` },
-      { '@type': 'ListItem', position: 3, name: tag.name, item: `${SITE_URL}/tag/${tag.slug}` },
+      { '@type': 'ListItem', position: 3, name: tag.name, item: `${SITE_URL}/tag/${encodeURIComponent(tag.slug)}` },
     ],
   };
 
@@ -97,7 +97,7 @@ export default async function TagPage({
     '@type': 'CollectionPage',
     name: heading,
     description: tag.seoDescription || `مجموعه محصولات ${tag.name} در حجاب‌سرای چارقد`,
-    url: `${SITE_URL}/tag/${tag.slug}`,
+    url: `${SITE_URL}/tag/${encodeURIComponent(tag.slug)}`,
   };
 
   const validFaqs = Array.isArray(tag.seoFaqs)

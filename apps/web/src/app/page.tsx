@@ -44,7 +44,12 @@ export default async function HomePage() {
   ]);
 
   const general = settings?.general ?? {};
-  const phone = typeof general.phone === 'string' && general.phone.trim() ? general.phone.trim() : undefined;
+  const phone =
+    typeof general.phonePrimary === 'string' && general.phonePrimary.trim()
+      ? general.phonePrimary.trim()
+      : typeof general.phone === 'string' && general.phone.trim()
+        ? general.phone.trim()
+        : undefined;
   const logoRaw = typeof general.logoUrl === 'string' && general.logoUrl.trim() ? general.logoUrl.trim() : '/images/logo.png';
   const logoUrl = /^https?:\/\//i.test(logoRaw) ? logoRaw : `${SITE_URL}${logoRaw.startsWith('/') ? '' : '/'}${logoRaw}`;
   const siteName =

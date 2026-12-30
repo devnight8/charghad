@@ -33,19 +33,28 @@ function stripHtmlForSeo(input?: string | null): string {
     .trim();
 }
 
+function safeDecodeSlug(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const decodedSlug = safeDecodeSlug(slug);
   const [product, seo, directory] = await Promise.all([
-    loadProduct(decodeURIComponent(slug)),
+    loadProduct(decodedSlug),
     fetchSiteSeo(),
     fetchProductDirectory(),
   ]);
   if (!product) {
-    return { title: 'محصول یافت نشد' };
+    return { title: 'محصول یافت نشد', robots: { index: false, follow: false } };
   }
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);
   const resolvedCanonical = resolveProductCanonical(product.slug, directory, canonicalSettings, SITE_URL);
@@ -91,7 +100,7 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const decodedSlug = decodeURIComponent(slug);
+  const decodedSlug = safeDecodeSlug(slug);
   const [product, allArticles, seo, directory] = await Promise.all([
     loadProduct(decodedSlug),
     fetchMagazineArticles().catch(() => []),
@@ -125,8 +134,12 @@ export default async function ProductPage({
           '@type': 'VideoObject',
           name: `ویدئوی بررسی ${product.title}`,
           description: stripHtmlForSeo(product.shortDescription) || `مشاهده جزئیات و ریزش پارچه ${product.title}`,
-          thumbnailUrl: /^https?:\/\//i.test(product.imageUrl) ? product.imageUrl : `${SITE_URL}${product.imageUrl}`,
-          contentUrl: /^https?:\/\//i.test(product.videoUrl) ? product.videoUrl : `${SITE_URL}${product.videoUrl}`,
+          thumbnailUrl: /^https?:\/\//i.test(product.imageUrl)
+            ? product.imageUrl
+            : `${SITE_URL}${product.imageUrl.startsWith('/') ? '' : '/'}${product.imageUrl}`,
+          contentUrl: /^https?:\/\//i.test(product.videoUrl)
+            ? product.videoUrl
+            : `${SITE_URL}${product.videoUrl.startsWith('/') ? '' : '/'}${product.videoUrl}`,
           uploadDate: '2026-12-01T00:00:00+03:30',
         }
       : null;

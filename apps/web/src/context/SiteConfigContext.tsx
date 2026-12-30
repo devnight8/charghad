@@ -415,7 +415,7 @@ export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
   supportHours: 'پاسخگویی از 9 الی 22',
   trustTitle: 'اعتماد شما افتخار ماست',
   trustLabel: 'نماد اعتماد الکترونیکی',
-  trustDescription: 'پرداخت امن شاپرک و ضمانت تعویض سایز',
+  trustDescription: 'پرداخت امن شاپرک و ضمانت اصالت کالا',
   trustImageUrl: '',
   trustLinkUrl: '',
   trustHtml: '',
@@ -430,7 +430,7 @@ export const DEFAULT_FOOTER_SETTINGS: LiveFooterSettings = {
   socialLinks: [
     { id: 'instagram', name: 'اینستاگرام', url: 'https://instagram.com/charghadhejab', icon: 'Instagram', color: '#E1306C', isActive: true },
     { id: 'telegram', name: 'تلگرام', url: 'https://t.me/charghadhejab', icon: 'Send', color: '#229ED9', isActive: true },
-    { id: 'whatsapp', name: 'واتساپ', url: 'https://wa.me/989162913501', icon: 'MessageCircle', color: '#25D366', isActive: true },
+    { id: 'whatsapp', name: 'واتساپ', url: 'https://wa.me/', icon: 'MessageCircle', color: '#25D366', isActive: false },
     { id: 'eitaa', name: 'ایتا', url: 'https://eitaa.com/charghadhejab', icon: 'Send', color: '#64748B', isActive: true },
     { id: 'rubika', name: 'روبیکا', url: 'https://rubika.ir/charghadhejab', icon: 'Globe', color: '#8B5CF6', isActive: true },
     { id: 'bale', name: 'بله', url: 'https://ble.ir', icon: 'MessageCircle', color: '#2563EB', isActive: true },

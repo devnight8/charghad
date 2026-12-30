@@ -231,7 +231,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     message: string;
   } | null>(null);
   const [couponSubmitting, setCouponSubmitting] = useState(false);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>(addresses[0]?.id || '');
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(
+    () => addresses.find((a) => a.isDefault)?.id || addresses[0]?.id || '',
+  );
   const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
@@ -342,7 +344,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
               : result.message || 'کد تخفیف دیگر قابل استفاده نیست.',
           );
         }
-        setAppliedCoupon(result);
+        setAppliedCoupon({ ...result, subtotal });
         setCouponFeedback({
           type: 'success',
           message: `تخفیف ${formatToman(result.discountAmount)} تومانی با مبلغ سفارش هماهنگ شد.`,

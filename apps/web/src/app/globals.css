@@ -124,7 +124,7 @@
 
 html,
 body {
-  font-family: 'IRANSansX', Tahoma, sans-serif;
+  font-family: var(--site-font-family, 'IRANSansX', Tahoma, sans-serif);
 }
 
 .product-seo-content p {

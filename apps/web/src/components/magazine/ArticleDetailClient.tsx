@@ -214,7 +214,7 @@ export function ArticleDetailClient({
   const inlineProduct = relatedProducts[0];
 
   const handleQuickBuy = (p: StoreProduct) => {
-    const v = p.variants.find((item) => item.stock > 0);
+    const v = p.variants.find((item) => item.stock > 0 && item.price > 0);
     if (!v) return;
     const variantLabel = v.attributes.map((a) => `${a.attributeName}: ${a.label}`).join(' | ');
     addItem({
@@ -228,7 +228,6 @@ export function ArticleDetailClient({
       quantity: 1,
       maxStock: v.stock,
     });
-    toast.success(`«${p.title}» به سبد خرید اضافه شد.`);
   };
 
   const handleShare = () => {
@@ -492,7 +491,9 @@ export function ArticleDetailClient({
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {relatedProducts.slice(0, ux.articleProductsCount).map((p) => {
-                      const v = p.variants.find((item) => item.stock > 0);
+                      const v = p.variants.find((item) => item.stock > 0 && item.price > 0);
+                      const displayPrice = v?.price ?? p.basePrice;
+                      const canBuy = Boolean(v && displayPrice > 0);
                       return (
                         <div key={p.id} className="flex flex-col justify-between rounded-xl border border-stone-200/80 bg-white p-3 shadow-2xs">
                           <Link href={`/product/${p.slug}`} className="flex items-center gap-2.5">
@@ -500,21 +501,23 @@ export function ArticleDetailClient({
                             <div className="min-w-0 flex-1">
                               <div className="line-clamp-2 text-xs font-bold text-[#1C1917] hover:text-brand">{p.title}</div>
                               <div className="mt-1 text-xs font-black text-brand">
-                                {formatToman(v?.price ?? p.basePrice)} تومان
+                                {displayPrice > 0 ? `${formatToman(displayPrice)} تومان` : 'استعلام قیمت'}
                               </div>
                             </div>
                           </Link>
                           <div className="mt-2.5 flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleQuickBuy(p)}
-                              className="flex-1 cursor-pointer rounded-lg bg-[#1C1917] py-1.5 text-[11px] font-bold text-white transition hover:bg-brand"
-                            >
-                              افزودن به سبد
-                            </button>
+                            {canBuy && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuickBuy(p)}
+                                className="flex-1 cursor-pointer rounded-lg bg-[#1C1917] py-1.5 text-[11px] font-bold text-white transition hover:bg-brand"
+                              >
+                                افزودن به سبد
+                              </button>
+                            )}
                             <Link
                               href={`/product/${p.slug}`}
-                              className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-[11px] font-bold text-stone-600 hover:border-brand hover:text-brand"
+                              className={`rounded-lg border border-stone-200 px-2.5 py-1.5 text-center text-[11px] font-bold text-stone-600 hover:border-brand hover:text-brand ${canBuy ? '' : 'flex-1'}`}
                             >
                               مشاهده
                             </Link>

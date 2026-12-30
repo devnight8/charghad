@@ -59,7 +59,7 @@ export default function CartPage() {
           throw new Error(Array.isArray(error.message) ? error.message[0] : error.message || 'کد تخفیف دیگر قابل استفاده نیست.');
         }
         const coupon = await response.json();
-        setAppliedCoupon(coupon);
+        setAppliedCoupon({ ...coupon, subtotal });
         setCouponFeedback({
           type: 'success',
           message: `تخفیف ${formatToman(coupon.discountAmount)} تومانی با مبلغ جدید سبد هماهنگ شد.`,
@@ -167,7 +167,7 @@ export default function CartPage() {
 
             <div className="divide-y divide-line-light">
               {items.map((item) => {
-                const atMaxStock = typeof item.maxStock === 'number' && item.maxStock > 0 && item.quantity >= item.maxStock;
+                const atMaxStock = typeof item.maxStock === 'number' && item.quantity >= item.maxStock;
                 return (
                   <div key={item.key} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
@@ -285,18 +285,18 @@ export default function CartPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 text-stone-500">
                     <Truck className="h-4 w-4 shrink-0 text-stone-400" />
-                    <span className="truncate">ارسال · {rule.title}</span>
+                    <span className="truncate">ارسال · {rule?.title || 'پست پیشتاز'}</span>
                   </span>
                   <span
                     className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
-                      rule.collect
+                      rule?.collect
                         ? 'bg-amber-50 text-amber-700'
                         : !shippingCost
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'text-stone-800 tabular-nums'
                     }`}
                   >
-                    {rule.collect ? 'پس‌کرایه' : !shippingCost ? 'ارسال رایگان' : `${formatToman(shippingCost)} تومان`}
+                    {rule?.collect ? 'پس‌کرایه' : !shippingCost ? 'ارسال رایگان' : `${formatToman(shippingCost)} تومان`}
                   </span>
                 </div>
               </div>

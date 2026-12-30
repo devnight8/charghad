@@ -56,7 +56,7 @@ export function ShopCatalogView({
   const [retry, setRetry] = useState(0);
   const [selectedLength, setSelectedLength] = useState<string>(initialLength);
   const [selectedDimension, setSelectedDimension] = useState<string>('');
-  const [maxPrice, setMaxPrice] = useState<number>(20000000);
+  const [maxPrice, setMaxPrice] = useState<number>(100000000);
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -176,8 +176,10 @@ export function ShopCatalogView({
       const next = { ...prev };
       if (!valueSlug || next[attrSlug] === valueSlug) {
         delete next[attrSlug];
+        if (attrSlug === 'length-type') setSelectedLength('');
       } else {
         next[attrSlug] = valueSlug;
+        if (attrSlug === 'length-type') setSelectedLength(valueSlug);
       }
       return next;
     });
@@ -188,7 +190,7 @@ export function ShopCatalogView({
     Object.keys(selectedAttrs).length +
     Number(available) +
     Number(Boolean(onlySpecial)) +
-    Number(maxPrice < 20000000);
+    Number(maxPrice < 100000000);
 
   useEffect(() => {
     // 12 divides evenly by both 2 columns (mobile/tablet) and 3 columns (desktop) — zero orphan cards.
@@ -285,7 +287,13 @@ export function ShopCatalogView({
     }
     list = list.filter((p) => p.basePrice <= maxPrice);
 
-    if (sort === 'price_asc') list.sort((a, b) => a.basePrice - b.basePrice);
+    if (sort === 'price_asc') {
+      list.sort((a, b) => {
+        const pa = a.basePrice > 0 ? a.basePrice : Number.POSITIVE_INFINITY;
+        const pb = b.basePrice > 0 ? b.basePrice : Number.POSITIVE_INFINITY;
+        return pa - pb;
+      });
+    }
     if (sort === 'price_desc') list.sort((a, b) => b.basePrice - a.basePrice);
     if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
@@ -293,11 +301,12 @@ export function ShopCatalogView({
     return list.filter((product) => !available || product.totalStock > 0);
   }, [available, selectedAttrs, catalogProducts, category?.slug, initialSearch, maxPrice, onlySpecial, sort]);
   const emptyCategory = category && catalogProducts.length === 0 && !initialSearch && !onlySpecial
-    && !selectedLength && !selectedDimension && maxPrice === 20000000;
-  const totalPages = Math.ceil(products.length / productsPerPage);
+    && !selectedLength && !selectedDimension && maxPrice === 100000000;
+  const totalPages = Math.max(1, Math.ceil(products.length / productsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const visibleProducts = products.slice(
-    (currentPage - 1) * productsPerPage,
-    currentPage * productsPerPage,
+    (safeCurrentPage - 1) * productsPerPage,
+    safeCurrentPage * productsPerPage,
   );
 
   const resetFilters = () => {
@@ -306,7 +315,7 @@ export function ShopCatalogView({
     setCurrentPage(1);
     setSelectedLength('');
     setSelectedDimension('');
-    setMaxPrice(20000000);
+    setMaxPrice(100000000);
     setOnlySpecial(false);
     setSort('newest');
     setAttrSearches({});
@@ -454,7 +463,7 @@ export function ShopCatalogView({
               <input
                 type="range"
                 min={1000000}
-                max={20000000}
+                max={100000000}
                 step={500000}
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
@@ -778,10 +787,10 @@ export function ShopCatalogView({
                   <X className="h-3 w-3" />
                 </button>
               )}
-              {maxPrice < 20000000 && (
+              {maxPrice < 100000000 && (
                 <button
                   type="button"
-                  onClick={() => setMaxPrice(20000000)}
+                  onClick={() => setMaxPrice(100000000)}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 font-bold text-ink-heading ring-1 ring-line-light hover:text-brand"
                 >
                   <span>تا {formatToman(maxPrice)}</span>
@@ -858,7 +867,7 @@ export function ShopCatalogView({
               <button
                 type="button"
                 onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                disabled={currentPage === 1}
+                disabled={safeCurrentPage === 1}
                 className="inline-flex h-10 items-center gap-1 rounded-xl border border-line-light bg-white px-3 text-xs font-bold text-ink-heading transition hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -870,9 +879,9 @@ export function ShopCatalogView({
                   type="button"
                   onClick={() => setCurrentPage(page)}
                   aria-label={`صفحه ${page.toLocaleString('fa-IR')}`}
-                  aria-current={currentPage === page ? 'page' : undefined}
+                  aria-current={safeCurrentPage === page ? 'page' : undefined}
                   className={`h-10 min-w-10 rounded-xl border px-3 text-xs font-bold transition ${
-                    currentPage === page
+                    safeCurrentPage === page
                       ? 'border-brand bg-brand text-white'
                       : 'border-line-light bg-white text-ink-heading hover:border-brand/40 hover:text-brand'
                   }`}
@@ -883,7 +892,7 @@ export function ShopCatalogView({
               <button
                 type="button"
                 onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                disabled={currentPage === totalPages}
+                disabled={safeCurrentPage === totalPages}
                 className="inline-flex h-10 items-center gap-1 rounded-xl border border-line-light bg-white px-3 text-xs font-bold text-ink-heading transition hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
               >
                 بعدی

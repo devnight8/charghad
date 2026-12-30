@@ -259,19 +259,26 @@ export default function MyAccountPage() {
 
 
   const handleReorder = (order: LiveOrder) => {
+    let added = 0;
     for (const item of order.items) {
+      if (!item.unitPrice || item.unitPrice <= 0) continue;
       addItem({
         productId: item.productId,
         slug: item.productId,
         title: item.titleSnapshot,
         unitPrice: item.unitPrice,
-        imageUrl: '/images/products/laya-2.webp',
+        imageUrl: '',
         variantLabel: item.variantLabelSnapshot || undefined,
         quantity: item.quantity,
-        maxStock: 10,
+        maxStock: Math.max(1, item.quantity),
       });
+      added += 1;
     }
-    toast.success('اقلام سفارش مجدداً به سبد خرید اضافه شد.');
+    if (added > 0) {
+      toast.info('لطفاً پیش از پرداخت، موجودی و قیمت روز اقلام را در سبد بررسی کنید.');
+    } else {
+      toast.error('مورد قابل سفارش مجدد یافت نشد.');
+    }
   };
 
   const handleAddAddress = async (e: React.FormEvent) => {
@@ -648,7 +655,7 @@ export default function MyAccountPage() {
                             </div>
 
                             {/* Connected Visual Order Timeline */}
-                            {order.status !== 'CANCELLED' && (
+                            {order.status !== 'CANCELLED' && order.status !== 'REFUNDED' && (
                               <div className="relative mb-6 px-2 pt-2">
                                 <div className="absolute left-8 right-8 top-5.5 h-1 rounded-full bg-stone-100">
                                   <div

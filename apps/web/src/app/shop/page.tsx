@@ -32,8 +32,8 @@ export async function generateMetadata({
 
   return {
     title: params.search?.trim()
-      ? `جستجو: ${params.search.trim()} | حجاب‌سرای چارقد`
-      : 'فروشگاه محصولات | حجاب‌سرای چارقد',
+      ? `جستجو: ${params.search.trim()}`
+      : 'فروشگاه محصولات',
     alternates: { canonical: '/shop' },
     ...(hasFilter ? { robots: { index: false, follow: true } } : {}),
   };

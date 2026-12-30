@@ -966,10 +966,16 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   />
                 ))}
               </div>
-              <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-green-700">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>{recommendPercent.toLocaleString('fa-IR')}٪ از خریداران این محصول را پیشنهاد کرده‌اند</span>
-              </p>
+              {reviews.length > 0 ? (
+                <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-green-700">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{recommendPercent.toLocaleString('fa-IR')}٪ از خریداران این محصول را پیشنهاد کرده‌اند</span>
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-stone-500">
+                  هنوز دیدگاهی برای این محصول ثبت نشده است. اولین نفر باشید!
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => setReviewModalOpen(true)}

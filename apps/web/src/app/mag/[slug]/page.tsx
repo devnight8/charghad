@@ -18,10 +18,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = await fetchMagazineArticle(slug);
   if (!article) {
-    return { title: 'مقاله یافت نشد | مجله چارقد' };
+    return { title: 'مقاله یافت نشد', robots: { index: false, follow: false } };
   }
   return {
-    title: article.seoTitle || `${article.title} | مجله چارقد`,
+    title: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
     alternates: { canonical: `/mag/${encodeURIComponent(article.slug)}` },
     openGraph: {

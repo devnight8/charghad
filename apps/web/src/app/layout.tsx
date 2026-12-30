@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (seo.gscCode) gscCode = seo.gscCode;
 
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com'),
     title: {
       default: siteTitle,
       template: titleTemplate,

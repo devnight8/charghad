@@ -9,7 +9,7 @@ import { useCart } from '@/context/CartContext';
 
 export function QuickAddProductCard({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
-  const inStockVariants = product.variants.filter((v) => v.stock > 0);
+  const inStockVariants = product.variants.filter((v) => v.stock > 0 && v.price > 0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     inStockVariants[0]?.id || product.variants[0]?.id || '',
   );
@@ -19,7 +19,7 @@ export function QuickAddProductCard({ product }: { product: StoreProduct }) {
     product.variants.find((v) => v.id === selectedVariantId) || inStockVariants[0];
 
   const handleQuickAdd = () => {
-    if (!selectedVariant || selectedVariant.stock <= 0) return;
+    if (!selectedVariant || selectedVariant.stock <= 0 || selectedVariant.price <= 0) return;
     const variantLabel = selectedVariant.attributes
       .map((a) => `${a.attributeName}: ${a.label}`)
       .join(' | ');
@@ -133,17 +133,25 @@ export function QuickAddProductCard({ product }: { product: StoreProduct }) {
         </Link>
 
         <div className="mt-auto flex items-baseline justify-between pt-3">
-          {product.compareAtPrice ? (
-            <span className="text-xs text-stone-400 line-through">
-              {formatToman(product.compareAtPrice)}
-            </span>
+          {(selectedVariant?.price ?? product.basePrice) > 0 ? (
+            <>
+              {product.compareAtPrice && product.compareAtPrice > (selectedVariant?.price ?? product.basePrice) ? (
+                <span className="text-xs text-stone-400 line-through">
+                  {formatToman(product.compareAtPrice)}
+                </span>
+              ) : (
+                <span />
+              )}
+              <span className="text-sm font-black text-[#1C1917]">
+                {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
+                <span className="text-[11px] font-normal text-stone-500">تومان</span>
+              </span>
+            </>
           ) : (
-            <span />
+            <span className="inline-flex rounded-lg bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
+              استعلام قیمت
+            </span>
           )}
-          <span className="text-sm font-black text-[#1C1917]">
-            {formatToman(selectedVariant?.price ?? product.basePrice)}{' '}
-            <span className="text-[11px] font-normal text-stone-500">تومان</span>
-          </span>
         </div>
 
         {inStockVariants.length > 0 && (

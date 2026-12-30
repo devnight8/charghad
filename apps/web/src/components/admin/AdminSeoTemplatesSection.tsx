@@ -292,7 +292,7 @@ export function AdminSeoTemplatesSection({
             type="text"
             value={current.descSuffix}
             onChange={(e) => updateCurrent({ descSuffix: e.target.value })}
-            placeholder="مثال: همراه با ۷ روز ضمانت تعویض سایز."
+            placeholder="مثال: همراه با ضمانت اصالت پارچه و ارسال سریع."
             className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-[var(--brand-primary)] focus:bg-white"
           />
         </div>

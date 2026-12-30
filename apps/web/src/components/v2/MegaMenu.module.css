@@ -167,32 +167,32 @@
   .sub { transition: transform .16s ease; }
   .option:is([aria-pressed=true], [aria-expanded=true])::before { animation: markCategory .2s ease-out; }
 }
-.menu[data-device=desktop] .stage {
+.atlas[data-device=desktop] .stage {
   grid-template-columns: 205px minmax(0, 1fr);
 }
-.menu[data-device=desktop] .options {
+.atlas[data-device=desktop] .options {
   grid-template-columns: 1fr;
   gap: 2px;
   padding: 12px;
   background: color-mix(in srgb, var(--side) 92%, var(--surface));
   border-inline-end: 1px solid var(--line);
 }
-.menu[data-device=desktop] .option {
+.atlas[data-device=desktop] .option {
   border-radius: 10px;
   padding: 5px 12px;
   min-height: 34px;
   font-size: 12.5px;
   transition: background-color .15s ease, color .15s ease;
 }
-.menu[data-device=desktop] .option:is([aria-pressed=true], [aria-expanded=true]) {
+.atlas[data-device=desktop] .option:is([aria-pressed=true], [aria-expanded=true]) {
   background: var(--accent);
   color: #fff;
   font-weight: 800;
 }
-.menu[data-device=desktop] .option:is([aria-pressed=true], [aria-expanded=true])::before {
+.atlas[data-device=desktop] .option:is([aria-pressed=true], [aria-expanded=true])::before {
   display: none;
 }
-.menu[data-device=desktop] .panel {
+.atlas[data-device=desktop] .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 236px;
   gap: 14px 24px;

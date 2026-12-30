@@ -6,6 +6,7 @@ import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSe
 import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
 import { AdminSeoCanonicalsSection } from '@/components/admin/AdminSeoCanonicalsSection';
 import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } from '@/lib/seo-templates';
 import { resolveLocalBusiness, type LocalBusinessSettings } from '@/lib/local-seo';
 import { resolveCanonicalSettings, type ProductCanonicalSettings } from '@/lib/product-canonicals';
@@ -2313,6 +2314,13 @@ export function AdminSiteSettingsTab({
   mode?: 'settings' | 'videos' | 'footer';
 }) {
   const gen = (settings.general || {}) as Record<string, string | number>;
+  const FOOTER_SUB_TABS = ['brand', 'links', 'style', 'trust'] as const;
+  type FooterSubTab = (typeof FOOTER_SUB_TABS)[number];
+  const { activeTab: footerSubTab, setActiveTab: setFooterSubTab } = useAdminSubTab<FooterSubTab>(
+    'footerTab',
+    FOOTER_SUB_TABS,
+    'brand',
+  );
   const [footerDraft, setFooterDraft] = useState<LiveFooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [savingFooter, setSavingFooter] = useState(false);
   const [brandName, setBrandName] = useState(String(gen.brandName || 'حجاب‌سرای چارقد'));
@@ -2799,7 +2807,29 @@ export function AdminSiteSettingsTab({
             phoneSecondary={phoneSecondary}
           />
 
-          <section>
+          <AdminSubTabs<FooterSubTab>
+            ariaLabel="بخش‌های تنظیمات فوتر"
+            activeTab={footerSubTab}
+            onChange={setFooterSubTab}
+            tabs={[
+              { id: 'brand', label: 'اطلاعات و درباره', icon: Globe },
+              {
+                id: 'links',
+                label: 'ستون‌ها و لینک‌ها',
+                icon: Link2,
+                badge: footerDraft.guideLinks.length > 0 ? footerDraft.guideLinks.length : undefined,
+              },
+              { id: 'style', label: 'رنگ‌ها و فاصله‌گذاری', icon: Sliders },
+              {
+                id: 'trust',
+                label: 'نماد اعتماد و شبکه‌ها',
+                icon: CheckCircle2,
+                badge: footerDraft.socialLinks.length > 0 ? footerDraft.socialLinks.length : undefined,
+              },
+            ]}
+          />
+
+          <section className={footerSubTab === 'style' ? '' : 'hidden'}>
             <h3 className="mb-3 text-sm font-extrabold text-stone-800">رنگ‌بندی</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FOOTER_COLOR_FIELDS.map(({ key, label }) => (
@@ -2825,7 +2855,7 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'brand' ? '' : 'hidden'}>
             <h3 className="mb-3 text-sm font-extrabold text-stone-800">لوگو و درباره فروشگاه</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
@@ -2856,7 +2886,7 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'links' ? '' : 'hidden'}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-stone-800">عنوان و پیوندهای فوتر</h3>
               <button
@@ -2919,7 +2949,7 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'brand' ? 'border-t border-stone-100 pt-4' : 'hidden'}>
             <h3 className="mb-3 text-sm font-extrabold text-stone-800">اطلاعات تماس و نماد اعتماد</h3>
             <p className="mb-3 text-[11px] text-stone-500">
               شماره تماس از تنظیمات عمومی سایت خوانده می‌شود؛ شبکه‌های اجتماعی را در بخش جداگانهٔ پایین مدیریت کنید.
@@ -2985,7 +3015,7 @@ export function AdminSiteSettingsTab({
           </section>
 
             {/* Footer Spacing & Height Controls */}
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'style' ? 'border-t border-stone-100 pt-4' : 'hidden'}>
             <h3 className="text-sm font-extrabold text-stone-800">ارتفاع و فاصله‌گذاری بخش مشکی فوتر</h3>
             <p className="mt-1 text-[11px] text-stone-500">
               ارتفاع بخش مشکی و اندازه لوگو را مستقیماً تنظیم و در پیش‌نمایش زنده بالا ببینید.
@@ -3057,7 +3087,7 @@ export function AdminSiteSettingsTab({
           </section>
 
           {/* Trust Badge Image / Link / HTML Embed */}
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'trust' ? '' : 'hidden'}>
             <h3 className="text-sm font-extrabold text-stone-800">تصویر یا کد HTML نماد اعتماد (اینماد / ساماندهی)</h3>
             <p className="mt-1 text-[11px] text-stone-500">
               اولویت نمایش در فوتر: <strong className="text-stone-700">کد HTML اختصاصی</strong> ←{' '}
@@ -3100,7 +3130,7 @@ export function AdminSiteSettingsTab({
             </div>
           </section>
 
-          <section className="border-t border-stone-100 pt-4">
+          <section className={footerSubTab === 'trust' ? 'border-t border-stone-100 pt-4' : 'hidden'}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-extrabold text-stone-800">شبکه‌های اجتماعی فوتر</h3>

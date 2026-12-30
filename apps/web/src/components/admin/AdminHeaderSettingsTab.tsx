@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 import {
   ArrowDown,
   ArrowUp,
@@ -40,7 +41,8 @@ type AdminHeaderSettingsTabProps = {
   onRefresh: () => void;
 };
 
-type HeaderSection = 'appearance' | 'navigation' | 'mega-menu';
+const HEADER_SECTIONS = ['appearance', 'promo', 'navigation', 'mega-menu'] as const;
+type HeaderSection = (typeof HEADER_SECTIONS)[number];
 
 const inputClass =
   'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100';
@@ -357,7 +359,11 @@ export function AdminHeaderSettingsTab({
 }: AdminHeaderSettingsTabProps & { settingsStatus?: 'loading' | 'ready' | 'error' }) {
   const [draft, setDraft] = useState<LiveHeaderSettings>(() => getInitialHeaderSettings(settings));
   const categories = useMegaCategories(draft);
-  const [section, setSection] = useState<HeaderSection>('appearance');
+  const { activeTab: section, setActiveTab: setSection } = useAdminSubTab<HeaderSection>(
+    'headerTab',
+    HEADER_SECTIONS,
+    'appearance',
+  );
   const [selectedCategorySlug, setSelectedCategorySlug] = useState(
     () => getInitialHeaderSettings(settings).megaCategories[0]?.slug || '',
   );
@@ -462,7 +468,7 @@ export function AdminHeaderSettingsTab({
     }
     if (draft.promoMessages.length === 0 || draft.promoMessages.some((message) => !message.trim())) {
       toast.error('متن پیام‌های نوار اطلاع‌رسانی را تکمیل کنید یا پیام خالی را حذف کنید.');
-      setSection('appearance');
+      setSection('promo');
       return;
     }
     const colors = [
@@ -511,12 +517,6 @@ export function AdminHeaderSettingsTab({
     }
   };
 
-  const sections: Array<{ id: HeaderSection; label: string; icon: ReactNode }> = [
-    { id: 'appearance', label: 'ظاهر و نوار بالا', icon: <Palette className="h-4 w-4" /> },
-    { id: 'navigation', label: 'منوی اصلی', icon: <Menu className="h-4 w-4" /> },
-    { id: 'mega-menu', label: 'مگامنو و دسته‌ها', icon: <LayoutTemplate className="h-4 w-4" /> },
-  ];
-
   return (
     <form id="admin-header-settings-form" onSubmit={handleSave} className="space-y-5" dir="rtl">
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
@@ -536,24 +536,35 @@ export function AdminHeaderSettingsTab({
             {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
           </button>
         </div>
-        <div className="flex gap-2 overflow-x-auto border-t border-stone-100 px-4 py-3">
-          {sections.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSection(item.id)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
-                section === item.id
-                  ? 'bg-pink-50 text-pink-700'
-                  : 'text-stone-500 hover:bg-stone-50 hover:text-stone-800'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
       </div>
+
+      <AdminSubTabs<HeaderSection>
+        ariaLabel="بخش‌های سربرگ و منو"
+        activeTab={section}
+        onChange={setSection}
+        tabs={[
+          { id: 'appearance', label: 'ظاهر و رنگ‌ها', icon: Palette },
+          {
+            id: 'promo',
+            label: 'نوار اطلاع‌رسانی بالا',
+            icon: Eye,
+            badge: draft.showPromoBar ? draft.promoMessages.length : 'خاموش',
+            badgeTone: draft.showPromoBar ? 'emerald' : 'neutral',
+          },
+          {
+            id: 'navigation',
+            label: 'منوی اصلی',
+            icon: Menu,
+            badge: draft.navItems.length > 0 ? draft.navItems.length : undefined,
+          },
+          {
+            id: 'mega-menu',
+            label: 'مگامنو و دسته‌ها',
+            icon: LayoutTemplate,
+            badge: draft.megaCategories.length > 0 ? draft.megaCategories.length : undefined,
+          },
+        ]}
+      />
 
       {section === 'mega-menu' ? (
         <MegaMenuPicker
@@ -569,9 +580,9 @@ export function AdminHeaderSettingsTab({
         <HeaderLivePreview settings={draft} categories={categories} phone={String(settings.general?.phonePrimary || '')} />
       )}
 
-      {section === 'appearance' && (
+      {(section === 'appearance' || section === 'promo') && (
         <div className="space-y-5">
-          <section className="rounded-2xl border border-stone-200 bg-white p-5">
+          <section className={section === 'appearance' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
             <h3 className="mb-4 text-sm font-black text-stone-800">هویت و رنگ‌های هدر</h3>
             <div className="max-w-xl">
               <Field label="نشانی لوگو" value={draft.logoUrl} onChange={(value) => update('logoUrl', value)} dir="ltr" />
@@ -588,7 +599,7 @@ export function AdminHeaderSettingsTab({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-5">
+          <section className={section === 'promo' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-stone-800">نوار اطلاع‌رسانی بالا</h3>
@@ -656,7 +667,7 @@ export function AdminHeaderSettingsTab({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-5">
+          <section className={section === 'appearance' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
             <h3 className="mb-4 text-sm font-black text-stone-800">اجزای قابل نمایش و متن‌های کاربری</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Toggle label="جستجو" checked={draft.showSearch} onChange={(checked) => update('showSearch', checked)} />

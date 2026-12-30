@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Bell, Eye, EyeOff, MessageSquare, Plus, RotateCcw, Save, ShieldCheck, Sparkles, Trash2, Users } from 'lucide-react';
+import { Bell, Eye, EyeOff, Layers, MessageSquare, Plus, RotateCcw, Save, ShieldCheck, Sliders, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 
 type SmsProvider = 'ippanel' | 'melipayamak' | 'kavenegar' | 'smsir' | 'console';
 
@@ -132,7 +133,8 @@ const PROVIDERS: { id: SmsProvider; label: string; hint: string }[] = [
   },
 ];
 
-type SmsSubTab = 'panel' | 'customer' | 'admin';
+const SMS_SUB_TABS = ['panel', 'order-mode', 'patterns', 'customer', 'admin'] as const;
+type SmsSubTab = (typeof SMS_SUB_TABS)[number];
 
 interface AdminAlertForm {
   enabled: boolean;
@@ -286,7 +288,11 @@ export function AdminSmsSettingsTab({
   const smsJson = JSON.stringify(settings.sms ?? null);
   const customerAlertsJson = JSON.stringify(settings.customerAlerts ?? null);
   const adminAlertsJson = JSON.stringify(settings.adminAlerts ?? null);
-  const [activeSubTab, setActiveSubTab] = useState<SmsSubTab>('panel');
+  const { activeTab: activeSubTab, setActiveTab: switchSubTab } = useAdminSubTab<SmsSubTab>(
+    'subtab',
+    SMS_SUB_TABS,
+    'panel',
+  );
   const [form, setForm] = useState<SmsSettingsValue>(() =>
     buildSmsForm((settings.sms ?? {}) as Partial<SmsSettingsValue>),
   );
@@ -305,24 +311,6 @@ export function AdminSmsSettingsTab({
   }));
   const [savingAlerts, setSavingAlerts] = useState(false);
   const [testingAlerts, setTestingAlerts] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const sub = params.get('subtab');
-    if (sub === 'panel' || sub === 'customer' || sub === 'admin') {
-      setActiveSubTab(sub);
-    }
-  }, []);
-
-  const switchSubTab = (tab: SmsSubTab) => {
-    setActiveSubTab(tab);
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.set('subtab', tab);
-      window.history.replaceState({}, '', url.toString());
-    }
-  };
 
   useEffect(() => {
     const raw = (settings.sms ?? {}) as Partial<SmsSettingsValue>;
@@ -529,85 +517,49 @@ export function AdminSmsSettingsTab({
   }
 
   const activePatternCount = form.patterns.filter((p) => p.active).length;
+  const isPanelGroup =
+    activeSubTab === 'panel' || activeSubTab === 'order-mode' || activeSubTab === 'patterns';
 
   return (
     <div className="space-y-5">
-      {/* Unified Sub-Tabs Bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => switchSubTab('panel')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            activeSubTab === 'panel'
-              ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-          }`}
-        >
-          <MessageSquare className="h-4 w-4" />
-          <span>پنل و الگوها (OTP)</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              activeSubTab === 'panel' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
-            }`}
-          >
-            {activePatternCount.toLocaleString('fa-IR')} الگو
-          </span>
-        </button>
+      {/* Unified 5-Tab Navigation Bar */}
+      <AdminSubTabs<SmsSubTab>
+        ariaLabel="بخش‌های پنل پیامک"
+        activeTab={activeSubTab}
+        onChange={switchSubTab}
+        tabs={[
+          { id: 'panel', label: 'اتصال و OTP', icon: MessageSquare },
+          {
+            id: 'order-mode',
+            label: 'وضعیت سفارش',
+            icon: Sliders,
+            badge: form.orderSmsMode === 'auto' ? 'خودکار' : 'دستی',
+            badgeTone: form.orderSmsMode === 'auto' ? 'emerald' : 'neutral',
+          },
+          {
+            id: 'patterns',
+            label: 'پترن‌ها و الگوها',
+            icon: Layers,
+            badge: activePatternCount > 0 ? activePatternCount : undefined,
+          },
+          {
+            id: 'customer',
+            label: 'پیامک‌های مشتری',
+            icon: Users,
+            badge: customerAlerts.enabled ? 'فعال' : 'غیرفعال',
+            badgeTone: customerAlerts.enabled ? 'emerald' : 'neutral',
+          },
+          {
+            id: 'admin',
+            label: 'هشدارهای مدیر',
+            icon: Bell,
+            badge: alerts.enabled ? 'فعال' : 'غیرفعال',
+            badgeTone: alerts.enabled ? 'emerald' : 'neutral',
+          },
+        ]}
+      />
 
-        <button
-          type="button"
-          onClick={() => switchSubTab('customer')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            activeSubTab === 'customer'
-              ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          <span>پیامک‌های مشتری</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              customerAlerts.enabled
-                ? activeSubTab === 'customer'
-                  ? 'bg-emerald-400/30 text-white'
-                  : 'bg-emerald-50 text-emerald-700'
-                : activeSubTab === 'customer'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-stone-100 text-stone-500'
-            }`}
-          >
-            {customerAlerts.enabled ? 'فعال' : 'غیرفعال'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => switchSubTab('admin')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            activeSubTab === 'admin'
-              ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-          }`}
-        >
-          <Bell className="h-4 w-4" />
-          <span>هشدارهای مدیر</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              alerts.enabled
-                ? activeSubTab === 'admin'
-                  ? 'bg-emerald-400/30 text-white'
-                  : 'bg-emerald-50 text-emerald-700'
-                : activeSubTab === 'admin'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-stone-100 text-stone-500'
-            }`}
-          >
-            {alerts.enabled ? 'فعال' : 'غیرفعال'}
-          </span>
-        </button>
-      </div>
-
-      {activeSubTab === 'panel' && (
+      {isPanelGroup && (
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -628,6 +580,7 @@ export function AdminSmsSettingsTab({
         </div>
 
         <form onSubmit={handleSave} className="space-y-5">
+          <div className={activeSubTab === 'panel' ? 'space-y-5' : 'hidden'}>
           <div>
             <label htmlFor="sms-provider" className="mb-1.5 block text-xs font-bold text-stone-700">
               ارائه‌دهنده پیامک
@@ -726,9 +679,10 @@ export function AdminSmsSettingsTab({
               )}
             </div>
           )}
+          </div>
 
           {/* Order Status SMS Mode */}
-          <div className="rounded-2xl border border-pink-100 bg-pink-50/50 p-4">
+          <div className={activeSubTab === 'order-mode' ? 'rounded-2xl border border-pink-100 bg-pink-50/50 p-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-stone-900">نحوه ارسال پیامک تغییر وضعیت سفارش</h3>
@@ -764,7 +718,7 @@ export function AdminSmsSettingsTab({
           </div>
 
           {/* Multi-pattern manager */}
-          <div className="space-y-4 border-t border-stone-100 pt-5">
+          <div className={activeSubTab === 'patterns' ? 'space-y-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-black text-stone-900">پترن‌ها و الگوهای پیامک</h3>

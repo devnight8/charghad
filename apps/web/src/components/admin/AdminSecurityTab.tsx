@@ -18,6 +18,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 
 interface SecuritySettings {
   otpSendMaxPerIp: number;
@@ -116,6 +117,13 @@ function eventBadge(type: string): { label: string; cls: string } {
 }
 
 export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
+  const SEC_SUB_TABS = ['overview', 'ips', 'ratelimit', 'events'] as const;
+  type SecSubTab = (typeof SEC_SUB_TABS)[number];
+  const { activeTab: secSubTab, setActiveTab: setSecSubTab } = useAdminSubTab<SecSubTab>(
+    'secTab',
+    SEC_SUB_TABS,
+    'overview',
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<SecuritySettings>(DEFAULT_SETTINGS);
@@ -420,6 +428,40 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
         </div>
       )}
 
+      {/* 4-Tab Navigation for Security Center */}
+      <AdminSubTabs<SecSubTab>
+        ariaLabel="بخش‌های مرکز امنیت"
+        activeTab={secSubTab}
+        onChange={setSecSubTab}
+        tabs={[
+          {
+            id: 'overview',
+            label: 'نمای کلی و رفع قفل فوری',
+            icon: ShieldCheck,
+            badge: stats.activeLockCount > 0 ? stats.activeLockCount : undefined,
+            badgeTone: 'amber',
+          },
+          {
+            id: 'ips',
+            label: 'لیست سفید و سیاه IP',
+            icon: Ban,
+            badge:
+              settings.ipAllowlist.length + settings.ipBlocklist.length > 0
+                ? settings.ipAllowlist.length + settings.ipBlocklist.length
+                : undefined,
+          },
+          { id: 'ratelimit', label: 'محدودیت تلاش (Rate Limit)', icon: KeyRound },
+          {
+            id: 'events',
+            label: 'تاریخچه رویدادها',
+            icon: ShieldAlert,
+            badge: recentEvents.length > 0 ? recentEvents.length : undefined,
+          },
+        ]}
+      />
+
+      {/* TAB 1: Overview, Checklist, Quick Unlock & Active Locks */}
+      <div className={secSubTab === 'overview' ? 'space-y-6' : 'hidden'}>
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -585,9 +627,10 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
           </div>
         )}
       </section>
+      </div>
 
-      {/* Allowlist & Blocklist */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* TAB 2: Allowlist & Blocklist */}
+      <div className={secSubTab === 'ips' ? 'grid gap-5 lg:grid-cols-2' : 'hidden'}>
         <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -679,7 +722,7 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
       </div>
 
       {/* Rate-Limit & Token Settings */}
-      <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+      <section className={secSubTab === 'ratelimit' ? 'space-y-5 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5' : 'hidden'}>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-4">
           <div className="flex items-start gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-[var(--brand-primary)]">
@@ -806,7 +849,7 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
       </section>
 
       {/* Recent Events */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={secSubTab === 'events' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
         <div className="mb-3 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-stone-600" />
           <h3 className="text-sm font-black text-stone-900">تاریخچه رویدادهای امنیتی اخیر</h3>

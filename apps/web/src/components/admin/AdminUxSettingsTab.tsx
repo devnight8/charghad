@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
+import { LayoutGrid, Package, Plus, RotateCcw, Save, Search, Sliders, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { AdminStickySaveBar } from '@/components/admin/AdminStickySaveBar';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 import {
   ChadorModelRow,
   DEFAULT_UX_SETTINGS,
@@ -123,6 +124,14 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
     }));
   };
 
+  const UX_SUB_TABS = ['features', 'loading', 'product', 'comparison'] as const;
+  type UxSubTab = (typeof UX_SUB_TABS)[number];
+  const { activeTab: uxSubTab, setActiveTab: setUxSubTab } = useAdminSubTab<UxSubTab>(
+    'uxTab',
+    UX_SUB_TABS,
+    'features',
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-5">
@@ -158,6 +167,25 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
         </div>
       </div>
 
+      <AdminSubTabs<UxSubTab>
+        ariaLabel="بخش‌های تجربه کاربری"
+        activeTab={uxSubTab}
+        onChange={setUxSubTab}
+        tabs={[
+          { id: 'features', label: 'قابلیت‌ها و تسویه', icon: Sliders },
+          { id: 'loading', label: 'لودینگ و جستجو', icon: Search },
+          { id: 'product', label: 'صفحه محصول و چاپ', icon: Package },
+          {
+            id: 'comparison',
+            label: 'جدول مقایسه',
+            icon: LayoutGrid,
+            badge: form.chadorModels.length > 0 ? form.chadorModels.length : undefined,
+          },
+        ]}
+      />
+
+      {/* TAB 1 (part A): Checkout Guest Auth Mode */}
+      <div className={uxSubTab === 'features' ? 'space-y-6' : 'hidden'}>
       {/* Checkout Guest Auth Mode */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <div className="mb-4">
@@ -206,8 +234,10 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
         </div>
       </section>
 
+      </div>
+
       {/* Loading Style Selector */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={uxSubTab === 'loading' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
         <div className="mb-4">
           <h3 className="text-sm font-black text-stone-900">۰. استایل لودینگ هنگام جابه‌جایی بین صفحات</h3>
           <p className="mt-0.5 text-xs text-stone-500">
@@ -285,7 +315,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 1. Feature Toggles */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={uxSubTab === 'features' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
         <h3 className="mb-4 text-sm font-black text-stone-900">۱. فعال / غیرفعال‌سازی قابلیت‌های فروشگاه</h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {TOGGLE_ITEMS.map((item) => (
@@ -309,8 +339,8 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 2. Copy & Popular Search Terms */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={uxSubTab === 'loading' || uxSubTab === 'product' ? 'grid grid-cols-1 gap-6' : 'hidden'}>
+        <div className={uxSubTab === 'loading' ? 'space-y-4 rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
           <h3 className="text-sm font-black text-stone-900">۲. جستجوهای پرتکرار در هدر</h3>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -360,7 +390,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className={uxSubTab === 'product' ? 'space-y-4 rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
           <h3 className="text-sm font-black text-stone-900">۳. متون صفحه محصول</h3>
           <div>
             <label className="mb-1 block text-xs font-bold text-stone-700">متن نوار تخمین زمان ارسال</label>
@@ -406,7 +436,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 3. Home Product Tabs (Moved to Appearance -> Home Categories) */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+      <section className={uxSubTab === 'features' ? 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4' : 'hidden'}>
         <div>
           <h3 className="text-sm font-black text-stone-900">تب‌های محصولات جدید صفحه اصلی</h3>
           <p className="mt-0.5 text-[11px] text-stone-500">
@@ -432,7 +462,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 4. Chador Models Comparison Table Editor */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={uxSubTab === 'comparison' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-black text-stone-900">۴. جدول مقایسه مدل‌های چادر و عبا</h3>
@@ -509,7 +539,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 4. Card-to-Card SMS Templates */}
-      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+      <section className={uxSubTab === 'features' ? 'space-y-4 rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-black text-stone-900">۵. پیامک خودکار تأیید / رد رسید کارت‌به‌کارت</h3>
@@ -551,7 +581,7 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
       </section>
 
       {/* 5.5 Print Sender, Address Validation, Magazine Shoppable Cards & SEO Targets */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className={uxSubTab === 'product' ? 'grid grid-cols-1 gap-6 lg:grid-cols-2' : 'hidden'}>
         <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
           <h3 className="text-sm font-black text-stone-900">تنظیمات چاپ برچسب پستی و فاکتور گروهی</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

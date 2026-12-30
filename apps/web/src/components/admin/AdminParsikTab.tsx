@@ -492,7 +492,7 @@ export function AdminParsikTab({
           )}
         </div>
       ) : subTab !== 'settings' ? (
-        <AdminParsikDataView tab={subTab as ParsikSubTab} apiBase={apiBase} token={token} />
+        <AdminParsikDataView tab={subTab as Exclude<ParsikSubTab, 'settings'>} apiBase={apiBase} token={token} />
       ) : (
     <form onSubmit={handleSave} className="space-y-6">
       {/* Header & Quick Actions */}

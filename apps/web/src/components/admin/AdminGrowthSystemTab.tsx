@@ -22,8 +22,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminDbAndBackupPanel } from '@/components/admin/AdminDbAndBackupPanel';
+import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 
-type SubTab = 'loyalty' | 'sms-logs' | 'health';
+const SYSTEM_SUB_TABS = ['health', 'backup', 'loyalty', 'sms-logs'] as const;
+type SubTab = (typeof SYSTEM_SUB_TABS)[number];
 
 interface LoyaltyConfig {
   cashbackEnabled: boolean;
@@ -133,7 +135,11 @@ export function AdminGrowthSystemTab({
   isAdmin: boolean;
   onRefresh: () => Promise<void> | void;
 }) {
-  const [subTab, setSubTab] = useState<SubTab>('loyalty');
+  const { activeTab: subTab, setActiveTab: setSubTab } = useAdminSubTab<SubTab>(
+    'sysTab',
+    SYSTEM_SUB_TABS,
+    'health',
+  );
   const [loyalty, setLoyalty] = useState<LoyaltyConfig>(() => ({
     ...DEFAULT_LOYALTY,
     ...((settings?.loyalty as Partial<LoyaltyConfig>) || {}),
@@ -386,54 +392,24 @@ export function AdminGrowthSystemTab({
 
   return (
     <div className="space-y-5">
-      {/* Sub-tabs */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => setSubTab('loyalty')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            subTab === 'loyalty' ? 'bg-[var(--brand-primary)] text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'
-          }`}
-        >
-          <Gift className="h-4 w-4" />
-          <span>باشگاه و کش‌بک</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              loyalty.cashbackEnabled
-                ? subTab === 'loyalty'
-                  ? 'bg-emerald-400/30 text-white'
-                  : 'bg-emerald-50 text-emerald-700'
-                : subTab === 'loyalty'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-stone-100 text-stone-500'
-            }`}
-          >
-            {loyalty.cashbackEnabled ? `${loyalty.cashbackPercent}٪ فعال` : 'غیرفعال'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('sms-logs')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            subTab === 'sms-logs' ? 'bg-[var(--brand-primary)] text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'
-          }`}
-        >
-          <MessageSquareWarning className="h-4 w-4" />
-          <span>لاگ و Retry پیامک</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('health')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-            subTab === 'health' ? 'bg-[var(--brand-primary)] text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'
-          }`}
-        >
-          <Activity className="h-4 w-4" />
-          <span>سلامت سرور و بکاپ SQL</span>
-        </button>
-      </div>
+      {/* Unified 4-Tab Bar */}
+      <AdminSubTabs<SubTab>
+        ariaLabel="بخش‌های سلامت سرور، بکاپ و باشگاه مشتریان"
+        activeTab={subTab}
+        onChange={setSubTab}
+        tabs={[
+          { id: 'health', label: 'سلامت سرور و لاگ', icon: Activity },
+          { id: 'backup', label: 'بکاپ تلگرام/S3 و دیتابیس', icon: Database },
+          {
+            id: 'loyalty',
+            label: 'باشگاه و کش‌بک',
+            icon: Gift,
+            badge: loyalty.cashbackEnabled ? `${loyalty.cashbackPercent}٪ فعال` : 'غیرفعال',
+            badgeTone: loyalty.cashbackEnabled ? 'emerald' : 'neutral',
+          },
+          { id: 'sms-logs', label: 'لاگ و Retry پیامک', icon: MessageSquareWarning },
+        ]}
+      />
 
       {/* LOYALTY & CASHBACK */}
       {subTab === 'loyalty' && (
@@ -1020,13 +996,17 @@ export function AdminGrowthSystemTab({
             </div>
           )}
 
-          <AdminDbAndBackupPanel
-            apiBase={apiBase}
-            token={token}
-            isAdmin={isAdmin}
-            onAfterChange={() => void fetchHealth()}
-          />
         </section>
+      )}
+
+      {/* OFF-SITE BACKUP & 1-CLICK DB UPGRADE */}
+      {subTab === 'backup' && (
+        <AdminDbAndBackupPanel
+          apiBase={apiBase}
+          token={token}
+          isAdmin={isAdmin}
+          onAfterChange={() => void fetchHealth()}
+        />
       )}
     </div>
   );

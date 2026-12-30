@@ -25,6 +25,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   Link2,
   Lock,
   Construction,
@@ -34,6 +35,7 @@ import {
   Moon,
   Package,
   Palette,
+  PanelBottom,
   Plus,
   ShieldCheck,
   Printer,
@@ -50,6 +52,7 @@ import {
   Star,
   Sun,
   Tag,
+  Ticket,
   Pencil,
   Trash2,
   TrendingUp,
@@ -441,8 +444,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
     sales: true,
     catalog: false,
+    growth: false,
     appearance: false,
-    content: false,
+    media: false,
     integrations: false,
     settings: false,
   });
@@ -493,6 +497,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   }, [isOperator, activeTab]);
 
   useEffect(() => {
+    if (activeTab === 'system') {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', 'parsik-settings');
+        url.searchParams.set('parsikTab', 'order-monitor');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      } catch {
+        // ignore URL errors
+      }
+      setActiveTab('parsik-settings');
+      return;
+    }
     const groupByTab: Record<AdminTab, string> = {
       overview: 'sales',
       orders: 'sales',
@@ -506,30 +522,30 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       attributes: 'catalog',
       'bulk-stock': 'catalog',
       'stock-alerts': 'catalog',
-      coupons: 'catalog',
+      coupons: 'growth',
+      'seo-studio': 'growth',
+      'magazine-cms': 'growth',
       'header-settings': 'appearance',
       'footer-settings': 'appearance',
       banners: 'appearance',
       'home-categories': 'appearance',
       'theme-colors': 'appearance',
-      'virtual-try-on': 'appearance',
       'page-content': 'appearance',
-      'magazine-cms': 'content',
-      videos: 'content',
-      media: 'content',
-      'seo-studio': 'settings',
+      media: 'media',
+      videos: 'media',
+      'sepehr-settings': 'integrations',
+      'sms-settings': 'integrations',
+      'parsik-settings': 'integrations',
+      'virtual-try-on': 'integrations',
       'site-settings': 'settings',
       shipping: 'settings',
       'ux-settings': 'settings',
       'auth-settings': 'settings',
       'security-settings': 'settings',
-  maintenance: 'settings',
-      'sms-settings': 'integrations',
-      'growth-system': 'integrations',
-      'parsik-settings': 'integrations',
-      'sepehr-settings': 'integrations',
-      system: 'settings',
+      maintenance: 'settings',
+      'growth-system': 'settings',
       'audit-logs': 'settings',
+      system: 'integrations',
     };
     const owner = groupByTab[activeTab];
     if (owner) {
@@ -720,9 +736,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       case 'virtual-try-on':
       case 'page-content':
       case 'sepehr-settings':
-      case 'parsik-settings':
       case 'growth-system':
         return ['settings'];
+      case 'parsik-settings':
+        return ['settings', 'orders'];
       default:
         return ['stats'];
     }
@@ -2031,7 +2048,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   }> = [
     {
       key: 'sales',
-      title: 'فروش و پشتیبانی',
+      title: 'فروش و مشتریان',
       items: [
         { id: 'overview', label: 'داشبورد و مالی', keywords: 'آمار گزارش سود کارت به کارت رسید اکسل', icon: <LayoutDashboard className="h-4 w-4" /> },
         { id: 'orders', label: 'سفارش‌ها و چاپ', keywords: 'فاکتور برچسب پستی رهگیری گروهی', icon: <ShoppingBag className="h-4 w-4" />, badge: stats?.pendingOrders, isAlert: true },
@@ -2046,12 +2063,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       title: 'فروشگاه و انبار',
       items: [
         { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
-        { id: 'categories-seo', label: 'دسته‌بندی‌ها و سئو', keywords: 'زیردسته محتوا faq', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
+        { id: 'categories-seo', label: 'دسته‌بندی‌ها', keywords: 'زیردسته محتوا faq سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
         { id: 'tags-seo', label: 'برچسب‌ها', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" /> },
         { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
         { id: 'stock-alerts', label: 'خبرم کن (موجودی)', keywords: 'پیامک ناموجود اطلاع رسانی', icon: <Bell className="h-4 w-4" /> },
-        { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Tag className="h-4 w-4" /> },
+      ],
+    },
+    {
+      key: 'growth',
+      title: 'رشد، تخفیف و سئو',
+      items: [
+        { id: 'coupons', label: 'کدهای تخفیف', keywords: 'کوپن کمپین بازاریابی', icon: <Ticket className="h-4 w-4" /> },
+        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات sitemap robots meta ریدایرکت 404 410 کنونیکال', icon: <Globe className="h-4 w-4" /> },
+        { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته محتوا سئو', icon: <BookOpen className="h-4 w-4" /> },
       ],
     },
     {
@@ -2059,47 +2084,44 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       title: 'ظاهر و ویترین سایت',
       items: [
         { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا مگامنو مگا منو', icon: <Menu className="h-4 w-4" /> },
-        { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام', icon: <SlidersHorizontal className="h-4 w-4" /> },
+        { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام اینماد', icon: <PanelBottom className="h-4 w-4" /> },
         { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
-        { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutDashboard className="h-4 w-4" /> },
+        { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutGrid className="h-4 w-4" /> },
         { id: 'theme-colors', label: 'رنگ‌بندی و فونت سایت', keywords: 'تم رنگ اصلی primary secondary tailwind پالت فونت سایز تایپوگرافی', icon: <Palette className="h-4 w-4" /> },
-        { id: 'virtual-try-on', label: 'پرو مجازی (هوش مصنوعی)', keywords: 'پرو هوش مصنوعی تصویر تست لباس', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
     },
     {
-      key: 'content',
-      title: 'محتوا و مجله',
+      key: 'media',
+      title: 'رسانه و فایل‌ها',
       items: [
-        { id: 'magazine-cms', label: 'مجله و مقالات', keywords: 'وبلاگ نوشته', icon: <BookOpen className="h-4 w-4" /> },
+        { id: 'media', label: 'کتابخانه رسانه', keywords: 'عکس تصویر آپلود بهینه‌سازی webp', icon: <ImageIcon className="h-4 w-4" /> },
         { id: 'videos', label: 'ویدیوهای مشتری', keywords: 'تجربه ویدیو', icon: <Video className="h-4 w-4" /> },
-        { id: 'media', label: 'کتابخانه رسانه', keywords: 'عکس تصویر آپلود', icon: <ImageIcon className="h-4 w-4" /> },
       ],
     },
     {
       key: 'integrations',
-      title: 'اتصال‌ها و درگاه‌ها',
+      title: 'درگاه‌ها و اتصال‌ها',
       items: [
         { id: 'sepehr-settings', label: 'درگاه‌های پرداخت', keywords: 'پرداخت درگاه سپهر شاپرک کارت به کارت بانک صادرات ترمینال', icon: <Wallet className="h-4 w-4" /> },
-        { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو', icon: <MessageSquare className="h-4 w-4" /> },
-        { id: 'growth-system', label: 'سلامت، بکاپ و لاگ', keywords: 'کش‌بک تولد باشگاه مشتریان لاگ پیامک retry بکاپ دیتابیس sql سلامت سرور', icon: <ShieldCheck className="h-4 w-4" /> },
-        { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن', icon: <Link2 className="h-4 w-4" /> },
+        { id: 'sms-settings', label: 'پنل پیامک (OTP)', keywords: 'پیامک sms ippanel فراز ملی‌پیامک کاوه‌نگار الگو هشدار تلگرام بله', icon: <MessageSquare className="h-4 w-4" /> },
+        { id: 'parsik-settings', label: 'حسابداری پارسیک', keywords: 'پارسیک حسابداری موجودی قیمت فاکتور api توکن مانیتورینگ خطا ارسال مجدد', icon: <Link2 className="h-4 w-4" /> },
+        { id: 'virtual-try-on', label: 'پرو مجازی (AI)', keywords: 'پرو هوش مصنوعی تصویر تست لباس', icon: <Sparkles className="h-4 w-4" /> },
       ],
     },
     {
       key: 'settings',
-      title: 'تنظیمات و سیستم',
+      title: 'تنظیمات و امنیت',
       items: [
-        { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو', icon: <Sliders className="h-4 w-4" /> },
-        { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس رایگان', icon: <Truck className="h-4 w-4" /> },
-        { id: 'ux-settings', label: 'تجربه کاربری و هشدارها', keywords: 'ux تلگرام بله پیامک چاپ فرستنده مقایسه چادر', icon: <Sparkles className="h-4 w-4" /> },
-        { id: 'seo-studio', label: 'سئو و متاتگ‌ها', keywords: 'گوگل سرچ کنسول ربات sitemap robots meta', icon: <Globe className="h-4 w-4" /> },
+        { id: 'site-settings', label: 'تنظیمات عمومی', keywords: 'تلفن برند لوگو فاوآیکون', icon: <Sliders className="h-4 w-4" /> },
+        { id: 'shipping', label: 'تنظیمات ارسال', keywords: 'پست تیپاکس پیک رایگان', icon: <Truck className="h-4 w-4" /> },
+        { id: 'ux-settings', label: 'تجربه کاربری (UX)', keywords: 'ux چاپ فرستنده مقایسه چادر جستجو لودینگ', icon: <Sparkles className="h-4 w-4" /> },
         { id: 'auth-settings', label: 'ورود و ثبت‌نام', keywords: 'ورود ثبت نام otp پیامک رمز عبور تایمر خوشامدگویی قوانین auth login', icon: <ShieldCheck className="h-4 w-4" /> },
         ...(user?.role === 'ADMIN'
           ? [{ id: 'security-settings' as AdminTab, label: 'امنیت و رفع قفل', keywords: 'امنیت آی پی قفل ip rate limit بلاک لیست سفید سیاه توکن security', icon: <Lock className="h-4 w-4" /> }]
           : []),
         { id: 'maintenance', label: 'حالت تعمیر و به‌زودی', keywords: 'تعمیر راه اندازی بستن سایت موقت maintenance coming soon', icon: <Construction className="h-4 w-4" /> },
-        { id: 'system', label: 'ریدایرکت‌ها و خطاهای پارسیک', keywords: '301 seo خطا ارسال مجدد', icon: <Settings className="h-4 w-4" /> },
+        { id: 'growth-system', label: 'سلامت، بکاپ و لاگ سرور', keywords: 'کش‌بک تولد باشگاه مشتریان لاگ پیامک retry بکاپ دیتابیس sql تلگرام سلامت سرور', icon: <ShieldCheck className="h-4 w-4" /> },
         { id: 'audit-logs', label: 'لاگ عملیات مدیران', keywords: 'audit log تاریخچه رویداد گزارش', icon: <History className="h-4 w-4" /> },
       ],
     },
@@ -4617,6 +4639,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <AdminParsikTab
                     settings={siteSettings}
                     settingsStatus={settingsStatus}
+                    orders={orders}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}

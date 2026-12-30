@@ -5,6 +5,16 @@ import { Printer, X } from 'lucide-react';
 import { formatToman as formatPrice } from '@/lib/catalog';
 import { shippingMethodLabel } from '@charghad/shared';
 import { formatOrderDateTime } from '@/lib/format-order-time';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export interface PrintableOrder {
   id: string;
@@ -43,8 +53,10 @@ interface Props {
 }
 
 export function PrintOrderModal({ order, mode, onClose }: Props) {
+  const { general } = useSiteConfig();
   if (!order) return null;
 
+  const supportPhone = (general.phonePrimary || '').trim();
   const addr = order.addressSnapshot || {};
   const customerName =
     addr.recipientName ||
@@ -60,11 +72,13 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
       window.print();
       return;
     }
+    win.opener = null;
+    const safeTitle = escapeHtml(`${mode === 'invoice' ? 'فاکتور رسمی' : 'برچسب پستی'} - ${order.orderNumber}`);
     win.document.write(`<!DOCTYPE html>
       <html lang="fa" dir="rtl">
       <head>
         <meta charset="utf-8" />
-        <title>${mode === 'invoice' ? 'فاکتور رسمی' : 'برچسب پستی'} - ${order.orderNumber}</title>
+        <title>${safeTitle}</title>
         <style>
           body { font-family: Tahoma, system-ui, sans-serif; direction: rtl; margin: 20px; color: #111; }
           table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
@@ -120,7 +134,9 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
               <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
                 <div>
                   <div className="text-base font-black text-[var(--brand-primary)]">حجاب‌سرای چارقد</div>
-                  <div className="muted text-xs text-gray-500">charghadhejab.com | پشتیبانی: ۰۹۱۶۲۹۱۳۵۰۱</div>
+                  <div className="muted text-xs text-gray-500">
+                    charghadhejab.com{supportPhone ? ` | پشتیبانی: ${supportPhone}` : ''}
+                  </div>
                 </div>
                 <div className="text-left">
                   <div className="font-mono text-sm font-bold">{order.orderNumber}</div>

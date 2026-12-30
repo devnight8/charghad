@@ -119,12 +119,14 @@ function formatTehranShort(iso?: string | null): string {
 
 export function AdminGrowthSystemTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   isAdmin,
   onRefresh,
 }: {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   isAdmin: boolean;
@@ -208,6 +210,11 @@ export function AdminGrowthSystemTab({
   }, [subTab]);
 
   const handleSaveLoyalty = async () => {
+    if (!isAdmin) return;
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات باشگاه مشتریان هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     setSavingLoyalty(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {

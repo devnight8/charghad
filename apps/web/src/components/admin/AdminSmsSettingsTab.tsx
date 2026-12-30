@@ -270,12 +270,14 @@ function buildSmsForm(raw: Partial<SmsSettingsValue>): SmsSettingsValue {
 
 export function AdminSmsSettingsTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   isAdmin,
   onRefresh,
 }: {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   isAdmin: boolean;
@@ -347,6 +349,11 @@ export function AdminSmsSettingsTab({
   }, [adminAlertsJson]);
 
   const handleSaveAlerts = async () => {
+    if (!isAdmin) return;
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ برای جلوگیری از پاک شدن کلیدها صبر کنید.');
+      return;
+    }
     setSavingAlerts(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {
@@ -392,6 +399,11 @@ export function AdminSmsSettingsTab({
   };
 
   const handleSaveCustomerAlerts = async () => {
+    if (!isAdmin) return;
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     setSavingCustomerAlerts(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {
@@ -456,6 +468,10 @@ export function AdminSmsSettingsTab({
     e.preventDefault();
     if (!isAdmin) {
       toast.error('فقط مدیر اصلی (ADMIN) مجاز به ویرایش تنظیمات پیامک است.');
+      return;
+    }
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات پیامک هنوز از سرور بارگذاری نشده است؛ برای جلوگیری از پاک شدن کلید API صبر کنید.');
       return;
     }
 

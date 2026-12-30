@@ -197,9 +197,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname, searchParams } = request.nextUrl;
 
   // Always skip static assets, API, admin panel, and critical verification files
+  // (Do NOT skip maintenance/redirect enforcement on forgeable prefetch headers!)
   if (
-    request.headers.get('next-router-prefetch') ||
-    request.headers.get('purpose') === 'prefetch' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/images') ||
@@ -220,10 +219,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (maint.settings.enabled) {
     const isAuthPage = pathname === '/my-account' || pathname.startsWith('/my-account/');
     const isOrderCallback =
-      maint.settings.allowTrackOrder &&
-      (pathname === '/track-order' ||
-        pathname.startsWith('/track-order/') ||
-        (pathname === '/checkout' && searchParams.has('payment')));
+      pathname === '/checkout/result' ||
+      pathname.startsWith('/checkout/result/') ||
+      (pathname === '/checkout' && searchParams.has('payment')) ||
+      (maint.settings.allowTrackOrder &&
+        (pathname === '/track-order' || pathname.startsWith('/track-order/')));
 
     if (!isAuthPage && !isOrderCallback) {
       // Allow valid ?preview=<secret> link (stores secret in HttpOnly cookie & strips query;

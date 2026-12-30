@@ -46,11 +46,13 @@ function generateRandomKey(): string {
 
 export function AdminMaintenanceTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   onSaved,
 }: {
   settings: Record<string, Record<string, unknown>>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   onSaved: (key: string, value: Record<string, unknown>) => void;
@@ -199,6 +201,10 @@ export function AdminMaintenanceTab({
     : '';
 
   const handleSave = async () => {
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ برای جلوگیری از بازنویسی اطلاعات صبر کنید.');
+      return;
+    }
     setSaving(true);
     try {
       let nextHash = form.previewKeyHash;

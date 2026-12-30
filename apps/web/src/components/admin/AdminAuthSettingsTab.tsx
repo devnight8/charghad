@@ -73,13 +73,14 @@ function ToggleRow({
 
 export function AdminAuthSettingsTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   isAdmin = true,
   onRefresh,
   onOpenUxSettings,
   onOpenSmsSettings,
-}: Props) {
+}: Props & { settingsStatus?: 'loading' | 'ready' | 'error' }) {
   const [form, setForm] = useState<AuthSettings>(() => resolveAuthSettings(settings?.authSettings));
   const [presetsText, setPresetsText] = useState(() =>
     resolveAuthSettings(settings?.authSettings).welcomeHeightPresets.join(', '),
@@ -182,6 +183,10 @@ export function AdminAuthSettingsTab({
   const handleSave = async () => {
     if (!isAdmin) {
       toast.error('فقط مدیر اصلی می‌تواند تنظیمات ورود و ثبت‌نام را تغییر دهد.');
+      return;
+    }
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات ورود هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
       return;
     }
     const payload = resolveAuthSettings({

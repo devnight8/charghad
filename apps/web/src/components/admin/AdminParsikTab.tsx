@@ -130,12 +130,14 @@ function buildParsikForm(initial: Partial<ParsikSettingsValue>): ParsikSettingsV
 
 export function AdminParsikTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   isAdmin,
   onRefresh,
 }: {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   isAdmin: boolean;
@@ -166,6 +168,10 @@ export function AdminParsikTab({
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!isAdmin) return;
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات پارسیک هنوز از سرور بارگذاری نشده است؛ برای جلوگیری از پاک شدن توکن صبر کنید.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {

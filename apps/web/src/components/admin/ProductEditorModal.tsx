@@ -229,9 +229,12 @@ export function ProductEditorModal({
   const { ux, productSets } = useSiteConfig();
   const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
   const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
-  const [selectedSetSlugs, setSelectedSetSlugs] = useState<string[]>(() =>
-    product ? productSets[product.slug] || productSets[product.id] || [] : [],
+  const initialSetSlugs = useMemo(
+    () => (product ? productSets[product.slug] || productSets[product.id] || [] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [product?.id, product?.slug],
   );
+  const [selectedSetSlugs, setSelectedSetSlugs] = useState<string[]>(initialSetSlugs);
   const [setSearch, setSetSearch] = useState('');
   const initialCanonicalSettings = useMemo(
     () => resolveCanonicalSettings(seoSettings?.canonical),
@@ -480,26 +483,35 @@ export function ProductEditorModal({
       }
       const targetSlug = draft.slug.trim();
       if (targetSlug) {
-        const nextSets: Record<string, string[]> = { ...productSets };
-        if (product?.slug && product.slug !== targetSlug) {
-          delete nextSets[product.slug];
+        // Only PATCH global productSets when sets were actually modified (prevents wiping sets on unrelated product edits!)
+        const setsBefore = [...new Set(initialSetSlugs.filter((s) => s !== targetSlug))].sort().join(',');
+        const setsAfter = [...new Set(selectedSetSlugs.filter((s) => s !== targetSlug))].sort().join(',');
+        const slugChangedForSets = Boolean(product?.slug && product.slug !== targetSlug && productSets[product.slug]);
+        if (setsBefore !== setsAfter || slugChangedForSets) {
+          const nextSets: Record<string, string[]> = { ...productSets };
+          if (product?.slug && product.slug !== targetSlug) {
+            delete nextSets[product.slug];
+          }
+          if (selectedSetSlugs.length > 0) {
+            nextSets[targetSlug] = [...new Set(selectedSetSlugs.filter((s) => s !== targetSlug))];
+          } else {
+            delete nextSets[targetSlug];
+          }
+          const setsRes = await fetch(`${apiBase}/admin/settings`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ key: 'productSets', value: nextSets }),
+          }).catch(() => null);
+          if (!setsRes || !setsRes.ok) {
+            toast.warning('محصول ذخیره شد، اما ذخیره ست‌های پیشنهادی انجام نشد.');
+          }
         }
-        if (selectedSetSlugs.length > 0) {
-          nextSets[targetSlug] = [...new Set(selectedSetSlugs.filter((s) => s !== targetSlug))];
-        } else {
-          delete nextSets[targetSlug];
-        }
-        await fetch(`${apiBase}/admin/settings`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ key: 'productSets', value: nextSets }),
-        }).catch(() => null);
 
-        // Persist canonical override into settings.seo.canonical only when changed
+        // Persist canonical override into settings.seo.canonical only when changed AND admin seoSettings are loaded
         const cleanedCanonical = canonicalTarget.trim();
         const slugChanged = Boolean(product?.slug && product.slug !== targetSlug);
         const canonicalChanged = cleanedCanonical !== initialCanonicalRaw || (slugChanged && Boolean(initialCanonicalRaw));
@@ -511,21 +523,10 @@ export function ProductEditorModal({
           ) {
             toast.warning('کنونیکال انتخاب‌شده حلقه ایجاد می‌کرد و ذخیره نشد.');
           } else {
-            // Defensively read latest settings.seo if not loaded in props so we never wipe saved SEO keys
-            let baseSeo: Record<string, unknown> | null =
+            const baseSeo: Record<string, unknown> | null =
               seoSettings && Object.keys(seoSettings).length > 0 ? seoSettings : null;
             if (!baseSeo) {
-              const cfgRes = await fetch(`${apiBase}/site-config`, {
-                headers: { Accept: 'application/json' },
-              }).catch(() => null);
-              if (cfgRes?.ok) {
-                const cfgData = (await cfgRes.json().catch(() => null)) as {
-                  settings?: { seo?: Record<string, unknown> };
-                } | null;
-                if (cfgData?.settings?.seo && typeof cfgData.settings.seo === 'object') {
-                  baseSeo = cfgData.settings.seo;
-                }
-              }
+              toast.warning('تنظیمات سئو هنوز از سرور بارگذاری نشده است؛ کنونیکال ذخیره نشد تا تنظیمات سئو بازنویسی نشوند.');
             }
             if (baseSeo) {
               const latestCanonical = resolveCanonicalSettings(baseSeo.canonical);

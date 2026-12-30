@@ -8,7 +8,41 @@ import type {
   LiveFooterSettings,
   LiveGeneralSettings,
 } from '@/context/SiteConfigContext';
+import sanitizeHtml from 'sanitize-html';
 import { FooterSocialIcon } from '@/components/shared/FooterSocialIcon';
+
+function safeHref(raw?: string | null): string {
+  const s = (raw || '').trim();
+  if (!s) return '#';
+  if (/^(\/(?!\/|\\)|#)/u.test(s) && !/[\\\r\n]/.test(s)) return s;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(s) && !/[\r\n]/.test(s)) return s;
+  return '#';
+}
+
+function sanitizeTrustHtml(raw: string): string {
+  if (!raw.trim()) return '';
+  return sanitizeHtml(raw, {
+    allowedTags: ['a', 'img', 'div', 'span', 'br', 'p', 'strong', 'b'],
+    allowedAttributes: {
+      a: ['href', 'target', 'rel', 'referrerpolicy', 'title'],
+      img: ['src', 'alt', 'width', 'height', 'loading', 'referrerpolicy', 'code', 'style'],
+      div: ['class'],
+      span: ['class'],
+    },
+    allowedSchemes: ['https', 'http'],
+    allowedStyles: {
+      img: {
+        cursor: [/^pointer$/i],
+        width: [/^\d+(px|%)$/i],
+        height: [/^\d+(px|%)$/i],
+        'max-width': [/^\d+(px|%)$/i],
+      },
+    },
+    transformTags: {
+      a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }, true),
+    },
+  });
+}
 
 function FooterLinkItem({
   link,
@@ -19,15 +53,16 @@ function FooterLinkItem({
 }) {
   const className = 'transition hover:opacity-75';
   if (preview) return <span className={className}>{link.label}</span>;
-  if (link.href.startsWith('/')) {
+  const href = safeHref(link.href);
+  if (href.startsWith('/')) {
     return (
-      <Link href={link.href} className={className}>
+      <Link href={href} className={className}>
         {link.label}
       </Link>
     );
   }
   return (
-    <a href={link.href} target="_blank" rel="noreferrer" className={className}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {link.label}
     </a>
   );
@@ -49,9 +84,10 @@ export function FooterView({
   const minH = Number(footer.footerMinHeight) > 0 ? Math.min(600, Number(footer.footerMinHeight)) : undefined;
   const scale = preview ? 0.65 : 1;
 
-  const trustHtml = (footer.trustHtml || '').trim();
-  const trustImg = (footer.trustImageUrl || '').trim();
-  const trustHref = (footer.trustLinkUrl || '#').trim();
+  const trustHtml = sanitizeTrustHtml((footer.trustHtml || '').trim());
+  const trustImgRaw = (footer.trustImageUrl || '').trim();
+  const trustImg = safeHref(trustImgRaw) === '#' ? '' : trustImgRaw;
+  const trustHref = safeHref(footer.trustLinkUrl || '#');
 
   const wrapCls = preview ? 'w-full overflow-hidden rounded-xl border border-stone-200' : 'mt-16 pb-14 lg:pb-0';
   const containerCls = preview ? 'mx-auto w-full px-5' : 'store-container';

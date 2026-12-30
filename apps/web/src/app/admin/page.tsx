@@ -1018,6 +1018,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         [
           'products',
           (raw) => {
+            if (!Array.isArray(raw)) return;
             const val = raw as AdminProduct[];
             setProducts(val);
             const req = pendingEdit.current;
@@ -1045,6 +1046,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         [
           'categories',
           (raw) => {
+            if (!Array.isArray(raw)) return;
             const val = raw as AdminCategoryRow[];
             setCategoriesList(val);
             const req = pendingEdit.current;
@@ -1062,6 +1064,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         [
           'posts',
           (raw) => {
+            if (!Array.isArray(raw)) return;
             const val = raw as AdminBlogPostRow[];
             setBlogPosts(val);
             const req = pendingEdit.current;
@@ -1180,6 +1183,30 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     };
   }, [activeTab, canAccessAdmin, isOperator, token, loadSections, logout]);
 
+  // Fetch order SMS delivery log (placed ABOVE early returns to satisfy React Rules of Hooks)
+  const loadOrderSmsLog = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders/sms-log`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          setOrderSmsLog(data);
+        }
+      }
+    } catch {
+      // Ignore silent log fetch errors
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (canAccessAdmin && activeTab === 'orders' && token) {
+      void loadOrderSmsLog();
+    }
+  }, [canAccessAdmin, activeTab, token, loadOrderSmsLog]);
+
   if (isLoading) {
     return <PageLoader variant="admin" />;
   }
@@ -1217,29 +1244,6 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       return raw.slice(0, 120);
     }
   };
-
-  const loadOrderSmsLog = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await fetch(`${API_BASE}/admin/orders/sms-log`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data === 'object' && !Array.isArray(data)) {
-          setOrderSmsLog(data);
-        }
-      }
-    } catch {
-      // Ignore silent log fetch errors
-    }
-  }, [token]);
-
-  useEffect(() => {
-    if (activeTab === 'orders' && token) {
-      void loadOrderSmsLog();
-    }
-  }, [activeTab, token, loadOrderSmsLog]);
 
   const sendOrderSms = async (orderId: string) => {
     if (!token || sendingOrderSmsIds[orderId]) return;
@@ -4082,6 +4086,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'home-categories' && token && (
                   <AdminHomeCategoriesTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     categories={categoriesList}
@@ -4092,6 +4097,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'theme-colors' && token && (
                   <AdminThemeTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4102,6 +4108,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'virtual-try-on' && token && (
                   <AdminVirtualTryOnTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     categories={categoriesList}
                     apiBase={API_BASE}
                     token={token}
@@ -4215,6 +4222,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'ux-settings' && token && (
                   <AdminUxSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4225,6 +4233,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'auth-settings' && token && (
                   <AdminAuthSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4243,20 +4252,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'maintenance' && token && (
                   <AdminMaintenanceTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     onSaved={(key, value) => {
-                      setSiteSettings((current) => {
-                        const next = { ...current, [key]: value };
-                        writeAdminCache('settings', next);
-                        return next;
-                      });
+                      setSiteSettings((current) => ({ ...current, [key]: value }));
                     }}
                   />
                 )}
                 {activeTab === 'sms-settings' && token && (
                   <AdminSmsSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4266,6 +4273,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'growth-system' && token && (
                   <AdminGrowthSystemTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4275,6 +4283,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'parsik-settings' && token && (
                   <AdminParsikTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
@@ -4298,6 +4307,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'site-settings' && token && (
                   <AdminSiteSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     videos={videosList}
                     apiBase={API_BASE}
                     token={token}
@@ -4309,6 +4319,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'header-settings' && token && (
                   <AdminHeaderSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
@@ -4318,6 +4329,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'footer-settings' && token && (
                   <AdminSiteSettingsTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
                     videos={videosList}
                     apiBase={API_BASE}
                     token={token}
@@ -4350,11 +4362,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           allProducts={products}
           seoSettings={siteSettings.seo}
           onSeoSaved={(nextSeo) => {
-            setSiteSettings((current) => {
-              const next = { ...current, seo: nextSeo };
-              writeAdminCache('settings', next);
-              return next;
-            });
+            setSiteSettings((current) => ({ ...current, seo: nextSeo }));
           }}
           categories={categoriesList}
           attributes={attributesList}

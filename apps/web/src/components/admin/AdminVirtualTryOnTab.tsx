@@ -50,6 +50,7 @@ function buildForm(raw?: Partial<VirtualTryOnAdminValue> | null): VirtualTryOnAd
 
 interface AdminVirtualTryOnTabProps {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   categories: Array<{ id: string; name: string; slug: string }>;
   apiBase: string;
   token: string;
@@ -59,6 +60,7 @@ interface AdminVirtualTryOnTabProps {
 
 export function AdminVirtualTryOnTab({
   settings,
+  settingsStatus = 'ready',
   categories,
   apiBase,
   token,
@@ -84,6 +86,10 @@ export function AdminVirtualTryOnTab({
     e.preventDefault();
     if (!isAdmin) {
       toast.error('فقط مدیر اصلی (ADMIN) مجاز به ویرایش تنظیمات پرو مجازی است.');
+      return;
+    }
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات پرو مجازی هنوز از سرور بارگذاری نشده است؛ برای جلوگیری از پاک شدن کلید API صبر کنید.');
       return;
     }
     setSaving(true);

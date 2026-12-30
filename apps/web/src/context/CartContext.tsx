@@ -66,10 +66,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        setItems(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setItems(parsed);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
       }
       const savedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
-      if (savedCoupon) setAppliedCoupon(JSON.parse(savedCoupon));
+      if (savedCoupon) {
+        const parsedCoupon = JSON.parse(savedCoupon);
+        if (parsedCoupon && typeof parsedCoupon === 'object' && typeof parsedCoupon.code === 'string') {
+          setAppliedCoupon(parsedCoupon);
+        } else {
+          localStorage.removeItem(COUPON_STORAGE_KEY);
+        }
+      }
     } catch {
       setAppliedCoupon(null);
     } finally {
@@ -100,16 +112,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [appliedCoupon, storageLoaded]);
 
   const addItem = (incoming: Omit<CartDrawerItem, 'key'>) => {
+    if (!Number.isFinite(incoming.maxStock) || incoming.maxStock <= 0) {
+      toast.error('این کالا در حال حاضر ناموجود است.');
+      return;
+    }
     const key = `${incoming.productId}::${incoming.variantId ?? 'default'}`;
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.key === key);
       if (idx >= 0) {
         const next = [...prev];
-        const mergedQty = Math.min(next[idx].maxStock, next[idx].quantity + incoming.quantity);
+        const mergedQty = Math.min(next[idx].maxStock, next[idx].quantity + Math.max(1, incoming.quantity));
         next[idx] = { ...next[idx], quantity: mergedQty };
         return next;
       }
-      return [...prev, { ...incoming, key }];
+      return [...prev, { ...incoming, quantity: Math.min(incoming.maxStock, Math.max(1, incoming.quantity)), key }];
     });
     cancelAutoClose();
     setIsDrawerOpen(true);

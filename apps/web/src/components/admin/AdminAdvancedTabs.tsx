@@ -570,6 +570,7 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [refunds, setRefunds] = useState<Record<string, string>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [busyReturnIds, setBusyReturnIds] = useState<Record<string, boolean>>({});
 
   const RETURN_STATUS_LABEL: Record<string, string> = {
     PENDING: 'در انتظار بررسی',
@@ -579,6 +580,7 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
   };
 
   const deleteReturn = async (id: string) => {
+    if (!window.confirm('آیا از حذف این درخواست مرجوعی/تعویض مطمئن هستید؟')) return;
     setDeletingId(id);
     try {
       const res = await fetch(`${apiBase}/admin/returns/${id}`, {
@@ -591,27 +593,47 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
       } else {
         toast.error('خطا در حذف درخواست.');
       }
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
     } finally {
       setDeletingId(null);
     }
   };
 
   const updateReturn = async (id: string, status: AdminReturnRow['status']) => {
+    if (busyReturnIds[id]) return;
     const refundAmount = Number(refunds[id] || 0);
-    const res = await fetch(`${apiBase}/admin/returns/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        status,
-        adminNote: notes[id] || undefined,
-        refundToWalletAmount: status === 'COMPLETED' && refundAmount > 0 ? refundAmount : undefined,
-      }),
-    });
-    if (res.ok) {
-      toast.success('وضعیت درخواست مرجوعی/تعویض بروزرسانی شد.');
-      onRefresh();
-    } else {
-      toast.error('خطا در بروزرسانی درخواست.');
+    if (status === 'COMPLETED' && refundAmount > 0) {
+      const ok = window.confirm(
+        `آیا از تکمیل درخواست و واریز ${refundAmount.toLocaleString('fa-IR')} تومان به کیف پول مشتری مطمئن هستید؟`,
+      );
+      if (!ok) return;
+    }
+    setBusyReturnIds((prev) => ({ ...prev, [id]: true }));
+    try {
+      const res = await fetch(`${apiBase}/admin/returns/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          status,
+          adminNote: notes[id] || undefined,
+          refundToWalletAmount: status === 'COMPLETED' && refundAmount > 0 ? refundAmount : undefined,
+        }),
+      });
+      if (res.ok) {
+        toast.success('وضعیت درخواست مرجوعی/تعویض بروزرسانی شد.');
+        onRefresh();
+      } else {
+        toast.error('خطا در بروزرسانی درخواست.');
+      }
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    } finally {
+      setBusyReturnIds((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
     }
   };
 
@@ -671,22 +693,25 @@ export function AdminReturnsTab({ returns, apiBase, token, onRefresh }: ReturnsT
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
+                  disabled={Boolean(busyReturnIds[r.id])}
                   onClick={() => updateReturn(r.id, 'APPROVED')}
-                  className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                  className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> تایید
                 </button>
                 <button
                   type="button"
+                  disabled={Boolean(busyReturnIds[r.id])}
                   onClick={() => updateReturn(r.id, 'COMPLETED')}
-                  className="rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:bg-gray-800"
+                  className="rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                   تکمیل + واریز
                 </button>
                 <button
                   type="button"
+                  disabled={Boolean(busyReturnIds[r.id])}
                   onClick={() => updateReturn(r.id, 'REJECTED')}
-                  className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                  className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                 >
                   <XCircle className="h-3.5 w-3.5" /> رد
                 </button>

@@ -37,12 +37,14 @@ function seedFromFallback(): HomeCategoryCard[] {
 
 export function AdminHomeCategoriesTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   categories = [],
   onRefresh,
 }: {
   settings: Record<string, Record<string, unknown>>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   categories?: Array<{ id: string; name: string; slug: string; parentId?: string | null }>;
@@ -112,6 +114,10 @@ export function AdminHomeCategoriesTab({
   };
 
   const saveProductTabs = async () => {
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     const cleanedTabs = productTabs.map((tab) => ({
       ...tab,
       label: tab.label.trim() || (tab.categorySlug ? tab.categorySlug : 'همه'),
@@ -246,6 +252,10 @@ export function AdminHomeCategoriesTab({
   };
 
   const handleSave = async () => {
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {

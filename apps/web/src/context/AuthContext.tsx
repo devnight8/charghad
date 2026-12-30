@@ -216,7 +216,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const sendOtp = async (phone: string, allowLocal = true): Promise<{ ok: boolean; devCode?: string }> => {
+  const sendOtp = async (phone: string, allowLocal = false): Promise<{ ok: boolean; devCode?: string }> => {
+    const canFallback = allowLocal && process.env.NODE_ENV !== 'production';
     if (!/^09\d{9}$/.test(phone)) {
       toast.error('شماره موبایل معتبر نیست (مثال: 09123456789)');
       return { ok: false };
@@ -230,22 +231,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (res.ok) {
         const data = await res.json();
-        setPendingOtp({ phone, code: data.devCode || '123456' });
+        setPendingOtp(canFallback ? { phone, code: data.devCode || '123456' } : null);
         toast.success('کد تایید ارسال شد', {
           description: data.devCode ? `کد تست محیط توسعه: ${data.devCode}` : undefined,
         });
         return { ok: true, devCode: data.devCode };
       }
-      if (!allowLocal) {
+      if (!canFallback) {
         const error = await res.json().catch(() => ({}));
         toast.error(typeof error.message === 'string' ? error.message : 'ارسال کد تأیید انجام نشد');
         return { ok: false };
       }
     } catch {
-      // Fallback to local dev OTP when PostgreSQL is offline
+      // Fallback only in non-production local dev when API is offline
     }
 
-    if (!allowLocal) {
+    if (!canFallback) {
       toast.error('اتصال به سامانهٔ ورود برقرار نشد');
       return { ok: false };
     }
@@ -258,7 +259,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, devCode: fallbackCode };
   };
 
-  const verifyOtp = async (phone: string, code: string, allowLocal = true, onVerified?: () => Promise<void>): Promise<boolean> => {
+  const verifyOtp = async (phone: string, code: string, allowLocal = false, onVerified?: () => Promise<void>): Promise<boolean> => {
+    const canFallback = allowLocal && process.env.NODE_ENV !== 'production';
     if (code.trim().length !== 6) {
       toast.error('کد تایید باید ۶ رقم باشد');
       return false;
@@ -277,16 +279,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toast.success('ورود شما با موفقیت انجام شد');
         return true;
       }
-      if (!allowLocal) {
+      if (!canFallback) {
         const error = await res.json().catch(() => ({}));
         toast.error(typeof error.message === 'string' ? error.message : 'کد تایید نامعتبر است');
         return false;
       }
     } catch {
-      // Fallback to local dev verification
+      // Fallback only in non-production local dev
     }
 
-    if (!allowLocal) {
+    if (!canFallback) {
       toast.error('اتصال به سامانهٔ ورود برقرار نشد');
       return false;
     }
@@ -449,7 +451,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!token || token.startsWith('dev-jwt-')) return;
     try {
       const headers = { Authorization: `Bearer ${token}` };
@@ -460,7 +462,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (res.ok) {
         const me = await res.json();
-        if (!isCurrentSession(token)) return;
+        if (activeToken.current !== token) return;
         if (me && me.id && revision === profileRevision.current) {
           const nextUser: AuthUser = {
             id: me.id,
@@ -484,14 +486,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const addressRes = await fetch(`${API_URL}/addresses`, { headers });
       if (addressRes.ok) {
         const remoteAddresses = (await addressRes.json()) as UserAddress[];
-        if (!isCurrentSession(token)) return;
-        setAddresses(remoteAddresses);
-        localStorage.setItem(ADDR_KEY, JSON.stringify(remoteAddresses));
+        if (activeToken.current !== token) return;
+        if (Array.isArray(remoteAddresses)) {
+          setAddresses(remoteAddresses);
+          localStorage.setItem(ADDR_KEY, JSON.stringify(remoteAddresses));
+        }
       }
     } catch {
       // ignore offline
     }
-  };
+  }, [token]);
 
   const saveSizeProfile = async (data: {
     heightCm: number;
@@ -563,6 +567,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     void fetch('/api/admin-preview-cookie', { method: 'DELETE' }).catch(() => {});
     persistUser(null, null);
+    setAddresses([]);
+    setOrders([]);
+    setPendingOtp(null);
+    try {
+      localStorage.removeItem(ADDR_KEY);
+      localStorage.removeItem(ORDERS_KEY);
+      localStorage.removeItem('charghad_cart_coupon_v1');
+      sessionStorage.removeItem('charghad_checkout_addresses_v1');
+    } catch {
+      // ignore storage errors
+    }
     toast.info('از حساب کاربری خارج شدید');
   }, [persistUser]);
 

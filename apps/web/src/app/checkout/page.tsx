@@ -537,6 +537,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       toast.error('سبد خرید شما خالی است');
       return;
     }
+    if (amounts.payableAmount > 0 && !gateway) {
+      toast.error('در حال حاضر هیچ درگاه پرداخت فعالی انتخاب نشده است. لطفاً روش پرداخت را بررسی کنید.');
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -595,7 +599,17 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       }
 
       const payData = await payRes.json().catch(() => ({}));
-      if (payRes.ok && gateway === 'sepehr' && payData.gateway === 'sepehr' && payData.redirectUrl) {
+      const isSafePaymentRedirect = (url: unknown): url is string => {
+        if (typeof url !== 'string' || !url.trim()) return false;
+        const s = url.trim();
+        return /^(\/(?!\/|\\)|https:\/\/|http:\/\/)/i.test(s) && !/[\\\r\n]/.test(s);
+      };
+      if (payRes.ok && gateway === 'sepehr' && payData.gateway === 'sepehr' && isSafePaymentRedirect(payData.redirectUrl)) {
+        try {
+          sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
+        } catch {
+          // ignore storage quota errors
+        }
         window.location.href = payData.redirectUrl;
         return;
       }
@@ -610,10 +624,14 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         window.scrollTo(0, 0);
         return;
       }
-      if (!payRes.ok || !payData.paymentUrl) {
+      if (!payRes.ok || !isSafePaymentRedirect(payData.paymentUrl)) {
         throw new Error(payData.message || 'خطا در اتصال به درگاه پرداخت');
       }
-      sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
+      try {
+        sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
+      } catch {
+        // ignore storage quota errors
+      }
       toast.info('در حال انتقال به درگاه پرداخت امن...');
       window.location.href = payData.paymentUrl;
     } catch (err) {

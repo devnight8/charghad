@@ -25,6 +25,7 @@ export function BulkPrintModal({
     if (!el) return;
     const win = window.open('', '_blank', 'width=960,height=780');
     if (!win) return;
+    win.opener = null;
     win.document.write(`<!DOCTYPE html>
       <html lang="fa" dir="rtl">
       <head>

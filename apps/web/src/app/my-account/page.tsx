@@ -214,7 +214,12 @@ export default function MyAccountPage() {
       try {
         const params = new URLSearchParams(window.location.search);
         const redirectTo = params.get('redirect') || '';
-        if (redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
+        if (
+          redirectTo.startsWith('/') &&
+          !redirectTo.startsWith('//') &&
+          !redirectTo.startsWith('/\\') &&
+          !/[\\\r\n]/.test(redirectTo)
+        ) {
           window.location.replace(redirectTo);
           return;
         }
@@ -224,7 +229,9 @@ export default function MyAccountPage() {
       refreshProfile();
       loadAccountData();
     }
-  }, [isAuthenticated, user, loadAccountData, refreshProfile]);
+    // Depend on user?.id (not whole user object) so profile updates never cause an infinite loop!
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, user?.id, loadAccountData, refreshProfile]);
 
   if (isLoading) return <p className="p-10 text-center" role="status">در حال بررسی ورود…</p>;
   if (!isAuthenticated || !user) return <CustomerLogin />;
@@ -596,11 +603,18 @@ export default function MyAccountPage() {
                                     );
                                     const displayTotal = order.totalAmount > 0 ? order.totalAmount : itemsSum;
                                     const paidByWallet = order.totalAmount === 0 && itemsSum > 0;
+                                    const esc = (raw: unknown) =>
+                                      String(raw ?? '')
+                                        .replace(/&/g, '&amp;')
+                                        .replace(/</g, '&lt;')
+                                        .replace(/>/g, '&gt;')
+                                        .replace(/"/g, '&quot;')
+                                        .replace(/'/g, '&#39;');
                                     const rows = order.items
                                       .map(
                                         (it, idx) => `<tr>
                                           <td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">${(idx + 1).toLocaleString('fa-IR')}</td>
-                                          <td style="padding:8px;border-bottom:1px solid #eee;">${it.titleSnapshot}${it.variantLabelSnapshot ? `<div style="font-size:11px;color:#666;">${it.variantLabelSnapshot}</div>` : ''}</td>
+                                          <td style="padding:8px;border-bottom:1px solid #eee;">${esc(it.titleSnapshot)}${it.variantLabelSnapshot ? `<div style="font-size:11px;color:#666;">${esc(it.variantLabelSnapshot)}</div>` : ''}</td>
                                           <td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">${it.quantity.toLocaleString('fa-IR')}</td>
                                           <td style="padding:8px;border-bottom:1px solid #eee;text-align:left;">${formatPrice(it.unitPrice)} تومان</td>
                                           <td style="padding:8px;border-bottom:1px solid #eee;text-align:left;font-weight:bold;">${formatPrice(it.totalPrice > 0 ? it.totalPrice : it.unitPrice * it.quantity)} تومان</td>
@@ -609,10 +623,11 @@ export default function MyAccountPage() {
                                       .join('');
                                     const w = window.open('', '_blank', 'width=820,height=700');
                                     if (!w) return;
-                                    w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>فاکتور ${order.orderNumber}</title>
+                                    w.opener = null;
+                                    w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>فاکتور ${esc(order.orderNumber)}</title>
                                       <style>body{font-family:Tahoma,sans-serif;color:#1c1917;padding:28px;background:#fff}h1{margin:0;font-size:20px}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}th{background:#f5f5f4;padding:10px;border-bottom:2px solid #d6d3d1;text-align:right}.box{border:1px solid #e7e5e4;border-radius:12px;padding:18px}.meta{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#57534e}.total{margin-top:18px;text-align:left;font-size:16px;font-weight:900;color:#e4097f}@media print{.noprint{display:none}}</style></head>
-                                      <body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:12px;"><div><h1>حجاب‌سرای چارقد</h1><div style="font-size:12px;color:#78716c;margin-top:4px;">فاکتور فروش آنلاین</div></div><div style="text-align:left;font-family:monospace;font-size:13px;">${order.orderNumber}</div></div>
-                                      <div class="meta"><span>تاریخ ثبت: ${formatOrderDateTime(order.createdAt)}</span><span>${paidByWallet ? 'روش پرداخت: کیف پول (تسویه‌شده)' : 'شماره پیگیری: ' + (order.trackingCode || '—')}</span></div>
+                                      <body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:12px;"><div><h1>حجاب‌سرای چارقد</h1><div style="font-size:12px;color:#78716c;margin-top:4px;">فاکتور فروش آنلاین</div></div><div style="text-align:left;font-family:monospace;font-size:13px;">${esc(order.orderNumber)}</div></div>
+                                      <div class="meta"><span>تاریخ ثبت: ${esc(formatOrderDateTime(order.createdAt))}</span><span>${paidByWallet ? 'روش پرداخت: کیف پول (تسویه‌شده)' : 'شماره پیگیری: ' + esc(order.trackingCode || '—')}</span></div>
                                       <table><thead><tr><th style="text-align:center;">#</th><th>شرح کالا</th><th style="text-align:center;">تعداد</th><th style="text-align:left;">قیمت واحد</th><th style="text-align:left;">جمع</th></tr></thead><tbody>${rows}</tbody></table>
                                       <div class="total">جمع کل فاکتور: ${formatPrice(displayTotal)} تومان</div></div>
                                       <div class="noprint" style="margin-top:16px;text-align:center;"><button onclick="window.print()" style="padding:10px 24px;border:none;border-radius:10px;background:#e4097f;color:#fff;font-weight:bold;cursor:pointer;">چاپ / ذخیره PDF</button></div></body></html>`);

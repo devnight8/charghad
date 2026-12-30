@@ -167,13 +167,14 @@ function buildThemeForm(raw?: Partial<ThemeSettings> | null): ThemeSettings {
 
 interface AdminThemeTabProps {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   apiBase: string;
   token: string;
   isAdmin: boolean;
   onRefresh: () => Promise<void> | void;
 }
 
-export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: AdminThemeTabProps) {
+export function AdminThemeTab({ settings, settingsStatus = 'ready', apiBase, token, isAdmin, onRefresh }: AdminThemeTabProps) {
   const themeJson = JSON.stringify(settings.theme ?? null);
   const [form, setForm] = useState<ThemeSettings>(() =>
     buildThemeForm(settings.theme as Partial<ThemeSettings> | undefined),
@@ -219,6 +220,10 @@ export function AdminThemeTab({ settings, apiBase, token, isAdmin, onRefresh }: 
   const handleSave = async () => {
     if (!isAdmin) {
       toast.error('فقط مدیر اصلی (ADMIN) مجاز به تغییر رنگ‌بندی سراسری است.');
+      return;
+    }
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات رنگ‌بندی هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
       return;
     }
     setSaving(true);

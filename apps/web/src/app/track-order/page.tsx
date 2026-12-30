@@ -47,11 +47,20 @@ export default function TrackOrderPage() {
     if (orderParam) {
       setOrderNumber(orderParam);
     }
-    if (paymentParam === 'success' && !clearedRef.current) {
-      clearedRef.current = true;
-      clearCart();
-      setPaymentSuccessOrder(orderParam || 'ثبت‌شده');
-      toast.success('پرداخت با موفقیت انجام شد و سبد خرید شما خالی شد.');
+    if (paymentParam === 'success' && !clearedRef.current && orderParam) {
+      // Only clear cart when checkout marker matches this order OR authenticated API confirms PAID
+      try {
+        const marker = sessionStorage.getItem('payment:' + orderParam);
+        if (marker) {
+          clearedRef.current = true;
+          sessionStorage.removeItem('payment:' + orderParam);
+          clearCart();
+          setPaymentSuccessOrder(orderParam);
+          toast.success('پرداخت با موفقیت انجام شد و سبد خرید شما خالی شد.');
+        }
+      } catch {
+        // ignore storage errors
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

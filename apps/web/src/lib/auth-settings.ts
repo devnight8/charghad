@@ -100,7 +100,7 @@ function safeHref(val: unknown, fallback: string): string {
   if (typeof val !== 'string') return fallback;
   const trimmed = val.trim();
   if (!trimmed) return fallback;
-  if (trimmed.startsWith('/') || trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+  if (/^(\/(?!\/|\\)|https:\/\/|http:\/\/)/i.test(trimmed) && !/[\\\r\n]/.test(trimmed)) {
     return trimmed;
   }
   return fallback;

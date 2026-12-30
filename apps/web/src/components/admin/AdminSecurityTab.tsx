@@ -181,6 +181,10 @@ export function AdminSecurityTab({ apiBase, token, isAdmin = true }: Props) {
   }
 
   const handleSaveSettings = async (override?: Partial<SecuritySettings>) => {
+    if (loading || error) {
+      toast.error('تنظیمات امنیتی هنوز از سرور بارگذاری نشده است؛ لطفاً ابتدا دوباره تلاش کنید.');
+      return;
+    }
     const payload = { ...settings, ...(override || {}) };
     setSaving(true);
     try {

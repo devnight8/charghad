@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import sanitizeHtml from 'sanitize-html';
 import {
   AlignCenter,
   AlignJustify,
@@ -126,7 +127,33 @@ export function ProductRichTextEditor({
 
   useEffect(() => {
     const editor = editorRef.current;
-    if (editor && editor.innerHTML !== value) editor.innerHTML = value;
+    if (!editor) return;
+    const clean = sanitizeHtml(value || '', {
+      allowedTags: [
+        'p', 'br', 'hr', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u', 's',
+        'span', 'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'table', 'thead',
+        'tbody', 'tr', 'th', 'td',
+      ],
+      allowedAttributes: {
+        a: ['href', 'title', 'target', 'rel'],
+        img: ['src', 'alt', 'title', 'width', 'height'],
+        '*': ['style'],
+        th: ['colspan', 'rowspan'],
+        td: ['colspan', 'rowspan'],
+      },
+      allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+      allowedStyles: {
+        '*': {
+          color: [/^#[0-9a-f]{3,8}$/i, /^rgb\(/i, /^rgba\(/i],
+          'background-color': [/^#[0-9a-f]{3,8}$/i, /^rgb\(/i, /^rgba\(/i],
+          'text-align': [/^(left|right|center|justify)$/i],
+          'font-weight': [/^(bold|[4-9]00)$/i],
+          'font-style': [/^italic$/i],
+          'text-decoration': [/^(underline|line-through)$/i],
+        },
+      },
+    });
+    if (editor.innerHTML !== clean) editor.innerHTML = clean;
   }, [value]);
 
   const saveSelection = () => {

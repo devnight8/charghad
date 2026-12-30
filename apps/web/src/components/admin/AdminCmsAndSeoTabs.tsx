@@ -2103,6 +2103,7 @@ function AdminFooterLivePreview({
 
 export function AdminSiteSettingsTab({
   settings,
+  settingsStatus = 'ready',
   videos,
   apiBase,
   token,
@@ -2110,6 +2111,7 @@ export function AdminSiteSettingsTab({
   mode = 'settings',
 }: {
   settings: Record<string, Record<string, unknown>>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
   videos: AdminVideoRow[];
   apiBase: string;
   token: string;
@@ -2239,6 +2241,10 @@ export function AdminSiteSettingsTab({
 
   const handleSaveFooter = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات فوتر هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     if (footerDraft.guideLinks.some((link) => !link.label.trim() || !link.href.trim())) {
       toast.error('متن و نشانی همه پیوندهای فوتر را تکمیل کنید یا ردیف خالی را حذف کنید.');
       return;
@@ -2278,6 +2284,10 @@ export function AdminSiteSettingsTab({
 
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات عمومی هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {

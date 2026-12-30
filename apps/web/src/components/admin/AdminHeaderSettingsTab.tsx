@@ -350,10 +350,11 @@ function HeaderLivePreview({ settings, phone, categories }: { settings: LiveHead
 
 export function AdminHeaderSettingsTab({
   settings,
+  settingsStatus = 'ready',
   apiBase,
   token,
   onRefresh,
-}: AdminHeaderSettingsTabProps) {
+}: AdminHeaderSettingsTabProps & { settingsStatus?: 'loading' | 'ready' | 'error' }) {
   const [draft, setDraft] = useState<LiveHeaderSettings>(() => getInitialHeaderSettings(settings));
   const categories = useMegaCategories(draft);
   const [section, setSection] = useState<HeaderSection>('appearance');
@@ -361,8 +362,13 @@ export function AdminHeaderSettingsTab({
     () => getInitialHeaderSettings(settings).megaCategories[0]?.slug || '',
   );
   const [saving, setSaving] = useState(false);
+  const lastHeaderSigRef = React.useRef<string>('');
 
   useEffect(() => {
+    if (settingsStatus !== 'ready') return;
+    const sig = JSON.stringify(settings.header ?? null);
+    if (sig === lastHeaderSigRef.current) return;
+    lastHeaderSigRef.current = sig;
     const next = getInitialHeaderSettings(settings);
     setDraft(next);
     setSelectedCategorySlug((current) =>
@@ -370,7 +376,8 @@ export function AdminHeaderSettingsTab({
         ? current
         : next.megaCategories[0]?.slug || '',
     );
-  }, [settings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.header, settingsStatus]);
 
   const update = <K extends keyof LiveHeaderSettings>(key: K, value: LiveHeaderSettings[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -426,6 +433,10 @@ export function AdminHeaderSettingsTab({
 
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات سربرگ هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     if (draft.navItems.some((item) => !item.label.trim() || !item.href.trim())) {
       toast.error('متن و نشانی همه گزینه‌های منو را تکمیل کنید یا ردیف ناقص را حذف کنید.');
       setSection('navigation');

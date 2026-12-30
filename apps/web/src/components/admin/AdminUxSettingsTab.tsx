@@ -49,7 +49,7 @@ const TOGGLE_ITEMS: Array<{
   { key: 'showOrderTrackingLink', label: 'لینک پیگیری سریع سفارش بدون ورود', hint: 'نمایش لینک صفحه /track-order در صفحه محصول' },
 ];
 
-export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh, onOpenHomeCategories }: Props) {
+export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase, token, onRefresh, onOpenHomeCategories }: Props & { settingsStatus?: 'loading' | 'ready' | 'error' }) {
   const [form, setForm] = useState<StorefrontUxSettings>(() => resolveUxSettings(settings?.storefrontUx));
   const [newTerm, setNewTerm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -59,6 +59,10 @@ export function AdminUxSettingsTab({ settings, apiBase, token, onRefresh, onOpen
   }, [settings?.storefrontUx]);
 
   const handleSave = async () => {
+    if (settingsStatus !== 'ready') {
+      toast.error('تنظیمات هنوز از سرور بارگذاری نشده است؛ لطفاً چند لحظه صبر کنید.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${apiBase}/admin/settings`, {

@@ -291,13 +291,15 @@ export function applyThemeCssVars(theme: ThemeSettings) {
     existingLink.remove();
   }
 
-  // Dynamic custom @font-face (loaded ONLY when custom font URL provided)
+  // Dynamic custom @font-face (loaded ONLY when safe custom font URL provided)
   const existingCustom = document.getElementById('charghad-custom-font');
-  if (theme.fontFamily === 'custom' && theme.customFontUrl.trim()) {
-    const safeName = (theme.customFontName.trim() || 'CharghadCustomFont').replace(/['"]/g, '');
-    const url = theme.customFontUrl.trim();
-    const fmt = /\.ttf(\?|$)/i.test(url) ? 'truetype' : /\.otf(\?|$)/i.test(url) ? 'opentype' : 'woff2';
-    const css = `@font-face{font-family:'${safeName}';src:url('${url}') format('${fmt}');font-display:swap;}`;
+  const rawFontUrl = theme.customFontUrl.trim();
+  const isSafeFontUrl =
+    /^(\/(?!\/|\\)|https:\/\/)/i.test(rawFontUrl) && !/['"\\()\r\n{}]/.test(rawFontUrl);
+  if (theme.fontFamily === 'custom' && isSafeFontUrl) {
+    const safeName = (theme.customFontName.trim() || 'CharghadCustomFont').replace(/['"\\{};()\r\n<>]/g, '').slice(0, 60) || 'CharghadCustomFont';
+    const fmt = /\.ttf(\?|$)/i.test(rawFontUrl) ? 'truetype' : /\.otf(\?|$)/i.test(rawFontUrl) ? 'opentype' : 'woff2';
+    const css = `@font-face{font-family:'${safeName}';src:url('${rawFontUrl}') format('${fmt}');font-display:swap;}`;
     if (existingCustom) {
       existingCustom.textContent = css;
     } else {

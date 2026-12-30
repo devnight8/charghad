@@ -2,11 +2,18 @@ import type { MetadataRoute } from 'next';
 import { fetchSiteSeo } from '@/lib/site-seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
-const DEFAULT_DISALLOW = ['/admin', '/my-account', '/checkout', '/cart', '/track-order', '/wishlist', '/retry'];
+const DEFAULT_DISALLOW = ['/admin', '/my-account', '/checkout', '/cart', '/track-order', '/wishlist', '/retry', '/v2'];
 
-function parseRobotsTxt(raw: string): { allow: string[]; disallow: string[]; sitemap?: string } {
-  const allow: string[] = [];
-  const disallow: string[] = [];
+type RobotRuleGroup = {
+  userAgent: string[];
+  allow: string[];
+  disallow: string[];
+};
+
+function parseRobotsTxt(raw: string): { groups: RobotRuleGroup[]; sitemap?: string } {
+  const groups: RobotRuleGroup[] = [];
+  let current: RobotRuleGroup | null = null;
+  let lastWasAgent = false;
   let sitemap: string | undefined;
 
   for (const rawLine of raw.split(/\r?\n/)) {
@@ -17,12 +24,35 @@ function parseRobotsTxt(raw: string): { allow: string[]; disallow: string[]; sit
     const key = line.slice(0, colon).trim().toLowerCase();
     const val = line.slice(colon + 1).trim();
     if (!val) continue;
-    if (key === 'allow') allow.push(val);
-    else if (key === 'disallow') disallow.push(val);
-    else if (key === 'sitemap') sitemap = val;
+
+    if (key === 'sitemap') {
+      sitemap = val;
+      lastWasAgent = false;
+      continue;
+    }
+
+    if (key === 'user-agent') {
+      if (!current || !lastWasAgent) {
+        current = { userAgent: [], allow: [], disallow: [] };
+        groups.push(current);
+      }
+      current.userAgent.push(val);
+      lastWasAgent = true;
+      continue;
+    }
+
+    if (key === 'allow' || key === 'disallow') {
+      if (!current) {
+        current = { userAgent: ['*'], allow: [], disallow: [] };
+        groups.push(current);
+      }
+      if (key === 'allow') current.allow.push(val);
+      else current.disallow.push(val);
+      lastWasAgent = false;
+    }
   }
 
-  return { allow, disallow, sitemap };
+  return { groups, sitemap };
 }
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -35,17 +65,33 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
 
   if (customRaw) {
     const parsed = parseRobotsTxt(customRaw);
-    const mergedDisallow = Array.from(new Set([...parsed.disallow, ...DEFAULT_DISALLOW]));
-    return {
-      rules: [
-        {
+    if (parsed.groups.length > 0) {
+      let hasWildcard = false;
+      const rules = parsed.groups.map((g) => {
+        const isWild = g.userAgent.includes('*');
+        if (isWild) hasWildcard = true;
+        return {
+          userAgent: g.userAgent.length === 1 ? g.userAgent[0] : g.userAgent,
+          ...(g.allow.length > 0 ? { allow: g.allow } : {}),
+          disallow: isWild
+            ? Array.from(new Set([...g.disallow, ...DEFAULT_DISALLOW]))
+            : g.disallow,
+        };
+      });
+
+      if (!hasWildcard) {
+        rules.unshift({
           userAgent: '*',
-          allow: parsed.allow.length > 0 ? parsed.allow : ['/'],
-          disallow: mergedDisallow,
-        },
-      ],
-      sitemap: parsed.sitemap || `${SITE_URL}/sitemap.xml`,
-    };
+          allow: ['/'],
+          disallow: DEFAULT_DISALLOW,
+        });
+      }
+
+      return {
+        rules,
+        sitemap: parsed.sitemap || `${SITE_URL}/sitemap.xml`,
+      };
+    }
   }
 
   return {

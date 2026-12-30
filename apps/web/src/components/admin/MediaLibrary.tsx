@@ -315,15 +315,15 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
   }
 
   return (
-    <section aria-label="کتابخانهٔ رسانه" className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 text-stone-800 shadow-2xs">
+    <section aria-label="کتابخانهٔ رسانه" className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-3.5 text-stone-800 shadow-2xs sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {Object.entries(SOURCE_LABELS).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setSource(key)}
-              className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`min-h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 source === key ? 'bg-[#1C1917] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
               }`}
             >
@@ -331,15 +331,15 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-52">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="relative w-full min-w-0 sm:w-52">
             <Search className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="جستجوی نام یا Alt…"
-              className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+              className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:h-9 sm:text-xs"
             />
           </div>
           {!onSelect && (
@@ -392,7 +392,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={clearingThumbs || thumbInfo.count === 0}
@@ -470,21 +470,21 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
             alt={editAlt || editing.name}
             className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
           />
-          <div className="min-w-[180px] flex-1 space-y-1">
+          <div className="min-w-0 flex-1 basis-44 space-y-1">
             <label className="block text-[11px] font-bold text-stone-700">عنوان تصویر</label>
             <input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+              className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:h-9 sm:text-xs"
             />
           </div>
-          <div className="min-w-[200px] flex-1 space-y-1">
+          <div className="min-w-0 flex-1 basis-48 space-y-1">
             <label className="block text-[11px] font-bold text-stone-700">متن جایگزین (Alt برای سئو)</label>
             <input
               value={editAlt}
               onChange={(e) => setEditAlt(e.target.value)}
               placeholder="مثلاً: چادر مشکی مدل بحرینی"
-              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+              className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:h-9 sm:text-xs"
             />
           </div>
           <div className="flex items-center gap-1.5">
@@ -550,13 +550,13 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                     <span className="truncate text-[10px] text-stone-400" title={image.alt || ''}>
                       {image.alt ? `Alt: ${image.alt}` : 'بدون Alt'}
                     </span>
-                    <div className="mt-auto flex flex-wrap gap-1">
+                    <div className="mt-auto flex flex-wrap gap-1.5">
                       {onSelect && (
                         <button
                           type="button"
                           disabled={selected}
                           onClick={() => onSelect(url)}
-                          className="cursor-pointer rounded-lg bg-[var(--brand-primary)] px-2 py-1 text-[10px] font-bold text-white disabled:bg-stone-300"
+                          className="min-h-9 cursor-pointer rounded-lg bg-[var(--brand-primary)] px-2.5 py-1.5 text-[10px] font-bold text-white disabled:bg-stone-300"
                         >
                           {selected ? 'انتخاب شد' : selectLabel}
                         </button>
@@ -569,7 +569,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                           setEditAlt(image.alt || '');
                           setEditTitle(image.title || image.name);
                         }}
-                        className="cursor-pointer rounded-lg border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -577,7 +577,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                         type="button"
                         aria-label={`کپی آدرس ${image.name}`}
                         onClick={() => void copy(url)}
-                        className="cursor-pointer rounded-lg border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -587,7 +587,7 @@ export function MediaLibrary({ apiBase, token, onSelect, selectedUrls = [], sele
                           aria-label={`حذف ${image.name}`}
                           disabled={deletingId === image.id}
                           onClick={() => void remove(image)}
-                          className="cursor-pointer rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

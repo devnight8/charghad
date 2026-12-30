@@ -69,7 +69,7 @@ export function MegaMenuPicker({ header, categories, onChange, saved }: {
           </button>
         ))}
       </div>
-      <fieldset className="grid min-w-0 grid-cols-2 gap-2 py-4 md:grid-cols-5">
+      <fieldset className="grid min-w-0 grid-cols-2 gap-2 py-4 md:grid-cols-3 lg:grid-cols-5">
         <legend className="sr-only">انتخاب طرح {mobile ? 'موبایل' : 'دسکتاپ'}</legend>
         {MEGA_MENU_LAYOUTS.map(({ id, label }) => (
           <label key={id} className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-stone-200 p-2 text-xs font-bold text-stone-700 hover:border-stone-400 has-checked:border-stone-800 has-checked:text-stone-950 has-focus-visible:ring-2 has-focus-visible:ring-stone-600">
@@ -89,6 +89,11 @@ export function MegaMenuPicker({ header, categories, onChange, saved }: {
       {mobile && !header.showMobileMenu && <p className="pb-3 text-xs text-stone-700">منوی موبایل غیرفعال است.</p>}
       {!mobile && !header.navItems.some((item) => item.isActive && item.hasMegaMenu) && (
         <p className="pb-3 text-xs text-stone-700">برای نمایش روی دسکتاپ، مگامنو را برای یکی از گزینه‌های فعال منو روشن کنید.</p>
+      )}
+      {!mobile && (
+        <p className="mb-1.5 text-[11px] text-stone-500 lg:hidden">
+          برای دیدن پیش‌نمایش کامل دسکتاپ، کادر زیر را به چپ و راست بکشید.
+        </p>
       )}
       <div className="overflow-x-auto rounded-xl bg-stone-100 p-3">
         <div className={mobile ? 'mx-auto max-w-[340px]' : 'mx-auto min-w-[960px] max-w-[1048px]'}>

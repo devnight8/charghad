@@ -57,9 +57,9 @@ export function AdminStickySaveBar({
   if (hideWhenClean && !isDirty && !saving) return null;
 
   return (
-    <div className="pointer-events-none sticky bottom-3 z-30 mt-4 flex justify-center px-1 sm:bottom-4">
+    <div className="pointer-events-none sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mt-4 flex justify-center px-1 sm:bottom-4">
       <div
-        className={`pointer-events-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-lg backdrop-blur-md transition sm:px-4 ${
+        className={`pointer-events-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 shadow-lg backdrop-blur-md transition sm:gap-2.5 sm:px-4 ${
           isDirty
             ? 'border-amber-300/90 bg-amber-50/95 shadow-amber-900/10'
             : 'border-stone-200/90 bg-white/95 shadow-stone-900/10'
@@ -75,20 +75,26 @@ export function AdminStickySaveBar({
             <>
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
               <span className="truncate text-stone-600">
-                {isDirty === false ? cleanLabel : 'ذخیره سریع تنظیمات (Ctrl+S)'}
+                {isDirty === false ? (
+                  cleanLabel
+                ) : (
+                  <>
+                    ذخیره سریع تنظیمات <span className="hidden sm:inline">(Ctrl+S)</span>
+                  </>
+                )}
               </span>
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
           {secondaryAction}
           <button
             type={formId ? 'submit' : 'button'}
             form={formId}
             disabled={isDisabled}
             onClick={formId ? undefined : onSave}
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>{saving ? savingLabel : label}</span>

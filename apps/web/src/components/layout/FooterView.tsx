@@ -89,7 +89,7 @@ export function FooterView({
   const trustImg = safeHref(trustImgRaw) === '#' ? '' : trustImgRaw;
   const trustHref = safeHref(footer.trustLinkUrl || '#');
 
-  const wrapCls = preview ? 'w-full overflow-hidden rounded-xl border border-stone-200' : 'mt-16 pb-14 lg:pb-0';
+  const wrapCls = preview ? 'w-full overflow-hidden rounded-xl border border-stone-200' : 'mt-16 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0';
   const containerCls = preview ? 'mx-auto w-full px-5' : 'store-container';
 
   return (

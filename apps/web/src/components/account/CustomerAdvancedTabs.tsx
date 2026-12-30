@@ -101,7 +101,7 @@ export function SmartSizeProfileTab({
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] via-[#28221f] to-[#1C1917] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] via-[#28221f] to-[#1C1917] p-4 text-white shadow-xl sm:p-6">
         <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -127,7 +127,7 @@ export function SmartSizeProfileTab({
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="space-y-6 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs"
+        className="space-y-6 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6"
       >
         {/* Interactive Height Slider */}
         <div>
@@ -143,7 +143,7 @@ export function SmartSizeProfileTab({
             max={185}
             value={heightCm}
             onChange={(e) => setHeightCm(Number(e.target.value))}
-            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[var(--brand-primary)]"
+            className="h-7 w-full cursor-pointer appearance-none rounded-lg bg-transparent accent-[var(--brand-primary)] [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-stone-200 [&::-webkit-slider-thumb]:-mt-2 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--brand-primary)] [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-track]:h-2 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-stone-200 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--brand-primary)]"
           />
           <div className="mt-1.5 flex justify-between text-[10px] font-bold text-stone-400">
             <span>۱۴۰ سانت</span>
@@ -256,17 +256,17 @@ export function WalletAndLoyaltyTab({
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {/* Luxury Credit-Card Style Wallet */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#1C1917] via-[#2b2523] to-[#11100f] p-6 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#1C1917] via-[#2b2523] to-[#11100f] p-4 text-white shadow-xl sm:p-6">
           <div className="pointer-events-none absolute -left-10 -top-10 h-36 w-36 rounded-full bg-emerald-400/20 blur-2xl" />
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
-              <Wallet className="h-4 w-4" /> کیف پول چارقد
+              <Wallet className="h-4 w-4 shrink-0" /> کیف پول چارقد
             </span>
             <span className="rounded-lg bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-stone-300">
               CHARGHAD PAY
             </span>
           </div>
-          <div className="mt-6 text-3xl font-black tracking-tight">
+          <div className="mt-6 text-2xl font-black tracking-tight tabular-nums md:text-3xl">
             {formatPrice(balance)} <span className="text-xs font-normal text-stone-300">تومان</span>
           </div>
           <p className="mt-2 text-[11px] text-stone-400">
@@ -275,23 +275,23 @@ export function WalletAndLoyaltyTab({
         </div>
 
         {/* Luxury Gold Loyalty Club Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-amber-600 via-amber-500 to-yellow-600 p-6 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-amber-600 via-amber-500 to-yellow-600 p-4 text-white shadow-xl sm:p-6">
           <div className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold text-amber-100">
-              <Crown className="h-4 w-4" /> باشگاه مشتریان VIP چارقد
+              <Crown className="h-4 w-4 shrink-0" /> باشگاه مشتریان VIP چارقد
             </span>
-            <Gift className="h-5 w-5 text-amber-100" />
+            <Gift className="h-5 w-5 shrink-0 text-amber-100" />
           </div>
-          <div className="mt-5 flex items-end justify-between gap-2">
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-3xl font-black">{points}</div>
+              <div className="text-2xl font-black tabular-nums md:text-3xl">{points}</div>
               <div className="text-[11px] text-amber-100">امتیاز قابل تبدیل</div>
             </div>
             <button
               type="button"
               onClick={handleRedeem}
-              className="rounded-xl bg-white px-4 py-2.5 text-xs font-black text-amber-800 shadow-md transition hover:bg-amber-50"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-xl bg-white px-4 py-2.5 text-xs font-black text-amber-800 shadow-md transition hover:bg-amber-50"
             >
               تبدیل ۱۰۰ امتیاز
             </button>
@@ -299,7 +299,7 @@ export function WalletAndLoyaltyTab({
         </div>
       </div>
 
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+      <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
         <h3 className="mb-4 text-sm font-black text-stone-900">تاریخچه تراکنش‌های کیف پول</h3>
         {transactions.length === 0 ? (
           <div className="rounded-2xl bg-stone-50 p-8 text-center text-xs text-stone-400">
@@ -308,16 +308,15 @@ export function WalletAndLoyaltyTab({
         ) : (
           <div className="space-y-2.5">
             {transactions.map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between rounded-2xl border border-stone-100 bg-stone-50/50 px-4 py-3 text-xs">
-                <div>
-                  <div className="font-bold text-stone-900">{tx.description}</div>
+              <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-stone-100 bg-stone-50/50 px-3.5 py-3 text-xs sm:flex-nowrap sm:px-4">
+                <div className="min-w-0 flex-1">
+                  <div className="break-words font-bold text-stone-900">{tx.description}</div>
                   <div className="mt-0.5 text-[10px] text-stone-400">
                     {new Date(tx.createdAt).toLocaleString('fa-IR')}
                   </div>
                 </div>
-                <span className={`rounded-xl px-3 py-1 font-black ${tx.amount >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                  {tx.amount >= 0 ? '+' : ''}
-                  {formatPrice(tx.amount)} تومان
+                <span className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1 font-black tabular-nums ${tx.amount >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                  <bdi dir="ltr">{tx.amount >= 0 ? '+' : '-'}{formatPrice(Math.abs(tx.amount))}</bdi> تومان
                 </span>
               </div>
             ))}
@@ -404,9 +403,9 @@ export function ReturnsAndAlertsTab({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <ArrowRightLeft className="h-4 w-4 text-[var(--brand-primary)]" />
+          <ArrowRightLeft className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
           درخواست آنلاین تعویض سایز / مرجوعی
         </h3>
         <form noValidate onSubmit={handleSubmitReturn} className="space-y-3">
@@ -421,7 +420,7 @@ export function ReturnsAndAlertsTab({
             ]}
             buttonClassName="!rounded-xl !bg-stone-50 !px-3.5 !py-2.5 !text-xs !font-bold"
           />
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className={`grid grid-cols-1 gap-2.5 ${type === 'EXCHANGE_SIZE' ? 'sm:grid-cols-2' : ''}`}>
             <CustomSelect
               value={type}
               onChange={(val) => setType(val as 'EXCHANGE_SIZE' | 'RETURN_REFUND')}
@@ -450,11 +449,11 @@ export function ReturnsAndAlertsTab({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="توضیح کوتاه (مثلاً قد ۱۶۰ کمی کوتاه بود و قصد تعویض با ۱۶۵ دارم)..."
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110"
+            className="min-h-11 w-full rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110"
           >
             ارسال درخواست تعویض / مرجوعی
           </button>
@@ -463,12 +462,12 @@ export function ReturnsAndAlertsTab({
         <div className="space-y-2 border-t border-stone-100 pt-3">
           {(Array.isArray(returns) ? returns : []).map((r) => (
             <div key={r.id} className="rounded-2xl bg-stone-50 p-3.5 text-xs">
-              <div className="flex items-center justify-between font-bold">
-                <span>
-                  {r.order?.orderNumber || r.orderNumber || 'سفارش'} — {r.type === 'EXCHANGE_SIZE' ? `تعویض به قد ${r.requestedSize || '—'}` : 'مرجوعی'}
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                <span className="min-w-0 break-words">
+                  <bdi dir="ltr">{r.order?.orderNumber || r.orderNumber || 'سفارش'}</bdi> — {r.type === 'EXCHANGE_SIZE' ? `تعویض به قد ${r.requestedSize || '—'}` : 'مرجوعی'}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                     r.status === 'APPROVED'
                       ? 'bg-emerald-100 text-emerald-700'
                       : r.status === 'COMPLETED'
@@ -496,9 +495,9 @@ export function ReturnsAndAlertsTab({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <Bell className="h-4 w-4 text-amber-500" />
+          <Bell className="h-4 w-4 shrink-0 text-amber-500" />
           لیست خبرم‌کن موجودی سایزها
         </h3>
         {!Array.isArray(alerts) || alerts.length === 0 ? (
@@ -512,21 +511,21 @@ export function ReturnsAndAlertsTab({
               const title = a.product?.title || a.productTitle || 'محصول';
               const imgUrl = a.product?.images?.[0]?.url || '/images/products/laya-2.webp';
               return (
-              <div key={a.id} className="flex items-center justify-between rounded-2xl border border-stone-100 p-3 text-xs transition hover:border-pink-200">
-                <Link href={slug ? `/product/${slug}` : '/shop'} className="flex items-center gap-3">
+              <div key={a.id} className="flex items-center justify-between gap-2.5 rounded-2xl border border-stone-100 p-3 text-xs transition hover:border-pink-200">
+                <Link href={slug ? `/product/${slug}` : '/shop'} className="flex min-w-0 flex-1 items-center gap-3">
                   <img
                     src={imgUrl}
                     alt={title}
-                    className="h-14 w-10 rounded-xl object-cover"
+                    className="h-14 w-10 shrink-0 rounded-xl object-cover"
                   />
-                  <div>
-                    <div className="font-extrabold text-stone-900">{title}</div>
+                  <div className="min-w-0">
+                    <div className="truncate font-extrabold text-stone-900">{title}</div>
                     <div className="mt-0.5 text-[11px] font-bold text-[var(--brand-primary)]">
                       سایز درخواستی: {a.variantLabel || 'همه سایزها'}
                     </div>
                   </div>
                 </Link>
-                <button type="button" onClick={() => removeAlert(a.id)} className="rounded-xl bg-rose-50 p-2 text-rose-500 hover:bg-rose-100">
+                <button type="button" aria-label="حذف اطلاع‌رسانی" onClick={() => removeAlert(a.id)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 hover:bg-rose-100">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -596,9 +595,9 @@ export function TicketsAndReviewsTab({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+      <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" />
+          <MessageSquare className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
           پشتیبانی اختصاصی و تیکت‌ها
         </h3>
         <form noValidate onSubmit={createTicket} className="space-y-2.5">
@@ -607,9 +606,9 @@ export function TicketsAndReviewsTab({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="موضوع تیکت (مثلاً مشاوره سایز عبا لعیا)"
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
           />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <CustomSelect
               value={category}
               onChange={setCategory}
@@ -638,11 +637,11 @@ export function TicketsAndReviewsTab({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="پیام خود را بنویسید..."
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#1C1917] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
+            className="min-h-11 w-full rounded-xl bg-[#1C1917] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)]"
           >
             ارسال تیکت به پشتیبانی
           </button>
@@ -651,15 +650,15 @@ export function TicketsAndReviewsTab({
         <div className="space-y-3 border-t border-stone-100 pt-3">
           {tickets.map((t) => (
             <div key={t.id} className="rounded-2xl border border-stone-100 p-3.5 text-xs">
-              <div className="mb-2 flex items-center justify-between font-extrabold">
-                <span>{t.subject}</span>
-                <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] text-[var(--brand-primary)]">{t.status}</span>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-extrabold">
+                <span className="min-w-0 break-words">{t.subject}</span>
+                <span className="shrink-0 rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] text-[var(--brand-primary)]">{t.status}</span>
               </div>
               <div className="mb-2 max-h-36 space-y-1.5 overflow-y-auto">
                 {(Array.isArray(t.messages) ? t.messages : []).map((m) => (
                   <div
                     key={m.id}
-                    className={`rounded-xl p-2.5 ${
+                    className={`break-words rounded-xl p-2.5 ${
                       m.senderRole === 'ADMIN' ? 'bg-emerald-50 text-emerald-900' : 'bg-stone-50 text-stone-800'
                     }`}
                   >
@@ -675,10 +674,10 @@ export function TicketsAndReviewsTab({
                     value={replyText[t.id] || ''}
                     onChange={(e) => setReplyText((p) => ({ ...p, [t.id]: e.target.value }))}
                     placeholder="ارسال پاسخ..."
-                    className="flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
+                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
-                  <button type="button" onClick={() => replyTicket(t.id)} className="rounded-xl bg-[var(--brand-primary)] px-3.5 text-white">
-                    <Send className="h-3.5 w-3.5" />
+                  <button type="button" aria-label="ارسال پاسخ" onClick={() => replyTicket(t.id)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white">
+                    <Send className="h-4 w-4" />
                   </button>
                 </div>
               )}
@@ -687,9 +686,9 @@ export function TicketsAndReviewsTab({
         </div>
       </div>
 
-      <div className="space-y-3 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+      <div className="space-y-3 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
         <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
-          <Star className="h-4 w-4 text-amber-500" />
+          <Star className="h-4 w-4 shrink-0 text-amber-500" />
           تاریخچه نظرات ثبت‌شده من
         </h3>
         {reviews.length === 0 ? (
@@ -699,17 +698,17 @@ export function TicketsAndReviewsTab({
         ) : (
           (Array.isArray(reviews) ? reviews : []).map((r) => (
             <div key={r.id} className="rounded-2xl border border-stone-100 p-4 text-xs">
-              <div className="mb-1.5 flex items-center justify-between">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 {r.product?.slug ? (
-                  <Link href={`/product/${r.product.slug}`} className="font-extrabold text-stone-900 hover:text-[var(--brand-primary)]">
+                  <Link href={`/product/${r.product.slug}`} className="min-w-0 break-words font-extrabold text-stone-900 hover:text-[var(--brand-primary)]">
                     {r.product?.title || 'محصول'}
                   </Link>
                 ) : (
-                  <span className="font-extrabold text-stone-900">{r.product?.title || 'محصول حذف‌شده'}</span>
+                  <span className="min-w-0 break-words font-extrabold text-stone-900">{r.product?.title || 'محصول حذف‌شده'}</span>
                 )}
-                <span className="rounded-lg bg-amber-50 px-2 py-0.5 font-black text-amber-600">★ {r.rating}</span>
+                <span className="shrink-0 rounded-lg bg-amber-50 px-2 py-0.5 font-black text-amber-600">★ {r.rating}</span>
               </div>
-              <p className="leading-6 text-stone-600">{r.body}</p>
+              <p className="break-words leading-6 text-stone-600">{r.body}</p>
               {r.storeReply && (
                 <div className="mt-2.5 rounded-xl bg-pink-50 p-2.5 text-[11px] font-bold text-[var(--brand-primary)]">
                   پاسخ حجاب‌سرای چارقد: {r.storeReply}

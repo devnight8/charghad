@@ -46,11 +46,11 @@ export function ConfirmDialog({
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(28,25,23,0.4)]"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(28,25,23,0.4)]"
           >
-            <div className="flex items-start gap-3.5 p-6 pb-4">
+            <div className="flex flex-1 items-start gap-3 overflow-y-auto p-4 pb-3 sm:gap-3.5 sm:p-6 sm:pb-4">
               <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:h-12 sm:w-12 ${
                   danger
                     ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200/80'
                     : 'bg-amber-50 text-amber-600 ring-1 ring-amber-200/80'
@@ -59,21 +59,21 @@ export function ConfirmDialog({
                 {danger ? <Trash2 className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-black text-stone-900">{title}</h3>
-                <p className="mt-1.5 text-xs leading-6 text-stone-600">{description}</p>
+                <h3 className="break-words text-base font-black text-stone-900">{title}</h3>
+                <p className="mt-1.5 break-words text-xs leading-6 text-stone-600">{description}</p>
               </div>
               <button
                 type="button"
                 disabled={loading}
                 onClick={onCancel}
                 aria-label="بستن"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-stone-100 bg-stone-50/70 px-6 py-3.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stone-100 bg-stone-50/70 px-4 py-3 sm:px-6 sm:py-3.5">
               <button
                 type="button"
                 disabled={loading}

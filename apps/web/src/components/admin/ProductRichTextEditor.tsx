@@ -221,7 +221,7 @@ export function ProductRichTextEditor({
       >
         <Icon className="h-4 w-4" />
       </summary>
-      <div className="absolute top-11 right-0 z-30 grid w-32 grid-cols-3 gap-1.5 rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+      <div className="absolute top-11 left-0 z-30 grid w-36 grid-cols-3 gap-2 rounded-xl border border-stone-200 bg-white p-2.5 shadow-lg sm:right-0 sm:left-auto">
         {colors.map((color) => (
           <button
             key={color}
@@ -236,7 +236,7 @@ export function ProductRichTextEditor({
               applyColor(command, color);
               event.currentTarget.closest('details')?.removeAttribute('open');
             }}
-            className="h-7 w-7 rounded-lg border border-stone-200 transition hover:scale-110"
+            className="h-8 w-8 rounded-lg border border-stone-200 transition hover:scale-110"
             style={{ backgroundColor: color }}
           />
         ))}
@@ -265,7 +265,7 @@ export function ProductRichTextEditor({
     </button>
   );
 
-  const divider = <span className="mx-0.5 h-6 shrink-0 border-l border-stone-200" aria-hidden="true" />;
+  const divider = <span className="mx-0.5 hidden h-6 shrink-0 border-l border-stone-200 sm:inline-block" aria-hidden="true" />;
   const wordCount = value
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
@@ -278,7 +278,7 @@ export function ProductRichTextEditor({
       <div
         role="toolbar"
         aria-label="قالب‌بندی توضیحات محصول"
-        className="relative z-10 flex flex-wrap items-center gap-1.5 rounded-t-xl border-b border-stone-200 bg-stone-50 p-2"
+        className="relative z-10 flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-t-xl border-b border-stone-200 bg-stone-50 p-2 sm:flex-wrap sm:overflow-visible"
       >
         {button('بازگشت', Undo2, () => runCommand('undo'))}
         {button('انجام دوباره', Redo2, () => runCommand('redo'))}
@@ -371,10 +371,10 @@ export function ProductRichTextEditor({
               saveSelection();
             }
           }}
-          className={`${minHeightClass} rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[var(--brand-primary-hover)] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[var(--brand-primary)] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc`}
+          className={`${minHeightClass} overflow-x-auto rounded-b-xl px-4 py-3 text-sm leading-8 text-stone-800 outline-none [&_a]:text-[var(--brand-primary-hover)] [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-r-4 [&_blockquote]:border-[var(--brand-primary)] [&_blockquote]:bg-pink-50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-extrabold [&_hr]:my-4 [&_hr]:border-stone-200 [&_li]:mr-5 [&_ol]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:rounded-lg [&_table]:border [&_table]:border-stone-200 [&_td]:border-b [&_td]:border-stone-100 [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_th]:border-b [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-bold [&_ul]:list-disc`}
         />
       </div>
-      <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 px-3 py-1.5 text-[10px] text-stone-400">
         <span>متن و قالب‌بندی پایه هنگام چسباندن از Word حفظ می‌شود؛ محتوای ناامن حذف خواهد شد.</span>
         <span className="shrink-0">{wordCount.toLocaleString('fa-IR')} کلمه</span>
       </div>

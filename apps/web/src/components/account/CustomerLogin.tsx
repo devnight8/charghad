@@ -372,8 +372,8 @@ export function CustomerLogin({
       </div>
 
       {/* Form Side (first on mobile) */}
-      <div className="order-1 flex flex-col justify-center p-6 sm:p-8 md:order-2 md:p-10">
-        <div className="mb-5 sm:mb-6">
+      <div className="order-1 flex flex-col justify-center p-5 sm:p-8 md:order-2 md:p-10">
+        <div className={`mb-5 sm:mb-6 ${modal ? 'pl-12' : ''}`}>
           <h1 className="text-xl font-black text-stone-900">
             {managerOnly ? 'ورود به پنل مدیریت' : authSettings.formTitle}
           </h1>
@@ -441,7 +441,7 @@ export function CustomerLogin({
                 <button
                   type="button"
                   onClick={() => setPasswordMode('login')}
-                  className={`cursor-pointer border-b-2 pb-1 transition ${
+                  className={`min-h-9 cursor-pointer border-b-2 px-1 pb-1 transition ${
                     passwordMode === 'login'
                       ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
                       : 'border-transparent text-stone-400 hover:text-stone-700'
@@ -452,7 +452,7 @@ export function CustomerLogin({
                 <button
                   type="button"
                   onClick={() => setPasswordMode('register')}
-                  className={`cursor-pointer border-b-2 pb-1 transition ${
+                  className={`min-h-9 cursor-pointer border-b-2 px-1 pb-1 transition ${
                     passwordMode === 'register'
                       ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
                       : 'border-transparent text-stone-400 hover:text-stone-700'
@@ -464,7 +464,7 @@ export function CustomerLogin({
             )}
 
             {passwordMode === 'register' && (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:items-end">
                 <div>
                   <label htmlFor="reg-first" className="mb-1 block text-[11px] font-bold text-stone-700">
                     نام (اختیاری)
@@ -474,7 +474,7 @@ export function CustomerLogin({
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-base text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                   />
                 </div>
                 <div>
@@ -486,7 +486,7 @@ export function CustomerLogin({
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white"
+                    className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-base text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                   />
                 </div>
               </div>
@@ -509,7 +509,7 @@ export function CustomerLogin({
                   value={phone}
                   onBlur={() => setPhoneTouched(true)}
                   onChange={(e) => handlePhoneChange(e.target.value)}
-                  className={`w-full rounded-2xl border bg-stone-50 px-10 py-3 text-center text-sm font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 ${
+                  className={`w-full rounded-2xl border bg-stone-50 px-12 py-3 text-center text-base font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 sm:text-sm ${
                     showPhoneError
                       ? 'border-rose-400 focus:border-rose-500'
                       : 'border-stone-200 focus:border-[var(--brand-primary)]'
@@ -524,9 +524,9 @@ export function CustomerLogin({
                       setPhoneTouched(false);
                       phoneInputRef.current?.focus();
                     }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
+                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -551,13 +551,13 @@ export function CustomerLogin({
                   autoComplete={passwordMode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-10 py-3 text-center text-sm font-bold text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10"
+                  className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-12 py-3 text-center text-base font-bold text-stone-900 outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-4 focus:ring-pink-500/10 sm:text-sm"
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer text-stone-400 hover:text-stone-700"
+                  className="absolute left-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -603,7 +603,7 @@ export function CustomerLogin({
                   setUserPickedMethod(true);
                   void handleForgotPassword();
                 }}
-                className="w-full cursor-pointer text-center text-xs font-bold text-stone-500 transition hover:text-[var(--brand-primary)] disabled:opacity-50"
+                className="min-h-10 w-full cursor-pointer py-2 text-center text-xs font-bold text-stone-500 transition hover:text-[var(--brand-primary)] disabled:opacity-50"
               >
                 رمز را فراموش کرده‌ام · ورود با کد پیامکی
               </button>
@@ -629,7 +629,7 @@ export function CustomerLogin({
                   value={phone}
                   onBlur={() => setPhoneTouched(true)}
                   onChange={(e) => handlePhoneChange(e.target.value)}
-                  className={`w-full rounded-2xl border bg-stone-50 px-10 py-3.5 text-center text-sm font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 ${
+                  className={`w-full rounded-2xl border bg-stone-50 px-12 py-3.5 text-center text-base font-black tracking-widest text-stone-900 outline-none transition focus:bg-white focus:ring-4 focus:ring-pink-500/10 sm:text-sm ${
                     showPhoneError
                       ? 'border-rose-400 focus:border-rose-500'
                       : 'border-stone-200 focus:border-[var(--brand-primary)]'
@@ -644,9 +644,9 @@ export function CustomerLogin({
                       setPhoneTouched(false);
                       phoneInputRef.current?.focus();
                     }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
+                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -758,7 +758,7 @@ export function CustomerLogin({
                       setErrorMsg('');
                       input.current?.focus();
                     }}
-                    className="shrink-0 cursor-pointer rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 shadow-2xs hover:bg-rose-100"
+                    className="min-h-9 shrink-0 cursor-pointer rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-rose-700 shadow-2xs hover:bg-rose-100"
                   >
                     پاک کردن
                   </button>
@@ -781,7 +781,7 @@ export function CustomerLogin({
               </span>
             </button>
 
-            <div className="flex items-center justify-between gap-2 pt-1 text-xs font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-bold">
               <button
                 type="button"
                 disabled={pending}
@@ -794,7 +794,7 @@ export function CustomerLogin({
                   setActiveDigit(0);
                   setResendLeft(0);
                 }}
-                className="cursor-pointer text-stone-500 transition hover:text-stone-900 disabled:opacity-50"
+                className="inline-flex min-h-9 cursor-pointer items-center py-1.5 text-stone-500 transition hover:text-stone-900 disabled:opacity-50"
               >
                 ویرایش شماره موبایل
               </button>
@@ -808,7 +808,7 @@ export function CustomerLogin({
                   type="button"
                   disabled={pending}
                   onClick={() => void handleResendOtp()}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[var(--brand-primary)] transition hover:brightness-90 disabled:opacity-50"
+                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 py-1.5 text-[var(--brand-primary)] transition hover:brightness-90 disabled:opacity-50"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                   <span>ارسال مجدد کد</span>
@@ -842,7 +842,7 @@ export function CustomerLogin({
   if (modal) return card;
 
   return (
-    <div className="min-h-[75vh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-8 sm:py-14">
+    <div className="min-h-[75dvh] bg-gradient-to-b from-[#FAFAF9] via-pink-50/30 to-[#FAFAF9] px-4 py-8 sm:py-14">
       {card}
     </div>
   );

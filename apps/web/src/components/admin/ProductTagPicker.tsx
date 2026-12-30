@@ -104,14 +104,14 @@ export function ProductTagPicker({
           {selectedTags.map((tag) => (
             <span
               key={tag.id}
-              className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-brand"
+              className="inline-flex max-w-full items-center gap-1 break-words rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-brand"
             >
-              <TagIcon className="h-3 w-3" />
-              {tag.name}
+              <TagIcon className="h-3 w-3 shrink-0" />
+              <span className="min-w-0 break-words">{tag.name}</span>
               <button
                 type="button"
                 onClick={() => toggle(tag.id)}
-                className="cursor-pointer rounded-full p-0.5 hover:bg-pink-100"
+                className="shrink-0 cursor-pointer rounded-full p-1.5 hover:bg-pink-100"
                 aria-label={`حذف ${tag.name}`}
               >
                 <X className="h-3 w-3" />
@@ -133,13 +133,13 @@ export function ProductTagPicker({
             }
           }}
           placeholder="نام برچسب جدید (مثلاً: چادر ندا بویینگ)"
-          className="h-9 min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
         />
         <button
           type="button"
           disabled={creating || !newName.trim()}
           onClick={() => void handleQuickCreate()}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-[11px] font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand disabled:opacity-45"
+          className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-[11px] font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand disabled:opacity-45"
         >
           <Plus className="h-3.5 w-3.5" />
           {creating ? '...' : 'افزودن'}
@@ -157,7 +157,7 @@ export function ProductTagPicker({
                 key={tag.id}
                 type="button"
                 onClick={() => toggle(tag.id)}
-                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`min-h-8 max-w-full cursor-pointer break-words rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
                   active
                     ? 'bg-brand text-white shadow-2xs'
                     : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-brand/50'

@@ -185,32 +185,32 @@ export function Finance({
       </div>
 
       {/* 3 Mini KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 border-b border-stone-100 bg-stone-50/50 p-5 sm:grid-cols-3 sm:px-6">
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 gap-3 border-b border-stone-100 bg-stone-50/50 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 sm:px-6">
+        <div className="min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-bold text-stone-500">فروش واقعی تأییدشده</span>
-            <span className="rounded-lg bg-pink-50 p-1.5 text-brand">
+            <span className="shrink-0 rounded-lg bg-pink-50 p-1.5 text-brand">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-lg font-black text-[#1C1917]">
+          <div className="mt-2 text-lg font-black text-[#1C1917] tabular-nums">
             {money(totalSalesAmount)} <span className="text-xs font-semibold text-stone-400">تومان</span>
           </div>
           <div className="mt-1 text-[11px] text-stone-500">از {money(sales.length)} سفارش پرداخت‌شده</div>
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-bold text-stone-500">سود خالص ثبت‌شده</span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
                 profit >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
               }`}
             >
               {complete.length ? `حاشیه سود ${marginPct.toLocaleString('fa-IR')}٪` : 'در انتظار ثبت هزینه'}
             </span>
           </div>
-          <div className={`mt-2 text-lg font-black ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+          <div className={`mt-2 text-lg font-black tabular-nums ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
             {complete.length ? (
               <>
                 {money(profit)} <span className="text-xs font-semibold text-stone-400">تومان</span>
@@ -224,14 +224,14 @@ export function Finance({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:col-span-2 lg:col-span-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-bold text-stone-500">تراکنش‌های درگاه و کارت</span>
-            <span className="rounded-lg bg-indigo-50 p-1.5 text-indigo-600">
+            <span className="shrink-0 rounded-lg bg-indigo-50 p-1.5 text-indigo-600">
               <ReceiptText className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-lg font-black text-[#1C1917]">
+          <div className="mt-2 text-lg font-black text-[#1C1917] tabular-nums">
             {money(verifiedCount)}{' '}
             <span className="text-xs font-semibold text-stone-400">موفق از {money(allTransactions.length)}</span>
           </div>
@@ -358,7 +358,7 @@ export function Finance({
             <p className="rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600">
               برای هر سفارش، مجموع هزینه خرید کالا و ارسال را به تومان وارد کنید تا سود خالص و نمودار حاشیه سود به‌صورت زنده محاسبه شود.
             </p>
-            <div className="max-h-80 space-y-2 overflow-auto">
+            <div className="max-h-96 space-y-2 overflow-auto sm:max-h-[420px]">
               {sales.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-stone-200 py-10 text-center text-xs text-stone-400">
                   هنوز سفارش فروش واقعی ثبت نشده است.
@@ -400,13 +400,13 @@ export function Finance({
                         name="amount"
                         type="number"
                         min="0"
-                        className="w-36 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-brand"
+                        className="min-h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-base font-bold outline-none focus:border-brand sm:w-36 sm:flex-none sm:text-xs"
                         defaultValue={costs[order.id]}
                         placeholder="هزینه کل (تومان)"
                       />
                       <button
                         type="submit"
-                        className="cursor-pointer rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand"
+                        className="min-h-10 shrink-0 cursor-pointer rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-bold text-white transition hover:bg-brand"
                       >
                         ثبت
                       </button>

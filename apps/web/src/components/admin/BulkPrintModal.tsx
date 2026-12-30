@@ -24,7 +24,10 @@ export function BulkPrintModal({
     const el = printRef.current;
     if (!el) return;
     const win = window.open('', '_blank', 'width=960,height=780');
-    if (!win) return;
+    if (!win) {
+      window.print();
+      return;
+    }
     win.opener = null;
     win.document.write(`<!DOCTYPE html>
       <html lang="fa" dir="rtl">
@@ -55,22 +58,22 @@ export function BulkPrintModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
-          <div>
-            <h3 className="text-base font-black text-[#1C1917]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-4">
+      <div className="print-light flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-sm font-black text-[#1C1917] sm:text-base">
               {mode === 'label' ? 'پیش‌نمایش چاپ گروهی برچسب پستی' : 'پیش‌نمایش چاپ گروهی فاکتور رسمی'} ({orders.length.toLocaleString('fa-IR')} سفارش)
             </h3>
             <p className="text-xs text-stone-500">
               {mode === 'label' ? 'چیدمان ۲ برچسب در هر ردیف روی برگه A4 با خط برش' : 'هر فاکتور در یک صفحه مجزای A4 چاپ می‌شود'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
             >
               <Printer className="h-4 w-4" />
               <span>چاپ یک‌جا ({orders.length.toLocaleString('fa-IR')})</span>
@@ -79,14 +82,14 @@ export function BulkPrintModal({
               type="button"
               onClick={onClose}
               aria-label="بستن"
-              className="cursor-pointer rounded-full p-1.5 text-stone-500 hover:bg-stone-100"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-stone-500 hover:bg-stone-100"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div ref={printRef}>
             {mode === 'label' ? (
               <div className="labels-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -149,8 +152,8 @@ export function BulkPrintModal({
                 {orders.map((order) => {
                   const addr = order.addressSnapshot;
                   return (
-                    <div key={order.id} className="invoice-page rounded-2xl border border-stone-300 p-5 text-xs">
-                      <div className="row flex items-center justify-between border-b border-stone-200 pb-3">
+                    <div key={order.id} className="invoice-page rounded-2xl border border-stone-300 bg-white p-4 text-xs sm:p-5">
+                      <div className="row flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
                         <div>
                           <div className="text-base font-black">{senderName}</div>
                           <div className="muted text-[11px] text-stone-500">فاکتور فروش · تلفن: {senderPhone}</div>
@@ -166,7 +169,8 @@ export function BulkPrintModal({
                         <strong>خریدار:</strong> {addr?.recipientName || order.user?.phone || '—'} ·{' '}
                         {addr?.province} {addr?.city} {addr?.fullAddress} · کد پستی: {addr?.postalCode || '—'}
                       </div>
-                      <table className="w-full border-collapse text-right text-xs">
+                      <div className="overflow-x-auto print:overflow-visible">
+                      <table className="w-full min-w-[460px] border-collapse text-right text-xs">
                         <thead>
                           <tr className="bg-stone-50">
                             <th className="border border-stone-200 p-2 text-center">کد کالا (SKU)</th>
@@ -192,6 +196,7 @@ export function BulkPrintModal({
                           ))}
                         </tbody>
                       </table>
+                      </div>
                       <div className="mt-3 flex flex-wrap justify-between gap-2 font-black text-stone-900">
                         <span>هزینه ارسال: {(order.shippingCost ?? 0).toLocaleString('fa-IR')} تومان</span>
                         <span>تخفیف: {(order.discountAmount ?? 0).toLocaleString('fa-IR')} تومان</span>

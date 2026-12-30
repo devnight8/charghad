@@ -106,7 +106,7 @@ export function Club({ points }: { points: number }) {
                 <p className="mt-2 text-xs leading-6 text-stone-600">با اولین پرداخت اینترنتی دوستتان، <strong className="text-brand">۲۰٬۰۰۰ تومان</strong> اعتبار بگیرید.</p>
                 <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-pink-200 bg-pink-50/50 px-3 py-2">
                   <code dir="ltr" className="min-w-0 flex-1 select-all text-center font-mono text-sm font-semibold break-all">{member.inviteCode}</code>
-                  <button type="button" className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-brand shadow-xs transition hover:bg-pink-50" onClick={async () => {
+                  <button type="button" className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-brand shadow-xs transition hover:bg-pink-50" onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(member.inviteCode);
                       toast.success('کد دعوت کپی شد');
@@ -173,7 +173,7 @@ export function Club({ points }: { points: number }) {
               >
                 <h3 className="flex items-center gap-2 text-sm font-black"><Crown size={17} className="text-amber-500" />سطوح باشگاه مشتریان</h3>
                 <p className="mt-1.5 text-xs leading-6 text-stone-500">با هر خرید امتیاز جمع کنید و به سطوح بالاتر باشگاه چارقد ارتقا پیدا کنید.</p>
-                <div className="mt-3.5 grid grid-cols-3 gap-2">
+                <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {[
                     { name: 'برنزی', range: '۰ تا ۹۹', active: tier === 'برنزی' },
                     { name: 'نقره‌ای', range: '۱۰۰ تا ۴۹۹', active: tier === 'نقره‌ای' },
@@ -209,7 +209,7 @@ export function CartReminder() {
     if(token) fetch(api,{headers:{Authorization:'Bearer '+token}}).then(response=>response.json()).then(data=>setEnabled(!!data.reminderAt)).catch(()=>{});
   },[token]);
   if(!token) return null;
-  return <button type="button" className="mb-3 text-xs font-bold text-brand" onClick={async ()=>{
+  return <button type="button" className="mb-3 inline-flex min-h-9 items-center text-xs font-bold text-brand" onClick={async ()=>{
     const count=enabled?0:items.length;
     const response=await fetch(api+'/reminder',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({count})});
     if(response.ok) setEnabled(!enabled);

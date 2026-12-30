@@ -3,6 +3,7 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(4px, 1.5vw, 9px);
+  overflow: hidden;
 }
 
 .code input {

@@ -9,12 +9,13 @@ export interface ProductCategoryOption {
   parentId?: string | null;
 }
 
-export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBase, token }: {
+export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBase, token, compact = false }: {
   categories: ProductCategoryOption[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
   apiBase: string;
   token: string;
+  compact?: boolean;
 }) {
   const [created, setCreated] = useState<ProductCategoryOption[]>([]);
   const [parentId, setParentId] = useState('');
@@ -81,16 +82,16 @@ export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBa
     return (
       <div key={category.id} className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-pink-50">
-            <input type="checkbox" checked={selectedIds.includes(category.id)} onChange={(event) => selectCategory(category, event.target.checked)} className="h-4 w-4 accent-[var(--brand-primary)]" />
-            {category.name}
+          <label className="flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-pink-50">
+            <input type="checkbox" checked={selectedIds.includes(category.id)} onChange={(event) => selectCategory(category, event.target.checked)} className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]" />
+            <span className="break-words">{category.name}</span>
           </label>
-          <button type="button" disabled={saving} onClick={() => setParentId(category.id)} className="text-[11px] font-bold text-[var(--brand-primary)] disabled:opacity-50" aria-label={`افزودن زیردسته به ${category.name}`}>
+          <button type="button" disabled={saving} onClick={() => setParentId(category.id)} className="min-h-9 rounded-lg px-2 py-1 text-[11px] font-bold text-[var(--brand-primary)] hover:bg-pink-50 disabled:opacity-50" aria-label={`افزودن زیردسته به ${category.name}`}>
             + زیردسته
           </button>
         </div>
         {children.length > 0 && (
-          <div className="ms-4 space-y-2 border-s border-pink-200 ps-4">
+          <div className="ms-2.5 space-y-2 border-s border-pink-200 ps-2.5 sm:ms-4 sm:ps-4">
             {children.map((child) => renderCategory(child, [...ancestors, category.id]))}
           </div>
         )}
@@ -99,27 +100,27 @@ export function ProductCategoryPicker({ categories, selectedIds, onChange, apiBa
   };
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <p className="text-[11px] text-stone-500">زیردسته‌ها زیر دسته والد نمایش داده می‌شوند. انتخاب زیردسته، دسته‌های والد آن را هم انتخاب می‌کند.</p>
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid items-start gap-3 ${compact ? 'grid-cols-1 @md:grid-cols-2' : 'grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3'}`}>
         {roots.map((category) => renderCategory(category))}
       </div>
       {!options.length && <p className="text-xs text-stone-500">ابتدا در بخش مدیریت دسته‌بندی‌ها، یک دسته اصلی بسازید.</p>}
       {parentId && (
         <div className="space-y-3 rounded-xl border border-pink-200 bg-pink-50 p-3">
           <p className="text-xs font-bold">زیردسته جدید برای «{byId.get(parentId)?.name}»</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
             <label className="space-y-1 text-xs">نام زیردسته
-              <input autoFocus value={name} onChange={(event) => setName(event.target.value)} disabled={saving} className="w-full rounded-lg border border-stone-200 p-2" />
+              <input autoFocus value={name} onChange={(event) => setName(event.target.value)} disabled={saving} className="w-full rounded-lg border border-stone-200 bg-white p-2 text-base sm:text-xs" />
             </label>
             <label className="space-y-1 text-xs">نامک یکتا
-              <input dir="ltr" value={slug} onChange={(event) => setSlug(event.target.value)} disabled={saving} className="w-full rounded-lg border border-stone-200 p-2" />
+              <input dir="ltr" value={slug} onChange={(event) => setSlug(event.target.value)} disabled={saving} className="w-full rounded-lg border border-stone-200 bg-white p-2 text-base sm:text-xs" />
             </label>
           </div>
           <p className="text-[11px] text-stone-500">زیردسته بلافاصله در فروشگاه ذخیره می‌شود؛ برای ثبت ارتباطش با محصول، محصول را نیز ذخیره کنید.</p>
-          <div className="flex gap-3">
-            <button type="button" disabled={saving} onClick={createSubcategory} className="rounded-lg bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? 'در حال ذخیره…' : 'ساخت و انتخاب زیردسته'}</button>
-            <button type="button" disabled={saving} onClick={() => { setParentId(''); setName(''); setSlug(''); }} className="text-xs">انصراف</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={saving} onClick={createSubcategory} className="min-h-10 rounded-lg bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? 'در حال ذخیره…' : 'ساخت و انتخاب زیردسته'}</button>
+            <button type="button" disabled={saving} onClick={() => { setParentId(''); setName(''); setSlug(''); }} className="min-h-10 rounded-lg px-3.5 py-2 text-xs font-bold text-stone-600 hover:bg-white">انصراف</button>
           </div>
         </div>
       )}

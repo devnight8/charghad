@@ -4,7 +4,7 @@ import { formatOrderDateTime } from '@/lib/format-order-time';
 import { IranLocationSelect } from '@/components/shared/IranLocationSelect';
 import { isValidIranPostalCode, normalizeDigits } from '@/data/iran-locations';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Club } from '@/components/Club';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -127,6 +127,8 @@ export default function MyAccountPage() {
 
   // Account Tabs & Live Data
   const [activeTab, setActiveTabState] = useState<AccountTab>('dashboard');
+  const mainRef = useRef<HTMLElement>(null);
+  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -146,6 +148,12 @@ export default function MyAccountPage() {
         url.searchParams.set('tab', tab);
       }
       window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      requestAnimationFrame(() => {
+        tabButtonRefs.current[tab]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        if (window.innerWidth < 1024) {
+          mainRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
     }
   };
   const { products: wishlistProducts, loading: wishlistLoading, loadFailed: wishlistLoadFailed, retry: retryWishlist } =
@@ -341,39 +349,48 @@ export default function MyAccountPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F6F4] pb-16 pt-8">
+    <div className="min-h-dvh bg-[#F7F6F4] pb-16 pt-4 sm:pt-8">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
           {/* Luxury Sidebar */}
           <aside className="space-y-4 lg:col-span-3">
             {/* VIP Member Card */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1C1917] via-[#2a2320] to-[#141210] p-5 text-white shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1C1917] via-[#2a2320] to-[#141210] p-4 text-white shadow-xl sm:p-5">
               <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-[var(--brand-primary)]/30 blur-2xl" />
               <div className="relative flex items-center gap-3.5">
-                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--brand-primary)] to-amber-500 text-lg font-black text-white shadow-lg">
+                <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--brand-primary)] to-amber-500 text-lg font-black text-white shadow-lg">
                   {(user.firstName || 'چ')[0]}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1 text-[10px] font-bold text-amber-300">
-                    <Crown className="h-3 w-3" /> عضو ویژه چارقد
+                    <Crown className="h-3 w-3 shrink-0" /> عضو ویژه چارقد
                   </div>
                   <div className="truncate text-sm font-black">
                     {[user.firstName, user.lastName].filter(Boolean).join(' ') || 'کاربر چارقد'}
                   </div>
-                  <div className="font-mono text-[11px] text-stone-400">{user.phone}</div>
+                  <div dir="ltr" className="truncate text-right font-mono text-[11px] text-stone-400">{user.phone}</div>
                 </div>
+                <button
+                  type="button"
+                  onClick={logout}
+                  aria-label="خروج از حساب کاربری"
+                  title="خروج از حساب کاربری"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-rose-200 transition hover:bg-rose-500/25 lg:hidden"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-3.5 text-center">
-                <div className="rounded-xl bg-white/5 p-2">
+                <div className="min-w-0 rounded-xl bg-white/5 p-2">
                   <div className="text-[10px] text-stone-400">کیف پول</div>
-                  <div className="mt-0.5 text-xs font-black text-emerald-400">
+                  <div className="mt-0.5 truncate text-xs font-black text-emerald-400 tabular-nums">
                     {formatPrice(walletBalance)} <span className="text-[9px]">ت</span>
                   </div>
                 </div>
-                <div className="rounded-xl bg-white/5 p-2">
+                <div className="min-w-0 rounded-xl bg-white/5 p-2">
                   <div className="text-[10px] text-stone-400">قد پیشنهادی</div>
-                  <div className="mt-0.5 text-xs font-black text-[#ff5ca8]">
+                  <div className="mt-0.5 truncate text-xs font-black text-[#ff5ca8] tabular-nums">
                     {user.recommendedSize ? `قد ${user.recommendedSize}` : 'ثبت نشده'}
                   </div>
                 </div>
@@ -382,37 +399,40 @@ export default function MyAccountPage() {
               {(user.role === 'ADMIN' || user.role === 'STAFF' || user.previewPageEditor) && (
                 <Link
                   href="/admin"
-                  className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 py-2.5 text-xs font-black text-stone-950 shadow-md transition hover:brightness-110"
+                  className="mt-3.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 py-2.5 text-xs font-black text-stone-950 shadow-md transition hover:brightness-110"
                 >
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
                   ورود به پنل مدیریت فروشگاه
                 </Link>
               )}
             </div>
 
             {/* Navigation Menu */}
-            <nav className="rounded-3xl border border-stone-200/80 bg-white p-2.5 shadow-2xs">
-              <div className="space-y-1">
+            <nav className="rounded-3xl border border-stone-200/80 bg-white p-2 shadow-2xs sm:p-2.5">
+              <div className="flex snap-x gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0">
                 {tabs.map((t) => {
                   const isActive = activeTab === t.id;
                   return (
                     <button
                       key={t.id}
+                      ref={(el) => {
+                        tabButtonRefs.current[t.id] = el;
+                      }}
                       type="button"
                       onClick={() => setActiveTab(t.id)}
-                      className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-all ${
+                      className={`flex min-h-10 shrink-0 snap-start items-center justify-between gap-2 whitespace-nowrap rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-all lg:w-full ${
                         isActive
                           ? 'bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] text-white shadow-md shadow-pink-500/20'
                           : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-2 lg:gap-2.5">
                         <span className={isActive ? 'text-white' : 'text-stone-400'}>{t.icon}</span>
                         {t.label}
                       </span>
                       {t.count ? (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-black tabular-nums ${
                             isActive ? 'bg-white/20 text-white' : 'bg-pink-50 text-[var(--brand-primary)]'
                           }`}
                         >
@@ -423,11 +443,11 @@ export default function MyAccountPage() {
                   );
                 })}
               </div>
-              <div className="mt-2 border-t border-stone-100 pt-2">
+              <div className="mt-2 hidden border-t border-stone-100 pt-2 lg:block">
                 <button
                   type="button"
                   onClick={logout}
-                  className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
                 >
                   <LogOut className="h-4 w-4" />
                   خروج از حساب کاربری
@@ -437,7 +457,7 @@ export default function MyAccountPage() {
           </aside>
 
           {/* Main Content Area */}
-          <main className="lg:col-span-9">
+          <main ref={mainRef} className="scroll-mt-20 lg:col-span-9">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -455,17 +475,17 @@ export default function MyAccountPage() {
                       onSaveSizeProfile={saveSizeProfile}
                     />
                     <Club points={loyaltyPoints} />
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                       <button
                         type="button"
                         onClick={() => setActiveTab('wallet')}
-                        className="group rounded-3xl border border-stone-200/80 bg-white p-5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
+                        className="group min-w-0 rounded-3xl border border-stone-200/80 bg-white p-3.5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md sm:p-4 lg:p-5"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                           <Wallet className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">موجودی کیف پول</div>
-                        <div className="mt-1 text-lg font-black text-stone-900">
+                        <div className="mt-1 text-sm font-black text-stone-900 tabular-nums sm:text-base xl:text-lg">
                           {formatPrice(walletBalance)} <span className="text-[10px] font-normal text-stone-400">تومان</span>
                         </div>
                       </button>
@@ -473,44 +493,44 @@ export default function MyAccountPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('wallet')}
-                        className="group rounded-3xl border border-stone-200/80 bg-white p-5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md"
+                        className="group min-w-0 rounded-3xl border border-stone-200/80 bg-white p-3.5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md sm:p-4 lg:p-5"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                           <Crown className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">امتیاز باشگاه VIP</div>
-                        <div className="mt-1 text-lg font-black text-stone-900">{loyaltyPoints} امتیاز</div>
+                        <div className="mt-1 text-sm font-black text-stone-900 tabular-nums sm:text-base xl:text-lg">{loyaltyPoints} امتیاز</div>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setActiveTab('orders')}
-                        className="group rounded-3xl border border-stone-200/80 bg-white p-5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md"
+                        className="group min-w-0 rounded-3xl border border-stone-200/80 bg-white p-3.5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md sm:p-4 lg:p-5"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
                           <ShoppingBag className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">سفارش‌های من</div>
-                        <div className="mt-1 text-lg font-black text-stone-900">{allOrders.length} سفارش</div>
+                        <div className="mt-1 text-sm font-black text-stone-900 tabular-nums sm:text-base xl:text-lg">{allOrders.length} سفارش</div>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setActiveTab('size-profile')}
-                        className="group rounded-3xl border border-stone-200/80 bg-white p-5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md"
+                        className="group min-w-0 rounded-3xl border border-stone-200/80 bg-white p-3.5 text-right shadow-2xs transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md sm:p-4 lg:p-5"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-stone-100 text-stone-800">
                           <Ruler className="h-5 w-5" />
                         </div>
                         <div className="mt-3 text-xs font-semibold text-stone-500">قد پیشنهادی</div>
-                        <div className="mt-1 text-lg font-black text-[var(--brand-primary)]">
+                        <div className="mt-1 text-sm font-black text-[var(--brand-primary)] tabular-nums sm:text-base xl:text-lg">
                           {user.recommendedSize ? `قد ${user.recommendedSize}` : 'تنظیم کنید'}
                         </div>
                       </button>
                     </div>
 
                     {/* Smart Size Banner */}
-                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] to-[#2e2420] p-6 text-white shadow-lg">
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C1917] to-[#2e2420] p-4 text-white shadow-lg sm:p-6">
                       <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-[var(--brand-primary)]/30 blur-2xl" />
                       <div className="relative flex flex-wrap items-center justify-between gap-4">
                         <div>
@@ -562,13 +582,13 @@ export default function MyAccountPage() {
                         const stepIndex = Math.max(0, TIMELINE_STEPS.findIndex((s) => s.key === order.status));
                         const progressPct = (stepIndex / (TIMELINE_STEPS.length - 1)) * 100;
                         return (
-                          <div key={order.id} className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs">
+                          <div key={order.id} className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6">
                             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
-                              <div>
-                                <span className="rounded-xl bg-stone-100 px-3 py-1 font-mono text-sm font-black text-stone-900">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <bdi dir="ltr" className="rounded-xl bg-stone-100 px-3 py-1 font-mono text-sm font-black text-stone-900">
                                   {order.orderNumber}
-                                </span>
-                                <span className="mr-3 text-xs text-stone-400">
+                                </bdi>
+                                <span className="text-xs text-stone-400">
                                   {formatOrderDateTime(order.createdAt)}
                                 </span>
                               </div>
@@ -593,11 +613,11 @@ export default function MyAccountPage() {
                                     </>
                                   );
                                 })()}
-                                {order.status === 'PENDING_PAYMENT' && <a className="rounded-xl bg-brand px-4 py-2 text-xs text-white" href={'/retry?order=' + encodeURIComponent(order.orderNumber)}>ادامه پرداخت</a>}
+                                {order.status === 'PENDING_PAYMENT' && <a className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white" href={'/retry?order=' + encodeURIComponent(order.orderNumber)}>ادامه پرداخت</a>}
                                 <button
                                   type="button"
                                   onClick={() => handleReorder(order)}
-                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
+                                  className="flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
                                 >
                                   <RefreshCw className="h-3.5 w-3.5" /> خرید مجدد
                                 </button>
@@ -631,23 +651,23 @@ export default function MyAccountPage() {
                                     const w = window.open('', '_blank', 'width=820,height=700');
                                     if (!w) return;
                                     w.opener = null;
-                                    w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>فاکتور ${esc(order.orderNumber)}</title>
-                                      <style>body{font-family:Tahoma,sans-serif;color:#1c1917;padding:28px;background:#fff}h1{margin:0;font-size:20px}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}th{background:#f5f5f4;padding:10px;border-bottom:2px solid #d6d3d1;text-align:right}.box{border:1px solid #e7e5e4;border-radius:12px;padding:18px}.meta{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#57534e}.total{margin-top:18px;text-align:left;font-size:16px;font-weight:900;color:#e4097f}@media print{.noprint{display:none}}</style></head>
-                                      <body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:12px;"><div><h1>حجاب‌سرای چارقد</h1><div style="font-size:12px;color:#78716c;margin-top:4px;">فاکتور فروش آنلاین</div></div><div style="text-align:left;font-family:monospace;font-size:13px;">${esc(order.orderNumber)}</div></div>
-                                      <div class="meta"><span>تاریخ ثبت: ${esc(formatOrderDateTime(order.createdAt))}</span><span>${paidByWallet ? 'روش پرداخت: کیف پول (تسویه‌شده)' : 'شماره پیگیری: ' + esc(order.trackingCode || '—')}</span></div>
-                                      <table><thead><tr><th style="text-align:center;">#</th><th>شرح کالا</th><th style="text-align:center;">تعداد</th><th style="text-align:left;">قیمت واحد</th><th style="text-align:left;">جمع</th></tr></thead><tbody>${rows}</tbody></table>
+                                    w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${esc(order.orderNumber)}</title>
+                                      <style>body{font-family:Tahoma,sans-serif;color:#1c1917;padding:16px;background:#fff}h1{margin:0;font-size:20px}.tbl-wrap{overflow-x:auto}table{width:100%;min-width:520px;border-collapse:collapse;margin-top:20px;font-size:13px}th{background:#f5f5f4;padding:10px;border-bottom:2px solid #d6d3d1;text-align:right}.box{border:1px solid #e7e5e4;border-radius:12px;padding:16px}.meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:12px;font-size:13px;color:#57534e}.total{margin-top:18px;text-align:left;font-size:16px;font-weight:900;color:#e4097f}@media print{.noprint{display:none}.tbl-wrap{overflow:visible}table{min-width:0}}</style></head>
+                                      <body><div class="box"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:12px;"><div><h1>حجاب‌سرای چارقد</h1><div style="font-size:12px;color:#78716c;margin-top:4px;">فاکتور فروش آنلاین</div></div><div style="text-align:left;font-family:monospace;font-size:13px;"><bdi dir="ltr">${esc(order.orderNumber)}</bdi></div></div>
+                                      <div class="meta"><span>تاریخ ثبت: ${esc(formatOrderDateTime(order.createdAt))}</span><span>${paidByWallet ? 'روش پرداخت: کیف پول (تسویه‌شده)' : 'شماره پیگیری: <bdi dir="ltr">' + esc(order.trackingCode || '—') + '</bdi>'}</span></div>
+                                      <div class="tbl-wrap"><table><thead><tr><th style="text-align:center;">#</th><th>شرح کالا</th><th style="text-align:center;">تعداد</th><th style="text-align:left;">قیمت واحد</th><th style="text-align:left;">جمع</th></tr></thead><tbody>${rows}</tbody></table></div>
                                       <div class="total">جمع کل فاکتور: ${formatPrice(displayTotal)} تومان</div></div>
                                       <div class="noprint" style="margin-top:16px;text-align:center;"><button onclick="window.print()" style="padding:10px 24px;border:none;border-radius:10px;background:#e4097f;color:#fff;font-weight:bold;cursor:pointer;">چاپ / ذخیره PDF</button></div></body></html>`);
                                     w.document.close();
                                   }}
-                                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
+                                  className="flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:text-brand"
                                 >
                                   <Printer className="h-3.5 w-3.5" /> فاکتور
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setActiveTab('returns')}
-                                  className="rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-bold text-[var(--brand-primary)] transition hover:bg-pink-100"
+                                  className="min-h-10 rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-bold text-[var(--brand-primary)] transition hover:bg-pink-100"
                                 >
                                   تعویض سایز / مرجوعی
                                 </button>
@@ -656,8 +676,8 @@ export default function MyAccountPage() {
 
                             {/* Connected Visual Order Timeline */}
                             {order.status !== 'CANCELLED' && order.status !== 'REFUNDED' && (
-                              <div className="relative mb-6 px-2 pt-2">
-                                <div className="absolute left-8 right-8 top-5.5 h-1 rounded-full bg-stone-100">
+                              <div className="relative mb-6 px-1 pt-2 sm:px-2">
+                                <div className="absolute left-[10%] right-[10%] top-5.5 h-1 rounded-full bg-stone-100 sm:top-6">
                                   <div
                                     style={{ width: `${progressPct}%` }}
                                     className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-400 transition-all duration-500"
@@ -689,18 +709,18 @@ export default function MyAccountPage() {
                             )}
 
                             {order.trackingCode && (
-                              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs">
-                                <span className="font-bold text-emerald-900">
-                                  کد رهگیری پستی: <span className="font-mono text-sm">{order.trackingCode}</span>
+                              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-xs sm:px-4">
+                                <span className="min-w-0 font-bold text-emerald-900">
+                                  کد رهگیری پستی: <bdi dir="ltr" className="inline-block max-w-full break-all font-mono text-sm select-all">{order.trackingCode}</bdi>
                                 </span>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       navigator.clipboard.writeText(order.trackingCode || '');
                                       toast.success('کد رهگیری کپی شد.');
                                     }}
-                                    className="flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-emerald-700 shadow-2xs"
+                                    className="flex min-h-9 items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-emerald-700 shadow-2xs"
                                   >
                                     <Copy className="h-3.5 w-3.5" /> کپی
                                   </button>
@@ -708,7 +728,7 @@ export default function MyAccountPage() {
                                     href="https://tracking.post.ir/"
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white"
+                                    className="flex min-h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white"
                                   >
                                     رهگیری پست <ExternalLink className="h-3 w-3" />
                                   </a>
@@ -793,7 +813,7 @@ export default function MyAccountPage() {
                                 key={preset}
                                 type="button"
                                 onClick={() => setAddrTitle(preset)}
-                                className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                                className={`min-h-8 cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                                   addrTitle.trim() === preset
                                     ? 'bg-[var(--brand-primary)] text-white'
                                     : 'bg-stone-100 text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]'
@@ -812,7 +832,7 @@ export default function MyAccountPage() {
                           value={addrTitle}
                           onChange={(e) => setAddrTitle(e.target.value)}
                           placeholder="مثلاً: منزل یا محل کار"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs font-medium text-stone-900 outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-base font-medium text-stone-900 outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                         {(/خیابان|کوچه|پلاک|بلوار|میدان|واحد|طبقه|فاز/.test(addrTitle) ||
                           addrTitle.trim().split(/\s+/).filter(Boolean).length >= 4) && (
@@ -840,7 +860,7 @@ export default function MyAccountPage() {
                           value={addrRecipient}
                           onChange={(e) => setAddrRecipient(e.target.value)}
                           placeholder="نام کامل گیرنده بسته"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
                       <IranLocationSelect
@@ -861,7 +881,7 @@ export default function MyAccountPage() {
                           value={addrPhone}
                           onChange={(e) => setAddrPhone(e.target.value)}
                           placeholder="09123456789"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-xs outline-none placeholder:text-right placeholder:font-sans focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-base outline-none placeholder:text-right placeholder:font-sans focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
                       <label className="block space-y-1">
@@ -876,7 +896,7 @@ export default function MyAccountPage() {
                           value={addrPostal}
                           onChange={(e) => setAddrPostal(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
                           placeholder="۱۰ رقم بدون خط تیره"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-xs outline-none placeholder:text-right placeholder:font-sans focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-base outline-none placeholder:text-right placeholder:font-sans focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
                       <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-bold leading-6 text-amber-800 sm:col-span-2">
@@ -893,7 +913,7 @@ export default function MyAccountPage() {
                           value={addrFull}
                           onChange={(e) => setAddrFull(e.target.value)}
                           placeholder="خیابان، کوچه، پلاک، واحد"
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
@@ -922,27 +942,27 @@ export default function MyAccountPage() {
                       </div>
                     </form>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       {addresses.map((a) => {
                         const isEditing = editingAddressId === a.id;
                         return (
                           <div
                             key={a.id}
-                            className={`flex items-start justify-between gap-3 rounded-3xl border bg-white p-5 text-xs shadow-2xs transition ${
+                            className={`flex items-start justify-between gap-3 rounded-3xl border bg-white p-4 text-xs shadow-2xs transition sm:p-5 ${
                               isEditing ? 'border-[var(--brand-primary)] ring-2 ring-pink-100' : 'border-stone-200/80'
                             }`}
                           >
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 font-extrabold text-stone-900">
                                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
-                                <span>{a.title} — {a.recipientName}</span>
+                                <span className="break-words">{a.title} — {a.recipientName}</span>
                               </div>
-                              <div className="mt-1.5 leading-6 text-stone-600">
+                              <div className="mt-1.5 break-words leading-6 text-stone-600">
                                 {a.province}، {a.city}، {a.fullAddress}
                               </div>
                               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-stone-400">
-                                {a.recipientPhone && <span dir="ltr" className="tabular-nums">{a.recipientPhone}</span>}
-                                {a.postalCode && <span className="tabular-nums">کد پستی: {a.postalCode}</span>}
+                                {a.recipientPhone && <bdi dir="ltr" className="tabular-nums">{a.recipientPhone}</bdi>}
+                                {a.postalCode && <span className="tabular-nums">کد پستی: <bdi dir="ltr">{a.postalCode}</bdi></span>}
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5">
@@ -961,7 +981,7 @@ export default function MyAccountPage() {
                                   setAddrFull(a.fullAddress || '');
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
-                                className="cursor-pointer rounded-xl bg-stone-100 p-2 text-stone-600 transition hover:bg-pink-50 hover:text-[var(--brand-primary)]"
+                                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-stone-100 text-stone-600 transition hover:bg-pink-50 hover:text-[var(--brand-primary)]"
                               >
                                 <Pencil className="h-4 w-4" />
                               </button>
@@ -973,7 +993,7 @@ export default function MyAccountPage() {
                                   if (editingAddressId === a.id) setEditingAddressId(null);
                                   removeAddress(a.id);
                                 }}
-                                className="cursor-pointer rounded-xl bg-rose-50 p-2 text-rose-500 transition hover:bg-rose-100"
+                                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -1003,17 +1023,17 @@ export default function MyAccountPage() {
                               alt={p.title}
                               className="mb-3 aspect-[3/4] w-full rounded-2xl object-cover"
                             />}
-                          <div className="text-xs font-extrabold text-stone-900">
+                          <div className="break-words text-xs font-extrabold text-stone-900">
                             {p.slug ? <Link href={`/product/${p.slug}`} className="hover:text-brand">{p.title}</Link> : p.title}
                           </div>
-                          <div className="mt-2.5 flex items-center justify-between">
-                            <span className="text-xs font-black text-[var(--brand-primary)]">
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-black text-[var(--brand-primary)] tabular-nums">
                               {p.basePrice === undefined ? (wishlistLoadFailed ? 'قیمت در دسترس نیست' : 'محصول در دسترس نیست') : `${formatPrice(p.basePrice)} تومان`}
                             </span>
                             <button
                               type="button"
                               onClick={() => toggleWishlist(p.id, p.title)}
-                              className="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                              className="min-h-9 shrink-0 rounded-lg bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
                             >
                               حذف
                             </button>
@@ -1038,7 +1058,7 @@ export default function MyAccountPage() {
                         setSavingProfile(false);
                       }
                     }}
-                    className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs"
+                    className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6"
                   >
                     <h3 className="text-sm font-black text-stone-900">ویرایش اطلاعات شخصی</h3>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1049,7 +1069,7 @@ export default function MyAccountPage() {
                           value={edits?.firstName ?? user.firstName ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, firstName: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </div>
                       <div>
@@ -1059,7 +1079,7 @@ export default function MyAccountPage() {
                           value={edits?.lastName ?? user.lastName ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, lastName: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -1070,14 +1090,14 @@ export default function MyAccountPage() {
                           value={edits?.email ?? user.email ?? ''}
                           disabled={savingProfile}
                           onChange={event => setDraft({ ...edits, userId: user.id, email: event.target.value })}
-                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={savingProfile || !edits}
-                      className="rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3 text-xs font-bold text-white shadow-md hover:brightness-110"
+                      className="min-h-11 w-full rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-7 py-3 text-xs font-bold text-white shadow-md hover:brightness-110 disabled:opacity-50 sm:w-auto"
                     >
                       {savingProfile ? 'در حال ذخیره…' : 'ذخیره اطلاعات حساب'}
                     </button>

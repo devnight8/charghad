@@ -87,13 +87,13 @@ export function FirstLoginWelcomeCard({
         type="button"
         aria-label="بستن پیام خوشامدگویی"
         onClick={handleDismiss}
-        className="absolute left-3.5 top-3.5 cursor-pointer rounded-full p-1.5 text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700"
+        className="absolute left-2.5 top-2.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700"
       >
         <X className="h-4 w-4" />
       </button>
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1 pl-8 lg:pl-0">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="space-y-1 pl-12 xl:pl-0">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-primary)]/10 px-3 py-1 text-[11px] font-bold text-[var(--brand-primary)]">
             <Sparkles className="h-3.5 w-3.5" />
             <span>خوش آمدید به حجاب‌سرای چارقد</span>
@@ -108,7 +108,7 @@ export function FirstLoginWelcomeCard({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-end">
           {needsName && (
             <div className="sm:w-40">
               <label htmlFor="welcome-name" className="mb-1 block text-[11px] font-bold text-stone-700">
@@ -120,13 +120,13 @@ export function FirstLoginWelcomeCard({
                 placeholder="مثلاً: فاطمه"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-900 outline-none transition focus:border-[var(--brand-primary)]"
+                className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-base font-semibold text-stone-900 outline-none transition focus:border-[var(--brand-primary)] sm:text-xs"
               />
             </div>
           )}
 
           {needsHeight && (
-            <div className="sm:w-52">
+            <div className="sm:w-60">
               <div className="mb-1 flex items-center justify-between">
                 <label htmlFor="welcome-height" className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-700">
                   <Ruler className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
@@ -154,15 +154,15 @@ export function FirstLoginWelcomeCard({
                       .slice(0, 3),
                   )
                 }
-                className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-center text-sm font-black text-stone-900 outline-none transition focus:border-[var(--brand-primary)]"
+                className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-center text-base font-black text-stone-900 outline-none transition focus:border-[var(--brand-primary)] sm:text-sm"
               />
-              <div className="mt-1.5 flex items-center gap-1">
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
                 {heightPresets.map((h) => (
                   <button
                     key={h}
                     type="button"
                     onClick={() => setHeightInput(String(h))}
-                    className={`flex-1 cursor-pointer rounded-lg py-0.5 text-[10px] font-bold transition ${
+                    className={`min-h-9 flex-1 cursor-pointer rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                       parsedHeight === h
                         ? 'bg-[#1C1917] text-white'
                         : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-[var(--brand-primary)]'

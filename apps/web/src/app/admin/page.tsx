@@ -2185,7 +2185,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className={`cursor-pointer rounded-lg p-1 lg:hidden ${
+            aria-label="بستن منوی مدیریت"
+            className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl lg:hidden ${
               darkMode ? 'text-stone-400 hover:bg-white/10' : 'text-stone-500 hover:bg-stone-100'
             }`}
           >
@@ -2412,7 +2413,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           initial={false}
           animate={{ width: sidebarCollapsed ? 80 : 272 }}
           transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-          className="sticky top-0 z-40 hidden h-screen shrink-0 lg:block"
+          className="sticky top-0 z-40 hidden h-dvh shrink-0 lg:block"
         >
           {renderSidebarContent(sidebarCollapsed)}
 
@@ -2452,7 +2453,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 26, stiffness: 280 }}
-                className="relative z-10 h-full w-72 shadow-2xl"
+                className="relative z-10 h-dvh w-72 max-w-[85vw] shadow-2xl"
               >
                 {renderSidebarContent()}
               </motion.div>
@@ -2463,62 +2464,67 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         {/* Main Workspace */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Sticky Top Command Bar */}
-          <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/85 px-4 py-3.5 backdrop-blur-md sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/85 px-3 py-2.5 backdrop-blur-md sm:px-6 sm:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
-                  className="rounded-xl border border-stone-200 p-2 text-stone-700 hover:bg-stone-50 lg:hidden"
+                  aria-label="باز کردن منوی مدیریت"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 lg:hidden"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
-                <div>
-                  <h1 className="flex items-center gap-2 text-base font-black text-stone-900 sm:text-lg">
-                    <span className="text-[var(--brand-primary)]">{activeTabMeta?.icon}</span>
-                    {activeTabMeta?.label}
+                <div className="min-w-0 flex-1">
+                  <h1 className="flex min-w-0 items-center gap-1.5 text-sm font-black text-stone-900 sm:gap-2 sm:text-lg">
+                    <span className="shrink-0 text-[var(--brand-primary)]">{activeTabMeta?.icon}</span>
+                    <span className="truncate">{activeTabMeta?.label}</span>
                   </h1>
-                  <p className="text-[11px] text-stone-500">
+                  <p className="hidden truncate text-[11px] text-stone-500 sm:block">
                     متصل به دیتابیس زنده MySQL • {new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' })}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
                 {previewContentOnly && <PreviewGitHubLink />}
                 <Link
                   href="/my-account"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:border-pink-200 hover:text-pink-700"
+                  aria-label="حساب کاربری"
+                  title="حساب کاربری"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 hover:border-pink-200 hover:text-pink-700 sm:px-3"
                 >
-                  <UserRound aria-hidden="true" className="h-4 w-4" />
-                  حساب کاربری
+                  <UserRound aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="hidden sm:inline">حساب کاربری</span>
                 </Link>
                 <button
                   type="button"
+                  aria-label="خروج از حساب"
+                  title="خروج از حساب"
                   onClick={() => {
                     logout();
                     router.replace('/my-account');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50 sm:px-3"
                 >
-                  <LogOut aria-hidden="true" className="h-4 w-4" />
-                  خروج از حساب
+                  <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="hidden sm:inline">خروج از حساب</span>
                 </button>
                 <button
                   type="button"
                   onClick={toggleDarkMode}
                   aria-label={darkMode ? 'تغییر به حالت روز' : 'تغییر به حالت شب'}
                   title={darkMode ? 'حالت روز' : 'حالت شب'}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                  className="flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] sm:px-3"
                 >
                   {darkMode ? (
                     <>
-                      <Sun className="h-4 w-4 text-amber-400" />
+                      <Sun className="h-4 w-4 shrink-0 text-amber-400" />
                       <span className="hidden sm:inline">حالت روز</span>
                     </>
                   ) : (
                     <>
-                      <Moon className="h-4 w-4 text-indigo-500" />
+                      <Moon className="h-4 w-4 shrink-0 text-indigo-500" />
                       <span className="hidden sm:inline">حالت شب</span>
                     </>
                   )}
@@ -2527,19 +2533,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   type="button"
                   onClick={fetchAll}
                   disabled={refreshing}
-                  className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-50"
+                  aria-label="بروزرسانی اطلاعات"
+                  title="بروزرسانی"
+                  className="flex h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-50 sm:px-3.5"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[var(--brand-primary)]' : ''}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${refreshing ? 'animate-spin text-[var(--brand-primary)]' : ''}`} />
                   <span className="hidden sm:inline">بروزرسانی</span>
                 </button>
                 {!isOperator && (
                   <button
                     type="button"
                     onClick={() => setShowAddProduct(true)}
-                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-4 py-2 text-xs font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110"
+                    aria-label="افزودن محصول جدید"
+                    className="flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-3 text-xs font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110 sm:px-4"
                   >
-                    <Plus className="h-4 w-4" />
-                    محصول جدید
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">محصول جدید</span>
                   </button>
                 )}
               </div>
@@ -2547,7 +2556,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           </header>
 
           {/* Animated Tab Content */}
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-6xl flex-1 p-3.5 sm:p-6">
             {((siteSettings?.storefrontUx as { maintenance?: { enabled?: boolean } } | undefined)?.maintenance?.enabled === true) &&
               activeTab !== 'maintenance' && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300/80 bg-rose-50 px-4 py-3 text-xs text-rose-900 shadow-2xs">
@@ -2602,19 +2611,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[var(--brand-primary)] to-pink-400" />
-                        <div className="flex items-start justify-between">
-                          <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-500">فروش کل فروشگاه</div>
-                            <div className="mt-2 text-2xl font-black text-stone-900">
+                            <div className="mt-2 text-xl font-black text-stone-900 tabular-nums sm:text-2xl">
                               {formatPrice(stats?.totalRevenue ?? 0)}
                               <span className="mr-1 text-xs font-medium text-stone-400">تومان</span>
                             </div>
                           </div>
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-[var(--brand-primary)]">
                             <TrendingUp className="h-5 w-5" />
                           </div>
                         </div>
-                        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-emerald-600">
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-emerald-600">
                           <span className="rounded-md bg-emerald-50 px-1.5 py-0.5">AOV</span>
                           میانگین هر سفارش: {formatPrice(stats?.avgOrderValue ?? 0)} تومان
                         </div>
@@ -2622,19 +2631,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-indigo-500 to-violet-400" />
-                        <div className="flex items-start justify-between">
-                          <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-500">سفارش‌های جاری</div>
-                            <div className="mt-2 text-2xl font-black text-stone-900">
+                            <div className="mt-2 text-xl font-black text-stone-900 tabular-nums sm:text-2xl">
                               {stats?.pendingOrders ?? 0}
                               <span className="mr-1 text-xs font-medium text-stone-400">از {stats?.totalOrders ?? 0} سفارش</span>
                             </div>
                           </div>
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
                             <ShoppingBag className="h-5 w-5" />
                           </div>
                         </div>
-                        <div className="mt-3 flex items-center gap-3 text-[11px] font-semibold text-stone-500">
+                        <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-stone-500">
                           <span>{stats?.openReturns ?? 0} مرجوعی باز</span>
                           <span>•</span>
                           <span>{stats?.openTickets ?? 0} تیکت باز</span>
@@ -2643,15 +2652,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-amber-500 to-yellow-400" />
-                        <div className="flex items-start justify-between">
-                          <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-500">کاتالوگ فعال</div>
-                            <div className="mt-2 text-2xl font-black text-stone-900">
+                            <div className="mt-2 text-xl font-black text-stone-900 tabular-nums sm:text-2xl">
                               {stats?.totalProducts ?? 0}
                               <span className="mr-1 text-xs font-medium text-stone-400">محصول</span>
                             </div>
                           </div>
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                             <Package className="h-5 w-5" />
                           </div>
                         </div>
@@ -2662,15 +2671,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-emerald-500 to-teal-400" />
-                        <div className="flex items-start justify-between">
-                          <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-500">مشتریان ثبت‌نام‌شده</div>
-                            <div className="mt-2 text-2xl font-black text-stone-900">
+                            <div className="mt-2 text-xl font-black text-stone-900 tabular-nums sm:text-2xl">
                               {stats?.totalCustomers ?? 0}
                               <span className="mr-1 text-xs font-medium text-stone-400">عضو</span>
                             </div>
                           </div>
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                             <Users className="h-5 w-5" />
                           </div>
                         </div>
@@ -2682,8 +2691,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                     {/* Chart + Right Insights */}
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                      <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs lg:col-span-2">
-                        <div className="mb-6 flex items-center justify-between">
+                      <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-6 lg:col-span-2">
+                        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h2 className="flex items-center gap-2 text-sm font-black text-stone-900">
                               <BarChart3 className="h-4 w-4 text-[var(--brand-primary)]" />
@@ -2691,13 +2700,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </h2>
                             <p className="mt-0.5 text-[11px] text-stone-400">مقایسه درآمد روزانه و تعداد سفارش‌ها</p>
                           </div>
-                          <span className="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-600">
+                          <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-600">
                             واحد: تومان
                           </span>
                         </div>
-                        <div className="relative flex h-56 items-end gap-3 border-b border-stone-100 pb-2 pt-8">
+                        <div className="overflow-x-auto pb-1">
+                        <div className="relative flex h-56 min-w-[420px] items-end gap-2 border-b border-stone-100 pb-2 pt-8 sm:min-w-0 sm:gap-3">
                           {(analytics?.dailySales || []).length === 0 ? (
-                            <div className="flex h-full w-full items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-stone-50/70 text-xs font-semibold text-stone-400">
+                            <div className="flex h-full w-full items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-stone-50/70 px-4 text-center text-xs font-semibold text-stone-400">
                               داده‌ی فروش ۷ روز اخیر پس از آپدیت بکند و ثبت سفارش نمایش داده می‌شود.
                             </div>
                           ) : (
@@ -2716,11 +2726,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                       className="w-full rounded-xl bg-gradient-to-t from-[var(--brand-primary)] via-pink-500 to-rose-400 shadow-sm group-hover:brightness-110"
                                     />
                                   </div>
-                                  <span className="text-[11px] font-bold text-stone-600">{d.date}</span>
+                                  <span className="whitespace-nowrap text-[11px] font-bold text-stone-600">{d.date}</span>
                                 </div>
                               );
                             })
                           )}
+                        </div>
                         </div>
                       </div>
 
@@ -2793,25 +2804,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             value={productSearch}
                             onChange={(e) => setProductSearch(e.target.value)}
                             placeholder="جستجو بر اساس عنوان یا نامک..."
-                            className="h-9 w-full rounded-xl border border-stone-200 bg-stone-50/80 pr-9 pl-8 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-[var(--brand-primary)]/10"
+                            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/80 pr-9 pl-9 text-base text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-[var(--brand-primary)]/10 sm:h-9 sm:text-xs"
                           />
                           {productSearch && (
                             <button
                               type="button"
                               onClick={() => setProductSearch('')}
                               aria-label="پاک کردن جستجو"
-                              className="absolute left-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
+                              className="absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
                             >
-                              <X className="h-3 w-3" />
+                              <X className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
 
-                        <div className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold">
+                        <div className="flex h-auto max-w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold sm:h-9 sm:shrink-0">
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('all')}
-                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
                               productQuickFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                             }`}
                           >
@@ -2820,7 +2831,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('zero-price')}
-                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
                               productQuickFilter === 'zero-price' ? 'bg-rose-600 text-white shadow-2xs' : 'text-rose-600 hover:bg-rose-50'
                             }`}
                           >
@@ -2829,7 +2840,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <button
                             type="button"
                             onClick={() => setProductQuickFilter('out-of-stock')}
-                            className={`h-full cursor-pointer whitespace-nowrap rounded-lg px-2.5 transition ${
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:py-0 ${
                               productQuickFilter === 'out-of-stock' ? 'bg-amber-600 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
                             }`}
                           >
@@ -2871,9 +2882,178 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                       </div>
                     </div>
 
-                    <div className="overflow-visible rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
+                    {/* Pretty Mobile Product Cards (<md) */}
+                    <div className="space-y-3 md:hidden">
+                      {filteredProducts.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs font-bold text-stone-400">
+                          محصولی با این فیلتر یافت نشد.
+                        </div>
+                      ) : (
+                        filteredProducts.map((p) => {
+                          const activeVars = (p.variants || []).filter((v) => v.isActive !== false);
+                          const minVarPrice =
+                            activeVars
+                              .map((v) => Number(v.price || 0))
+                              .filter((val) => val > 0)
+                              .sort((a, b) => a - b)[0] || 0;
+                          const effectivePrice = p.basePrice > 0 ? p.basePrice : minVarPrice;
+                          const effectiveStock =
+                            activeVars.length > 0 && p.totalStock === 0
+                              ? activeVars.reduce((sum, v) => sum + Number(v.stock || 0), 0)
+                              : p.totalStock;
+                          const isSelected = selectedProductIds.includes(p.id);
+                          return (
+                            <article
+                              key={p.id}
+                              className={`overflow-hidden rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
+                                isSelected ? 'border-[var(--brand-primary)] ring-2 ring-pink-100' : 'border-stone-200/80'
+                              }`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="relative shrink-0">
+                                  <img
+                                    src={p.images?.[0]?.url || '/images/products/laya-2.webp'}
+                                    alt={p.title}
+                                    className="h-24 w-[70px] rounded-xl border border-stone-100 object-cover shadow-2xs"
+                                  />
+                                  <label className="absolute -top-1.5 -right-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white shadow-sm">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={`انتخاب ${p.title}`}
+                                      checked={isSelected}
+                                      onChange={(e) =>
+                                        setSelectedProductIds((prev) =>
+                                          e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
+                                        )
+                                      }
+                                      className="h-4 w-4 cursor-pointer accent-[var(--brand-primary)]"
+                                    />
+                                  </label>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h3 className="line-clamp-2 text-[13px] font-extrabold leading-5 text-stone-900">
+                                      {p.title}
+                                    </h3>
+                                  </div>
+                                  <div
+                                    dir="ltr"
+                                    className="mt-0.5 truncate text-right font-mono text-[10px] text-stone-400"
+                                  >
+                                    /{p.slug}
+                                  </div>
+
+                                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                        p.status === 'PUBLISHED'
+                                          ? 'bg-emerald-50 text-emerald-700'
+                                          : p.status === 'DRAFT'
+                                            ? 'bg-amber-50 text-amber-700'
+                                            : 'bg-stone-100 text-stone-500'
+                                      }`}
+                                    >
+                                      {p.status === 'PUBLISHED' ? 'منتشرشده' : p.status === 'DRAFT' ? 'پیش‌نویس' : 'بایگانی'}
+                                    </span>
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                                        effectiveStock <= 3
+                                          ? 'bg-rose-50 text-rose-700'
+                                          : 'bg-emerald-50 text-emerald-700'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`h-1.5 w-1.5 rounded-full ${
+                                          effectiveStock <= 3 ? 'bg-rose-500' : 'bg-emerald-500'
+                                        }`}
+                                      />
+                                      {effectiveStock.toLocaleString('fa-IR')} عدد
+                                    </span>
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                        p.seoTitle ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
+                                      }`}
+                                    >
+                                      {p.seoTitle ? 'سئو ✓' : 'سئو پیش‌فرض'}
+                                    </span>
+                                    {p.isFeatured && (
+                                      <span className="rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
+                                        منتخب
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
+                                <span className="text-[11px] font-bold text-stone-500">قیمت فروش</span>
+                                <div className="text-left">
+                                  {effectivePrice <= 0 ? (
+                                    <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200/70">
+                                      قیمت صفر
+                                    </span>
+                                  ) : (
+                                    <div className="text-sm font-black text-stone-900 tabular-nums">
+                                      {formatPrice(effectivePrice)}{' '}
+                                      <span className="text-[10px] font-normal text-stone-400">تومان</span>
+                                    </div>
+                                  )}
+                                  {p.compareAtPrice && p.compareAtPrice > effectivePrice && (
+                                    <div className="text-[10px] font-semibold text-rose-500 tabular-nums">
+                                      قبل: <del>{formatPrice(p.compareAtPrice)}</del>
+                                      {p.discountPercent ? ` · ${p.discountPercent.toLocaleString('fa-IR')}٪` : ''}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={syncingParsikId === p.id}
+                                  onClick={() => void handleSyncSingleProductParsik(p.id, p.title)}
+                                  className="inline-flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-emerald-200 bg-emerald-50 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                                >
+                                  <RefreshCw className={`h-3.5 w-3.5 ${syncingParsikId === p.id ? 'animate-spin' : ''}`} />
+                                  <span>پارسیک</span>
+                                </button>
+                                <a
+                                  href={`/product/${p.slug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-stone-200 bg-white text-[10px] font-bold text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                  <span>مشاهده</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingProd(p)}
+                                  className="inline-flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-pink-200 bg-pink-50/70 text-[10px] font-bold text-[var(--brand-primary)] transition hover:bg-[var(--brand-primary)] hover:text-white"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                  <span>ویرایش</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteProduct(p.id, p.title)}
+                                  className="inline-flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-rose-200 bg-rose-50 text-[10px] font-bold text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <span>حذف</span>
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Desktop Products Table (md+) */}
+                    <div className="hidden overflow-visible rounded-3xl border border-stone-200/80 bg-white shadow-2xs md:block">
                       <div className="overflow-x-auto lg:overflow-x-visible">
-                        <table className="w-full text-right text-xs">
+                        <table className="w-full min-w-[760px] text-right text-xs lg:min-w-0">
                           <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                             <tr>
                               <th className="w-9 px-3 py-3">
@@ -2912,7 +3092,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     className="h-3.5 w-3.5 cursor-pointer accent-[var(--brand-primary)]"
                                   />
                                 </td>
-                                <td className="max-w-[260px] px-3 py-2.5">
+                                <td className="min-w-[200px] max-w-[260px] px-3 py-2.5">
                                   <div className="flex min-w-0 items-center gap-2.5">
                                     <img
                                       src={p.images?.[0]?.url || '/images/products/laya-2.webp'}
@@ -3116,7 +3296,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </button>
                         ))}
                       </div>
-                      <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-stone-100 pt-2 [scrollbar-width:none] xl:border-t-0 xl:border-r xl:border-stone-200 xl:pt-0 xl:pr-2.5 [&::-webkit-scrollbar]:hidden">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-stone-100 pt-2 xl:flex-nowrap xl:border-t-0 xl:border-r xl:border-stone-200 xl:pt-0 xl:pr-2.5">
                         <label
                           className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-700 transition-opacity 2xl:px-3 2xl:text-xs ${
                             filteredOrders.length === 0 ? 'pointer-events-none opacity-45' : 'cursor-pointer'
@@ -3273,7 +3453,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 })()}
                               </div>
 
-                              <div className="flex shrink-0 flex-wrap items-center gap-1 xl:flex-nowrap">
+                              <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5 xl:shrink-0 xl:flex-nowrap xl:gap-1">
                                 <button
                                   type="button"
                                   disabled={Boolean(sendingOrderSmsIds[order.id])}
@@ -3380,7 +3560,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 value={trackingInputs[order.id] ?? order.trackingCode ?? ''}
                                 onChange={(e) => setTrackingInputs((p) => ({ ...p, [order.id]: e.target.value }))}
                                 disabled={Boolean(updatingOrderIds[order.id])}
-                                className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white disabled:opacity-60 sm:w-64"
+                                className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-base outline-none transition focus:border-[var(--brand-primary)] focus:bg-white disabled:opacity-60 sm:w-64 sm:text-xs"
                               />
                               <div className="w-full shrink-0 sm:w-48">
                                 <CustomSelect
@@ -3398,7 +3578,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 type="button"
                                 disabled={Boolean(updatingOrderIds[order.id])}
                                 onClick={() => updateOrderStatus(order.id, 'SHIPPED', order.trackingCode)}
-                                className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-4 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:cursor-wait disabled:opacity-60"
+                                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-4 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
                               >
                                 <Truck className="h-3.5 w-3.5" />
                                 {updatingOrderIds[order.id] ? 'در حال ثبت...' : 'ثبت ارسال پستی'}
@@ -3458,7 +3638,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <div className="space-y-4">
                     {/* Customer Search & Filter Bar */}
                     <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-2xs">
-                      <div className="relative min-w-[200px] flex-1">
+                      <div className="relative min-w-0 w-full flex-1 sm:min-w-[200px]">
                         <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
                         <input
                           type="search"
@@ -3468,10 +3648,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             setCustomerPage(1);
                           }}
                           placeholder="جستجو بر اساس نام یا شماره موبایل…"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/70 pr-9 pl-3 text-xs outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-pink-100"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/70 pr-9 pl-3 text-base outline-none transition focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-pink-100 sm:text-xs"
                         />
                       </div>
-                      <div className="w-40">
+                      <div className="w-full sm:w-40">
                         <CustomSelect
                           value={customerRoleFilter}
                           onChange={(val) => {
@@ -3487,7 +3667,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           ]}
                         />
                       </div>
-                      <div className="w-36">
+                      <div className="w-full sm:w-36">
                         <CustomSelect
                           value={customerOrderFilter}
                           onChange={(val) => {
@@ -3502,7 +3682,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           ]}
                         />
                       </div>
-                      <div className="w-44">
+                      <div className="w-full sm:w-44">
                         <CustomSelect
                           value={customerSort}
                           onChange={(val) => {
@@ -3533,7 +3713,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           پاک کردن فیلترها
                         </button>
                       )}
-                      <div className="mr-auto flex flex-wrap items-center gap-2">
+                      <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:mr-auto sm:w-auto sm:justify-end">
                         {selectedCustomerIds.size > 0 && (
                           <button
                             type="button"
@@ -3563,7 +3743,143 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     </div>
 
                     <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-2xs">
-                      <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="overflow-x-auto">
+                      {/* Pretty Mobile Customer Cards (<md) */}
+                      <div className="space-y-3 p-3 md:hidden">
+                        {paginatedCustomers.length === 0 ? (
+                          <div className="rounded-2xl border border-dashed border-stone-200 py-10 text-center text-xs font-bold text-stone-400">
+                            کاربری با این فیلتر یافت نشد.
+                          </div>
+                        ) : (
+                          paginatedCustomers.map((c) => {
+                            const isSelected = selectedCustomerIds.has(c.id);
+                            const fullName = [c.firstName, c.lastName].filter(Boolean).join(' ') || 'کاربر چارقد';
+                            const roleBadge =
+                              c.role === 'ADMIN'
+                                ? { label: 'مدیر کل', cls: 'bg-pink-50 text-[var(--brand-primary)] ring-pink-200/70' }
+                                : c.role === 'STAFF'
+                                  ? { label: 'اپراتور', cls: 'bg-amber-50 text-amber-800 ring-amber-200/70' }
+                                  : { label: 'مشتری', cls: 'bg-stone-100 text-stone-600 ring-stone-200/70' };
+                            return (
+                              <article
+                                key={c.id}
+                                className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
+                                  isSelected ? 'border-[var(--brand-primary)] ring-2 ring-pink-100' : 'border-stone-200/80'
+                                }`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`انتخاب ${c.phone}`}
+                                    disabled={c.role === 'ADMIN' || c.id === user?.id}
+                                    checked={isSelected}
+                                    onChange={(e) => {
+                                      setSelectedCustomerIds((prev) => {
+                                        const next = new Set(prev);
+                                        if (e.target.checked) next.add(c.id);
+                                        else next.delete(c.id);
+                                        return next;
+                                      });
+                                    }}
+                                    className="mt-2.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                                  />
+                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-100 to-amber-100 text-sm font-black text-[var(--brand-primary)]">
+                                    {(c.firstName || 'ک')[0]}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                      <h3 className="truncate text-[13px] font-extrabold text-stone-900">
+                                        {fullName}
+                                      </h3>
+                                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${roleBadge.cls}`}>
+                                        {roleBadge.label}
+                                      </span>
+                                    </div>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-500">
+                                      <bdi dir="ltr" className="font-mono tabular-nums">{c.phone}</bdi>
+                                      <span>·</span>
+                                      <span className="tabular-nums">{(c._count?.orders ?? 0).toLocaleString('fa-IR')} سفارش</span>
+                                      {c.recommendedSize && (
+                                        <span className="rounded-md bg-pink-50 px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
+                                          قد {c.recommendedSize}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="mt-3 grid grid-cols-2 gap-2">
+                                  <div className="min-w-0 rounded-xl bg-emerald-50/70 px-3 py-2">
+                                    <div className="text-[10px] font-bold text-emerald-700/80">کیف پول</div>
+                                    <div className="mt-0.5 truncate text-xs font-black text-emerald-800 tabular-nums">
+                                      {formatPrice(c.walletBalance)} <span className="text-[10px] font-normal">تومان</span>
+                                    </div>
+                                  </div>
+                                  <div className="min-w-0 rounded-xl bg-amber-50/70 px-3 py-2">
+                                    <div className="text-[10px] font-bold text-amber-700/80">امتیاز باشگاه</div>
+                                    <div className="mt-0.5 truncate text-xs font-black text-amber-800 tabular-nums">
+                                      {c.loyaltyPoints.toLocaleString('fa-IR')} <span className="text-[10px] font-normal">امتیاز</span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="mt-3 space-y-2">
+                                  <CustomSelect
+                                    value={c.role}
+                                    onChange={(val) => handleRoleChange(c.id, val as AdminCustomer['role'])}
+                                    aria-label={`نقش ${fullName}`}
+                                    buttonClassName="h-10 rounded-xl py-2 text-xs"
+                                    options={[
+                                      { value: 'CUSTOMER', label: 'مشتری (CUSTOMER)' },
+                                      { value: 'STAFF', label: 'اپراتور/انبار (STAFF)' },
+                                      { value: 'ADMIN', label: 'مدیر کل (ADMIN)' },
+                                    ]}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="number"
+                                      inputMode="numeric"
+                                      placeholder="مبلغ شارژ کیف پول (تومان)"
+                                      value={walletAmounts[c.id] || ''}
+                                      onChange={(e) => setWalletAmounts((p) => ({ ...p, [c.id]: e.target.value }))}
+                                      className="h-10 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCreditWallet(c.id)}
+                                      className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+                                    >
+                                      <Wallet className="h-3.5 w-3.5" />
+                                      <span>اعمال</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-stone-100 pt-2.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditCustomer(c)}
+                                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    <span>ویرایش</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={c.id === user?.id}
+                                    onClick={() => handleDeleteCustomer(c)}
+                                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <span>حذف</span>
+                                  </button>
+                                </div>
+                              </article>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <div role="region" aria-label="جدول مشتریان" tabIndex={0} className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[880px] text-right text-xs">
                           <thead className="border-b border-stone-100 bg-stone-50/80 text-stone-500">
                             <tr>
@@ -3794,20 +4110,19 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     )}
 
                     <div className="rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs">
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
-                        <label className="relative md:col-span-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                        <label className="relative sm:col-span-2">
                           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                           <input
                             value={reviewSearch}
                             onChange={(e) => setReviewSearch(e.target.value)}
                             placeholder="جستجوی متن، مشتری، محصول..."
-                            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                            className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 pr-9 pl-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                           />
                         </label>
                         <CustomSelect
                           value={reviewStatusFilter}
                           onChange={(val) => setReviewStatusFilter(val as typeof reviewStatusFilter)}
-                          className="min-w-[140px]"
                           buttonClassName="h-10 rounded-xl py-2 text-xs"
                           options={[
                             { value: 'ALL', label: 'همه وضعیت‌ها' },
@@ -3819,7 +4134,6 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <CustomSelect
                           value={String(reviewRatingFilter)}
                           onChange={(val) => setReviewRatingFilter(val as typeof reviewRatingFilter)}
-                          className="min-w-[140px]"
                           buttonClassName="h-10 rounded-xl py-2 text-xs"
                           options={[
                             { value: 'ALL', label: 'همه امتیازها' },
@@ -3832,7 +4146,6 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <CustomSelect
                           value={reviewSort}
                           onChange={(val) => setReviewSort(val as typeof reviewSort)}
-                          className="min-w-[140px]"
                           buttonClassName="h-10 rounded-xl py-2 text-xs"
                           options={[
                             { value: 'newest', label: 'جدیدترین' },
@@ -3930,14 +4243,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                               placeholder="پاسخ رسمی فروشگاه..."
                               value={replyInputs[r.id] ?? r.storeReply ?? ''}
                               onChange={(e) => setReplyInputs((p) => ({ ...p, [r.id]: e.target.value }))}
-                              className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                              className="h-10 w-full min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:flex-1 sm:text-xs"
                             />
                             {r.status === 'PENDING' && (
                               <input
                                 type="text"
                                 data-rejection-reason={r.id}
                                 placeholder="دلیل رد (اختیاری)"
-                                className="min-w-44 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-rose-400"
+                                className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-rose-400 sm:w-44 sm:text-xs"
                               />
                             )}
                             <button
@@ -3980,10 +4293,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     <AnimatePresence>
                       {editingReviewId && (
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" onClick={() => setEditingReviewId(null)}>
-                          <motion.div initial={{ y: 20, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.98 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl">
+                          <motion.div initial={{ y: 20, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.98 }} onClick={(e) => e.stopPropagation()} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-6">
                             <div className="mb-4 flex items-center justify-between">
                               <h3 className="text-sm font-black text-stone-900">ویرایش نظر مشتری</h3>
-                              <button type="button" onClick={() => setEditingReviewId(null)} className="rounded-lg p-2 hover:bg-stone-100"><X className="h-4 w-4" /></button>
+                              <button type="button" aria-label="بستن" onClick={() => setEditingReviewId(null)} className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-stone-100"><X className="h-4 w-4" /></button>
                             </div>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <input value={editingReview.title} onChange={(e) => setEditingReview((prev) => ({ ...prev, title: e.target.value }))} placeholder="عنوان نظر" className="rounded-xl border border-stone-200 px-3 py-2.5 text-xs" />
@@ -4018,9 +4331,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     <form
                       noValidate
                       onSubmit={handleCreateCoupon}
-                      className="grid grid-cols-1 items-end gap-3 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.7fr_1.2fr_auto]"
+                      className="grid grid-cols-1 items-end gap-3 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:grid-cols-2 sm:p-5 xl:grid-cols-[1.2fr_1fr_0.7fr_1.2fr_auto]"
                     >
-                      <label className="block space-y-1">
+                      <label className="block min-w-0 space-y-1">
                         <span className="block text-[11px] font-bold text-stone-600">کد تخفیف</span>
                         <input
                           type="text"
@@ -4029,10 +4342,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           onChange={(e) => setCouponCode(e.target.value)}
                           placeholder="EID1405"
                           title="برای شمارش معکوس عمومی، کد را با PUBLIC- شروع و زمان انقضا را تعیین کنید"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-xs uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-left font-mono text-base uppercase outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1">
                         <span className="block text-[11px] font-bold text-stone-600">نوع تخفیف</span>
                         <CustomSelect
                           value={couponType}
@@ -4045,7 +4358,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           ]}
                         />
                       </div>
-                      <label className="block space-y-1">
+                      <label className="block min-w-0 space-y-1">
                         <span className="block text-[11px] font-bold text-stone-600">
                           مقدار ({couponType === 'PERCENT' ? '٪' : 'تومان'})
                         </span>
@@ -4055,22 +4368,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           value={couponValue}
                           onChange={(e) => setCouponValue(e.target.value)}
                           placeholder="مثلاً 15"
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right sm:text-xs"
                         />
                       </label>
-                      <label className="block space-y-1">
+                      <label className="block min-w-0 space-y-1">
                         <span className="block text-[11px] font-bold text-stone-600">انقضا (اختیاری)</span>
                         <input
                           type="datetime-local"
                           dir="ltr"
                           value={expiry}
                           onChange={(event) => setExpiry(event.target.value)}
-                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                         />
                       </label>
                       <button
                         type="submit"
-                        className="h-10 cursor-pointer whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
+                        className="h-10 w-full cursor-pointer whitespace-nowrap rounded-xl bg-[var(--brand-primary)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] sm:col-span-2 xl:col-span-1 xl:w-auto"
                       >
                         ساخت کد تخفیف
                       </button>
@@ -4078,11 +4391,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {coupons.map((c) => (
-                        <div key={c.id} className="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-5 shadow-2xs">
+                        <div key={c.id} className="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
                           <div className="absolute inset-y-0 right-0 w-1.5 bg-[var(--brand-primary)]" />
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="font-mono text-base font-black tracking-wider text-[var(--brand-primary)]">{c.code}</div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="break-all font-mono text-base font-black tracking-wider text-[var(--brand-primary)]">{c.code}</div>
                               <div className="mt-1 text-xs font-semibold text-stone-600">
                                 {c.type === 'PERCENT' ? `${c.value}% تخفیف` : `${formatPrice(c.value)} تومان`}
                               </div>
@@ -4090,8 +4403,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </div>
                             <button
                               type="button"
+                              aria-label={`حذف کد ${c.code}`}
                               onClick={() => handleDeleteCoupon(c.id)}
-                              className="rounded-xl bg-rose-50 p-2 text-rose-500 transition hover:bg-rose-100"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -4369,7 +4683,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 )}
               </motion.div>
             </AnimatePresence>
-          </main>
+          </div>
         </div>
       </div>
 
@@ -4416,7 +4730,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       {/* Full Order Editor Modal */}
       {editingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-stone-200 bg-white p-4 shadow-2xl sm:p-6">
             <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-stone-900">ویرایش سفارش</h3>
@@ -4424,8 +4738,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               </div>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setEditingOrder(null)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:bg-stone-100"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:bg-stone-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4439,14 +4754,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   options={Object.entries(ORDER_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v.label }))}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-stone-700">کد رهگیری پستی</label>
                   <input
                     value={orderEditForm.trackingCode}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, trackingCode: e.target.value }))}
                     dir="ltr"
-                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono outline-none focus:border-[var(--brand-primary)]"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
                 </div>
                 <div>
@@ -4456,18 +4771,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, accountingSyncStatus: e.target.value }))}
                     dir="ltr"
                     placeholder="SENT:278"
-                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono outline-none focus:border-[var(--brand-primary)]"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block font-bold text-stone-700">هزینه ارسال</label>
                   <input
                     type="number"
                     value={orderEditForm.shippingCost}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, shippingCost: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[var(--brand-primary)]"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
                 </div>
                 <div>
@@ -4476,7 +4791,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     type="number"
                     value={orderEditForm.discountAmount}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, discountAmount: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[var(--brand-primary)]"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
                 </div>
                 <div>
@@ -4485,7 +4800,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     type="number"
                     value={orderEditForm.totalAmount}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, totalAmount: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-stone-200 px-3 outline-none focus:border-[var(--brand-primary)]"
+                    className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
                 </div>
               </div>
@@ -4525,7 +4840,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           onClick={() => setEditingCustomer(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-stone-200 bg-white p-4 shadow-2xl sm:p-6"
             dir="rtl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -4536,8 +4851,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               </div>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setEditingCustomer(null)}
-                className="cursor-pointer rounded-xl p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4548,7 +4864,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 <input
                   value={customerEditForm.firstName}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, firstName: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4556,7 +4872,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 <input
                   value={customerEditForm.lastName}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, lastName: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4565,7 +4881,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   dir="ltr"
                   value={customerEditForm.phone}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, phone: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-base font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4574,7 +4890,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   dir="ltr"
                   value={customerEditForm.email}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, email: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4598,7 +4914,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   value={customerEditForm.recommendedSize}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, recommendedSize: e.target.value }))}
                   placeholder="مثلاً 170"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4608,7 +4924,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   min={0}
                   value={customerEditForm.walletBalance}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, walletBalance: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div>
@@ -4618,7 +4934,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   min={0}
                   value={customerEditForm.loyaltyPoints}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, loyaltyPoints: e.target.value }))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base font-bold outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -4629,7 +4945,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   value={customerEditForm.password}
                   onChange={(e) => setCustomerEditForm((p) => ({ ...p, password: e.target.value }))}
                   placeholder="اگر نمی‌خواهید تغییر کند خالی بگذارید"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
                 />
               </div>
             </div>

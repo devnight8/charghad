@@ -101,19 +101,19 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
-          <h3 className="text-base font-extrabold text-gray-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4">
+      <div className="print-light flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
+        <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <h3 className="min-w-0 flex-1 break-words text-sm font-extrabold text-gray-900 sm:text-base">
             {mode === 'invoice'
               ? `پیش‌نمایش فاکتور رسمی — ${order.orderNumber}`
               : `پیش‌نمایش برچسب ارسال پستی — ${order.orderNumber}`}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+              className="flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-hover)]"
             >
               <Printer className="h-4 w-4" />
               چاپ مستقیم
@@ -121,17 +121,18 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+              aria-label="بستن"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div id="charghad-print-sheet" className="max-h-[70vh] overflow-y-auto">
+        <div id="charghad-print-sheet" className="min-h-0 flex-1 overflow-y-auto">
           {mode === 'label' ? (
-            <div className="box rounded-xl border-2 border-gray-900 p-5 text-sm">
-              <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
+            <div className="box rounded-xl border-2 border-gray-900 bg-white p-4 text-sm text-stone-900 sm:p-5">
+              <div className="header mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
                 <div>
                   <div className="text-base font-black text-[var(--brand-primary)]">حجاب‌سرای چارقد</div>
                   <div className="muted text-xs text-gray-500">
@@ -179,37 +180,38 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
               </div>
             </div>
           ) : (
-            <div className="box rounded-xl border border-gray-200 p-5 text-sm">
-              <div className="header mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
+            <div className="box rounded-xl border border-gray-200 bg-white p-4 text-sm text-stone-900 sm:p-5">
+              <div className="header mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
                 <div>
-                  <div className="text-lg font-black text-[var(--brand-primary)]">فروشگاه اینترنتی حجاب‌سرای چارقد</div>
+                  <div className="text-base font-black text-[var(--brand-primary)] sm:text-lg">فروشگاه اینترنتی حجاب‌سرای چارقد</div>
                   <div className="muted text-xs text-gray-500">فاکتور فروش رسمی مشتری</div>
                 </div>
                 <div className="text-left text-xs">
                   <div>
-                    شماره سفارش: <b className="font-mono">{order.orderNumber}</b>
+                    شماره سفارش: <bdi dir="ltr" className="font-mono font-bold">{order.orderNumber}</bdi>
                   </div>
                   <div>تاریخ و ساعت: {formatOrderDateTime(order.createdAt)}</div>
-                  {order.trackingCode && <div>کد رهگیری: {order.trackingCode}</div>}
+                  {order.trackingCode && <div>کد رهگیری: <bdi dir="ltr">{order.trackingCode}</bdi></div>}
                 </div>
               </div>
 
-              <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-xs">
+              <div className="mb-4 grid grid-cols-1 gap-3 rounded-xl bg-gray-50 p-3 text-xs sm:grid-cols-2">
                 <div>
                   <span className="text-gray-500">خریدار: </span>
                   <b>{customerName}</b>
                 </div>
                 <div>
                   <span className="text-gray-500">تلفن: </span>
-                  <b>{customerPhone}</b>
+                  <bdi dir="ltr" className="font-bold">{customerPhone}</bdi>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <span className="text-gray-500">نشانی ارسال: </span>
                   {addr.province}، {addr.city}، {addr.fullAddress} (کدپستی: {addr.postalCode || '—'})
                 </div>
               </div>
 
-              <table className="w-full border-collapse text-xs">
+              <div className="overflow-x-auto print:overflow-visible">
+              <table className="w-full min-w-[480px] border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-100">
                     <th className="border border-gray-200 p-2 text-right">ردیف</th>
@@ -242,6 +244,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                   ))}
                 </tbody>
               </table>
+              </div>
 
               <div className="mt-4 flex flex-col items-end space-y-1 text-xs">
                 {order.discountAmount ? (

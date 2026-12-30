@@ -376,3 +376,40 @@ body {
 .admin-dark .hover\:bg-pink-50\/25:hover {
   background-color: rgba(228, 9, 127, 0.08) !important;
 }
+
+.admin-dark .print-light,
+.admin-dark .print-light .bg-white,
+.admin-dark .print-light .bg-stone-50,
+.admin-dark .print-light .bg-stone-100 {
+  background-color: #ffffff !important;
+  color: #1c1917 !important;
+}
+
+.admin-dark .print-light .bg-stone-50 {
+  background-color: #fafaf9 !important;
+}
+
+.admin-dark .print-light .bg-stone-100 {
+  background-color: #f5f5f4 !important;
+}
+
+.admin-dark .print-light .border-stone-200,
+.admin-dark .print-light .border-stone-300,
+.admin-dark .print-light .border-stone-100 {
+  border-color: #e7e5e4 !important;
+}
+
+.admin-dark .print-light .text-stone-900,
+.admin-dark .print-light .text-stone-800 {
+  color: #1c1917 !important;
+}
+
+.admin-dark .print-light .text-stone-700,
+.admin-dark .print-light .text-stone-600 {
+  color: #44403c !important;
+}
+
+.admin-dark .print-light .text-stone-500,
+.admin-dark .print-light .text-stone-400 {
+  color: #78716c !important;
+}

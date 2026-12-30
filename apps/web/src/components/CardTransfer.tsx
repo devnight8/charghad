@@ -7,7 +7,7 @@ import { clientApiUrl as api } from '@/lib/client-api-url';
 type Settings = { number:string; bank:string; holder:string; enabled:boolean };
 export type Receipt = { id:string; status?:string; updatedAt?:string; order:{orderNumber:string; status?:string}; amount:number; refId:string|null; rawResponse:Settings & {rejected?:boolean; receiptImageUrl?:string} };
 const digits = (value:string) => value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0)%16)).replace(/\D/g,'');
-const field = 'w-full rounded-xl border border-stone-200 bg-white p-3 text-sm';
+const field = 'w-full rounded-xl border border-stone-200 bg-white p-3 text-base sm:text-sm';
 const button = 'rounded-xl bg-pink-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50';
 
 async function request(token:string,path:string,body?:object,method='POST'){
@@ -96,15 +96,15 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
       setUploading(false);
     }
   };
-  return <section className="mx-auto my-6 max-w-lg space-y-4 rounded-3xl border border-stone-200 bg-white p-6 text-center text-sm">
-    <h2 className="font-bold">کارت به کارت · سفارش <bdi>{row.order?.orderNumber || '—'}</bdi></h2>
-    <strong className="block text-xl">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
-    {sent?<p className="rounded-xl bg-amber-50 p-4 text-amber-900">کد پیگیری <bdi>{sent}</bdi> ثبت شد. منتظر تأیید فروشگاه باشید (پس از بررسی پیامک ارسال می‌شود).</p>:<>
+  return <section className="mx-auto my-6 max-w-lg space-y-4 rounded-3xl border border-stone-200 bg-white p-4 text-center text-sm sm:p-6">
+    <h2 className="break-words font-bold">کارت به کارت · سفارش <bdi dir="ltr">{row.order?.orderNumber || '—'}</bdi></h2>
+    <strong className="block text-xl tabular-nums">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
+    {sent?<p className="break-words rounded-xl bg-amber-50 p-4 text-amber-900">کد پیگیری <bdi dir="ltr" className="break-all font-mono">{sent}</bdi> ثبت شد. منتظر تأیید فروشگاه باشید (پس از بررسی پیامک ارسال می‌شود).</p>:<>
       {destination?.rejected&&<p className="text-red-600">رسید تأیید نشد. قبل از واریز مجدد، کد پیگیری را بررسی کنید.</p>}
-      <div className="rounded-2xl bg-stone-900 p-5 text-white">
-        <p>{destination?.bank || 'بانک'} · {destination?.holder || ''}</p>
-        <p dir="ltr" className="my-3 font-mono text-xl">{(destination?.number || '').match(/.{1,4}/g)?.join(' ') || '—'}</p>
-        <button onClick={()=>{
+      <div className="rounded-2xl bg-stone-900 p-4 text-white sm:p-5">
+        <p className="break-words">{destination?.bank || 'بانک'} · {destination?.holder || ''}</p>
+        <p dir="ltr" className="my-3 whitespace-nowrap font-mono text-[clamp(0.875rem,4.2vw,1.125rem)] tracking-normal sm:tracking-wider">{(destination?.number || '').match(/.{1,4}/g)?.join(' ') || '—'}</p>
+        <button type="button" className="min-h-10 cursor-pointer rounded-xl bg-white/15 px-4 text-xs font-bold text-white transition hover:bg-white/25" onClick={()=>{
           if (!destination?.number || !navigator.clipboard?.writeText) {
             toast.error('شماره را دستی کپی کنید');
             return;
@@ -112,9 +112,9 @@ export function Transfer({token,row,onSent}:{token:string;row:Receipt;onSent?:()
           navigator.clipboard.writeText(destination.number).then(()=>toast.success('شماره کارت کپی شد')).catch(()=>toast.error('شماره را دستی کپی کنید'));
         }}>کپی شماره کارت</button>
       </div>
-      <input className={field} dir="ltr" aria-label="کد پیگیری بانکی" placeholder="کد پیگیری بانکی پس از واریز" inputMode="numeric" value={reference} onChange={event=>setReference(digits(event.target.value).slice(0,24))}/>
-      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-3 text-xs">
-        <label className="inline-flex cursor-pointer items-center gap-2 font-bold text-stone-700 hover:text-pink-600">
+      <input className={`${field} text-center placeholder:text-right`} dir="ltr" aria-label="کد پیگیری بانکی" placeholder="کد پیگیری بانکی پس از واریز" inputMode="numeric" value={reference} onChange={event=>setReference(digits(event.target.value).slice(0,24))}/>
+      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-2 text-xs">
+        <label className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg font-bold text-stone-700 hover:text-pink-600">
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -187,7 +187,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                 {settings.enabled ? 'فعال در تسویه' : 'غیرفعال'}
               </span>
             </div>
-            <div dir="ltr" className="my-5 text-center font-mono text-lg font-bold tracking-widest text-white">
+            <div dir="ltr" className="my-5 whitespace-nowrap text-center font-mono text-[clamp(0.875rem,4.2vw,1.125rem)] font-bold tracking-normal text-white sm:tracking-widest">
               {settings.number
                 ? settings.number.match(/.{1,4}/g)?.join(' ')
                 : '•••• •••• •••• ••••'}
@@ -265,7 +265,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
               <button
                 type="button"
                 onClick={() => setView('pending')}
-                className={`cursor-pointer rounded-lg px-3 py-1 transition ${
+                className={`min-h-9 cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   view === 'pending' ? 'bg-white text-[#1C1917] shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
@@ -274,7 +274,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
               <button
                 type="button"
                 onClick={() => setView('archive')}
-                className={`cursor-pointer rounded-lg px-3 py-1 transition ${
+                className={`min-h-9 cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   view === 'archive' ? 'bg-white text-[#1C1917] shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
@@ -292,7 +292,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
           <button
             type="button"
             disabled={busy}
-            className="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-[11px] font-bold text-pink-700 transition hover:bg-pink-50"
+            className="min-h-9 cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-[11px] font-bold text-pink-700 transition hover:bg-pink-50"
             onClick={() => action(() => loadRows(view))}
           >
             به‌روزرسانی لیست
@@ -321,15 +321,15 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                 key={row.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3.5 text-xs"
               >
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
                   <span className="font-bold text-[#1C1917]">
                     سفارش <bdi dir="ltr">{row.order?.orderNumber || '—'}</bdi>
                   </span>
-                  <strong className="text-pink-700">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
+                  <strong className="tabular-nums text-pink-700">{(Number(row.amount) || 0).toLocaleString('fa-IR')} تومان</strong>
                   <span className="text-stone-500">
                     مقصد: {raw?.bank || '—'} · {(raw?.number || '').slice(-4) || '—'}
                   </span>
-                  <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700 ring-1 ring-stone-200">
+                  <span className="max-w-full break-all rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700 ring-1 ring-stone-200">
                     پیگیری: <bdi dir="ltr">{row.refId || 'ثبت نشده'}</bdi>
                   </span>
                   {view === 'archive' && (
@@ -362,7 +362,7 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                   )}
                 </div>
                 {canReview && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {[true, false].map((approve) => (
                     <button
                       key={String(approve)}
@@ -370,8 +370,8 @@ export function CardAdmin({ token, embedded = false }: { token: string; embedded
                       disabled={busy}
                       className={
                         approve
-                          ? 'cursor-pointer rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50'
-                          : 'cursor-pointer rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50'
+                          ? 'min-h-10 cursor-pointer rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50'
+                          : 'min-h-10 cursor-pointer rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50'
                       }
                       onClick={() =>
                         action(async () => {

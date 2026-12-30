@@ -9,7 +9,7 @@ export function IranLocationSelect({
   city,
   onProvinceChange,
   onCityChange,
-  selectClassName = 'h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs font-medium text-ink-heading outline-none focus:border-[var(--brand-primary)]',
+  selectClassName = 'h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-base font-medium text-ink-heading outline-none focus:border-[var(--brand-primary)] sm:text-xs',
 }: {
   province: string;
   city: string;
@@ -26,6 +26,9 @@ export function IranLocationSelect({
     () => cities.map((c) => ({ value: c, label: c })),
     [cities],
   );
+  const triggerCls = selectClassName
+    ? `min-h-10 !rounded-xl !py-0 !font-medium ${selectClassName}`
+    : '!h-10 !rounded-xl !bg-white !px-3 !py-0 !text-xs !font-medium';
 
   return (
     <>
@@ -42,7 +45,7 @@ export function IranLocationSelect({
           placeholder="انتخاب استان…"
           searchable
           aria-label="استان"
-          buttonClassName="!h-10 !rounded-xl !bg-white !px-3 !py-0 !text-xs !font-medium"
+          buttonClassName={triggerCls}
         />
       </div>
 
@@ -56,7 +59,7 @@ export function IranLocationSelect({
             placeholder="انتخاب شهر…"
             searchable
             aria-label="شهر"
-            buttonClassName="!h-10 !rounded-xl !bg-white !px-3 !py-0 !text-xs !font-medium"
+            buttonClassName={triggerCls}
           />
         ) : (
           <input
@@ -64,7 +67,7 @@ export function IranLocationSelect({
             value={city}
             onChange={(e) => onCityChange(e.target.value)}
             placeholder="ابتدا استان را انتخاب کنید"
-            className={selectClassName}
+            className={`${selectClassName} text-base sm:text-xs`}
           />
         )}
       </div>

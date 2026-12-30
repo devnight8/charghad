@@ -128,7 +128,7 @@ const EMPTY_DRAFT: ProductDraft = {
 };
 
 const fieldClass =
-  'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs outline-none transition focus:border-[var(--brand-primary)]';
+  'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-base outline-none transition focus:border-[var(--brand-primary)] sm:text-xs';
 
 function normalizeDigits(value: string): string {
   return value
@@ -588,19 +588,19 @@ export function ProductEditorModal({
       <form
         noValidate
         onSubmit={handleSubmit}
-        className={`max-h-[96vh] w-[96vw] space-y-5 overflow-y-auto rounded-3xl bg-[#FAFAF9] p-4 shadow-2xl transition-[max-width] duration-200 sm:p-6 ${
+        className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-3xl bg-[#FAFAF9] shadow-2xl transition-[max-width] duration-200 sm:w-[96vw] ${
           isSplit ? 'max-w-[1440px]' : 'max-w-7xl'
         }`}
       >
-        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-[#FAFAF9]/95 pb-3 backdrop-blur-xs">
-          <div>
-            <h2 className="text-base font-black text-stone-900">
+        <div className="z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-[#FAFAF9]/95 px-4 py-3 backdrop-blur-xs sm:gap-3 sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-black text-stone-900 sm:text-base">
               {product ? 'مدیریت کامل محصول' : 'افزودن محصول جدید'}
             </h2>
-            <p className="mt-1 text-[11px] text-stone-500">محتوا، قیمت‌گذاری، موجودی، ویژگی‌ها و بهینه‌سازی برای موتورهای جستجو</p>
+            <p className="mt-0.5 truncate text-[11px] text-stone-500 sm:mt-1">محتوا، قیمت‌گذاری، موجودی، ویژگی‌ها و بهینه‌سازی برای موتورهای جستجو</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 sm:inline-flex" role="group" aria-label="چیدمان فرم محصول">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 lg:inline-flex" role="group" aria-label="چیدمان فرم محصول">
               <button
                 type="button"
                 onClick={() => changeEditorLayout('wide')}
@@ -622,11 +622,13 @@ export function ProductEditorModal({
                 دوستونه
               </button>
             </div>
-            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg p-2 hover:bg-stone-200" aria-label="بستن">
+            <button type="button" onClick={onClose} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl hover:bg-stone-200" aria-label="بستن">
               <X className="h-5 w-5 text-stone-500" />
             </button>
           </div>
         </div>
+
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
 
         <div className={isSplit ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'flex flex-col gap-5'}>
           <div className={isSplit ? 'min-w-0 space-y-5' : 'contents'}>
@@ -700,11 +702,11 @@ export function ProductEditorModal({
           )}
           {showMedia && <MediaLibrary apiBase={apiBase} token={token} selectedUrls={imageUrls} onSelect={(url) => appendImages([url])} />}
           {imageUrls.length > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label="تصاویر انتخاب‌شدهٔ محصول">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label="تصاویر انتخاب‌شدهٔ محصول">
               {imageUrls.map((url, index) => {
                 const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(url);
                 return (
-                <div key={`${index}:${url}`} className="relative w-44 space-y-1 rounded-xl border border-stone-200 p-2 text-center">
+                <div key={`${index}:${url}`} className="relative space-y-1 rounded-xl border border-stone-200 p-2 text-center sm:w-44">
                   {isVideo ? (
                     <video src={url} muted playsInline controls className="h-28 w-full rounded-lg bg-stone-900 object-cover" />
                   ) : (
@@ -712,7 +714,7 @@ export function ProductEditorModal({
                   )}
                   <button type="button" aria-label={`حذف ${isVideo ? 'ویدیو' : `تصویر ${index + 1}`} محصول`}
                     onClick={() => updateDraft('imageUrls', imageUrls.filter((_, position) => position !== index).join('\n'))}
-                    className="absolute start-2 top-1 rounded-full bg-white p-1 text-rose-700"><X aria-hidden="true" className="h-4 w-4" /></button>
+                    className="absolute start-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-rose-700 shadow-sm"><X aria-hidden="true" className="h-4 w-4" /></button>
                   {isVideo ? (
                     <span className="text-xs font-bold text-indigo-700">ویدیوی محصول</span>
                   ) : index === 0 ? <span className="text-xs font-bold text-pink-800">تصویر اصلی</span> : (
@@ -752,7 +754,7 @@ export function ProductEditorModal({
                   updateDraft('imageUrls', (nextVid ? [...onlyImages, nextVid] : onlyImages).join('\n'));
                 }}
                 placeholder="https://example.com/chador-preview.mp4"
-                className={`${fieldClass} flex-1 font-mono`}
+                className={`${fieldClass} min-w-0 flex-1 font-mono`}
               />
               {imageUrls.some((u) => /\.(mp4|webm|mov)(\?|$)/i.test(u)) && (
                 <button
@@ -888,7 +890,7 @@ export function ProductEditorModal({
             ) : (
               <div className="space-y-2">
                 {draft.specs.map((spec, index) => (
-                  <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 rounded-xl bg-white p-1.5 ring-1 ring-stone-200/80">
+                  <div key={index} className="grid grid-cols-1 items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-stone-200/80 sm:grid-cols-[1fr_1fr_auto] sm:p-1.5">
                     <input
                       value={spec.label}
                       onChange={(e) => updateDraft('specs', draft.specs.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))}
@@ -901,7 +903,7 @@ export function ProductEditorModal({
                       placeholder="مقدار (مثلاً ژرژت کره)"
                       className={fieldClass}
                     />
-                    <div className="flex items-center gap-0.5 pl-0.5">
+                    <div className="flex items-center justify-end gap-1 pl-0.5 sm:gap-0.5">
                       <button
                         type="button"
                         disabled={index === 0}
@@ -910,7 +912,7 @@ export function ProductEditorModal({
                           [next[index - 1], next[index]] = [next[index], next[index - 1]];
                           updateDraft('specs', next);
                         }}
-                        className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30"
+                        className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30 sm:p-1.5"
                         aria-label="انتقال به بالا"
                         title="بالا"
                       >
@@ -924,7 +926,7 @@ export function ProductEditorModal({
                           [next[index], next[index + 1]] = [next[index + 1], next[index]];
                           updateDraft('specs', next);
                         }}
-                        className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30"
+                        className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30 sm:p-1.5"
                         aria-label="انتقال به پایین"
                         title="پایین"
                       >
@@ -933,7 +935,7 @@ export function ProductEditorModal({
                       <button
                         type="button"
                         onClick={() => updateDraft('specs', draft.specs.filter((_, i) => i !== index))}
-                        className="rounded-lg p-1.5 text-rose-500 transition hover:bg-rose-50"
+                        className="rounded-lg p-2 text-rose-500 transition hover:bg-rose-50 sm:p-1.5"
                         aria-label="حذف ویژگی"
                         title="حذف"
                       >
@@ -979,7 +981,7 @@ export function ProductEditorModal({
                     لیست تنوع‌ها ({variants.length.toLocaleString('fa-IR')} مورد — قیمت صفحه محصول از تنوع انتخاب‌شده می‌آید)
                   </h4>
                 </div>
-                <div className="hidden grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] gap-2 px-2 text-[10px] font-bold text-stone-500 sm:grid">
+                <div className="hidden grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] gap-2 px-2 text-[10px] font-bold text-stone-500 md:grid">
                   <span>تنوع / SKU</span>
                   <span>قیمت (تومان)</span>
                   <span>قیمت قبلی</span>
@@ -989,11 +991,11 @@ export function ProductEditorModal({
                 {variants.map((variant, index) => (
                   <div
                     key={variant.id}
-                    className={`grid items-center gap-2 rounded-xl border p-2 sm:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] ${
+                    className={`grid grid-cols-2 items-end gap-2 rounded-xl border p-2.5 md:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] md:items-center md:p-2 ${
                       variant.isNew ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200/80 bg-white'
                     }`}
                   >
-                    <div className="min-w-0 space-y-1">
+                    <div className="col-span-2 min-w-0 space-y-1 md:col-span-1">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate text-[11px] font-bold text-stone-800">{variant.label}</span>
                         {variant.isNew && (
@@ -1013,7 +1015,7 @@ export function ProductEditorModal({
                             )
                           }
                           placeholder="SKU"
-                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-left font-mono text-[10px] outline-none focus:border-[var(--brand-primary)]"
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-left font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:py-1 sm:text-[10px]"
                         />
                       ) : (
                         <div dir="ltr" className="truncate font-mono text-[10px] text-stone-400">
@@ -1021,12 +1023,21 @@ export function ProductEditorModal({
                         </div>
                       )}
                     </div>
-                    <input aria-label="قیمت تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.price)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, price: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
-                    <input aria-label="قیمت قبل از تخفیف تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.compareAtPrice)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: clean } : item)); }} placeholder="اختیاری" className={`${fieldClass} text-left font-mono placeholder:text-right placeholder:font-sans`} />
-                    <input aria-label="موجودی تنوع" type="text" inputMode="numeric" dir="ltr" value={variant.stock} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
-                    <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1 text-[10px] text-stone-600">
-                        <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="accent-[var(--brand-primary)]" />
+                    <div className="space-y-1">
+                      <span className="block text-[10px] font-bold text-stone-500 md:hidden">قیمت (تومان)</span>
+                      <input aria-label="قیمت تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.price)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, price: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block text-[10px] font-bold text-stone-500 md:hidden">قیمت قبلی</span>
+                      <input aria-label="قیمت قبل از تخفیف تنوع" type="text" inputMode="numeric" dir="ltr" value={formatPriceInput(variant.compareAtPrice)} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, compareAtPrice: clean } : item)); }} placeholder="اختیاری" className={`${fieldClass} text-left font-mono placeholder:text-right placeholder:font-sans`} />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block text-[10px] font-bold text-stone-500 md:hidden">موجودی</span>
+                      <input aria-label="موجودی تنوع" type="text" inputMode="numeric" dir="ltr" value={variant.stock} onChange={(e) => { const clean = normalizeDigits(e.target.value); setVariants((current) => current.map((item, i) => i === index ? { ...item, stock: clean } : item)); }} className={`${fieldClass} text-left font-mono`} />
+                    </div>
+                    <div className="flex min-h-10 items-center justify-end gap-2 md:justify-start">
+                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-600 md:text-[10px]">
+                        <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="h-4 w-4 accent-[var(--brand-primary)]" />
                         فعال
                       </label>
                       {variant.isNew && (
@@ -1034,9 +1045,9 @@ export function ProductEditorModal({
                           type="button"
                           aria-label="حذف تنوع جدید"
                           onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
-                          className="cursor-pointer rounded-lg p-1 text-rose-500 transition hover:bg-rose-50"
+                          className="cursor-pointer rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       )}
                     </div>
@@ -1304,6 +1315,7 @@ export function ProductEditorModal({
             onChange={(ids) => updateDraft('categoryIds', ids)}
             apiBase={apiBase}
             token={token}
+            compact={isSplit}
           />
           <div className="border-t border-stone-100 pt-3">
             <h4 className="mb-2 text-xs font-extrabold text-stone-800">برچسب‌ها و صفحات سئو (اختیاری)</h4>
@@ -1492,8 +1504,8 @@ export function ProductEditorModal({
                                   : 'text-stone-700 hover:bg-stone-50'
                               }`}
                             >
-                              <span className="truncate">{cand.title}</span>
-                              <span dir="ltr" className="shrink-0 font-mono text-[10px] text-stone-400">
+                              <span className="min-w-0 truncate">{cand.title}</span>
+                              <span dir="ltr" className="max-w-[45%] shrink-0 truncate font-mono text-[10px] text-stone-400">
                                 /{cand.slug}
                               </span>
                             </button>
@@ -1522,10 +1534,11 @@ export function ProductEditorModal({
 
           </div>
         </div>
+        </div>
 
-        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] pt-3">
-          <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>
-          <button type="submit" disabled={saving || uploadingImages} className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50">
+        <div className="z-20 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stone-200 bg-[#FAFAF9] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <button type="button" onClick={onClose} className="min-h-10 rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-xs font-bold text-stone-600">انصراف</button>
+          <button type="submit" disabled={saving || uploadingImages} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#1C1917] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50">
             <Save className="h-4 w-4" />
             {saving ? 'در حال ذخیره...' : 'ذخیره کامل محصول'}
           </button>

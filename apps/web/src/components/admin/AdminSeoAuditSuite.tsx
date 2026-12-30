@@ -186,9 +186,11 @@ export function AdminSeoAuditSuite({
       const [auditRes, nfRes] = await Promise.all([
         fetch(`${apiBase}/admin/seo/audit`, {
           headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          cache: 'no-store',
         }),
         fetch(`${apiBase}/admin/seo/not-found`, {
           headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          cache: 'no-store',
         }),
       ]);
 
@@ -222,7 +224,11 @@ export function AdminSeoAuditSuite({
   }, [apiBase, token]);
 
   useEffect(() => {
-    void loadAll();
+    // Stagger heavy SEO audit after /admin/settings and /admin/products so cPanel stays responsive
+    const t = window.setTimeout(() => {
+      void loadAll();
+    }, 550);
+    return () => window.clearTimeout(t);
   }, [loadAll]);
 
   const handleSaveBulk = async () => {

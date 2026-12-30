@@ -742,7 +742,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       const getAdmin = (endpoint: string, previewAllowed = false): Promise<Response | null> =>
         previewContentOnly && !previewAllowed
           ? Promise.resolve(null)
-          : fetch(`${API_BASE}/admin/${endpoint}`, { headers }).catch(() => null);
+          : fetch(`${API_BASE}/admin/${endpoint}`, { headers, cache: 'no-store' }).catch(() => null);
       const readJson = async <T,>(res: Response | null): Promise<T | null> => {
         if (!res?.ok) return null;
         try {
@@ -752,58 +752,55 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         }
       };
 
-      const fetchOne = async (key: string): Promise<'unauth' | 'ok' | 'skip'> => {
+      const fetchOne = async (key: string): Promise<'unauth' | 'ok' | 'error' | 'skip'> => {
         if (isOperator && key !== 'orders' && key !== 'returns') return 'skip';
         switch (key) {
           case 'stats': {
             const res = await getAdmin('stats');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<StatsData>(res);
-            if (data) {
-              setStats(data);
-              writeAdminCache('stats', data);
-            }
+            if (!data) return 'error';
+            setStats(data);
+            writeAdminCache('stats', data);
             return 'ok';
           }
           case 'analytics': {
             const res = await getAdmin('analytics');
             if (res?.status === 401) return 'unauth';
             const rawAnalytics = await readJson<Record<string, unknown>>(res);
-            if (rawAnalytics) {
-              const dailySales = Array.isArray(rawAnalytics.dailySales)
-                ? rawAnalytics.dailySales
-                : Array.isArray(rawAnalytics.dailyRevenue)
-                  ? rawAnalytics.dailyRevenue
-                  : [];
-              const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
-                ? rawAnalytics.lowStockVariants
+            if (!rawAnalytics) return 'error';
+            const dailySales = Array.isArray(rawAnalytics.dailySales)
+              ? rawAnalytics.dailySales
+              : Array.isArray(rawAnalytics.dailyRevenue)
+                ? rawAnalytics.dailyRevenue
                 : [];
-              const formatted: AnalyticsData = {
-                dailySales: dailySales as AnalyticsData['dailySales'],
-                lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
-                topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
-                topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
-              };
-              setAnalytics(formatted);
-              writeAdminCache('analytics', formatted);
-            }
+            const lowStockVariants = Array.isArray(rawAnalytics.lowStockVariants)
+              ? rawAnalytics.lowStockVariants
+              : [];
+            const formatted: AnalyticsData = {
+              dailySales: dailySales as AnalyticsData['dailySales'],
+              lowStockVariants: lowStockVariants as AnalyticsData['lowStockVariants'],
+              topProducts: (Array.isArray(rawAnalytics.topProducts) ? rawAnalytics.topProducts : []) as AnalyticsData['topProducts'],
+              topSizes: (Array.isArray(rawAnalytics.topSizes) ? rawAnalytics.topSizes : []) as AnalyticsData['topSizes'],
+            };
+            setAnalytics(formatted);
+            writeAdminCache('analytics', formatted);
             return 'ok';
           }
           case 'products': {
             const res = await getAdmin('products', true);
             if (res?.status === 401) return 'unauth';
             const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(res);
+            if (!productData) return 'error';
             const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
-            if (productData) {
-              setProducts(loadedProducts);
-              writeAdminCache('products', loadedProducts);
-              const req = pendingEdit.current;
-              if (req?.kind === 'product') {
-                pendingEdit.current = null;
-                const found = loadedProducts.find((item) => item.slug === req.slug);
-                if (found) setEditingProd(found);
-                else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
-              }
+            setProducts(loadedProducts);
+            writeAdminCache('products', loadedProducts);
+            const req = pendingEdit.current;
+            if (req?.kind === 'product') {
+              pendingEdit.current = null;
+              const found = loadedProducts.find((item) => item.slug === req.slug);
+              if (found) setEditingProd(found);
+              else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
             }
             return 'ok';
           }
@@ -811,99 +808,91 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('variants');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminVariantRow[]>(res);
-            if (data) {
-              setVariants(data);
-              writeAdminCache('variants', data);
-            }
+            if (!data) return 'error';
+            setVariants(data);
+            writeAdminCache('variants', data);
             return 'ok';
           }
           case 'orders': {
             const res = await getAdmin('orders');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminOrder[]>(res);
-            if (data) {
-              if (ordersLoadedOnceRef.current && options?.silent) {
-                const freshOrders = data.filter((o) => !knownOrderIdsRef.current.has(o.id));
-                if (freshOrders.length > 0) {
-                  toast.info(
-                    freshOrders.length === 1
-                      ? `سفارش جدید ثبت شد: ${freshOrders[0].orderNumber}`
-                      : `${freshOrders.length.toLocaleString('fa-IR')} سفارش جدید ثبت شد`,
-                    { id: 'new-order-alert' },
-                  );
-                }
+            if (!data) return 'error';
+            if (ordersLoadedOnceRef.current && options?.silent) {
+              const freshOrders = data.filter((o) => !knownOrderIdsRef.current.has(o.id));
+              if (freshOrders.length > 0) {
+                toast.info(
+                  freshOrders.length === 1
+                    ? `سفارش جدید ثبت شد: ${freshOrders[0].orderNumber}`
+                    : `${freshOrders.length.toLocaleString('fa-IR')} سفارش جدید ثبت شد`,
+                  { id: 'new-order-alert' },
+                );
               }
-              knownOrderIdsRef.current = new Set(data.map((o) => o.id));
-              ordersLoadedOnceRef.current = true;
-              setOrders(data);
-              writeAdminCache('orders', data);
             }
+            knownOrderIdsRef.current = new Set(data.map((o) => o.id));
+            ordersLoadedOnceRef.current = true;
+            setOrders(data);
+            writeAdminCache('orders', data);
             return 'ok';
           }
           case 'returns': {
             const res = await getAdmin('returns');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminReturnRow[]>(res);
-            if (data) {
-              setReturns(data);
-              writeAdminCache('returns', data);
-            }
+            if (!data) return 'error';
+            setReturns(data);
+            writeAdminCache('returns', data);
             return 'ok';
           }
           case 'tickets': {
             const res = await getAdmin('tickets');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminTicketRow[]>(res);
-            if (data) {
-              setTickets(data);
-              writeAdminCache('tickets', data);
-            }
+            if (!data) return 'error';
+            setTickets(data);
+            writeAdminCache('tickets', data);
             return 'ok';
           }
           case 'customers': {
             const res = await getAdmin('customers');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminCustomer[]>(res);
-            if (data) {
-              setCustomers(data);
-              writeAdminCache('customers', data);
-            }
+            if (!data) return 'error';
+            setCustomers(data);
+            writeAdminCache('customers', data);
             return 'ok';
           }
           case 'reviews': {
             const res = await getAdmin('reviews');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminReview[]>(res);
-            if (data) {
-              setReviews(data);
-              writeAdminCache('reviews', data);
-            }
+            if (!data) return 'error';
+            setReviews(data);
+            writeAdminCache('reviews', data);
             return 'ok';
           }
           case 'coupons': {
             const res = await getAdmin('coupons');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminCoupon[]>(res);
-            if (data) {
-              setCoupons(data);
-              writeAdminCache('coupons', data);
-            }
+            if (!data) return 'error';
+            setCoupons(data);
+            writeAdminCache('coupons', data);
             return 'ok';
           }
           case 'categories': {
             const res = await getAdmin('categories', true);
             if (res?.status === 401) return 'unauth';
-            const loadedCategories = (await readJson<AdminCategoryRow[]>(res)) ?? [];
-            if (res?.ok) {
-              setCategoriesList(loadedCategories);
-              writeAdminCache('categories', loadedCategories);
-              const req = pendingEdit.current;
-              if (req?.kind === 'category') {
-                pendingEdit.current = null;
-                const found = loadedCategories.find((item) => item.slug === req.slug);
-                if (found) setCategoryToOpen(found);
-                else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
-              }
+            const loadedCategories = await readJson<AdminCategoryRow[]>(res);
+            if (!loadedCategories) return 'error';
+            setCategoriesList(loadedCategories);
+            writeAdminCache('categories', loadedCategories);
+            const req = pendingEdit.current;
+            if (req?.kind === 'category') {
+              pendingEdit.current = null;
+              const found = loadedCategories.find((item) => item.slug === req.slug);
+              if (found) setCategoryToOpen(found);
+              else toast.error('دسته‌بندی موردنظر برای ویرایش در دسترس نیست.');
             }
             return 'ok';
           }
@@ -911,56 +900,51 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('banners', true);
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminBannerRow[]>(res);
-            if (data) {
-              setBanners(data);
-              writeAdminCache('banners', data);
-            }
+            if (!data) return 'error';
+            setBanners(data);
+            writeAdminCache('banners', data);
             return 'ok';
           }
           case 'redirects': {
             const res = await getAdmin('redirects');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminRedirectRow[]>(res);
-            if (data) {
-              setRedirects(data);
-              writeAdminCache('redirects', data);
-            }
+            if (!data) return 'error';
+            setRedirects(data);
+            writeAdminCache('redirects', data);
             return 'ok';
           }
           case 'auditLogs': {
             const res = await getAdmin('audit-logs');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminAuditRow[]>(res);
-            if (data) {
-              setAuditLogs(data);
-              writeAdminCache('auditLogs', data);
-            }
+            if (!data) return 'error';
+            setAuditLogs(data);
+            writeAdminCache('auditLogs', data);
             return 'ok';
           }
           case 'attributes': {
             const res = await getAdmin('attributes', true);
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminAttributeRow[]>(res);
-            if (data) {
-              setAttributesList(data);
-              writeAdminCache('attributes', data);
-            }
+            if (!data) return 'error';
+            setAttributesList(data);
+            writeAdminCache('attributes', data);
             return 'ok';
           }
           case 'posts': {
             const res = await getAdmin('posts', true);
             if (res?.status === 401) return 'unauth';
-            const loadedPosts = (await readJson<AdminBlogPostRow[]>(res)) ?? [];
-            if (res?.ok) {
-              setBlogPosts(loadedPosts);
-              writeAdminCache('posts', loadedPosts);
-              const req = pendingEdit.current;
-              if (req?.kind === 'article') {
-                pendingEdit.current = null;
-                const found = loadedPosts.find((item) => item.slug === req.slug);
-                if (found) setArticleToOpen(found);
-                else toast.error('مقالهٔ موردنظر برای ویرایش در دسترس نیست.');
-              }
+            const loadedPosts = await readJson<AdminBlogPostRow[]>(res);
+            if (!loadedPosts) return 'error';
+            setBlogPosts(loadedPosts);
+            writeAdminCache('posts', loadedPosts);
+            const req = pendingEdit.current;
+            if (req?.kind === 'article') {
+              pendingEdit.current = null;
+              const found = loadedPosts.find((item) => item.slug === req.slug);
+              if (found) setArticleToOpen(found);
+              else toast.error('مقالهٔ موردنظر برای ویرایش در دسترس نیست.');
             }
             return 'ok';
           }
@@ -968,10 +952,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const res = await getAdmin('videos');
             if (res?.status === 401) return 'unauth';
             const data = await readJson<AdminVideoRow[]>(res);
-            if (data) {
-              setVideosList(data);
-              writeAdminCache('videos', data);
-            }
+            if (!data) return 'error';
+            setVideosList(data);
+            writeAdminCache('videos', data);
             return 'ok';
           }
           case 'settings': {
@@ -981,11 +964,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             if (settingsData) {
               setSiteSettings(settingsData);
               setSettingsStatus('ready');
-              writeAdminCache('settings', settingsData);
-            } else {
-              setSettingsStatus((status) => (status === 'ready' ? status : 'error'));
+              return 'ok';
             }
-            return 'ok';
+            setSettingsStatus((status) => (status === 'ready' ? status : 'error'));
+            return 'error';
           }
           default:
             return 'skip';
@@ -1091,13 +1073,6 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           },
         ],
         ['videos', (val) => setVideosList(val as AdminVideoRow[])],
-        [
-          'settings',
-          (val) => {
-            setSiteSettings(val as Record<string, Record<string, unknown>>);
-            setSettingsStatus('ready');
-          },
-        ],
       ];
 
       await Promise.all(
@@ -1115,10 +1090,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       const initial = isOperator
         ? ['orders', 'returns']
         : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
-      // Load any uncached sections normally (with spinner only if missing)
+      // Always fetch uncached sections (settings is NEVER hydrated from stale IndexedDB so live DB always wins)
       void loadSections(initial);
       // Stale-While-Revalidate: silently refresh live operational queues right away without blocking UI
-      const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews']);
+      const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
       const liveToRevalidate = initial.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
       if (liveToRevalidate.length > 0) {
         void loadSections(liveToRevalidate, { force: true, silent: true });
@@ -1131,12 +1106,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     };
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
 
-  // Lazy-load semi-static tabs once; silently revalidate live tabs (orders, returns, tickets, reviews) on open
+  // Lazy-load semi-static tabs once; silently revalidate live tabs & settings on open
   useEffect(() => {
     if (!canAccessAdmin || isOperator || !hydrationDoneRef.current) return;
     const sections = getTabSections(activeTab);
     void loadSections(sections);
-    const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews']);
+    const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
     const liveCached = sections.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
     if (liveCached.length > 0) {
       void loadSections(liveCached, { force: true, silent: true });
@@ -4188,16 +4163,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'seo-studio' && token && (
                   <AdminSeoStudioTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
+                    onRetrySettings={() => void loadSections(['settings'], { force: true })}
                     redirects={redirects}
                     apiBase={API_BASE}
                     token={token}
                     onRefresh={fetchAll}
                     onSaved={(key, value) => {
-                      setSiteSettings((current) => {
-                        const next = { ...current, [key]: value };
-                        writeAdminCache('settings', next);
-                        return next;
-                      });
+                      setSiteSettings((current) => ({ ...current, [key]: value }));
                     }}
                   />
                 )}
@@ -4231,8 +4204,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 14. FULL SITE SETTINGS & VIDEOS */}
                 {activeTab === 'shipping' && token && (
                   <ShippingTab
-                    key={JSON.stringify(siteSettings.shipping ?? siteSettings.general)}
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
+                    onRetrySettings={() => void loadSections(['settings'], { force: true })}
                     apiBase={API_BASE}
                     token={token}
                     onSaved={shipping => setSiteSettings(current => ({ ...current, shipping }))}
@@ -4310,10 +4284,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'sepehr-settings' && token && (
                   <AdminSepehrPayTab
                     settings={siteSettings}
+                    settingsStatus={settingsStatus}
+                    onRetrySettings={() => void loadSections(['settings'], { force: true })}
                     apiBase={API_BASE}
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
                     onRefresh={fetchAll}
+                    onSaved={(key, value) => {
+                      setSiteSettings((current) => ({ ...current, [key]: value }));
+                    }}
                   />
                 )}
                 {activeTab === 'site-settings' && token && (

@@ -69,7 +69,12 @@ export function CartDrawer() {
     }
   };
 
-  const freeFrom = general.shipping?.post_pishtaz?.freeFrom ?? 2_000_000;
+  const activeFreeFrom =
+    general.shipping?.post_pishtaz?.enabled && general.shipping.post_pishtaz.freeFrom !== null
+      ? general.shipping.post_pishtaz.freeFrom
+      : Object.values(general.shipping || {}).find((r) => r?.enabled && !r.collect && r.freeFrom !== null)?.freeFrom ??
+        2_000_000;
+  const freeFrom = activeFreeFrom;
   const remaining = Math.max(0, freeFrom - subtotal);
   const progress = freeFrom > 0 ? Math.min(100, Math.round((subtotal / freeFrom) * 100)) : 100;
 

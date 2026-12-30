@@ -54,6 +54,7 @@ export function AdminSeoCanonicalsSection({
 }) {
   const [products, setProducts] = useState<CanonicalProductLite[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [manualChild, setManualChild] = useState('');
   const [manualTargetMode, setManualTargetMode] = useState<'product' | 'custom'>('product');
@@ -62,9 +63,11 @@ export function AdminSeoCanonicalsSection({
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch(`${apiBase}/admin/products?limit=500`, {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        cache: 'no-store',
       });
       if (!res.ok) throw new Error();
       const raw = (await res.json()) as RawAdminProduct[] | { items?: RawAdminProduct[] };
@@ -84,14 +87,18 @@ export function AdminSeoCanonicalsSection({
           })),
       );
     } catch {
-      toast.error('خطا در دریافت لیست محصولات برای تحلیل کنونیکال.');
+      setLoadError('بارگذاری لیست محصولات برای تحلیل کنونیکال با اختلال روبه‌رو شد.');
     } finally {
       setLoading(false);
     }
   }, [apiBase, token]);
 
   useEffect(() => {
-    void loadProducts();
+    // Small stagger so /admin/settings completes first on shared cPanel without saturating Entry Processes
+    const t = window.setTimeout(() => {
+      void loadProducts();
+    }, 250);
+    return () => window.clearTimeout(t);
   }, [loadProducts]);
 
   const publishedProducts = useMemo(
@@ -246,6 +253,24 @@ export function AdminSeoCanonicalsSection({
           </button>
         </div>
       </div>
+
+      {/* Load Error Alert */}
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            {loadError}
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadProducts()}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            تلاش مجدد
+          </button>
+        </div>
+      )}
 
       {/* Summary Badges */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

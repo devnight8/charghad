@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Award, Check, ChevronDown, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { CartReminder } from '@/components/Club';
 import { useSiteConfig } from '@/context/SiteConfigContext';
-import { methodIds, shippingFee } from '@charghad/shared';
+import { defaultShippingMethodId, shippingFee } from '@charghad/shared';
 import { useCart } from '@/context/CartContext';
 import { formatToman } from '@/lib/catalog';
 
@@ -30,8 +30,9 @@ export default function CartPage() {
 
   const discountAmount = appliedCoupon?.discountAmount || 0;
   const { general, ux } = useSiteConfig();
-  const rule = methodIds.map(id => general.shipping[id]).find(method => method.enabled)!;
-  const shippingCost = items.length ? shippingFee(rule, subtotal - discountAmount) : 0;
+  const defaultId = defaultShippingMethodId(general.shipping) ?? 'post_pishtaz';
+  const rule = general.shipping[defaultId];
+  const shippingCost = items.length && rule ? shippingFee(rule, subtotal - discountAmount) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
   useEffect(() => {

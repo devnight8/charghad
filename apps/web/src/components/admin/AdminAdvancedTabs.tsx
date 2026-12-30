@@ -91,10 +91,16 @@ export interface AdminRedirectRow {
 
 export interface AdminAuditRow {
   id: string;
-  actorName: string;
-  action: string;
-  entityType: string;
-  details: string;
+  actorId?: string | null;
+  actorName?: string | null;
+  actorPhone?: string;
+  actorRole?: string;
+  action?: string;
+  entity?: string;
+  entityType?: string;
+  entityId?: string | null;
+  details?: string | null;
+  ip?: string | null;
   createdAt: string;
 }
 

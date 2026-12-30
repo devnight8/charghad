@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Award,
   Check,
+  Clock,
   CreditCard,
   MapPin,
   Package,
@@ -24,7 +25,16 @@ import { IranLocationSelect } from '@/components/shared/IranLocationSelect';
 import { isValidIranPostalCode, normalizeDigits } from '@/data/iran-locations';
 import { useAuth, type UserAddress } from '@/context/AuthContext';
 import { CustomerLogin } from '@/components/account/CustomerLogin';
-import { checkoutAmounts, methodIds, shippingFee, type ShippingId, type ShippingSettings } from '@charghad/shared';
+import {
+  checkoutAmounts,
+  defaultShippingMethodId,
+  isShippingRuleAvailable,
+  orderedShippingIds,
+  shippingFee,
+  shippingSettings,
+  type ShippingId,
+  type ShippingSettings,
+} from '@charghad/shared';
 import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 import { formatToman } from '@/lib/catalog';
 
@@ -389,13 +399,44 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     return () => controller.abort();
   }, [checkoutCart, logout, quoteKey, token]);
 
-  const methods = quote ? methodIds.filter(id => Boolean(quote.shipping?.[id]?.enabled)) : [];
-  const shippingMethod = methods.includes(selectedShipping) ? selectedShipping : methods[0];
+  const normalizedShipping = quote ? shippingSettings(quote.shipping) : undefined;
+  const activeAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
+  const customerLocation = activeAddress
+    ? { province: activeAddress.province, city: activeAddress.city }
+    : undefined;
+  const netBeforeShipping = quote ? Math.max(0, quote.subtotal - quote.discountAmount) : 0;
+
+  // Ordered enabled methods filtered by location restrictions (city/province); amount-restricted ones stay visible with reason
+  const displayMethods = normalizedShipping
+    ? orderedShippingIds(normalizedShipping).filter((id) => {
+        const rule = normalizedShipping[id];
+        if (!rule?.enabled) return false;
+        const check = isShippingRuleAvailable(rule, netBeforeShipping, customerLocation);
+        return check.available || !check.locationRestricted;
+      })
+    : [];
+  const availableMethods = normalizedShipping
+    ? displayMethods.filter((id) =>
+        isShippingRuleAvailable(normalizedShipping[id], netBeforeShipping, customerLocation).available,
+      )
+    : [];
+  const shippingMethod = availableMethods.includes(selectedShipping)
+    ? selectedShipping
+    : normalizedShipping
+      ? defaultShippingMethodId(normalizedShipping, availableMethods)
+      : undefined;
   const walletAvailable = quote?.walletBalance ?? 0;
   const applyWallet = useWallet && gateway !== 'sandbox';
-  const amounts = quote && shippingMethod
-    ? checkoutAmounts(quote.subtotal, quote.discountAmount, quote.shipping[shippingMethod], applyWallet ? walletAvailable : 0)
-    : undefined;
+  const amounts =
+    quote && normalizedShipping && shippingMethod
+      ? checkoutAmounts(
+          quote.subtotal,
+          quote.discountAmount,
+          normalizedShipping[shippingMethod],
+          applyWallet ? walletAvailable : 0,
+          customerLocation,
+        )
+      : undefined;
   const walletDeduction = amounts?.walletUsed ?? 0;
 
   const applyCoupon = async (e: React.FormEvent) => {
@@ -919,24 +960,36 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                     تلاش مجدد
                   </button>
                 </div>
-              ) : methods.length === 0 ? (
+              ) : displayMethods.length === 0 ? (
                 <div className="rounded-xl border border-line-light bg-surface p-4 text-xs text-ink-muted">
-                  در حال حاضر هیچ شیوه ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
+                  در حال حاضر هیچ شیوه ارسالی برای آدرس انتخاب‌شده فعال نیست. لطفاً آدرس را بررسی کنید یا با پشتیبانی تماس بگیرید.
                 </div>
               ) : (
-                <div className={methods.length > 1 ? 'grid gap-2.5 sm:grid-cols-2 sm:gap-3' : 'grid'}>
-                  {methods.map(id => {
-                    const rule = quote!.shipping[id];
-                    const fee = shippingFee(rule, quote!.subtotal - quote!.discountAmount);
-                    const active = shippingMethod === id;
+                <div className={displayMethods.length > 1 ? 'grid gap-2.5 sm:grid-cols-2 sm:gap-3' : 'grid'}>
+                  {displayMethods.map((id) => {
+                    const rule = normalizedShipping![id];
+                    const check = isShippingRuleAvailable(rule, netBeforeShipping, customerLocation);
+                    const fee = shippingFee(rule, netBeforeShipping, customerLocation);
+                    const active = shippingMethod === id && check.available;
+                    const missingForFree =
+                      !rule.collect && rule.freeFrom !== null && rule.freeFrom > 0 && fee > 0 && netBeforeShipping < rule.freeFrom
+                        ? rule.freeFrom - netBeforeShipping
+                        : 0;
                     return (
-                      <button key={id} type="button" aria-pressed={active} disabled={submitting}
-                        onClick={() => setShippingMethod(id)}
-                        className={`cursor-pointer rounded-xl border p-3.5 text-right transition sm:p-4 ${
-                          active
-                            ? 'border-2 border-brand bg-pink-50/30'
-                            : 'border-line-light bg-surface hover:border-brand/40'
-                        }`}>
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={submitting || !check.available}
+                        onClick={() => check.available && setShippingMethod(id)}
+                        className={`rounded-xl border p-3.5 text-right transition sm:p-4 ${
+                          !check.available
+                            ? 'cursor-not-allowed border-stone-200 bg-stone-50/80 opacity-65'
+                            : active
+                              ? 'cursor-pointer border-2 border-brand bg-pink-50/30'
+                              : 'cursor-pointer border-line-light bg-surface hover:border-brand/40'
+                        }`}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <span className="block text-sm font-bold text-ink-heading">{rule.title}</span>
                           <span
@@ -950,18 +1003,48 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                             {active && <Check className="h-3 w-3" strokeWidth={3} />}
                           </span>
                         </div>
-                        <span className={`mt-2 inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                          rule.collect
-                            ? 'bg-amber-50 text-amber-700'
-                            : !fee
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-white text-stone-800 ring-1 ring-stone-200 tabular-nums'
-                        }`}>
-                          {rule.collect ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)' : fee ? formatToman(fee) + ' تومان' : 'ارسال رایگان'}
-                        </span>
-                        {!rule.collect && rule.fee > 0 && rule.freeFrom !== null && rule.freeFrom > 0 &&
-                          <span className="mt-1 block text-xs leading-6 text-ink-muted">ارسال رایگان از {formatToman(rule.freeFrom)} تومان</span>}
-                        {rule.description && <span className="mt-1 block text-xs leading-6 text-ink-muted">{rule.description}</span>}
+
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                              rule.collect
+                                ? 'bg-amber-50 text-amber-700'
+                                : !fee
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-white text-stone-800 ring-1 ring-stone-200 tabular-nums'
+                            }`}
+                          >
+                            {rule.collect
+                              ? 'پرداخت هزینه ارسال در محل (پس‌کرایه)'
+                              : fee
+                                ? formatToman(fee) + ' تومان'
+                                : 'ارسال رایگان'}
+                          </span>
+                          {rule.estimatedDelivery && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-0.5 text-[10.5px] font-semibold text-stone-600">
+                              <Clock className="h-3 w-3 text-stone-400" />
+                              {rule.estimatedDelivery}
+                            </span>
+                          )}
+                        </div>
+
+                        {!check.available && check.reason && (
+                          <span className="mt-1.5 block text-[11px] font-bold text-rose-600">{check.reason}</span>
+                        )}
+                        {check.available && missingForFree > 0 && (
+                          <span className="mt-1.5 block text-[11px] font-bold text-emerald-700">
+                            فقط {formatToman(missingForFree)} تومان تا ارسال رایگان با این روش!
+                          </span>
+                        )}
+                        {rule.description && (
+                          <span className="mt-1 block text-xs leading-6 text-ink-muted">{rule.description}</span>
+                        )}
+                        {id === 'in_person' && rule.pickupAddress && (
+                          <span className="mt-1.5 flex items-start gap-1 rounded-lg bg-emerald-50/70 px-2.5 py-1.5 text-[11px] leading-5 font-semibold text-emerald-900">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            <span>{rule.pickupAddress}</span>
+                          </span>
+                        )}
                       </button>
                     );
                   })}

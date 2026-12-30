@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminSeoAuditSuite } from '@/components/admin/AdminSeoAuditSuite';
 import { AdminSeoTemplatesSection } from '@/components/admin/AdminSeoTemplatesSection';
 import { AdminLocalSeoSection } from '@/components/admin/AdminLocalSeoSection';
@@ -10,6 +10,7 @@ import { DEFAULT_SEO_TEMPLATES, resolveSeoTemplates, type SeoTemplatesConfig } f
 import { resolveLocalBusiness, type LocalBusinessSettings } from '@/lib/local-seo';
 import { resolveCanonicalSettings, type ProductCanonicalSettings } from '@/lib/product-canonicals';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BookOpen,
@@ -24,7 +25,9 @@ import {
   Globe,
   GripVertical,
   Link2,
+  Loader2,
   Plus,
+  RefreshCw,
   Save,
   Search,
   Sliders,
@@ -193,6 +196,8 @@ function SerpPreviewCard({
 ========================================== */
 export function AdminSeoStudioTab({
   settings,
+  settingsStatus = 'ready',
+  onRetrySettings,
   redirects,
   apiBase,
   token,
@@ -200,6 +205,8 @@ export function AdminSeoStudioTab({
   onSaved,
 }: {
   settings: Record<string, Record<string, unknown>>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
+  onRetrySettings?: () => void;
   redirects: AdminRedirectItem[];
   apiBase: string;
   token: string;
@@ -207,6 +214,7 @@ export function AdminSeoStudioTab({
   onSaved?: (key: string, value: Record<string, unknown>) => void;
 }) {
   const initialSeo = (settings.seo || {}) as Record<string, unknown>;
+  const hydratedFromServerRef = useRef(false);
   const [siteTitle, setSiteTitle] = useState(
     String(initialSeo.siteTitle || 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری'),
   );
@@ -290,6 +298,7 @@ export function AdminSeoStudioTab({
     canonical: canonicalSettings,
   });
   const isSeoDirty = currentSeoSnapshot !== savedSeoSnapshot;
+  const settingsReady = settingsStatus === 'ready';
 
   // Redirects (301 / 302 / 307 / 308 / 410)
   const [fromPath, setFromPath] = useState('');
@@ -297,51 +306,95 @@ export function AdminSeoStudioTab({
   const [statusCode, setStatusCode] = useState('301');
 
   useEffect(() => {
+    if (settingsStatus !== 'ready') return;
+    // Never overwrite unsaved user edits during background revalidation once hydrated
+    if (hydratedFromServerRef.current && isSeoDirty) return;
+
     const s = (settings.seo || {}) as Record<string, unknown>;
-    if (typeof s.siteTitle === 'string') setSiteTitle(s.siteTitle);
-    if (typeof s.titleTemplate === 'string') setTitleTemplate(s.titleTemplate);
-    if (typeof s.metaDescription === 'string') setMetaDescription(s.metaDescription);
-    if (typeof s.gscCode === 'string') setGscCode(s.gscCode);
-    if (typeof s.gaId === 'string') setGaId(s.gaId);
-    if (typeof s.ogImage === 'string') setOgImage(s.ogImage);
-    if (typeof s.robotsTxt === 'string') setRobotsTxt(s.robotsTxt);
-    setSiteWideNoIndex(s.siteWideNoIndex === true);
-    const nextTemplates = s.templates !== undefined ? resolveSeoTemplates(s.templates) : resolveSeoTemplates(undefined);
-    const nextLocal = s.localBusiness !== undefined ? resolveLocalBusiness(s.localBusiness) : resolveLocalBusiness(undefined);
-    const nextCanonical = s.canonical !== undefined ? resolveCanonicalSettings(s.canonical) : resolveCanonicalSettings(undefined);
-    if (s.templates !== undefined) setSeoTemplates(nextTemplates);
-    if (s.localBusiness !== undefined) setLocalBusiness(nextLocal);
-    if (s.canonical !== undefined) setCanonicalSettings(nextCanonical);
-    if (Object.keys(s).length > 0) {
-      setSavedSeoSnapshot(
-        buildSeoPayloadSnapshot({
-          siteTitle: typeof s.siteTitle === 'string' ? s.siteTitle : siteTitle,
-          titleTemplate: typeof s.titleTemplate === 'string' ? s.titleTemplate : titleTemplate,
-          metaDescription: typeof s.metaDescription === 'string' ? s.metaDescription : metaDescription,
-          gscCode: typeof s.gscCode === 'string' ? s.gscCode : gscCode,
-          gaId: typeof s.gaId === 'string' ? s.gaId : gaId,
-          ogImage: typeof s.ogImage === 'string' ? s.ogImage : ogImage,
-          robotsTxt: typeof s.robotsTxt === 'string' ? s.robotsTxt : robotsTxt,
-          siteWideNoIndex: s.siteWideNoIndex === true,
-          templates: s.templates !== undefined ? nextTemplates : seoTemplates,
-          localBusiness: s.localBusiness !== undefined ? nextLocal : localBusiness,
-          canonical: s.canonical !== undefined ? nextCanonical : canonicalSettings,
-        }),
-      );
-    }
-  }, [settings.seo]);
+    const nextSiteTitle =
+      typeof s.siteTitle === 'string' && s.siteTitle.trim()
+        ? s.siteTitle
+        : 'حجاب‌سرای چارقد | فروشگاه تخصصی چادر، عبا و روسری';
+    const nextTitleTemplate =
+      typeof s.titleTemplate === 'string' && s.titleTemplate.trim()
+        ? s.titleTemplate
+        : '%s | حجاب‌سرای چارقد';
+    const nextMetaDescription =
+      typeof s.metaDescription === 'string' && s.metaDescription.trim()
+        ? s.metaDescription
+        : 'خرید اینترنتی چادر مشکی، عبا جده، مانتو عبایی و روسری ابریشم با ضمانت اصالت پارچه، دوخت مزونی و ارسال سریع به سراسر ایران.';
+    const nextGscCode = typeof s.gscCode === 'string' ? s.gscCode : '';
+    const nextGaId = typeof s.gaId === 'string' ? s.gaId : '';
+    const nextOgImage =
+      typeof s.ogImage === 'string' && s.ogImage.trim()
+        ? s.ogImage
+        : '/images/mag/chador-size-guide.webp';
+    const nextRobotsTxt =
+      typeof s.robotsTxt === 'string' && s.robotsTxt.trim()
+        ? s.robotsTxt
+        : 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my-account\nSitemap: https://charghadhejab.com/sitemap.xml';
+    const nextSiteWideNoIndex = s.siteWideNoIndex === true;
+    const nextTemplates = resolveSeoTemplates(s.templates);
+    const nextLocal = resolveLocalBusiness(s.localBusiness);
+    const nextCanonical = resolveCanonicalSettings(s.canonical);
+
+    setSiteTitle(nextSiteTitle);
+    setTitleTemplate(nextTitleTemplate);
+    setMetaDescription(nextMetaDescription);
+    setGscCode(nextGscCode);
+    setGaId(nextGaId);
+    setOgImage(nextOgImage);
+    setRobotsTxt(nextRobotsTxt);
+    setSiteWideNoIndex(nextSiteWideNoIndex);
+    setSeoTemplates(nextTemplates);
+    setLocalBusiness(nextLocal);
+    setCanonicalSettings(nextCanonical);
+
+    setSavedSeoSnapshot(
+      buildSeoPayloadSnapshot({
+        siteTitle: nextSiteTitle,
+        titleTemplate: nextTitleTemplate,
+        metaDescription: nextMetaDescription,
+        gscCode: nextGscCode,
+        gaId: nextGaId,
+        ogImage: nextOgImage,
+        robotsTxt: nextRobotsTxt,
+        siteWideNoIndex: nextSiteWideNoIndex,
+        templates: nextTemplates,
+        localBusiness: nextLocal,
+        canonical: nextCanonical,
+      }),
+    );
+    hydratedFromServerRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.seo, settingsStatus]);
 
   const persistSeo = async (overrideTemplates?: SeoTemplatesConfig, overrideCanonical?: ProductCanonicalSettings) => {
+    if (!settingsReady) {
+      toast.error('تنظیمات سئو هنوز از سرور دریافت نشده است؛ لطفاً چند لحظه صبر کنید یا بروزرسانی را بزنید.');
+      return;
+    }
+    const wasNoIndex = settings.seo?.siteWideNoIndex === true;
+    if (siteWideNoIndex && !wasNoIndex) {
+      const ok = window.confirm(
+        '⚠️ هشدار جدی سئو:\nبا فعال کردن حالت «نوایندکس (Noindex)»، کل صفحات فروشگاه از نتایج گوگل خارج می‌شوند!\n\nآیا مطمئن هستید می‌خواهید کل سایت را Noindex کنید؟',
+      );
+      if (!ok) {
+        setSiteWideNoIndex(false);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const nextSeo: Record<string, unknown> = {
         ...settings.seo,
-        siteTitle,
-        titleTemplate,
-        metaDescription,
-        gscCode,
-        gaId,
-        ogImage,
+        siteTitle: siteTitle.trim(),
+        titleTemplate: titleTemplate.trim() || '%s | حجاب‌سرای چارقد',
+        metaDescription: metaDescription.trim(),
+        gscCode: gscCode.trim(),
+        gaId: gaId.trim(),
+        ogImage: ogImage.trim(),
         robotsTxt,
         siteWideNoIndex,
         templates: overrideTemplates ?? seoTemplates,
@@ -356,15 +409,22 @@ export function AdminSeoStudioTab({
           value: nextSeo,
         }),
       });
-      if (!res.ok) throw new Error();
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof payload?.message === 'string' ? payload.message : 'ذخیره انجام نشد.');
+      }
+      const persisted = (payload?.value && typeof payload.value === 'object' ? payload.value : nextSeo) as Record<
+        string,
+        unknown
+      >;
       setSavedSeoSnapshot(
         buildSeoPayloadSnapshot({
-          siteTitle,
-          titleTemplate,
-          metaDescription,
-          gscCode,
-          gaId,
-          ogImage,
+          siteTitle: siteTitle.trim(),
+          titleTemplate: titleTemplate.trim() || '%s | حجاب‌سرای چارقد',
+          metaDescription: metaDescription.trim(),
+          gscCode: gscCode.trim(),
+          gaId: gaId.trim(),
+          ogImage: ogImage.trim(),
           robotsTxt,
           siteWideNoIndex,
           templates: overrideTemplates ?? seoTemplates,
@@ -372,7 +432,7 @@ export function AdminSeoStudioTab({
           canonical: overrideCanonical ?? canonicalSettings,
         }),
       );
-      onSaved?.('seo', nextSeo);
+      onSaved?.('seo', persisted);
       // Clear Next.js ISR cache immediately so title/meta changes appear right away
       void fetch('/api/revalidate', {
         method: 'POST',
@@ -380,9 +440,8 @@ export function AdminSeoStudioTab({
       }).catch(() => {});
       window.dispatchEvent(new Event('site-config:refresh'));
       toast.success('تنظیمات سئو ذخیره و کش صفحات فوراً به‌روزرسانی شد.');
-      onRefresh();
-    } catch {
-      toast.error('خطا در ذخیره تنظیمات سئو.');
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'خطا در ذخیره تنظیمات سئو.');
     } finally {
       setSaving(false);
     }
@@ -427,6 +486,47 @@ export function AdminSeoStudioTab({
 
   return (
     <div className="space-y-6">
+      {/* Live Server Sync Guard Banner */}
+      {settingsStatus === 'loading' && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3.5 text-xs font-bold text-sky-900">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+          در حال دریافت آخرین تنظیمات سئو از سرور... تا تکمیل بارگذاری، دکمه ذخیره برای جلوگیری از بازنویسی اطلاعات غیرفعال است.
+        </div>
+      )}
+      {settingsStatus === 'error' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-xs font-bold text-rose-900">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            دریافت تنظیمات سئو از سرور با خطا روبه‌رو شد. برای جلوگیری از پاک شدن تنظیمات، ابتدا دوباره بارگذاری کنید.
+          </span>
+          {onRetrySettings && (
+            <button
+              type="button"
+              onClick={onRetrySettings}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              تلاش مجدد
+            </button>
+          )}
+        </div>
+      )}
+      {settingsReady && siteWideNoIndex && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-3.5 text-xs font-black text-amber-950">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            هشدار فعال بودن Noindex: کل صفحات فروشگاه در حالت «عدم ایندکس گوگل» قرار دارند!
+          </span>
+          <button
+            type="button"
+            onClick={() => setSiteWideNoIndex(false)}
+            className="cursor-pointer rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+          >
+            تغییر به ایندکس (Index)
+          </button>
+        </div>
+      )}
+
       {/* Live Sitemap & Robots Status Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-xs">
         <div className="flex items-center gap-2 font-bold text-emerald-900">
@@ -512,7 +612,21 @@ export function AdminSeoStudioTab({
               </span>
             </label>
             <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${siteWideNoIndex ? 'border-amber-500 bg-amber-50' : 'border-stone-200'}`}>
-              <input type="radio" name="site-indexing" checked={siteWideNoIndex} onChange={() => setSiteWideNoIndex(true)} className="mt-1 accent-amber-600" />
+              <input
+                type="radio"
+                name="site-indexing"
+                checked={siteWideNoIndex}
+                onChange={() => {
+                  if (
+                    window.confirm(
+                      '⚠️ آیا مطمئن هستید؟ با ذخیره در حالت نوایندکس (Noindex)، تمام صفحات سایت از گوگل خارج می‌شوند.',
+                    )
+                  ) {
+                    setSiteWideNoIndex(true);
+                  }
+                }}
+                className="mt-1 accent-amber-600"
+              />
               <span className="space-y-1">
                 <span className="block text-xs font-bold text-stone-900">نوایندکس (Noindex)</span>
                 <span className="block text-[11px] text-stone-600">درخواست حذف همه صفحات عمومی از نتایج جستجو پس از خزش مجدد</span>
@@ -778,10 +892,11 @@ export function AdminSeoStudioTab({
       {/* Unified Sticky Save Bar for ALL SEO sections */}
       <AdminStickySaveBar
         saving={saving}
-        isDirty={isSeoDirty}
+        disabled={!settingsReady}
+        isDirty={settingsReady ? isSeoDirty : false}
         label="ذخیره همه تنظیمات سئو"
         dirtyLabel="تغییرات سئو ذخیره‌نشده دارید (متا، الگو، محلی یا کنونیکال)"
-        cleanLabel="همه تنظیمات سئو ذخیره شده‌اند"
+        cleanLabel={settingsReady ? 'همه تنظیمات سئو ذخیره شده‌اند' : 'در حال همگام‌سازی با سرور...'}
         onSave={() => void persistSeo()}
       />
     </div>

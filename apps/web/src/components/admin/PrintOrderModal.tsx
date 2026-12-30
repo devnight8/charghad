@@ -3,6 +3,7 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
 import { formatToman as formatPrice } from '@/lib/catalog';
+import { shippingMethodLabel } from '@charghad/shared';
 import { formatOrderDateTime } from '@/lib/format-order-time';
 
 export interface PrintableOrder {
@@ -139,7 +140,7 @@ export function PrintOrderModal({ order, mode, onClose }: Props) {
                 <div className="mt-2 flex flex-wrap gap-6 text-xs font-bold">
                   <span>کد پستی: {addr.postalCode || '—'}</span>
                   <span>موبایل: {customerPhone}</span>
-                  <span>روش ارسال: {order.shippingMethod === 'tipax' ? 'تیپاکس' : 'پست پیشتاز'}</span>
+                  <span>روش ارسال: {shippingMethodLabel(order.shippingMethod)}</span>
                 </div>
               </div>
 

@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   Building2,
   Copy,
   CreditCard,
   Eye,
   EyeOff,
+  Loader2,
+  RefreshCw,
   Save,
   ShieldCheck,
 } from 'lucide-react';
@@ -31,39 +34,68 @@ interface CardTransferSettingsValue {
 
 export function AdminSepehrPayTab({
   settings,
+  settingsStatus = 'ready',
+  onRetrySettings,
   apiBase,
   token,
   isAdmin,
   onRefresh,
+  onSaved,
 }: {
   settings: Record<string, unknown>;
+  settingsStatus?: 'loading' | 'ready' | 'error';
+  onRetrySettings?: () => void;
   apiBase: string;
   token: string;
   isAdmin: boolean;
   onRefresh: () => Promise<void> | void;
+  onSaved?: (key: string, value: Record<string, unknown>) => void;
 }) {
-  const initialSepehr = (settings.sepehrpay ?? {}) as Partial<SepehrSettingsValue>;
-  const initialCard = (settings.cardTransfer ?? {}) as Partial<CardTransferSettingsValue>;
+  const buildSepehr = (raw: unknown): SepehrSettingsValue => {
+    const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<SepehrSettingsValue>;
+    return {
+      enabled: s.enabled === true,
+      title: typeof s.title === 'string' && s.title.trim() ? s.title : 'پرداخت آنلاین سپهر پی (بانک صادرات)',
+      description:
+        typeof s.description === 'string' && s.description.trim()
+          ? s.description
+          : 'پرداخت امن با تمامی کارت‌های عضو شبکه شتاب',
+      terminalId: typeof s.terminalId === 'string' ? s.terminalId : '',
+      unit: s.unit === 'rial' ? 'rial' : 'toman',
+      host: s.host === 'mabna.shaparak.ir' ? 'mabna.shaparak.ir' : 'sepehr.shaparak.ir',
+    };
+  };
 
-  const [sepehr, setSepehr] = useState<SepehrSettingsValue>({
-    enabled: Boolean(initialSepehr.enabled),
-    title: initialSepehr.title || 'پرداخت آنلاین سپهر پی (بانک صادرات)',
-    description: initialSepehr.description || 'پرداخت امن با تمامی کارت‌های عضو شبکه شتاب',
-    terminalId: initialSepehr.terminalId || '',
-    unit: initialSepehr.unit === 'rial' ? 'rial' : 'toman',
-    host: initialSepehr.host === 'mabna.shaparak.ir' ? 'mabna.shaparak.ir' : 'sepehr.shaparak.ir',
-  });
+  const buildCard = (raw: unknown): CardTransferSettingsValue => {
+    const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<CardTransferSettingsValue>;
+    return {
+      enabled: c.enabled === true,
+      number: typeof c.number === 'string' ? c.number : '',
+      holder: typeof c.holder === 'string' ? c.holder : '',
+      bank: typeof c.bank === 'string' ? c.bank : '',
+    };
+  };
 
-  const [card, setCard] = useState<CardTransferSettingsValue>({
-    enabled: Boolean(initialCard.enabled),
-    number: initialCard.number || '',
-    holder: initialCard.holder || '',
-    bank: initialCard.bank || '',
-  });
+  const [sepehr, setSepehr] = useState<SepehrSettingsValue>(() => buildSepehr(settings.sepehrpay));
+  const [card, setCard] = useState<CardTransferSettingsValue>(() => buildCard(settings.cardTransfer));
 
   const [showTerminal, setShowTerminal] = useState(false);
   const [savingSepehr, setSavingSepehr] = useState(false);
   const [savingCard, setSavingCard] = useState(false);
+  const [togglingGateway, setTogglingGateway] = useState<'sepehr' | 'card' | null>(null);
+
+  const settingsReady = settingsStatus === 'ready';
+
+  // Sync local state whenever async /admin/settings arrives (fixes deep-link reload & toggle persistence!)
+  useEffect(() => {
+    if (settingsStatus !== 'ready') return;
+    setSepehr(buildSepehr(settings.sepehrpay));
+  }, [settings.sepehrpay, settingsStatus]);
+
+  useEffect(() => {
+    if (settingsStatus !== 'ready') return;
+    setCard(buildCard(settings.cardTransfer));
+  }, [settings.cardTransfer, settingsStatus]);
 
   const callbackUrl = `${apiBase.replace(/\/$/, '')}/payments/sepehr/callback`;
   const formattedCardNumber = card.number
@@ -72,7 +104,11 @@ export function AdminSepehrPayTab({
     .replace(/(.{4})/g, '$1 ')
     .trim();
 
-  const saveSetting = async (key: string, value: Record<string, unknown>, successMsg: string) => {
+  const saveSetting = async (
+    key: string,
+    value: Record<string, unknown>,
+    successMsg: string,
+  ): Promise<Record<string, unknown> | null> => {
     const res = await fetch(`${apiBase}/admin/settings`, {
       method: 'PATCH',
       headers: {
@@ -84,28 +120,31 @@ export function AdminSepehrPayTab({
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       toast.error(typeof data.message === 'string' ? data.message : 'ذخیره تنظیمات انجام نشد.');
-      return false;
+      return null;
     }
+    const persisted = (data?.value && typeof data.value === 'object' ? data.value : value) as Record<string, unknown>;
+    onSaved?.(key, persisted);
+    window.dispatchEvent(new Event('site-config:refresh'));
     toast.success(successMsg);
-    await onRefresh();
-    return true;
+    if (!onSaved) {
+      await onRefresh();
+    }
+    return persisted;
   };
 
   const handleSaveSepehr = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!isAdmin || !settingsReady) return;
     setSavingSepehr(true);
     try {
-      await saveSetting(
-        'sepehrpay',
-        {
-          ...sepehr,
-          title: sepehr.title.trim(),
-          description: sepehr.description.trim(),
-          terminalId: sepehr.terminalId.trim(),
-        },
-        'تنظیمات درگاه سپهر پی ذخیره شد.',
-      );
+      const payload = {
+        ...sepehr,
+        title: sepehr.title.trim() || 'پرداخت آنلاین سپهر پی (بانک صادرات)',
+        description: sepehr.description.trim(),
+        terminalId: sepehr.terminalId.trim(),
+      };
+      const persisted = await saveSetting('sepehrpay', payload, 'تنظیمات درگاه سپهر پی ذخیره شد.');
+      if (persisted) setSepehr(buildSepehr(persisted));
     } catch {
       toast.error('ارتباط با سرور برقرار نشد.');
     } finally {
@@ -115,7 +154,7 @@ export function AdminSepehrPayTab({
 
   const handleSaveCard = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!isAdmin || !settingsReady) return;
     const cleanNum = card.number.replace(/\D/g, '');
     if (card.enabled && cleanNum.length !== 16) {
       toast.error('برای فعال‌سازی کارت‌به‌کارت، شماره ۱۶ رقمی کارت را وارد کنید.');
@@ -123,16 +162,14 @@ export function AdminSepehrPayTab({
     }
     setSavingCard(true);
     try {
-      await saveSetting(
-        'cardTransfer',
-        {
-          enabled: card.enabled,
-          number: cleanNum,
-          holder: card.holder.trim(),
-          bank: card.bank.trim(),
-        },
-        'تنظیمات کارت‌به‌کارت ذخیره شد.',
-      );
+      const payload = {
+        enabled: card.enabled,
+        number: cleanNum,
+        holder: card.holder.trim(),
+        bank: card.bank.trim(),
+      };
+      const persisted = await saveSetting('cardTransfer', payload, 'تنظیمات کارت‌به‌کارت ذخیره شد.');
+      if (persisted) setCard(buildCard(persisted));
     } catch {
       toast.error('ارتباط با سرور برقرار نشد.');
     } finally {
@@ -141,32 +178,67 @@ export function AdminSepehrPayTab({
   };
 
   const toggleGateway = async (gateway: 'sepehr' | 'card') => {
+    if (!isAdmin || !settingsReady || togglingGateway) return;
+
     if (gateway === 'sepehr') {
-      const next = { ...sepehr, enabled: !sepehr.enabled };
+      const prev = sepehr;
+      const next: SepehrSettingsValue = { ...sepehr, enabled: !sepehr.enabled };
       setSepehr(next);
-      await saveSetting(
-        'sepehrpay',
-        {
-          ...next,
-          title: next.title.trim(),
-          description: next.description.trim(),
-          terminalId: next.terminalId.trim(),
-        },
-        next.enabled ? 'درگاه سپهر پی فعال شد.' : 'درگاه سپهر پی غیرفعال شد.',
-      );
+      setTogglingGateway('sepehr');
+      try {
+        const persisted = await saveSetting(
+          'sepehrpay',
+          {
+            ...next,
+            title: next.title.trim() || 'پرداخت آنلاین سپهر پی (بانک صادرات)',
+            description: next.description.trim(),
+            terminalId: next.terminalId.trim(),
+          },
+          next.enabled ? 'درگاه سپهر پی فعال شد.' : 'درگاه سپهر پی غیرفعال شد.',
+        );
+        if (persisted) {
+          setSepehr(buildSepehr(persisted));
+        } else {
+          setSepehr(prev);
+        }
+      } catch {
+        setSepehr(prev);
+        toast.error('ارتباط با سرور برقرار نشد.');
+      } finally {
+        setTogglingGateway(null);
+      }
     } else {
       const cleanNum = card.number.replace(/\D/g, '');
       if (!card.enabled && cleanNum.length !== 16) {
         toast.error('ابتدا شماره ۱۶ رقمی کارت را در بخش پایین وارد و ذخیره کنید.');
         return;
       }
-      const next = { ...card, number: cleanNum, enabled: !card.enabled };
+      const prev = card;
+      const next: CardTransferSettingsValue = { ...card, number: cleanNum, enabled: !card.enabled };
       setCard(next);
-      await saveSetting(
-        'cardTransfer',
-        { ...next },
-        next.enabled ? 'روش کارت‌به‌کارت فعال شد.' : 'روش کارت‌به‌کارت غیرفعال شد.',
-      );
+      setTogglingGateway('card');
+      try {
+        const persisted = await saveSetting(
+          'cardTransfer',
+          {
+            enabled: next.enabled,
+            number: next.number,
+            holder: next.holder.trim(),
+            bank: next.bank.trim(),
+          },
+          next.enabled ? 'روش کارت‌به‌کارت فعال شد.' : 'روش کارت‌به‌کارت غیرفعال شد.',
+        );
+        if (persisted) {
+          setCard(buildCard(persisted));
+        } else {
+          setCard(prev);
+        }
+      } catch {
+        setCard(prev);
+        toast.error('ارتباط با سرور برقرار نشد.');
+      } finally {
+        setTogglingGateway(null);
+      }
     }
   };
 
@@ -180,6 +252,31 @@ export function AdminSepehrPayTab({
 
   return (
     <div className="space-y-6">
+      {settingsStatus === 'loading' && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3.5 text-xs font-bold text-sky-900">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+          در حال دریافت وضعیت فعلی درگاه‌های پرداخت از سرور...
+        </div>
+      )}
+      {settingsStatus === 'error' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-xs font-bold text-rose-900">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            دریافت اطلاعات درگاه‌ها با خطا روبه‌رو شد. برای حفظ اطلاعات قبلی، دوباره تلاش کنید.
+          </span>
+          {onRetrySettings && (
+            <button
+              type="button"
+              onClick={onRetrySettings}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              تلاش مجدد
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Unified Gateways Overview */}
       <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -213,13 +310,15 @@ export function AdminSepehrPayTab({
             </div>
             <button
               type="button"
+              disabled={!settingsReady || togglingGateway !== null}
               onClick={() => void toggleGateway('sepehr')}
-              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 sepehr.enabled
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
               }`}
             >
+              {togglingGateway === 'sepehr' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {sepehr.enabled ? 'فعال ✓' : 'غیرفعال'}
             </button>
           </div>
@@ -236,17 +335,26 @@ export function AdminSepehrPayTab({
             </div>
             <button
               type="button"
+              disabled={!settingsReady || togglingGateway !== null}
               onClick={() => void toggleGateway('card')}
-              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 card.enabled
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
               }`}
             >
+              {togglingGateway === 'card' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {card.enabled ? 'فعال ✓' : 'غیرفعال'}
             </button>
           </div>
         </div>
+
+        {settingsReady && sepehr.enabled && !sepehr.terminalId.trim() && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            درگاه سپهر پی فعال است، اما تا زمانی که «شماره ترمینال (TerminalID)» زیر را وارد و ذخیره نکنید، در صفحه تسویه‌حساب نمایش داده نمی‌شود.
+          </div>
+        )}
       </div>
 
       {/* Section 1: SepehrPay Settings */}
@@ -366,7 +474,7 @@ export function AdminSepehrPayTab({
         <div className="mt-5 flex justify-end">
           <button
             type="submit"
-            disabled={savingSepehr}
+            disabled={savingSepehr || !settingsReady}
             className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
@@ -461,7 +569,7 @@ export function AdminSepehrPayTab({
         <div className="mt-5 flex justify-end">
           <button
             type="submit"
-            disabled={savingCard}
+            disabled={savingCard || !settingsReady}
             className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--brand-primary)] to-[var(--brand-primary-hover)] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Save className="h-4 w-4" />

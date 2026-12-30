@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -34,6 +34,105 @@ import { useCart } from '@/context/CartContext';
 import { useSiteConfig } from '@/context/SiteConfigContext';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
+interface ArticleTocItem {
+  id: string;
+  heading: string;
+  level: 2 | 3;
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&zwnj;/gi, '\u200c')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&laquo;/gi, '«')
+    .replace(/&raquo;/gi, '»')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&mdash;/gi, '—')
+    .replace(/&#(\d+);/g, (_, num: string) => {
+      const code = Number.parseInt(num, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    });
+}
+
+function sanitizeAndExtractArticleToc(rawHtml: string): { html: string; toc: ArticleTocItem[] } {
+  if (!rawHtml.trim()) return { html: '', toc: [] };
+
+  const cleanHtml = sanitizeHtml(rawHtml, {
+    allowedTags: [
+      'p', 'br', 'hr', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u',
+      'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'figure', 'figcaption',
+      'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
+    ],
+    allowedAttributes: {
+      a: ['href', 'title', 'target', 'rel'],
+      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+      h2: ['id'],
+      h3: ['id'],
+      h4: ['id'],
+      th: ['colspan', 'rowspan'],
+      td: ['colspan', 'rowspan'],
+    },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    transformTags: {
+      a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }, true),
+    },
+  });
+
+  const usedIds = new Set<string>();
+  const collectHeadings = (tagPattern: RegExp) => {
+    const items: ArticleTocItem[] = [];
+    let counter = 0;
+    const processed = cleanHtml.replace(
+      tagPattern,
+      (fullMatch, tagName: string, rawAttrs: string, innerHtml: string) => {
+        const plainText = decodeHtmlEntities(innerHtml.replace(/<[^>]+>/g, ' '))
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!plainText) return fullMatch;
+
+        counter += 1;
+        const existingIdMatch = /\bid\s*=\s*["']([^"']+)["']/i.exec(rawAttrs || '');
+        let headingId = existingIdMatch?.[1]?.trim() || `article-section-${counter}`;
+        if (usedIds.has(headingId)) {
+          headingId = `article-section-${counter}`;
+          while (usedIds.has(headingId)) {
+            counter += 1;
+            headingId = `article-section-${counter}`;
+          }
+        }
+        usedIds.add(headingId);
+
+        const level: 2 | 3 = tagName.toLowerCase() === 'h2' ? 2 : 3;
+        items.push({ id: headingId, heading: plainText, level });
+
+        const attrsWithoutId = (rawAttrs || '').replace(/\s*\bid\s*=\s*["'][^"']*["']/gi, '');
+        return `<${tagName}${attrsWithoutId} id="${headingId}">${innerHtml}</${tagName}>`;
+      },
+    );
+    return { processed, items };
+  };
+
+  // Primary scan: H2 and H3 headings (standard SEO hierarchy)
+  const primary = collectHeadings(/<(h[23])(\b[^>]*)>([\s\S]*?)<\/\1>/gi);
+  if (primary.items.length > 0) {
+    return { html: primary.processed, toc: primary.items };
+  }
+
+  // Fallback: if an article was authored with H4 headings only, still populate TOC cleanly
+  usedIds.clear();
+  const fallback = collectHeadings(/<(h4)(\b[^>]*)>([\s\S]*?)<\/\1>/gi);
+  return { html: fallback.processed, toc: fallback.items };
+}
+
 export function ArticleDetailClient({
   article,
   relatedArticles,
@@ -52,6 +151,30 @@ export function ArticleDetailClient({
   const [comments, setComments] = useState<ArticleComment[]>(article.comments || []);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentBody, setCommentBody] = useState('');
+
+  // Parse rich HTML headings (H2/H3/fallback H4) and merge with legacy structured sections for TOC
+  const { processedHtml, tocItems } = useMemo(() => {
+    const parsed = sanitizeAndExtractArticleToc(article.contentHtml || '');
+    const merged: ArticleTocItem[] = [...parsed.toc];
+    const seen = new Set(merged.map((item) => item.id));
+    for (const sec of article.sections || []) {
+      const heading = (sec.heading || '').trim();
+      if (!heading || seen.has(sec.id)) continue;
+      seen.add(sec.id);
+      merged.push({ id: sec.id, heading, level: 2 });
+    }
+    return { processedHtml: parsed.html, tocItems: merged };
+  }, [article.contentHtml, article.sections]);
+
+  const scrollToHeading = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(null, '', `#${id}`);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -268,50 +391,74 @@ export function ArticleDetailClient({
               </figcaption>
             </motion.figure>
 
-            {/* Collapsible "آنچه در این مقاله می‌خوانید" Box (Digikala / Banimode Mag Signature) */}
-            <div className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setTocOpen((v) => !v)}
-                className="flex w-full cursor-pointer items-center justify-between bg-pink-50/50 px-5 py-3.5 text-xs font-black text-[#1C1917]"
+            {/* Collapsible "آنچه در این مقاله می‌خوانید" Box (auto-generated from HTML headings + sections) */}
+            {tocItems.length > 0 && (
+              <nav
+                aria-label="فهرست مطالب مقاله"
+                className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-2xs"
               >
-                <span className="flex items-center gap-2">
-                  <List className="h-4 w-4 text-[var(--brand-primary)]" />
-                  آنچه در این مقاله می‌خوانید
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 text-[var(--brand-primary)] transition-transform ${tocOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-              {tocOpen && (
-                <ul className="space-y-1.5 px-5 py-4">
-                  {article.sections.map((sec, idx) => (
-                    <li key={sec.id}>
-                      <a
-                        href={`#${sec.id}`}
-                        className="flex items-center gap-2 text-xs font-bold text-stone-600 transition hover:text-[var(--brand-primary)]"
-                      >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[10px] font-black text-[var(--brand-primary)]">
-                          {(idx + 1).toLocaleString('fa-IR')}
-                        </span>
-                        {sec.heading}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setTocOpen((v) => !v)}
+                  aria-expanded={tocOpen}
+                  className="flex w-full cursor-pointer items-center justify-between bg-pink-50/50 px-5 py-3.5 text-xs font-black text-[#1C1917]"
+                >
+                  <span className="flex items-center gap-2">
+                    <List className="h-4 w-4 text-[var(--brand-primary)]" />
+                    آنچه در این مقاله می‌خوانید
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-500 ring-1 ring-pink-100">
+                      {tocItems.length.toLocaleString('fa-IR')} بخش
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[var(--brand-primary)] transition-transform ${tocOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {tocOpen && (
+                  <ol className="space-y-1.5 px-5 py-4">
+                    {(() => {
+                      let h2Num = 0;
+                      return tocItems.map((sec) => {
+                        if (sec.level === 2) h2Num += 1;
+                        return (
+                          <li key={sec.id} className={sec.level === 3 ? 'pr-5' : ''}>
+                            <a
+                              href={`#${sec.id}`}
+                              onClick={(e) => scrollToHeading(e, sec.id)}
+                              className={`flex items-center gap-2 rounded-lg py-1 transition hover:text-[var(--brand-primary)] ${
+                                sec.level === 3
+                                  ? 'text-[11.5px] font-semibold text-stone-500'
+                                  : 'text-xs font-bold text-stone-700'
+                              }`}
+                            >
+                              {sec.level === 2 ? (
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pink-50 text-[10px] font-black text-[var(--brand-primary)]">
+                                  {h2Num.toLocaleString('fa-IR')}
+                                </span>
+                              ) : (
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-pink-300" />
+                              )}
+                              <span className="leading-6">{sec.heading}</span>
+                            </a>
+                          </li>
+                        );
+                      });
+                    })()}
+                  </ol>
+                )}
+              </nav>
+            )}
 
             {/* Structured Content Sections + In-Article Shop Banner */}
             <div className="space-y-8 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-2xs sm:p-9">
-              {article.contentHtml && (
+              {processedHtml && (
                 <div
                   className={[
                     'article-prose text-[15.5px] leading-[2.05] text-stone-700',
                     '[&_p]:mb-5 [&_p:last-child]:mb-0',
-                    '[&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2.5 [&_h2]:border-r-4 [&_h2]:border-[var(--brand-primary)] [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:font-black [&_h2]:leading-snug [&_h2]:text-[#1C1917] sm:[&_h2]:text-2xl',
-                    '[&_h3]:mt-7 [&_h3]:mb-3 [&_h3]:text-lg [&_h3]:font-black [&_h3]:text-stone-900',
-                    '[&_h4]:mt-5 [&_h4]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-stone-800',
+                    '[&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:scroll-mt-28 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2.5 [&_h2]:border-r-4 [&_h2]:border-[var(--brand-primary)] [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:font-black [&_h2]:leading-snug [&_h2]:text-[#1C1917] sm:[&_h2]:text-2xl',
+                    '[&_h3]:mt-7 [&_h3]:mb-3 [&_h3]:scroll-mt-28 [&_h3]:text-lg [&_h3]:font-black [&_h3]:text-stone-900',
+                    '[&_h4]:mt-5 [&_h4]:mb-2 [&_h4]:scroll-mt-28 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-stone-800',
                     '[&_strong]:font-black [&_strong]:text-stone-900',
                     '[&_a]:font-bold [&_a]:text-[var(--brand-primary)] [&_a]:underline [&_a]:decoration-pink-200 [&_a]:underline-offset-4 hover:[&_a]:decoration-[var(--brand-primary)]',
                     '[&_ul]:my-5 [&_ul]:space-y-2.5 [&_ul]:pr-6 [&_ul]:list-disc [&_ul]:marker:text-[var(--brand-primary)]',
@@ -325,25 +472,7 @@ export function ArticleDetailClient({
                     '[&_td]:border-t [&_td]:border-stone-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-stone-700',
                     '[&_hr]:my-8 [&_hr]:border-stone-200',
                   ].join(' ')}
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(article.contentHtml || '', {
-                      allowedTags: [
-                        'p', 'br', 'hr', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u',
-                        'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'figure', 'figcaption',
-                        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
-                      ],
-                      allowedAttributes: {
-                        a: ['href', 'title', 'target', 'rel'],
-                        img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
-                        th: ['colspan', 'rowspan'],
-                        td: ['colspan', 'rowspan'],
-                      },
-                      allowedSchemes: ['http', 'https', 'mailto'],
-                      transformTags: {
-                        a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }, true),
-                      },
-                    }),
-                  }}
+                  dangerouslySetInnerHTML={{ __html: processedHtml }}
                 />
               )}
 

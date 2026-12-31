@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Ruler, Save, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -25,6 +25,10 @@ import {
   wouldCreateCanonicalLoop,
   type CanonicalProductLite,
 } from '@/lib/product-canonicals';
+import {
+  VariantRangeBuilderModal,
+  type RangeDimension,
+} from '@/components/admin/VariantRangeBuilderModal';
 
 export interface AdminProductEditorData {
   id: string;
@@ -255,6 +259,83 @@ export function ProductEditorModal({
   const [editingAttrIdx, setEditingAttrIdx] = useState<number | null>(null);
   const [variantPickerOpen, setVariantPickerOpen] = useState(true);
   const variantPickerRef = useRef<HTMLDivElement | null>(null);
+  const [localAttributes, setLocalAttributes] = useState<AdminAttributeRow[]>(attributes);
+  const [rangeModalOpen, setRangeModalOpen] = useState(false);
+
+  useEffect(() => {
+    setLocalAttributes(attributes);
+  }, [attributes]);
+
+  const applyRangeToAttributes = async (values: string[], dimension: RangeDimension) => {
+    const targetAttr = localAttributes.find((a) => {
+      const n = `${a.name} ${a.slug}`.toLowerCase();
+      return dimension === 'height'
+        ? n.includes('قد') || n.includes('ghad')
+        : n.includes('سایز') || n.includes('قواره') || n.includes('size');
+    });
+    if (!targetAttr) {
+      toast.error(
+        dimension === 'height'
+          ? 'ویژگی «قدبندی» در سیستم پیدا نشد. ابتدا از منوی ویژگی‌ها و سایز آن را بسازید.'
+          : 'ویژگی «سایز لباس» در سیستم پیدا نشد. ابتدا از منوی ویژگی‌ها و سایز آن را بسازید.',
+      );
+      return;
+    }
+
+    const updatedValues = [...targetAttr.values];
+    const pickedIds: string[] = [];
+    let createdCount = 0;
+
+    for (const label of values) {
+      const cleanLabel = label.trim();
+      const existing = updatedValues.find(
+        (v) => v.label.replace(/\s+/g, ' ').trim() === cleanLabel.replace(/\s+/g, ' ').trim(),
+      );
+      if (existing) {
+        pickedIds.push(existing.id);
+        continue;
+      }
+      try {
+        const res = await fetch(`${apiBase}/admin/attributes/${encodeURIComponent(targetAttr.id)}/values`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            label: cleanLabel,
+            slug: toEnglishSlug(cleanLabel) || `val-${Date.now()}-${createdCount}`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.id) {
+          const newVal = {
+            id: String(data.id),
+            label: String(data.label ?? cleanLabel),
+            slug: String(data.slug ?? ''),
+            hexColor: (data.hex_color ?? data.hexColor ?? null) as string | null,
+          };
+          updatedValues.push(newVal);
+          pickedIds.push(newVal.id);
+          createdCount++;
+        }
+      } catch {
+        // continue with remaining labels
+      }
+    }
+
+    setLocalAttributes((prev) =>
+      prev.map((a) => (a.id === targetAttr.id ? { ...a, values: updatedValues } : a)),
+    );
+    updateDraft('attributeValueIds', Array.from(new Set([...draft.attributeValueIds, ...pickedIds])));
+    setVariantPickerOpen(true);
+    variantPickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast.success(
+      createdCount > 0
+        ? `${pickedIds.length.toLocaleString('fa-IR')} گزینه (${createdCount.toLocaleString('fa-IR')} مقدار جدید) در «${targetAttr.name}» انتخاب شد. حالا دکمه «تولید تنوع‌ها» را بزنید.`
+        : `${pickedIds.length.toLocaleString('fa-IR')} گزینه در «${targetAttr.name}» انتخاب شد. حالا دکمه «تولید تنوع‌ها» را بزنید.`,
+    );
+  };
 
   const usedAttributeValueIds = useMemo(() => {
     const s = new Set<string>();
@@ -267,7 +348,7 @@ export function ProductEditorModal({
   const describeAttributeIds = (ids: string[]): Array<{ attrId: string; attrName: string; valueId: string; label: string }> => {
     const chips: Array<{ attrId: string; attrName: string; valueId: string; label: string }> = [];
     for (const id of ids) {
-      for (const attr of attributes) {
+      for (const attr of localAttributes) {
         const found = attr.values.find((v) => v.id === id);
         if (found) {
           chips.push({ attrId: attr.id, attrName: attr.name, valueId: found.id, label: found.label });
@@ -279,7 +360,7 @@ export function ProductEditorModal({
   };
 
   const setVariantAttributeForDim = (variantIndex: number, attrId: string, nextValueId: string) => {
-    const attr = attributes.find((a) => a.id === attrId);
+    const attr = localAttributes.find((a) => a.id === attrId);
     if (!attr) return;
     const dimValueIds = new Set(attr.values.map((v) => v.id));
     setVariants((current) =>
@@ -394,7 +475,7 @@ export function ProductEditorModal({
   };
 
   const makeVariantCombinations = () => {
-    const groups = attributes
+    const groups = localAttributes
       .map((attribute) => ({
         attribute,
         values: attribute.values.filter((value) => draft.attributeValueIds.includes(value.id)),
@@ -415,14 +496,14 @@ export function ProductEditorModal({
   };
 
   const pendingCombinationsCount = useMemo(() => {
-    const groups = attributes
+    const groups = localAttributes
       .map((attribute) => ({
         values: attribute.values.filter((value) => draft.attributeValueIds.includes(value.id)),
       }))
       .filter((group) => group.values.length);
     if (!groups.length) return 0;
     return groups.reduce((acc, g) => acc * g.values.length, 1);
-  }, [attributes, draft.attributeValueIds]);
+  }, [localAttributes, draft.attributeValueIds]);
 
   const handleGenerateVariants = () => {
     const combos = makeVariantCombinations();
@@ -1277,6 +1358,14 @@ export function ProductEditorModal({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRangeModalOpen(true)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-pink-200 bg-white px-3 text-xs font-bold text-[var(--brand-primary-hover)] transition hover:bg-pink-50"
+                >
+                  <Ruler className="h-3.5 w-3.5" />
+                  تولید بازه (قد / سایز)
+                </button>
                 <input
                   dir="ltr"
                   value={baseParsikSku}
@@ -1443,9 +1532,9 @@ export function ProductEditorModal({
                       </button>
                     </div>
                   </div>
-                  {isEditingAttrs && attributes.length > 0 && (
+                  {isEditingAttrs && localAttributes.length > 0 && (
                     <div className="grid gap-2 rounded-lg border border-stone-200/80 bg-stone-50/80 p-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                      {attributes.map((attr) => {
+                      {localAttributes.map((attr) => {
                         const dimValIds = new Set(attr.values.map((v) => v.id));
                         const currentVal = (variant.attributeValueIds ?? []).find((id) => dimValIds.has(id)) ?? '';
                         return (
@@ -1509,9 +1598,9 @@ export function ProductEditorModal({
               </div>
               {variantPickerOpen && (
               <div className="mt-3">
-                {attributes.length > 0 ? (
+                {localAttributes.length > 0 ? (
                   <div className="grid gap-2.5 md:grid-cols-2">
-                    {attributes.map((attribute) => (
+                    {localAttributes.map((attribute) => (
                       <div key={attribute.id} className="space-y-2 rounded-xl border border-stone-200/80 bg-white p-3">
                         <div className="text-xs font-bold text-stone-700">{attribute.name}</div>
                         <div className="flex flex-wrap gap-1.5">
@@ -1682,6 +1771,15 @@ export function ProductEditorModal({
                 </div>
               </div>
             )}
+            <VariantRangeBuilderModal
+              open={rangeModalOpen}
+              productTitle={draft.title}
+              title={`تولید بازه قد / سایز برای «${draft.title || 'محصول'}»`}
+              sharedSkuNote
+              applyLabel="افزودن و انتخاب در ویژگی‌ها"
+              onClose={() => setRangeModalOpen(false)}
+              onApply={applyRangeToAttributes}
+            />
           </section>
         )}
 

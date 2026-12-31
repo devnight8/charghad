@@ -13,6 +13,7 @@ import {
   Loader2,
   RefreshCw,
   RotateCcw,
+  Ruler,
   Search,
   Sparkles,
   Star,
@@ -34,6 +35,10 @@ import {
   type ExcelGroupedProduct,
   type ImageFolderEntry,
 } from '@/lib/excel-product-parser';
+import {
+  VariantRangeBuilderModal,
+  type RangeDimension,
+} from '@/components/admin/VariantRangeBuilderModal';
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -209,6 +214,16 @@ export function AdminParsikExcelWizard({
   // Import execution state
   const [importing, setImporting] = useState(false);
   const [reportRows, setReportRows] = useState<ImportReportRow[]>(init?.reportRows ?? []);
+  const [rangeModal, setRangeModal] = useState<{
+    mode: 'row' | 'product';
+    groupKey: string;
+    rowKey?: string;
+    productTitle: string;
+    initialDimension?: RangeDimension;
+    initialFrom?: number;
+    initialTo?: number;
+    initialStep?: number;
+  } | null>(null);
 
   const folderInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -563,6 +578,58 @@ export function AdminParsikExcelWizard({
       }),
     );
     toast.success(`این ردیف به ${targetSizes.length.toLocaleString('fa-IR')} سایز مجزا تفکیک شد (${targetSizes[0]} تا ${targetSizes[targetSizes.length - 1]}).`);
+  };
+
+  const applyRangeToWizard = (values: string[], dimension: RangeDimension) => {
+    if (!rangeModal || values.length === 0) return;
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.groupKey !== rangeModal.groupKey) return p;
+        if (rangeModal.mode === 'row' && rangeModal.rowKey) {
+          const idx = p.variants.findIndex((v) => v.rowKey === rangeModal.rowKey);
+          if (idx < 0) return p;
+          const src = p.variants[idx];
+          const baseSku = extractBaseSku(src.selectedSku) || src.selectedSku.trim();
+          const expanded = values.map((val, i) => ({
+            ...src,
+            rowKey: `${src.rowKey}-rng-${i}-${Date.now()}`,
+            height: dimension === 'height' ? val : src.height,
+            clothingSize: dimension === 'size' ? val : src.clothingSize,
+            rawClothingSize: dimension === 'size' ? undefined : src.rawClothingSize,
+            selectedSku: baseSku,
+            warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
+          }));
+          return {
+            ...p,
+            type: 'VARIABLE',
+            variants: [...p.variants.slice(0, idx), ...expanded, ...p.variants.slice(idx + 1)],
+          };
+        }
+
+        // mode === 'product': cross-multiply existing rows by the selected heights/sizes
+        const stamp = Date.now();
+        const nextVariants = p.variants.flatMap((src, sIdx) => {
+          const baseSku = extractBaseSku(src.selectedSku) || src.selectedSku.trim();
+          return values.map((val, vIdx) => ({
+            ...src,
+            rowKey: `${src.rowKey}-mx-${sIdx}-${vIdx}-${stamp}`,
+            height: dimension === 'height' ? val : src.height,
+            clothingSize: dimension === 'size' ? val : src.clothingSize,
+            rawClothingSize: dimension === 'size' ? undefined : src.rawClothingSize,
+            selectedSku: baseSku,
+            warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
+          }));
+        });
+        return {
+          ...p,
+          type: 'VARIABLE',
+          variants: nextVariants,
+        };
+      }),
+    );
+    toast.success(
+      `${values.length.toLocaleString('fa-IR')} گزینه ${dimension === 'height' ? 'قدبندی' : 'سایز لباس'} با موفقیت اعمال شد.`,
+    );
   };
 
   const applyCandidateToRow = (
@@ -1319,10 +1386,26 @@ export function AdminParsikExcelWizard({
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-bold text-stone-500">
-                      {product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length.toLocaleString('fa-IR')} /{' '}
-                      {product.variants.length.toLocaleString('fa-IR')} متصل
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRangeModal({
+                            mode: 'product',
+                            groupKey: product.groupKey,
+                            productTitle: product.originalTitle,
+                          })
+                        }
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-pink-200 bg-white px-2.5 text-[10px] font-bold text-[var(--brand-primary-hover)] transition hover:bg-pink-50"
+                      >
+                        <Ruler className="h-3 w-3" />
+                        + تولید بازه قد / سایز
+                      </button>
+                      <span className="text-[11px] font-bold text-stone-500">
+                        {product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length.toLocaleString('fa-IR')} /{' '}
+                        {product.variants.length.toLocaleString('fa-IR')} متصل
+                      </span>
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[780px] text-right text-xs">
@@ -1394,14 +1477,48 @@ export function AdminParsikExcelWizard({
                                   const rawSrc = v.rawClothingSize || v.clothingSize || '';
                                   const rangeOpts = expandClothingSizeOptions(rawSrc);
                                   if (rangeOpts.length < 2) return null;
+                                  const normDigits = rawSrc.replace(/[۰-۹٠-٩]/g, (ch) => {
+                                    const fi = '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);
+                                    if (fi >= 0) return String(fi);
+                                    const ai = '٠١٢٣٤٥٦٧٨٩'.indexOf(ch);
+                                    return ai >= 0 ? String(ai) : ch;
+                                  });
+                                  const rm = normDigits.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
+                                  const isPacked = /سایز\s*1.*سایز\s*2/i.test(normDigits);
+                                  if (isPacked) {
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => expandRowIntoSizes(product.groupKey, v.rowKey, rangeOpts)}
+                                        className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-pink-50 px-1.5 py-0.5 text-[9px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200 transition hover:bg-[var(--brand-primary)] hover:text-white"
+                                      >
+                                        تفکیک به {rangeOpts.length.toLocaleString('fa-IR')} سایز ({rangeOpts[0].replace('سایز ', '')}..{rangeOpts[rangeOpts.length - 1].replace('سایز ', '')})
+                                      </button>
+                                    );
+                                  }
+                                  const initFrom = rm ? Number(rm[1]) : 38;
+                                  const initTo = rm ? Number(rm[2]) : 48;
+                                  const initStep = initFrom % 2 === 0 && initTo % 2 === 0 ? 2 : 1;
                                   return (
                                     <button
                                       type="button"
-                                      onClick={() => expandRowIntoSizes(product.groupKey, v.rowKey, rangeOpts)}
-                                      title={`تفکیک «${rawSrc}» به ${rangeOpts.join('، ')} (با اتصال به همین کد پارسیک)`}
+                                      onClick={() =>
+                                        setRangeModal({
+                                          mode: 'row',
+                                          groupKey: product.groupKey,
+                                          rowKey: v.rowKey,
+                                          productTitle: product.originalTitle,
+                                          initialDimension: 'size',
+                                          initialFrom: initFrom,
+                                          initialTo: initTo,
+                                          initialStep: initStep,
+                                        })
+                                      }
+                                      title={`پیش‌نمایش و تفکیک «${rawSrc}» به سایزهای مجزا`}
                                       className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-pink-50 px-1.5 py-0.5 text-[9px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200 transition hover:bg-[var(--brand-primary)] hover:text-white"
                                     >
-                                      تفکیک به {rangeOpts.length.toLocaleString('fa-IR')} سایز ({rangeOpts[0].replace('سایز ', '')}..{rangeOpts[rangeOpts.length - 1].replace('سایز ', '')})
+                                      <Ruler className="h-2.5 w-2.5" />
+                                      تفکیک با پیش‌نمایش ({rangeOpts.length.toLocaleString('fa-IR')} سایز)
                                     </button>
                                   );
                                 })()}
@@ -1687,6 +1804,23 @@ export function AdminParsikExcelWizard({
           </div>
         </div>
       )}
+      <VariantRangeBuilderModal
+        open={Boolean(rangeModal)}
+        productTitle={rangeModal?.productTitle || ''}
+        title={
+          rangeModal?.mode === 'product'
+            ? `تولید بازه قد/سایز برای «${rangeModal.productTitle}»`
+            : 'تفکیک بازه با پیش‌نمایش و گام دلخواه'
+        }
+        initialDimension={rangeModal?.initialDimension}
+        initialFrom={rangeModal?.initialFrom}
+        initialTo={rangeModal?.initialTo}
+        initialStep={rangeModal?.initialStep}
+        allowDimensionSwitch={rangeModal?.mode !== 'row'}
+        sharedSkuNote
+        onClose={() => setRangeModal(null)}
+        onApply={applyRangeToWizard}
+      />
     </div>
   );
 }

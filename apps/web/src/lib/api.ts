@@ -16,7 +16,7 @@ interface ApiProductRaw {
   videoUrl?: string | null;
   shortDescription?: string | null;
   description?: string | null;
-  specs?: { label?: string | null; key?: string | null; value?: string | null }[] | null;
+  specs?: { label?: string | null; key?: string | null; value?: string | null }[] | Record<string, unknown> | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
   basePrice: number;
@@ -81,15 +81,25 @@ function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     imageAlts: Object.fromEntries((raw.images ?? []).filter((image) => image.alt?.trim()).map((image) => [image.url, image.alt!])),
     shortDescription: raw.shortDescription || fallbackMatch?.shortDescription,
     description: raw.description || fallbackMatch?.description,
-    specs: Array.isArray(raw.specs)
-      ? raw.specs
+    specs: (() => {
+      if (Array.isArray(raw.specs)) {
+        return raw.specs
           .filter((spec): spec is { label?: string | null; key?: string | null; value?: string | null } => Boolean(spec && typeof spec === 'object'))
           .map((spec) => ({
             label: typeof spec.label === 'string' ? spec.label : typeof spec.key === 'string' ? spec.key : '',
             value: spec.value != null ? String(spec.value) : '',
           }))
-          .filter((spec) => spec.label && spec.value)
-      : fallbackMatch?.specs,
+          .filter((spec) => spec.label && spec.value);
+      }
+      if (raw.specs && typeof raw.specs === 'object') {
+        const mapped = Object.entries(raw.specs as Record<string, unknown>)
+          .filter(([k, v]) => k && !k.startsWith('__') && v != null && (typeof v === 'string' || typeof v === 'number'))
+          .map(([k, v]) => ({ label: k.trim(), value: String(v).trim() }))
+          .filter((spec) => spec.label && spec.value);
+        if (mapped.length > 0) return mapped;
+      }
+      return fallbackMatch?.specs;
+    })(),
     seoTitle: raw.seoTitle || fallbackMatch?.seoTitle,
     seoDescription: raw.seoDescription || fallbackMatch?.seoDescription,
     basePrice: raw.basePrice,

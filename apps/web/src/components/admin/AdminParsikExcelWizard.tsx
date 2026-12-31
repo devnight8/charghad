@@ -649,7 +649,9 @@ export function AdminParsikExcelWizard({
           fabric: product.fabric || undefined,
           shortDescription: product.shortDescription || undefined,
           description: product.description || undefined,
-          specs: product.specs,
+          specs: Object.entries(product.specs)
+            .map(([label, value]) => ({ label: label.trim(), value: String(value ?? '').trim() }))
+            .filter((s) => s.label && s.value),
           images: uploadedImages,
           syncNow: true,
           variants: uniqueVariants.map((v) => {

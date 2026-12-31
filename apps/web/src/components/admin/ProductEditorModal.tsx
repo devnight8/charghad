@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Columns2, GitBranch, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -13,6 +13,12 @@ import { ProductTagPicker } from './ProductTagPicker';
 import { MediaLibrary, MediaUploadButton, mediaUrl } from './MediaLibrary';
 import { productImageUrls } from '@/lib/product-images';
 import { toEnglishSlug } from '@/lib/persian-slug';
+import { readSpreadsheetFile } from '@/lib/xlsx-reader';
+import {
+  normalizePersianForMatch,
+  parseExcelProducts,
+  type ExcelGroupedProduct,
+} from '@/lib/excel-product-parser';
 import {
   resolveCanonicalSettings,
   resolveProductCanonical,
@@ -28,7 +34,7 @@ export interface AdminProductEditorData {
   accountingCode?: string | null;
   shortDescription?: string | null;
   description?: string | null;
-  specs?: Array<{ label?: string | null; key?: string | null; value?: string | null }> | null;
+  specs?: Array<{ label?: string | null; key?: string | null; value?: string | null }> | Record<string, unknown> | null;
   productType: 'SIMPLE' | 'VARIABLE';
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   basePrice: number;
@@ -173,14 +179,23 @@ function getDraft(product: AdminProductEditorData | null): ProductDraft {
       ? product.tags.map((item) => item?.id).filter((id): id is string => Boolean(id))
       : [],
     attributeValueIds: [],
-    specs: Array.isArray(product.specs)
-      ? product.specs
+    specs: (() => {
+      if (Array.isArray(product.specs)) {
+        return product.specs
           .filter((spec): spec is { label?: string | null; key?: string | null; value?: string | null } => Boolean(spec && typeof spec === 'object'))
           .map((spec) => ({
             label: typeof spec.label === 'string' ? spec.label : typeof spec.key === 'string' ? spec.key : '',
             value: spec.value != null ? String(spec.value) : '',
-          }))
-      : [],
+          }));
+      }
+      if (product.specs && typeof product.specs === 'object') {
+        return Object.entries(product.specs as Record<string, unknown>)
+          .filter(([k, v]) => k && !k.startsWith('__') && v != null && (typeof v === 'string' || typeof v === 'number'))
+          .map(([k, v]) => ({ label: k.trim(), value: String(v).trim() }))
+          .filter((spec) => spec.label && spec.value);
+      }
+      return [];
+    })(),
   };
 }
 
@@ -236,6 +251,12 @@ export function ProductEditorModal({
   );
   const [selectedSetSlugs, setSelectedSetSlugs] = useState<string[]>(initialSetSlugs);
   const [setSearch, setSetSearch] = useState('');
+  const excelInputRef = useRef<HTMLInputElement | null>(null);
+  const [excelProducts, setExcelProducts] = useState<ExcelGroupedProduct[]>([]);
+  const [excelPickedKey, setExcelPickedKey] = useState('');
+  const [excelReplaceSpecs, setExcelReplaceSpecs] = useState(false);
+  const [excelFillDesc, setExcelFillDesc] = useState(true);
+  const [excelParsing, setExcelParsing] = useState(false);
   const initialCanonicalSettings = useMemo(
     () => resolveCanonicalSettings(seoSettings?.canonical),
     [seoSettings?.canonical],
@@ -851,6 +872,63 @@ export function ProductEditorModal({
                     <Sparkles className="h-3.5 w-3.5" /> استخراج جدول از توضیحات
                   </button>
                 )}
+                <input
+                  ref={excelInputRef}
+                  type="file"
+                  accept=".xlsx,.csv"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setExcelParsing(true);
+                    try {
+                      const sheet = await readSpreadsheetFile(file, 0);
+                      const parsed = parseExcelProducts(sheet.rows);
+                      if (!parsed.products.length) {
+                        toast.error('هیچ محصولی در فایل اکسل یافت نشد.');
+                        return;
+                      }
+                      const targetNorm = normalizePersianForMatch(draft.title || '');
+                      const targetTokens = targetNorm.split(' ').filter((t) => t.length >= 2);
+                      let best = parsed.products[0];
+                      let bestScore = -1;
+                      for (const ep of parsed.products) {
+                        const epNorm = normalizePersianForMatch(ep.originalTitle);
+                        let score = 0;
+                        if (targetNorm && epNorm === targetNorm) score = 100;
+                        else if (targetNorm && (epNorm.includes(targetNorm) || targetNorm.includes(epNorm))) score = 70;
+                        else if (targetTokens.length) {
+                          const hits = targetTokens.filter((tok) => epNorm.includes(tok)).length;
+                          score = (hits / targetTokens.length) * 60;
+                        }
+                        if (score > bestScore) {
+                          bestScore = score;
+                          best = ep;
+                        }
+                      }
+                      setExcelProducts(parsed.products);
+                      setExcelPickedKey(best.groupKey);
+                      toast.success(
+                        `${parsed.products.length.toLocaleString('fa-IR')} محصول از اکسل خوانده شد. لطفاً ردیف مورد نظر را تایید و اعمال کنید.`,
+                      );
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'خطا در خواندن فایل اکسل.');
+                    } finally {
+                      setExcelParsing(false);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={excelParsing}
+                  onClick={() => excelInputRef.current?.click()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:opacity-50"
+                  title="وارد کردن مشخصات فنی (و در صورت خالی‌بودن، توضیحات) از فایل اکسل"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  {excelParsing ? 'در حال خواندن…' : 'وارد کردن از اکسل'}
+                </button>
                 <button
                   type="button"
                   onClick={() => updateDraft('specs', [...draft.specs, { label: '', value: '' }])}
@@ -860,6 +938,114 @@ export function ProductEditorModal({
                 </button>
               </div>
             </div>
+
+            {excelProducts.length > 0 && (() => {
+              const picked = excelProducts.find((ep) => ep.groupKey === excelPickedKey) ?? excelProducts[0];
+              const pickedSpecs = Object.entries(picked.specs)
+                .map(([label, value]) => ({ label: label.trim(), value: String(value ?? '').trim() }))
+                .filter((s) => s.label && s.value);
+              return (
+                <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-emerald-900">
+                      انتخاب محصول از فایل اکسل ({excelProducts.length.toLocaleString('fa-IR')} مورد):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExcelProducts([]);
+                        setExcelPickedKey('');
+                      }}
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-emerald-800 hover:bg-emerald-100"
+                      aria-label="بستن پنل اکسل"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <select
+                      value={picked.groupKey}
+                      onChange={(e) => setExcelPickedKey(e.target.value)}
+                      className="h-9 flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-bold text-stone-800 outline-none focus:border-emerald-500"
+                    >
+                      {excelProducts.map((ep) => (
+                        <option key={ep.groupKey} value={ep.groupKey}>
+                          {ep.title} {ep.fabric ? `— ${ep.fabric}` : ''} ({Object.keys(ep.specs).length.toLocaleString('fa-IR')} ویژگی)
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existingClean = draft.specs.filter((s) => (s.label ?? '').trim() || (s.value ?? '').trim());
+                        let nextSpecs: Array<{ label: string; value: string }>;
+                        if (excelReplaceSpecs) {
+                          nextSpecs = pickedSpecs;
+                        } else {
+                          const merged = existingClean.map((s) => ({ ...s }));
+                          const existingMap = new Map(merged.map((s) => [(s.label ?? '').trim(), s]));
+                          for (const item of pickedSpecs) {
+                            const found = existingMap.get(item.label);
+                            if (found) {
+                              found.value = item.value;
+                            } else {
+                              merged.push({ ...item });
+                            }
+                          }
+                          nextSpecs = merged;
+                        }
+                        updateDraft('specs', nextSpecs);
+                        if (excelFillDesc) {
+                          if (!draft.shortDescription.trim() && picked.shortDescription.trim()) {
+                            updateDraft('shortDescription', picked.shortDescription.trim());
+                          }
+                          if (!draft.description.trim() && picked.description.trim()) {
+                            updateDraft('description', picked.description.trim());
+                          }
+                        }
+                        toast.success(
+                          `${pickedSpecs.length.toLocaleString('fa-IR')} ویژگی از «${picked.title}» وارد شد. فراموش نکنید دکمه ذخیره محصول را بزنید.`,
+                        );
+                        setExcelProducts([]);
+                        setExcelPickedKey('');
+                      }}
+                      className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-700"
+                    >
+                      اعمال مشخصات ({pickedSpecs.length.toLocaleString('fa-IR')})
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold text-emerald-900">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={excelReplaceSpecs}
+                        onChange={(e) => setExcelReplaceSpecs(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-emerald-600"
+                      />
+                      جایگزینی کامل ویژگی‌های فعلی
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={excelFillDesc}
+                        onChange={(e) => setExcelFillDesc(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-emerald-600"
+                      />
+                      پر کردن توضیح کوتاه و تکمیلی (فقط اگر خالی است)
+                    </label>
+                  </div>
+                  {pickedSpecs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
+                      {pickedSpecs.map((s) => (
+                        <span key={s.label} className="rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-stone-700">
+                          <b>{s.label}:</b> {s.value}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-bold text-stone-400">قالب آماده:</span>

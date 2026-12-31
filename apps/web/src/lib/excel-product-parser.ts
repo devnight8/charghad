@@ -60,10 +60,11 @@ export interface AutoSplitRules {
   expandFreeSize: boolean;
   expandPackedSizes: boolean;
   expandHeightRanges: boolean;
-  expandMultiHeightFreeSize: boolean;
-  garmentSizeStep: 1 | 2;
-  chadorHeightStep: 5 | 10;
-  abayaHeightStep: 5 | 10;
+  expandMultiHeightFreeSize: boolean; // allow expanding free-size when product already has 2+ heights (e.g. آسنات 3×7=21)
+  expandNumberedSizes: boolean; // expand "سایز ۱: ۳۸ تا ۴۲" into 38/40/42 instead of keeping "سایز ۱"
+  garmentSizeStep: 1 | 2; // default 2 (۳۸, ۴۰, ۴۲...)
+  chadorHeightStep: 5 | 10; // default 5 (۱۴۵, ۱۵۰, ۱۵۵...)
+  abayaHeightStep: 5 | 10; // default 10 (۱۳۰, ۱۴۰, ۱۵۰)
 }
 
 export const DEFAULT_AUTO_SPLIT_RULES: AutoSplitRules = {
@@ -71,7 +72,8 @@ export const DEFAULT_AUTO_SPLIT_RULES: AutoSplitRules = {
   expandFreeSize: true,
   expandPackedSizes: true,
   expandHeightRanges: true,
-  expandMultiHeightFreeSize: false,
+  expandMultiHeightFreeSize: true,
+  expandNumberedSizes: false,
   garmentSizeStep: 2,
   chadorHeightStep: 5,
   abayaHeightStep: 10,
@@ -256,7 +258,7 @@ export function applyAutoSplitToProduct(
       const normRaw = normalizeDigits(rawSize);
       const isRangeOnly = /\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/.test(normRaw);
       const isAlreadyNumberedSize = /^سایز\s*\d+\s*$/.test(normalizeDigits(v.clothingSize.trim()));
-      if (isRangeOnly && !isAlreadyNumberedSize) {
+      if (isRangeOnly && (!isAlreadyNumberedSize || rules.expandNumberedSizes)) {
         const m = normRaw.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
         const start = m ? Number(m[1]) : 0;
         const end = m ? Number(m[2]) : 0;

@@ -71,7 +71,8 @@ function loadAutoSplitRules(): AutoSplitRules {
       expandFreeSize: parsed.expandFreeSize !== false,
       expandPackedSizes: parsed.expandPackedSizes !== false,
       expandHeightRanges: parsed.expandHeightRanges !== false,
-      expandMultiHeightFreeSize: Boolean(parsed.expandMultiHeightFreeSize),
+      expandMultiHeightFreeSize: parsed.expandMultiHeightFreeSize !== false,
+      expandNumberedSizes: Boolean(parsed.expandNumberedSizes),
       garmentSizeStep: parsed.garmentSizeStep === 1 ? 1 : 2,
       chadorHeightStep: parsed.chadorHeightStep === 10 ? 10 : 5,
       abayaHeightStep: parsed.abayaHeightStep === 5 ? 5 : 10,
@@ -1512,6 +1513,15 @@ export function AdminParsikExcelWizard({
                   />
                   تفکیک فری‌سایز روی چندقدی‌ها (مثل آسنات)
                 </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 font-bold text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={autoRules.expandNumberedSizes}
+                    onChange={(e) => updateAutoRules({ expandNumberedSizes: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                  />
+                  تفکیک سایز ۱/۲/۳ به اعداد ۳۸..۵۰
+                </label>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-stone-700">
                 <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5">
@@ -1703,6 +1713,11 @@ export function AdminParsikExcelWizard({
                                     const ai = '٠١٢٣٤٥٦٧٨٩'.indexOf(ch);
                                     return ai >= 0 ? String(ai) : ch;
                                   });
+                                  const isNumberedShortLabel = /^سایز\s*[1-9]\s*$/.test(
+                                    (v.clothingSize || '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim(),
+                                  );
+                                  // Keep "سایز ۱/۲/۳" rows clean unless the user explicitly enabled expandNumberedSizes
+                                  if (isNumberedShortLabel && !autoRules.expandNumberedSizes) return null;
                                   const rm = normDigits.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
                                   const isPacked = /سایز\s*1.*سایز\s*2/i.test(normDigits);
                                   if (isPacked) {

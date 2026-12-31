@@ -580,6 +580,54 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
         </div>
       </section>
 
+      {/* 5.4 Product Variant Stock Display Mode */}
+      <section className={uxSubTab === 'product' ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
+        <div className="mb-4">
+          <h3 className="text-sm font-black text-stone-900">حالت نمایش موجودی روی سایز و قد در صفحه محصول</h3>
+          <p className="mt-0.5 text-xs text-stone-500">
+            برای جلوگیری از شلوغی و تکرار عدد موجودی روی دکمه‌ها، یکی از دو حالت استاندارد زیر را انتخاب کنید. کد پارسیک و موجودی دقیق انبار همچنان برای مدیر واردشده به‌صورت محرمانه زیر انتخابگر نمایش داده می‌شود.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {([
+            {
+              id: 'grouped' as const,
+              title: 'گروه‌بندی مزونی (پیش‌فرض)',
+              desc: 'دکمه‌های قد و سایز خلوت و بدون عدد تکراری هستند؛ در محصولات دارای سایز ۱/۲/۳ هر گروه در یک ردیف با یک برچسب موجودی تمیز نمایش داده می‌شود (مثلاً: سایز ۱: [۳۸] [۴۰] [۴۲] — تنها ۱ عدد).',
+            },
+            {
+              id: 'minimal' as const,
+              title: 'مینیمال (سبک دیجی‌کالا / زارا)',
+              desc: 'هیچ عدد موجودی روی دکمه‌ها یا کنار گروه‌ها نمایش داده نمی‌شود (فقط ناموجودها خط‌خورده می‌شوند) و وضعیت موجودی تنها در یک نوار واحد زیر دکمه‌ها نشان داده می‌شود.',
+            },
+          ]).map((opt) => {
+            const active = form.variantStockDisplayMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, variantStockDisplayMode: opt.id }))}
+                className={`flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 text-right transition ${
+                  active
+                    ? 'border-[var(--brand-primary)] bg-pink-50/40 ring-2 ring-pink-500/15'
+                    : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-stone-900">{opt.title}</span>
+                  {active && (
+                    <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] leading-relaxed text-stone-500">{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 5.5 Print Sender, Address Validation, Magazine Shoppable Cards & SEO Targets */}
       <section className={uxSubTab === 'product' ? 'grid grid-cols-1 gap-6 lg:grid-cols-2' : 'hidden'}>
         <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">

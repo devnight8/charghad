@@ -746,14 +746,48 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     const effectiveRecommended = heightReset
                       ? customRecommendedSize
                       : (customRecommendedSize || user?.recommendedSize);
+                    // Detect when every size in the currently selected parent group shares
+                    // a single Parsik base SKU (e.g. فری‌سایز ۳۸..۵۰ on آسنات مشکی قد ۱۳۰ -> 23318).
+                    const leafScopeVariants =
+                      isLeafDim && earlierDims.length > 0
+                        ? product.variants.filter((v) =>
+                            earlierDims.every((ed) => {
+                              const picked = selectedVariant?.attributes.find(
+                                (a) => (a.attributeSlug || a.attributeName) === ed.key,
+                              )?.label;
+                              if (!picked) return true;
+                              return v.attributes.some(
+                                (a) => (a.attributeSlug || a.attributeName) === ed.key && a.label === picked,
+                              );
+                            }),
+                          )
+                        : [];
+                    const leafBaseSkus = new Set(
+                      leafScopeVariants
+                        .map((v) => extractBaseParsikSku(v.sku))
+                        .filter(Boolean),
+                    );
+                    const leafSharesSingleBaseSku =
+                      isLeafDim &&
+                      earlierDims.length > 0 &&
+                      leafScopeVariants.length >= 2 &&
+                      leafBaseSkus.size === 1;
+                    const leafSharedStock = leafSharesSingleBaseSku
+                      ? sumUniqueVariantStock(leafScopeVariants)
+                      : 0;
 
                     return (
                       <div key={dim.key} className="space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-bold text-ink-heading">
                             {dim.name}:{' '}
                             <span className="font-semibold text-brand">{currentDimVal || '—'}</span>
                           </span>
+                          {leafSharesSingleBaseSku && leafSharedStock > 0 && (
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                              موجودی مشترک این قد: {leafSharedStock.toLocaleString('fa-IR')} عدد
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {dim.values.map((val) => {
@@ -806,11 +840,13 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                             const displayStock = isLeafDim
                               ? (exactCombo ? exactCombo.stock : 0)
                               : sumUniqueVariantStock(parentGroupPool);
-                            const showStockBadge = isLeafDim ? comboExists : parentGroupPool.length > 0;
                             const anyInStock = parentGroupPool.some((v) => v.stock > 0);
                             const outOfStock = isLeafDim
                               ? (comboExists ? displayStock <= 0 : !anyInStock)
                               : displayStock <= 0;
+                            const showStockBadge = isLeafDim
+                              ? (comboExists && (!leafSharesSingleBaseSku || outOfStock))
+                              : parentGroupPool.length > 0;
                             const unavailableCombo = isLeafDim && !comboExists && anyWithVal.length > 0;
                             const isRecommended =
                               Boolean(effectiveRecommended) &&

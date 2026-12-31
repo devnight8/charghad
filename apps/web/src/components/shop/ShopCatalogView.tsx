@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Tag as TagIcon,
   X,
 } from 'lucide-react';
 import { ChadorComparisonModal } from './ChadorComparisonModal';
@@ -38,14 +39,32 @@ interface DynamicFilterGroup {
   options: DynamicFilterOption[];
 }
 
+export interface ShopTagHeader {
+  name: string;
+  slug: string;
+  imageUrl?: string | null;
+  seoH1?: string | null;
+  seoDescription?: string | null;
+}
+
+export interface ShopRelatedTag {
+  name: string;
+  slug: string;
+  productCount?: number;
+}
+
 export function ShopCatalogView({
   category,
+  tag,
+  relatedTags = [],
   initialProducts,
   initialSearch = '',
   initialSpecialOffer = false,
   initialLength = '',
 }: {
   category?: StoreCategory;
+  tag?: ShopTagHeader;
+  relatedTags?: ShopRelatedTag[];
   initialProducts: StoreProduct[] | null;
   initialSearch?: string;
   initialSpecialOffer?: boolean;
@@ -205,7 +224,7 @@ export function ShopCatalogView({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -216,6 +235,7 @@ export function ShopCatalogView({
     const timeout = window.setTimeout(async () => {
       const query = {
         category: category?.slug,
+        tag: tag?.slug,
         search: initialSearch,
         specialOffer: onlySpecial,
         length: selectedLength,
@@ -224,7 +244,7 @@ export function ShopCatalogView({
         sort,
         limit: 48,
       };
-      const filtered = category
+      const filtered = category || tag
         ? await fetchCatalogProducts(query, AbortSignal.timeout?.(12000))
         : await fetchLiveProducts(query);
       if (cancelled) return;
@@ -240,7 +260,7 @@ export function ShopCatalogView({
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [category?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort, retry]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort, retry]);
 
   const products = useMemo(() => {
     let list = [...catalogProducts];
@@ -299,8 +319,8 @@ export function ShopCatalogView({
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
     return list.filter((product) => !available || product.totalStock > 0);
-  }, [available, selectedAttrs, catalogProducts, category?.slug, initialSearch, maxPrice, onlySpecial, sort]);
-  const emptyCategory = category && catalogProducts.length === 0 && !initialSearch && !onlySpecial
+  }, [available, selectedAttrs, catalogProducts, category?.slug, tag?.slug, initialSearch, maxPrice, onlySpecial, sort]);
+  const emptyCategory = (category || tag) && catalogProducts.length === 0 && !initialSearch && !onlySpecial
     && !selectedLength && !selectedDimension && maxPrice === 100000000;
   const totalPages = Math.max(1, Math.ceil(products.length / productsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -334,18 +354,48 @@ export function ShopCatalogView({
             <span className="font-semibold text-ink-heading">{category.name}</span>
           </>
         )}
+        {!category && tag && (
+          <>
+            <span>/</span>
+            <span className="font-semibold text-ink-heading">{tag.name}</span>
+          </>
+        )}
       </nav>
 
-      {/* Page Header & Subcategories Strip */}
+      {/* Page Header & Subcategories / Related Tags Strip */}
       <div className="mb-5 rounded-2xl bg-surface p-4 sm:mb-6 sm:p-6">
         <div className="flex items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-extrabold text-ink-heading sm:text-2xl">
-              {category ? (category.seoH1?.trim() || category.name) : initialSearch ? `نتایج جستجو برای «${initialSearch}»` : 'فروشگاه حجاب‌سرای چارقد'}
-            </h1>
-            {category?.badgeText && (
-              <p className="mt-0.5 text-xs font-medium text-brand">{category.badgeText}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            {tag && (
+              tag.imageUrl ? (
+                <img
+                  src={tag.imageUrl}
+                  alt={tag.name}
+                  className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-1 ring-stone-200"
+                />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-brand ring-1 ring-pink-100">
+                  <TagIcon className="h-5 w-5" />
+                </span>
+              )
             )}
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold text-ink-heading sm:text-2xl">
+                {category
+                  ? (category.seoH1?.trim() || category.name)
+                  : tag
+                    ? (tag.seoH1?.trim() || tag.name)
+                    : initialSearch
+                      ? `نتایج جستجو برای «${initialSearch}»`
+                      : 'فروشگاه حجاب‌سرای چارقد'}
+              </h1>
+              {category?.badgeText && (
+                <p className="mt-0.5 text-xs font-medium text-brand">{category.badgeText}</p>
+              )}
+              {!category && tag?.seoDescription && (
+                <p className="mt-1 line-clamp-2 max-w-2xl text-xs leading-5 text-stone-600">{tag.seoDescription}</p>
+              )}
+            </div>
           </div>
           {ux.showModelComparison && (
             <button
@@ -359,7 +409,7 @@ export function ShopCatalogView({
           )}
         </div>
 
-        {(category ? (category.children ?? []).length > 0 : true) && (
+        {!tag && (category ? (category.children ?? []).length > 0 : true) && (
           <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {(category ? category.children ?? [] : FALLBACK_CATEGORIES.slice(0, 7)).map(
               (sub) => (
@@ -372,6 +422,21 @@ export function ShopCatalogView({
                 </Link>
               ),
             )}
+          </div>
+        )}
+
+        {tag && relatedTags.length > 0 && (
+          <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="shrink-0 text-[11px] font-bold text-stone-500">برچسب‌های مرتبط:</span>
+            {relatedTags.map((rt) => (
+              <Link
+                key={rt.slug}
+                href={`/tag/${encodeURIComponent(rt.slug)}`}
+                className="shrink-0 whitespace-nowrap rounded-pill border border-line bg-white px-3 py-1 text-xs font-semibold text-ink-title transition hover:border-brand hover:bg-brand hover:text-white"
+              >
+                {rt.name}
+              </Link>
+            ))}
           </div>
         )}
       </div>

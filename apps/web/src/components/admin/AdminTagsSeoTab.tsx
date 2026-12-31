@@ -80,13 +80,17 @@ const EMPTY_DRAFT: TagDraft = {
 export function AdminTagsSeoTab({
   apiBase,
   token,
+  onCountChange,
 }: {
   apiBase: string;
   token: string;
+  onCountChange?: (count: number) => void;
 }) {
   const [tags, setTags] = useState<AdminTagRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'index' | 'noindex' | 'empty' | 'incomplete'>('all');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<TagDraft | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -95,6 +99,7 @@ export function AdminTagsSeoTab({
       const cached = await readAdminCacheSection<AdminTagRow[]>('tags');
       if (Array.isArray(cached)) {
         setTags(cached);
+        onCountChange?.(cached.length);
         setLoading(false);
       }
     }
@@ -110,6 +115,7 @@ export function AdminTagsSeoTab({
       const data = await res.json();
       if (Array.isArray(data)) {
         setTags(data);
+        onCountChange?.(data.length);
         void writeAdminCacheSection('tags', data);
       }
     } catch (err) {
@@ -226,7 +232,51 @@ export function AdminTagsSeoTab({
     }
   };
 
+  const handleToggleNoIndex = async (t: AdminTagRow) => {
+    const nextNoIndex = !t.seoNoIndex;
+    if (!nextNoIndex && t.productCount < 2) {
+      const ok = window.confirm(
+        `برچسب «${t.name}» تنها ${t.productCount.toLocaleString('fa-IR')} محصول دارد. ایندکس‌کردن صفحات کم‌محتوا ممکن است به سئو آسیب بزند. همچنان ایندکس شود؟`,
+      );
+      if (!ok) return;
+    }
+    setTogglingId(t.id);
+    try {
+      const res = await fetch(`${apiBase}/admin/tags/${t.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ seoNoIndex: nextNoIndex }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || 'تغییر وضعیت سئو انجام نشد.');
+      }
+      setTags((prev) => {
+        const updated = prev.map((row) => (row.id === t.id ? { ...row, seoNoIndex: nextNoIndex } : row));
+        void writeAdminCacheSection('tags', updated);
+        return updated;
+      });
+      toast.success(nextNoIndex ? `«${t.name}» روی noindex قرار گرفت.` : `«${t.name}» برای گوگل index شد.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'خطا در تغییر وضعیت ایندکس.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const indexedCount = tags.filter((t) => !t.seoNoIndex && t.isActive).length;
+  const noindexCount = tags.filter((t) => t.seoNoIndex).length;
+  const emptyCount = tags.filter((t) => (t.productCount ?? 0) === 0).length;
+  const incompleteMetaCount = tags.filter((t) => !(t.seoTitle?.trim() && t.seoDescription?.trim())).length;
+
   const filtered = tags.filter((t) => {
+    if (statusFilter === 'index' && (t.seoNoIndex || !t.isActive)) return false;
+    if (statusFilter === 'noindex' && !t.seoNoIndex) return false;
+    if (statusFilter === 'empty' && (t.productCount ?? 0) > 0) return false;
+    if (statusFilter === 'incomplete' && t.seoTitle?.trim() && t.seoDescription?.trim()) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -236,17 +286,15 @@ export function AdminTagsSeoTab({
     );
   });
 
-  const indexedCount = tags.filter((t) => !t.seoNoIndex && t.isActive).length;
-  const noindexCount = tags.filter((t) => t.seoNoIndex).length;
   const isThinWarning = Boolean(
     draft && !draft.seoNoIndex && (draft.productCount < 3 || draft.description.replace(/<[^>]+>/g, '').trim().length < 120),
   );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 sm:p-4">
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
-          <div className="relative w-full min-w-0 sm:w-72">
+      <div className="space-y-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full min-w-0 sm:w-80">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               type="text"
@@ -256,25 +304,48 @@ export function AdminTagsSeoTab({
               className="h-10 w-full rounded-xl border border-stone-200 py-2 pr-9 pl-3 text-base outline-none focus:border-[var(--brand-primary)] sm:h-9 sm:text-xs"
             />
           </div>
-          <span className="rounded-xl bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
-            کل: {tags.length.toLocaleString('fa-IR')}
-          </span>
-          <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700">
-            ایندکس: {indexedCount.toLocaleString('fa-IR')}
-          </span>
-          <span className="rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800">
-            noindex: {noindexCount.toLocaleString('fa-IR')}
-          </span>
+
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)]"
+          >
+            <Plus className="h-4 w-4" />
+            برچسب جدید
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-hover)]"
-        >
-          <Plus className="h-4 w-4" />
-          برچسب جدید
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([
+            ['all', `همه (${tags.length.toLocaleString('fa-IR')})`, 'stone'],
+            ['index', `ایندکس (${indexedCount.toLocaleString('fa-IR')})`, 'emerald'],
+            ['noindex', `noindex (${noindexCount.toLocaleString('fa-IR')})`, 'amber'],
+            ['empty', `خالی / ۰ محصول (${emptyCount.toLocaleString('fa-IR')})`, 'rose'],
+            ['incomplete', `متا ناقص (${incompleteMetaCount.toLocaleString('fa-IR')})`, 'sky'],
+          ] as const).map(([id, label, tone]) => {
+            const active = statusFilter === id;
+            const toneCls =
+              tone === 'emerald'
+                ? active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                : tone === 'amber'
+                  ? active ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                  : tone === 'rose'
+                    ? active ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    : tone === 'sky'
+                      ? active ? 'bg-sky-600 text-white border-sky-600' : 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'
+                      : active ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200';
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setStatusFilter(id)}
+                className={`cursor-pointer rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${toneCls}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-stone-200/80 bg-white">
@@ -333,16 +404,20 @@ export function AdminTagsSeoTab({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <span
-                          className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={togglingId === t.id}
+                          onClick={() => void handleToggleNoIndex(t)}
+                          title="کلیک برای تغییر سریع بین index و noindex"
+                          className={`cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition disabled:opacity-50 ${
                             t.seoNoIndex
-                              ? 'bg-amber-50 text-amber-800'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                           }`}
                         >
-                          {t.seoNoIndex ? 'noindex' : 'index'}
-                        </span>
+                          {togglingId === t.id ? '…' : t.seoNoIndex ? 'noindex' : 'index'}
+                        </button>
                         <span
                           className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             hasSeoContent ? 'bg-sky-50 text-sky-700' : 'bg-stone-100 text-stone-500'
@@ -350,6 +425,15 @@ export function AdminTagsSeoTab({
                         >
                           {hasSeoContent ? 'متا تکمیل' : 'متا ناقص'}
                         </span>
+                        {!t.seoNoIndex && t.productCount < 2 && (
+                          <span
+                            title="تعداد محصولات برای ایندکس کم است؛ پیشنهاد می‌شود noindex شود"
+                            className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200"
+                          >
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            کم‌محتوا
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">

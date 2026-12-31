@@ -426,6 +426,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [settingsStatus, setSettingsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [categoriesList, setCategoriesList] = useState<AdminCategoryRow[]>([]);
   const [attributesList, setAttributesList] = useState<AdminAttributeRow[]>([]);
+  const [tagsCount, setTagsCount] = useState<number>(0);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostRow[]>([]);
   const [videosList, setVideosList] = useState<AdminVideoRow[]>([]);
 
@@ -1105,6 +1106,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         ['auditLogs', (val) => setAuditLogs(val as AdminAuditRow[])],
         ['attributes', (val) => setAttributesList(val as AdminAttributeRow[])],
         [
+          'tags',
+          (raw) => {
+            if (Array.isArray(raw)) setTagsCount(raw.length);
+          },
+        ],
+        [
           'posts',
           (raw) => {
             if (!Array.isArray(raw)) return;
@@ -1151,6 +1158,31 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       cancelled = true;
     };
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
+
+  // Keep sidebar "برچسب‌ها" count badge populated immediately even before opening the tab
+  useEffect(() => {
+    if (!canAccessAdmin || isOperator || !token) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/admin/tags`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data)) {
+          setTagsCount(data.length);
+          void writeAdminCacheSection('tags', data);
+        }
+      } catch {
+        // non-fatal sidebar count refresh
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessAdmin, isOperator, token]);
 
   // Lazy-load semi-static tabs once; silently revalidate live tabs, catalog & settings on open
   useEffect(() => {
@@ -2108,7 +2140,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       items: [
         { id: 'products', label: 'محصولات', keywords: 'کالا قیمت ویرایش', icon: <Package className="h-4 w-4" />, badge: stats?.totalProducts },
         { id: 'categories-seo', label: 'دسته‌بندی‌ها', keywords: 'زیردسته محتوا faq سئو', icon: <FolderTree className="h-4 w-4" />, badge: categoriesList.length || undefined },
-        { id: 'tags-seo', label: 'برچسب‌ها', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" /> },
+        { id: 'tags-seo', label: 'برچسب‌ها', keywords: 'تگ لندینگ پارچه سئو', icon: <Tag className="h-4 w-4" />, badge: tagsCount || undefined },
         { id: 'attributes', label: 'ویژگی‌ها و سایز', keywords: 'رنگ قدبندی قواره', icon: <SlidersHorizontal className="h-4 w-4" />, badge: attributesList.length || undefined },
         { id: 'bulk-stock', label: 'موجودی گروهی', keywords: 'انبار ناموجود', icon: <Layers className="h-4 w-4" />, badge: stats?.lowStockProducts, isAlert: true },
         { id: 'stock-alerts', label: 'خبرم کن (موجودی)', keywords: 'پیامک ناموجود اطلاع رسانی', icon: <Bell className="h-4 w-4" /> },
@@ -4732,7 +4764,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                 {/* 11a. SEO TAGS & LANDING PAGES */}
                 {activeTab === 'tags-seo' && token && (
-                  <AdminTagsSeoTab apiBase={API_BASE} token={token} />
+                  <AdminTagsSeoTab apiBase={API_BASE} token={token} onCountChange={setTagsCount} />
                 )}
 
                 {/* 11b. PRODUCT ATTRIBUTES & VALUES */}

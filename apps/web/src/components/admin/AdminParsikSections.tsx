@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, PlusCircle, RefreshCw, Send, Square, UserPlus, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Filter, PlusCircle, RefreshCw, Search, Send, Square, UserPlus, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
@@ -29,10 +29,14 @@ export function AdminParsikDataView({
   tab,
   apiBase,
   token,
+  initialGroupFilter,
+  onOpenGroupProducts,
 }: {
   tab: Exclude<ParsikSubTab, 'settings'>;
   apiBase: string;
   token: string;
+  initialGroupFilter?: { code: string; name: string; seq: number } | null;
+  onOpenGroupProducts?: (code: string, name: string) => void;
 }) {
   const cached = parsikTabCache[tab];
   const [items, setItems] = useState<Record<string, unknown>[]>(cached?.items ?? []);
@@ -61,6 +65,104 @@ export function AdminParsikDataView({
   const [page, setPage] = useState(cached?.page ?? 1);
   const [pageSize, setPageSize] = useState(cached?.pageSize ?? 20);
 
+  // Product group & catalog filter state (powered by Laravel v2.7.0 cached catalog)
+  const [groupOptions, setGroupOptions] = useState<Array<{ code: string; name: string }>>([]);
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [filterGroupCode, setFilterGroupCode] = useState('');
+  const [filterGroupName, setFilterGroupName] = useState('');
+  const [filterSearch, setFilterSearch] = useState('');
+  const [filterInStock, setFilterInStock] = useState(false);
+  const [filterHasPrice, setFilterHasPrice] = useState(false);
+  const [filterMeta, setFilterMeta] = useState<{
+    filtered: boolean;
+    total: number;
+    totalPages: number;
+    cacheTotal: number;
+    cachedAt: string | null;
+    partial: boolean;
+    fromCache: boolean;
+    staleWarning: string | null;
+  } | null>(null);
+  const lastGroupSeqRef = useRef<number>(0);
+
+  const hasActiveProductFilters =
+    Boolean(filterGroupCode) || Boolean(filterSearch.trim()) || filterInStock || filterHasPrice;
+
+  // Load Parsik group list once when entering products tab (reuses cached groups if available)
+  useEffect(() => {
+    if (tab !== 'products') return;
+    const extractGroups = (raw: Record<string, unknown>[]) =>
+      raw
+        .map((r) => ({
+          code: String(r.codeGroup ?? r.fldCodeGroup ?? r.fldCode ?? '').trim(),
+          name: String(r.nameGroup ?? r.fldGroupName ?? r.fldName ?? '').trim(),
+        }))
+        .filter((g) => g.code !== '' || g.name !== '');
+
+    const memGroups = parsikTabCache['groups'];
+    if (memGroups?.hasLoaded && memGroups.items.length > 0) {
+      setGroupOptions(extractGroups(memGroups.items));
+      return;
+    }
+
+    let cancelled = false;
+    const loadGroups = async () => {
+      const idbGroups = await readAdminCacheSection<TabCacheEntry>('parsik:groups');
+      if (cancelled) return;
+      if (idbGroups?.hasLoaded && Array.isArray(idbGroups.items) && idbGroups.items.length > 0) {
+        parsikTabCache['groups'] = idbGroups;
+        setGroupOptions(extractGroups(idbGroups.items));
+        return;
+      }
+      setLoadingGroups(true);
+      try {
+        const res = await fetch(`${apiBase}/admin/parsik/groups`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && data.status !== false && Array.isArray(data.items)) {
+          const entry: TabCacheEntry = {
+            items: data.items as Record<string, unknown>[],
+            hasLoaded: true,
+            page: 1,
+            pageSize: 20,
+          };
+          parsikTabCache['groups'] = entry;
+          void writeAdminCacheSection('parsik:groups', entry);
+          setGroupOptions(extractGroups(entry.items));
+        }
+      } catch {
+        // non-fatal; user can still search by name/SKU
+      } finally {
+        if (!cancelled) setLoadingGroups(false);
+      }
+    };
+    void loadGroups();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, apiBase, token]);
+
+  // Apply deep-linked group filter when user clicks "مشاهده کالاها" in Groups tab
+  useEffect(() => {
+    if (tab !== 'products' || !initialGroupFilter || initialGroupFilter.seq === lastGroupSeqRef.current) {
+      return;
+    }
+    lastGroupSeqRef.current = initialGroupFilter.seq;
+    setFilterGroupCode(initialGroupFilter.code);
+    setFilterGroupName(initialGroupFilter.name);
+    setFilterSearch('');
+    setPage(1);
+    void load(1, pageSize, false, {
+      groupCode: initialGroupFilter.code,
+      groupName: initialGroupFilter.name,
+      search: '',
+      inStock: filterInStock,
+      hasPrice: filterHasPrice,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, initialGroupFilter]);
+
   // Restore cached data (memory + IndexedDB); auto-load invoices and variants once if never cached
   useEffect(() => {
     loadSequence.current++;
@@ -76,6 +178,9 @@ export function AdminParsikDataView({
     if (entry?.hasLoaded) {
       if (tab === 'invoices') {
         void load(entry.page, entry.pageSize, true);
+      }
+      if (tab !== 'products') {
+        setFilterMeta(null);
       }
       return;
     }
@@ -119,22 +224,69 @@ export function AdminParsikDataView({
 
   const isServerPaged = tab === 'products' || tab === 'customers' || tab === 'invoices';
 
-  const load = async (targetPage = page, targetCount = pageSize, silent = false) => {
+  const load = async (
+    targetPage = page,
+    targetCount = pageSize,
+    silent = false,
+    filterOverride?: {
+      groupCode: string;
+      groupName: string;
+      search: string;
+      inStock: boolean;
+      hasPrice: boolean;
+      refresh?: boolean;
+    },
+  ) => {
     const sequence = ++loadSequence.current;
     if (!silent) setLoading(true);
     setError(null);
     setHasLoaded(true);
+    const activeFilter =
+      tab === 'products'
+        ? filterOverride ?? {
+            groupCode: filterGroupCode,
+            groupName: filterGroupName,
+            search: filterSearch,
+            inStock: filterInStock,
+            hasPrice: filterHasPrice,
+            refresh: false,
+          }
+        : null;
+    const useProductFilter = Boolean(
+      activeFilter &&
+        (activeFilter.groupCode ||
+          activeFilter.groupName ||
+          activeFilter.search.trim() ||
+          activeFilter.inStock ||
+          activeFilter.hasPrice ||
+          activeFilter.refresh),
+    );
     try {
-      const endpoint =
-        tab === 'products'
-          ? `/admin/parsik/products?page=${targetPage}&count=${targetCount}`
-          : tab === 'variants'
+      let endpoint: string;
+      if (tab === 'products') {
+        const qs = new URLSearchParams({
+          page: String(targetPage),
+          count: String(targetCount),
+        });
+        if (activeFilter && useProductFilter) {
+          if (activeFilter.groupCode) qs.set('groupCode', activeFilter.groupCode);
+          if (activeFilter.groupName) qs.set('groupName', activeFilter.groupName);
+          if (activeFilter.search.trim()) qs.set('search', activeFilter.search.trim());
+          if (activeFilter.inStock) qs.set('inStock', '1');
+          if (activeFilter.hasPrice) qs.set('hasPrice', '1');
+          if (activeFilter.refresh) qs.set('refresh', '1');
+        }
+        endpoint = `/admin/parsik/products?${qs.toString()}`;
+      } else {
+        endpoint =
+          tab === 'variants'
             ? '/admin/parsik/variants'
             : tab === 'customers'
               ? `/admin/parsik/customers?page=${targetPage}&count=${targetCount}`
               : tab === 'groups'
                 ? '/admin/parsik/groups'
                 : `/admin/parsik/invoices?page=${targetPage}&count=${targetCount}`;
+      }
 
       const res = await fetch(`${apiBase}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -149,6 +301,7 @@ export function AdminParsikDataView({
               : 'دریافت اطلاعات از پارسیک انجام نشد. ابتدا توکن را در تب تنظیمات ذخیره کنید.',
           );
           setItems([]);
+          if (tab === 'products') setFilterMeta(null);
         }
         return;
       }
@@ -160,18 +313,39 @@ export function AdminParsikDataView({
             ) as Record<string, unknown>[])
           : (rawItems as Record<string, unknown>[]);
       setItems(loadedItems);
-      const cacheEntry: TabCacheEntry = {
-        items: loadedItems,
-        hasLoaded: true,
-        page: targetPage,
-        pageSize: targetCount,
-      };
-      parsikTabCache[tab] = cacheEntry;
-      void writeAdminCacheSection(`parsik:${tab}`, cacheEntry);
+
+      if (tab === 'products' && data.filtered) {
+        setFilterMeta({
+          filtered: true,
+          total: Number(data.total ?? loadedItems.length) || 0,
+          totalPages: Number(data.totalPages ?? 1) || 1,
+          cacheTotal: Number(data.cacheTotal ?? 0) || 0,
+          cachedAt: typeof data.cachedAt === 'string' ? data.cachedAt : null,
+          partial: Boolean(data.partial),
+          fromCache: Boolean(data.fromCache),
+          staleWarning: typeof data.staleWarning === 'string' ? data.staleWarning : null,
+        });
+        if (activeFilter?.refresh) {
+          toast.success(
+            `کش کل انبار پارسیک بروزرسانی شد (${Number(data.cacheTotal ?? 0).toLocaleString('fa-IR')} کالا).`,
+          );
+        }
+      } else {
+        if (tab === 'products') setFilterMeta(null);
+        const cacheEntry: TabCacheEntry = {
+          items: loadedItems,
+          hasLoaded: true,
+          page: targetPage,
+          pageSize: targetCount,
+        };
+        parsikTabCache[tab] = cacheEntry;
+        void writeAdminCacheSection(`parsik:${tab}`, cacheEntry);
+      }
     } catch {
       if (!silent && sequence === loadSequence.current) {
         setError('ارتباط با سرور برقرار نشد.');
         setItems([]);
+        if (tab === 'products') setFilterMeta(null);
       }
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
@@ -314,13 +488,19 @@ export function AdminParsikDataView({
     ? items
     : items.slice((page - 1) * pageSize, page * pageSize);
 
-  const clientTotalPages = isServerPaged
-    ? undefined
-    : Math.max(1, Math.ceil(items.length / pageSize));
+  const clientTotalPages =
+    tab === 'products' && filterMeta?.filtered
+      ? filterMeta.totalPages
+      : isServerPaged
+        ? undefined
+        : Math.max(1, Math.ceil(items.length / pageSize));
 
-  const canNext = isServerPaged
-    ? items.length >= pageSize
-    : page < (clientTotalPages ?? 1);
+  const canNext =
+    tab === 'products' && filterMeta?.filtered
+      ? page < filterMeta.totalPages
+      : isServerPaged
+        ? items.length >= pageSize
+        : page < (clientTotalPages ?? 1);
 
   const handlePageChange = (nextPage: number) => {
     if (nextPage < 1) return;
@@ -456,7 +636,7 @@ export function AdminParsikDataView({
   };
 
   const colCount =
-    tab === 'products' ? 5 : tab === 'customers' ? 4 : tab === 'groups' ? 3 : tab === 'invoices' ? 6 : 1;
+    tab === 'products' ? 5 : tab === 'customers' ? 4 : tab === 'groups' ? 4 : tab === 'invoices' ? 6 : 1;
 
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -534,6 +714,214 @@ export function AdminParsikDataView({
           </button>
         </div>
       </div>
+
+      {tab === 'products' && (
+        <div className="mb-4 space-y-3 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <CustomSelect
+                searchable
+                value={filterGroupCode}
+                onChange={(code) => {
+                  const found = groupOptions.find((g) => g.code === code);
+                  const nextName = found?.name ?? '';
+                  setFilterGroupCode(code);
+                  setFilterGroupName(nextName);
+                  setPage(1);
+                  void load(1, pageSize, false, {
+                    groupCode: code,
+                    groupName: nextName,
+                    search: filterSearch,
+                    inStock: filterInStock,
+                    hasPrice: filterHasPrice,
+                  });
+                }}
+                buttonClassName="h-10 rounded-xl bg-white py-2 text-xs font-bold"
+                placeholder={loadingGroups ? 'در حال دریافت گروه‌ها…' : 'فیلتر گروه پارسیک (همه گروه‌ها)'}
+                options={[
+                  { value: '', label: 'همه گروه‌های پارسیک' },
+                  ...groupOptions.map((g) => ({
+                    value: g.code,
+                    label: `${g.code.length > 3 ? '↳ ' : ''}${g.code} — ${g.name}`,
+                  })),
+                ]}
+              />
+            </div>
+
+            <div className="relative md:col-span-4">
+              <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <input
+                type="search"
+                value={filterSearch}
+                onChange={(e) => setFilterSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setPage(1);
+                    void load(1, pageSize, false);
+                  }
+                }}
+                placeholder="جستجو در نام یا کد کالا..."
+                className="h-10 w-full rounded-xl border border-stone-200 bg-white pr-9 pl-9 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
+              />
+              {filterSearch && (
+                <button
+                  type="button"
+                  aria-label="پاک کردن جستجو"
+                  onClick={() => {
+                    setFilterSearch('');
+                    setPage(1);
+                    void load(1, pageSize, false, {
+                      groupCode: filterGroupCode,
+                      groupName: filterGroupName,
+                      search: '',
+                      inStock: filterInStock,
+                      hasPrice: filterHasPrice,
+                    });
+                  }}
+                  className="absolute top-1/2 left-1 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 md:col-span-4 md:justify-end">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setPage(1);
+                  void load(1, pageSize, false);
+                }}
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary)] disabled:opacity-50 md:flex-none"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                اعمال فیلتر
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                title="دریافت مجدد کل ۱۳ هزار کالا از پارسیک و نوسازی کش (حدود ۱۵ تا ۲۵ ثانیه)"
+                onClick={() => {
+                  setPage(1);
+                  void load(1, pageSize, false, {
+                    groupCode: filterGroupCode,
+                    groupName: filterGroupName,
+                    search: filterSearch,
+                    inStock: filterInStock,
+                    hasPrice: filterHasPrice,
+                    refresh: true,
+                  });
+                }}
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                کش تازه
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1 font-bold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={filterInStock}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setFilterInStock(next);
+                    setPage(1);
+                    void load(1, pageSize, false, {
+                      groupCode: filterGroupCode,
+                      groupName: filterGroupName,
+                      search: filterSearch,
+                      inStock: next,
+                      hasPrice: filterHasPrice,
+                    });
+                  }}
+                  className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                />
+                <span>فقط موجودها</span>
+              </label>
+
+              <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1 font-bold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={filterHasPrice}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setFilterHasPrice(next);
+                    setPage(1);
+                    void load(1, pageSize, false, {
+                      groupCode: filterGroupCode,
+                      groupName: filterGroupName,
+                      search: filterSearch,
+                      inStock: filterInStock,
+                      hasPrice: next,
+                    });
+                  }}
+                  className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                />
+                <span>فقط قیمت‌دارها</span>
+              </label>
+
+              {hasActiveProductFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterGroupCode('');
+                    setFilterGroupName('');
+                    setFilterSearch('');
+                    setFilterInStock(false);
+                    setFilterHasPrice(false);
+                    setFilterMeta(null);
+                    setPage(1);
+                    void load(1, pageSize, false, {
+                      groupCode: '',
+                      groupName: '',
+                      search: '',
+                      inStock: false,
+                      hasPrice: false,
+                    });
+                  }}
+                  className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                >
+                  <X className="h-3 w-3" />
+                  پاک‌کردن فیلترها
+                </button>
+              )}
+            </div>
+
+            {filterMeta?.filtered && (
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-stone-600">
+                <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-800 border border-emerald-200/70">
+                  {filterMeta.total.toLocaleString('fa-IR')} کالا یافت شد
+                  {filterMeta.cacheTotal > 0 ? ` از ${filterMeta.cacheTotal.toLocaleString('fa-IR')} کالای کش‌شده` : ''}
+                </span>
+                {filterMeta.cachedAt && (
+                  <span className="text-stone-400">
+                    کش:{' '}
+                    {new Date(filterMeta.cachedAt).toLocaleTimeString('fa-IR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'Asia/Tehran',
+                    })}
+                  </span>
+                )}
+                {filterMeta.partial && (
+                  <span className="rounded-lg bg-amber-50 px-2 py-0.5 text-amber-800 border border-amber-200">
+                    کش ناقص (زمان محدود) — «کش تازه» را بزنید
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          {filterMeta?.staleWarning && (
+            <p className="text-[11px] font-semibold text-amber-700">{filterMeta.staleWarning}</p>
+          )}
+        </div>
+      )}
 
       {tab === 'customers' && importProgress && (
         <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
@@ -691,6 +1079,7 @@ export function AdminParsikDataView({
                     <th className="px-4 py-3">کد گروه</th>
                     <th className="px-4 py-3">نام گروه</th>
                     <th className="px-4 py-3">نوع</th>
+                    <th className="px-4 py-3 text-left">عملیات</th>
                   </>
                 )}
                 {tab === 'variants' && (
@@ -763,6 +1152,18 @@ export function AdminParsikDataView({
                           >
                             {isSubGroup ? 'زیرگروه' : 'گروه اصلی'}
                           </span>
+                        </td>
+                        <td className="px-4 py-3 text-left whitespace-nowrap">
+                          {onOpenGroupProducts && (groupCode || groupName !== '—') && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenGroupProducts(groupCode, groupName === '—' ? '' : groupName)}
+                              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                            >
+                              <Filter className="h-3 w-3" />
+                              مشاهده کالاها
+                            </button>
+                          )}
                         </td>
                       </>
                     )}
@@ -869,7 +1270,7 @@ export function AdminParsikDataView({
           <span className="font-bold text-stone-500">
             صفحه <b className="text-stone-900">{page.toLocaleString('fa-IR')}</b>
             {clientTotalPages
-              ? ` از ${clientTotalPages.toLocaleString('fa-IR')} (${items.length.toLocaleString('fa-IR')} مورد)`
+              ? ` از ${clientTotalPages.toLocaleString('fa-IR')} (${(tab === 'products' && filterMeta?.filtered ? filterMeta.total : items.length).toLocaleString('fa-IR')} مورد)`
               : ''}
           </span>
           <div className="flex items-center gap-2">

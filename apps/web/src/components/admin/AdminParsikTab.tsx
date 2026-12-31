@@ -219,6 +219,12 @@ export function AdminParsikTab({
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [showMissingSkus, setShowMissingSkus] = useState(false);
+  const [selectedGroupFilter, setSelectedGroupFilter] = useState<{ code: string; name: string; seq: number } | null>(null);
+
+  const handleOpenGroupProducts = (code: string, name: string) => {
+    setSelectedGroupFilter({ code, name, seq: Date.now() });
+    setSubTab('products');
+  };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -492,7 +498,13 @@ export function AdminParsikTab({
           )}
         </div>
       ) : subTab !== 'settings' ? (
-        <AdminParsikDataView tab={subTab as Exclude<ParsikSubTab, 'settings'>} apiBase={apiBase} token={token} />
+        <AdminParsikDataView
+          tab={subTab as Exclude<ParsikSubTab, 'settings'>}
+          apiBase={apiBase}
+          token={token}
+          initialGroupFilter={subTab === 'products' ? selectedGroupFilter : null}
+          onOpenGroupProducts={handleOpenGroupProducts}
+        />
       ) : (
     <form onSubmit={handleSave} className="space-y-6">
       {/* Header & Quick Actions */}

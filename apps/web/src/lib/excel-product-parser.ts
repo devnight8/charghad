@@ -14,6 +14,7 @@ export interface ExcelVariantRow {
   clothingSize: string;
   rawClothingSize?: string;
   height: string;
+  autoExpanded?: boolean;
   warnings: string[];
   selectedSku: string;
   matchedName: string;
@@ -50,7 +51,31 @@ export interface ExcelGroupedProduct {
   matchedFolderKey: string;
   folderScore: number;
   primaryImageIndex: number;
+  preExpandSnapshot?: ExcelVariantRow[];
+  autoSplitApplied?: boolean;
 }
+
+export interface AutoSplitRules {
+  enabled: boolean;
+  expandFreeSize: boolean;
+  expandPackedSizes: boolean;
+  expandHeightRanges: boolean;
+  expandMultiHeightFreeSize: boolean;
+  garmentSizeStep: 1 | 2;
+  chadorHeightStep: 5 | 10;
+  abayaHeightStep: 5 | 10;
+}
+
+export const DEFAULT_AUTO_SPLIT_RULES: AutoSplitRules = {
+  enabled: true,
+  expandFreeSize: true,
+  expandPackedSizes: true,
+  expandHeightRanges: true,
+  expandMultiHeightFreeSize: false,
+  garmentSizeStep: 2,
+  chadorHeightStep: 5,
+  abayaHeightStep: 10,
+};
 
 export interface ImageFolderEntry {
   key: string;
@@ -159,6 +184,131 @@ export function expandClothingSizeOptions(rawText: string): string[] {
   }
 
   return [];
+}
+
+function expandRangeWithStep(rawText: string, minVal: number, maxVal: number, step: number, prefix: string, useFaDigits: boolean): string[] {
+  const norm = normalizeDigits(rawText.replace(/\s+/g, ' ').trim());
+  const m = norm.match(/\b(\d{2,3})\s*(?:تا|[-–—])\s*(\d{2,3})\b/);
+  if (!m) return [];
+  const start = Number(m[1]);
+  const end = Number(m[2]);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || start < minVal || end > maxVal) {
+    return [];
+  }
+  const safeStep = Math.max(1, step);
+  if ((end - start) / safeStep > 30) return [];
+  const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const out: string[] = [];
+  for (let cur = start; cur <= end; cur += safeStep) {
+    const numStr = useFaDigits ? toFa(cur) : String(cur);
+    out.push(prefix ? `${prefix} ${numStr}` : numStr);
+  }
+  return out;
+}
+
+function extractBaseNumericSkuLocal(sku: string): string {
+  const s = (sku || '').trim();
+  if (/^\d+$/.test(s)) return s;
+  const m = s.match(/^(\d+)[-–—_:/].+$/);
+  return m ? m[1] : '';
+}
+
+/**
+ * Automatically expands packed cells, free-size garment ranges, and height ranges
+ * according to category-aware rules (e.g. chador height +5, manteau/abaya size +2).
+ * Idempotent: skips rows already auto-expanded and stores preExpandSnapshot for 1-click undo.
+ */
+export function applyAutoSplitToProduct(
+  product: ExcelGroupedProduct,
+  rules: AutoSplitRules,
+): { product: ExcelGroupedProduct; expanded: boolean } {
+  if (product.autoSplitApplied || product.variants.length === 0) {
+    return { product, expanded: false };
+  }
+  const isChador = /چادر/.test(product.originalTitle);
+  const heightStep = isChador ? rules.chadorHeightStep : rules.abayaHeightStep;
+  const uniqueHeights = new Set(product.variants.map((v) => v.height.trim()).filter(Boolean));
+  const hasMultipleHeights = uniqueHeights.size >= 2;
+  const stamp = Date.now();
+  let changed = false;
+
+  const nextVariants: ExcelVariantRow[] = [];
+  for (let i = 0; i < product.variants.length; i++) {
+    const v = product.variants[i];
+    if (v.autoExpanded) {
+      nextVariants.push(v);
+      continue;
+    }
+
+    const baseSku = extractBaseNumericSkuLocal(v.selectedSku) || v.selectedSku.trim();
+    const rawSize = (v.rawClothingSize || v.clothingSize || '').trim();
+    const rawHeight = (v.height || '').trim();
+
+    let sizeSplits: string[] = [];
+    if (rules.expandPackedSizes) {
+      const packed = Array.from(normalizeDigits(rawSize).matchAll(/سایز\s*(\d+)/g)).map((m) => Number(m[1]));
+      if (packed.length >= 2) {
+        const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        sizeSplits = Array.from(new Set(packed)).map((num) => `سایز ${toFa(num)}`);
+      }
+    }
+    if (sizeSplits.length === 0 && rules.expandFreeSize && (!hasMultipleHeights || rules.expandMultiHeightFreeSize)) {
+      const normRaw = normalizeDigits(rawSize);
+      const isRangeOnly = /\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/.test(normRaw);
+      const isAlreadyNumberedSize = /^سایز\s*\d+\s*$/.test(normalizeDigits(v.clothingSize.trim()));
+      if (isRangeOnly && !isAlreadyNumberedSize) {
+        const m = normRaw.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
+        const start = m ? Number(m[1]) : 0;
+        const end = m ? Number(m[2]) : 0;
+        const effectiveStep = start % 2 === 0 && end % 2 === 0 ? rules.garmentSizeStep : 1;
+        sizeSplits = expandRangeWithStep(rawSize, 34, 58, effectiveStep, 'سایز', true);
+      }
+    }
+
+    let heightSplits: string[] = [];
+    if (rules.expandHeightRanges) {
+      heightSplits = expandRangeWithStep(rawHeight, 100, 190, heightStep, '', false);
+    }
+
+    if (sizeSplits.length < 2 && heightSplits.length < 2) {
+      nextVariants.push(v);
+      continue;
+    }
+
+    changed = true;
+    const finalSizes = sizeSplits.length >= 2 ? sizeSplits : [v.clothingSize];
+    const finalHeights = heightSplits.length >= 2 ? heightSplits : [v.height];
+
+    for (let si = 0; si < finalSizes.length; si++) {
+      for (let hi = 0; hi < finalHeights.length; hi++) {
+        nextVariants.push({
+          ...v,
+          rowKey: `${v.rowKey}-auto-${i}-${si}-${hi}-${stamp}`,
+          clothingSize: finalSizes[si],
+          rawClothingSize: sizeSplits.length >= 2 ? undefined : v.rawClothingSize,
+          height: finalHeights[hi],
+          selectedSku: baseSku,
+          autoExpanded: true,
+          warnings: v.warnings.filter((w) => !w.includes('دو سایز')),
+        });
+      }
+    }
+  }
+
+  if (!changed) {
+    return { product, expanded: false };
+  }
+
+  return {
+    product: {
+      ...product,
+      type: 'VARIABLE',
+      variants: nextVariants,
+      preExpandSnapshot: product.preExpandSnapshot ?? product.variants,
+      autoSplitApplied: true,
+    },
+    expanded: true,
+  };
 }
 
 function cleanDisplayTitle(raw: string): string {

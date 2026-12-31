@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Ruler,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Upload,
@@ -26,12 +27,15 @@ import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache
 import { toEnglishSlug } from '@/lib/persian-slug';
 import { readSpreadsheetFile } from '@/lib/xlsx-reader';
 import {
+  applyAutoSplitToProduct,
   compressImageToWebp,
+  DEFAULT_AUTO_SPLIT_RULES,
   expandClothingSizeOptions,
   extractImageFolders,
   matchFoldersToProducts,
   parseExcelProducts,
   simplifyClothingSizeLabel,
+  type AutoSplitRules,
   type ExcelGroupedProduct,
   type ImageFolderEntry,
 } from '@/lib/excel-product-parser';
@@ -54,6 +58,28 @@ interface ImportReportRow {
 }
 
 const WIZARD_STORAGE_KEY = 'charghad_parsik_excel_wizard_v1';
+const AUTO_RULES_STORAGE_KEY = 'charghad_auto_split_rules_v1';
+
+function loadAutoSplitRules(): AutoSplitRules {
+  if (typeof window === 'undefined') return DEFAULT_AUTO_SPLIT_RULES;
+  try {
+    const raw = window.localStorage.getItem(AUTO_RULES_STORAGE_KEY);
+    if (!raw) return DEFAULT_AUTO_SPLIT_RULES;
+    const parsed = JSON.parse(raw) as Partial<AutoSplitRules>;
+    return {
+      enabled: parsed.enabled !== false,
+      expandFreeSize: parsed.expandFreeSize !== false,
+      expandPackedSizes: parsed.expandPackedSizes !== false,
+      expandHeightRanges: parsed.expandHeightRanges !== false,
+      expandMultiHeightFreeSize: Boolean(parsed.expandMultiHeightFreeSize),
+      garmentSizeStep: parsed.garmentSizeStep === 1 ? 1 : 2,
+      chadorHeightStep: parsed.chadorHeightStep === 10 ? 10 : 5,
+      abayaHeightStep: parsed.abayaHeightStep === 5 ? 5 : 10,
+    };
+  } catch {
+    return DEFAULT_AUTO_SPLIT_RULES;
+  }
+}
 
 interface WizardPersistedState {
   step: WizardStep;
@@ -224,6 +250,24 @@ export function AdminParsikExcelWizard({
     initialTo?: number;
     initialStep?: number;
   } | null>(null);
+  const [autoRules, setAutoRules] = useState<AutoSplitRules>(DEFAULT_AUTO_SPLIT_RULES);
+  const [rulesPanelOpen, setRulesPanelOpen] = useState(false);
+
+  useEffect(() => {
+    setAutoRules(loadAutoSplitRules());
+  }, []);
+
+  const updateAutoRules = (patch: Partial<AutoSplitRules>) => {
+    setAutoRules((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(AUTO_RULES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const folderInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -504,14 +548,14 @@ export function AdminParsikExcelWizard({
       setMatchMeta(latestMeta);
       setMatchDone(true);
       let autoMatched = 0;
-      setProducts((prev) =>
-        prev.map((p) => ({
+      let autoSplitCount = 0;
+      const nextProducts = products.map((p) => {
+        const mapped: ExcelGroupedProduct = {
           ...p,
           variants: p.variants.map((v) => {
             const found = resultMap.get(v.rowKey);
             if (!found) return v;
             const best = found.candidates[0];
-            // Auto-select top candidate only when confidence is strong (>= 55) and not manually changed
             const shouldAutoPick = Boolean(best && best.score >= 55 && !v.selectedSku);
             if (shouldAutoPick) autoMatched++;
             if (v.selectedSku) {
@@ -536,16 +580,56 @@ export function AdminParsikExcelWizard({
               searchedAllCatalog: found.searchedAllCatalog,
             };
           }),
-        })),
-      );
+        };
+        if (autoRules.enabled && mapped.included) {
+          const splitRes = applyAutoSplitToProduct(mapped, autoRules);
+          if (splitRes.expanded) autoSplitCount++;
+          return splitRes.product;
+        }
+        return mapped;
+      });
+      setProducts(nextProducts);
       toast.success(
-        `تطبیق انجام شد: ${autoMatched.toLocaleString('fa-IR')} تنوع با اطمینان بالا به کد کالا متصل شد. لطفاً ردیف‌ها را بررسی کنید.`,
+        autoSplitCount > 0
+          ? `تطبیق انجام شد (${autoMatched.toLocaleString('fa-IR')} تنوع متصل) و ${autoSplitCount.toLocaleString('fa-IR')} محصول به‌صورت خودکار تفکیک شدند.`
+          : `تطبیق انجام شد: ${autoMatched.toLocaleString('fa-IR')} تنوع با اطمینان بالا به کد کالا متصل شد. لطفاً ردیف‌ها را بررسی کنید.`,
       );
     } catch {
       toast.error('خطا در ارتباط با سرور هنگام تطبیق با پارسیک.');
     } finally {
       setMatching(false);
     }
+  };
+
+  const runAutoSplitAllNow = () => {
+    let splitCount = 0;
+    const nextProducts = products.map((p) => {
+      if (!p.included) return p;
+      const res = applyAutoSplitToProduct(p, autoRules);
+      if (res.expanded) splitCount++;
+      return res.product;
+    });
+    setProducts(nextProducts);
+    if (splitCount > 0) {
+      toast.success(`${splitCount.toLocaleString('fa-IR')} محصول بر اساس قوانین خودکار تفکیک شدند.`);
+    } else {
+      toast.info('ردیف جدیدی برای تفکیک خودکار یافت نشد.');
+    }
+  };
+
+  const undoAutoSplitForProduct = (groupKey: string) => {
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.groupKey !== groupKey || !p.preExpandSnapshot) return p;
+        return {
+          ...p,
+          variants: p.preExpandSnapshot,
+          preExpandSnapshot: undefined,
+          autoSplitApplied: false,
+        };
+      }),
+    );
+    toast.info('تنوع‌های این محصول به حالت قبل از تفکیک خودکار بازگردانده شدند.');
   };
 
   const expandRowIntoSizes = (groupKey: string, rowKey: string, targetSizes: string[]) => {
@@ -1342,6 +1426,27 @@ export function AdminParsikExcelWizard({
               >
                 کش تازه پارسیک
               </button>
+              <button
+                type="button"
+                disabled={matching}
+                onClick={runAutoSplitAllNow}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-3 text-[11px] font-bold text-[var(--brand-primary-hover)] hover:bg-pink-100 disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                تفکیک خودکار همه
+              </button>
+              <button
+                type="button"
+                onClick={() => setRulesPanelOpen((o) => !o)}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border px-3 text-[11px] font-bold transition ${
+                  rulesPanelOpen
+                    ? 'border-stone-900 bg-stone-900 text-white'
+                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                قوانین خودکار {autoRules.enabled ? '(روشن)' : '(خاموش)'}
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -1365,6 +1470,105 @@ export function AdminParsikExcelWizard({
             </div>
           </div>
 
+          {rulesPanelOpen && (
+            <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/90 p-4 text-xs shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-black text-stone-900">تنظیم قوانین تفکیک خودکار (ذخیره در مرورگر)</span>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-1.5 font-bold text-stone-800">
+                  <input
+                    type="checkbox"
+                    checked={autoRules.enabled}
+                    onChange={(e) => updateAutoRules({ enabled: e.target.checked })}
+                    className="h-4 w-4 accent-[var(--brand-primary)]"
+                  />
+                  اجرای خودکار بلافاصله بعد از تطبیق SKU
+                </label>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 font-bold text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={autoRules.expandFreeSize}
+                    onChange={(e) => updateAutoRules({ expandFreeSize: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                  />
+                  تفکیک بازه‌های فری‌سایز (مثلاً ۳۸ تا ۴۶)
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 font-bold text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={autoRules.expandPackedSizes}
+                    onChange={(e) => updateAutoRules({ expandPackedSizes: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                  />
+                  تفکیک سلول‌های دوسایزه (سایز۱ / سایز۲)
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 font-bold text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={autoRules.expandMultiHeightFreeSize}
+                    onChange={(e) => updateAutoRules({ expandMultiHeightFreeSize: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
+                  />
+                  تفکیک فری‌سایز روی چندقدی‌ها (مثل آسنات)
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-stone-700">
+                <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5">
+                  <span>گام سایز مانتو/عبایی:</span>
+                  {([2, 1] as Array<1 | 2>).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => updateAutoRules({ garmentSizeStep: st })}
+                      className={`cursor-pointer rounded-lg px-2 py-0.5 ${
+                        autoRules.garmentSizeStep === st
+                          ? 'bg-[var(--brand-primary)] text-white'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      +{st.toLocaleString('fa-IR')}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5">
+                  <span>گام قد چادر:</span>
+                  {([5, 10] as Array<5 | 10>).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => updateAutoRules({ chadorHeightStep: st })}
+                      className={`cursor-pointer rounded-lg px-2 py-0.5 ${
+                        autoRules.chadorHeightStep === st
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      +{st.toLocaleString('fa-IR')}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5">
+                  <span>گام قد مانتوعبایی:</span>
+                  {([10, 5] as Array<5 | 10>).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => updateAutoRules({ abayaHeightStep: st })}
+                      className={`cursor-pointer rounded-lg px-2 py-0.5 ${
+                        autoRules.abayaHeightStep === st
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      +{st.toLocaleString('fa-IR')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {matching && (
             <div className="flex items-center justify-center gap-2 rounded-2xl border border-pink-200 bg-pink-50/70 py-8 text-xs font-bold text-[var(--brand-primary)]">
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -1385,8 +1589,24 @@ export function AdminParsikExcelWizard({
                           {product.fabric}
                         </span>
                       )}
+                      {product.autoSplitApplied && (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">
+                          <Sparkles className="h-3 w-3" />
+                          تفکیک خودکار
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {product.preExpandSnapshot && (
+                        <button
+                          type="button"
+                          onClick={() => undoAutoSplitForProduct(product.groupKey)}
+                          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          بازگردانی
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>

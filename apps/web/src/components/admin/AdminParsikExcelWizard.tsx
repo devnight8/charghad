@@ -26,6 +26,7 @@ import { toEnglishSlug } from '@/lib/persian-slug';
 import { readSpreadsheetFile } from '@/lib/xlsx-reader';
 import {
   compressImageToWebp,
+  expandClothingSizeOptions,
   extractImageFolders,
   matchFoldersToProducts,
   parseExcelProducts,
@@ -129,7 +130,9 @@ function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolde
             nextSpecs['راهنمای سایز'] = curGuide ? `${curGuide} · ${raw}` : raw;
           }
         }
-        return short !== v.clothingSize ? { ...v, clothingSize: short } : v;
+        return short !== v.clothingSize
+          ? { ...v, clothingSize: short, rawClothingSize: v.rawClothingSize || raw }
+          : v;
       });
       return { ...p, specs: nextSpecs, variants: nextVariants };
     });
@@ -528,6 +531,38 @@ export function AdminParsikExcelWizard({
     } finally {
       setMatching(false);
     }
+  };
+
+  const expandRowIntoSizes = (groupKey: string, rowKey: string, targetSizes: string[]) => {
+    if (targetSizes.length < 2) return;
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.groupKey !== groupKey) return p;
+        const idx = p.variants.findIndex((v) => v.rowKey === rowKey);
+        if (idx < 0) return p;
+        const src = p.variants[idx];
+        const baseSku = extractBaseSku(src.selectedSku) || src.selectedSku.trim();
+        const expanded = targetSizes.map((sizeLabel, sIdx) => ({
+          ...src,
+          rowKey: `${src.rowKey}-exp-${sIdx}-${Date.now()}`,
+          clothingSize: sizeLabel,
+          rawClothingSize: undefined,
+          selectedSku: baseSku,
+          warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
+        }));
+        const nextVariants = [
+          ...p.variants.slice(0, idx),
+          ...expanded,
+          ...p.variants.slice(idx + 1),
+        ];
+        return {
+          ...p,
+          type: 'VARIABLE',
+          variants: nextVariants,
+        };
+      }),
+    );
+    toast.success(`این ردیف به ${targetSizes.length.toLocaleString('fa-IR')} سایز مجزا تفکیک شد (${targetSizes[0]} تا ${targetSizes[targetSizes.length - 1]}).`);
   };
 
   const applyCandidateToRow = (
@@ -1355,6 +1390,21 @@ export function AdminParsikExcelWizard({
                                   }}
                                   className="h-8 w-36 rounded-lg border border-stone-200 px-2 text-xs outline-none focus:border-[var(--brand-primary)]"
                                 />
+                                {(() => {
+                                  const rawSrc = v.rawClothingSize || v.clothingSize || '';
+                                  const rangeOpts = expandClothingSizeOptions(rawSrc);
+                                  if (rangeOpts.length < 2) return null;
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => expandRowIntoSizes(product.groupKey, v.rowKey, rangeOpts)}
+                                      title={`تفکیک «${rawSrc}» به ${rangeOpts.join('، ')} (با اتصال به همین کد پارسیک)`}
+                                      className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-pink-50 px-1.5 py-0.5 text-[9px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200 transition hover:bg-[var(--brand-primary)] hover:text-white"
+                                    >
+                                      تفکیک به {rangeOpts.length.toLocaleString('fa-IR')} سایز ({rangeOpts[0].replace('سایز ', '')}..{rangeOpts[rangeOpts.length - 1].replace('سایز ', '')})
+                                    </button>
+                                  );
+                                })()}
                               </td>
                               <td className="px-3 py-2 font-bold tabular-nums text-stone-700">
                                 {v.excelPrice > 0 ? v.excelPrice.toLocaleString('fa-IR') : '—'}

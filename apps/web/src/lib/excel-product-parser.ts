@@ -12,6 +12,7 @@ export interface ExcelVariantRow {
   excelPrice: number;
   rawPrice: string;
   clothingSize: string;
+  rawClothingSize?: string;
   height: string;
   warnings: string[];
   selectedSku: string;
@@ -123,6 +124,41 @@ export function simplifyClothingSizeLabel(raw: string): string {
     return `سایز ${faDigits}`;
   }
   return clean;
+}
+
+/**
+ * Expands a clothing-size range or packed cell into individual selectable size labels.
+ * - "فری سایز ۳۸ تا ۴۶" -> ["سایز ۳۸", "سایز ۴۰", "سایز ۴۲", "سایز ۴۴", "سایز ۴۶"]
+ * - "سایز۱: ۳۸ تا ۴۲ سایز۲: ۴۴تا۴۸" -> ["سایز ۱", "سایز ۲"]
+ */
+export function expandClothingSizeOptions(rawText: string): string[] {
+  const clean = rawText.replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const norm = normalizeDigits(clean);
+  const toFa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+  // Case 1: packed "سایز۱: ... سایز۲: ..."
+  const packedMatches = Array.from(norm.matchAll(/سایز\s*(\d+)/g)).map((m) => Number(m[1]));
+  if (packedMatches.length >= 2) {
+    return Array.from(new Set(packedMatches)).map((num) => `سایز ${toFa(num)}`);
+  }
+
+  // Case 2: numeric clothing range like "فری سایز ۳۸ تا ۴۶" or "۳۸ تا ۴۶"
+  const rangeMatch = norm.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
+  if (rangeMatch) {
+    const start = Number(rangeMatch[1]);
+    const end = Number(rangeMatch[2]);
+    if (end > start && end - start <= 24) {
+      const step = start % 2 === 0 && end % 2 === 0 ? 2 : 1;
+      const out: string[] = [];
+      for (let s = start; s <= end; s += step) {
+        out.push(`سایز ${toFa(s)}`);
+      }
+      return out;
+    }
+  }
+
+  return [];
 }
 
 function cleanDisplayTitle(raw: string): string {
@@ -259,6 +295,7 @@ export function parseExcelProducts(rows: string[][]): {
       excelPrice,
       rawPrice,
       clothingSize,
+      rawClothingSize: rawClothingSize || undefined,
       height,
       warnings: rowWarnings,
       selectedSku: '',

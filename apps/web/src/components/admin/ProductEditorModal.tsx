@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -244,6 +244,28 @@ export function ProductEditorModal({
   const { ux, productSets } = useSiteConfig();
   const [draft, setDraft] = useState<ProductDraft>(() => getDraft(product));
   const [variants, setVariants] = useState<VariantDraft[]>(() => getVariantDrafts(product));
+  const [deletedVariantIds, setDeletedVariantIds] = useState<string[]>([]);
+  const [baseParsikSku, setBaseParsikSku] = useState('');
+  const [parsikLookupIdx, setParsikLookupIdx] = useState<number | null>(null);
+  const [parsikQuery, setParsikQuery] = useState('');
+  const [parsikResults, setParsikResults] = useState<
+    Array<{ sku: string; name: string; groupName: string; sitePrice: number; stock: number }>
+  >([]);
+  const [parsikSearching, setParsikSearching] = useState(false);
+
+  const extractBaseNumericSku = (sku: string): string => {
+    const s = (sku || '').trim();
+    if (/^\d+$/.test(s)) return s;
+    const m = s.match(/^(\d+)[-–—_:/].+$/);
+    return m ? m[1] : '';
+  };
+
+  const makeSkuSuffix = (label: string): string => {
+    const digits = normalizeDigits(label).match(/\d+/g);
+    if (digits && digits.length > 0) return digits.join('');
+    const slug = toEnglishSlug(label).replace(/[^a-z0-9]+/gi, '').slice(0, 8);
+    return slug || 'v';
+  };
   const initialSetSlugs = useMemo(
     () => (product ? productSets[product.slug] || productSets[product.id] || [] : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,8 +314,13 @@ export function ProductEditorModal({
   const isSplit = editorLayout === 'split';
 
   useEffect(() => {
+    const loadedVars = getVariantDrafts(product);
     setDraft(getDraft(product));
-    setVariants(getVariantDrafts(product));
+    setVariants(loadedVars);
+    setDeletedVariantIds([]);
+    const firstBase = loadedVars.map((v) => extractBaseNumericSku(v.sku)).find(Boolean) || '';
+    setBaseParsikSku(firstBase);
+    setParsikLookupIdx(null);
     setSelectedSetSlugs(
       product ? productSets[product.slug] || productSets[product.id] || [] : [],
     );
@@ -360,7 +387,9 @@ export function ProductEditorModal({
     const existingKeys = new Set(
       variants.map((v) => [...(v.attributeValueIds ?? [])].sort().join('|')),
     );
-    const baseSkuPrefix = (draft.sku.trim() || draft.slug.trim() || 'SKU').toUpperCase();
+    const usedSkus = new Set(variants.map((v) => v.sku.trim().toLowerCase()).filter(Boolean));
+    const cleanBaseParsik = extractBaseNumericSku(baseParsikSku) || '';
+    const baseSkuPrefix = cleanBaseParsik || (draft.sku.trim() || draft.slug.trim() || 'SKU').toUpperCase();
     const defaultPrice = String(Math.max(0, Number(draft.basePrice) || 0));
     const defaultCompare = draft.compareAtPrice.trim();
     const defaultStock = String(Math.max(0, Number(draft.totalStock) || 0));
@@ -371,9 +400,22 @@ export function ProductEditorModal({
       const key = combo.map((c) => c.id).sort().join('|');
       if (existingKeys.has(key)) continue;
       existingKeys.add(key);
+
+      let candidateSku = cleanBaseParsik
+        ? `${cleanBaseParsik}-${combo.map((c) => makeSkuSuffix(c.label)).join('-')}`
+        : `${baseSkuPrefix}-${nextIndex}`;
+      if (usedSkus.has(candidateSku.toLowerCase())) {
+        let counter = 2;
+        while (usedSkus.has(`${candidateSku}-${counter}`.toLowerCase())) {
+          counter += 1;
+        }
+        candidateSku = `${candidateSku}-${counter}`;
+      }
+      usedSkus.add(candidateSku.toLowerCase());
+
       created.push({
         id: `new-${Date.now()}-${nextIndex}`,
-        sku: `${baseSkuPrefix}-${nextIndex}`,
+        sku: candidateSku,
         label: combo.map((c) => `${c.attrName}: ${c.label}`).join(' / '),
         price: defaultPrice,
         compareAtPrice: defaultCompare,
@@ -390,7 +432,41 @@ export function ProductEditorModal({
       return;
     }
     setVariants((current) => [...current, ...created]);
-    toast.success(`${created.length.toLocaleString('fa-IR')} تنوع جدید به لیست اضافه شد. پس از بررسی قیمت و موجودی، محصول را ذخیره کنید.`);
+    toast.success(
+      cleanBaseParsik
+        ? `${created.length.toLocaleString('fa-IR')} تنوع جدید با اتصال به کد پارسیک ${cleanBaseParsik} ساخته شد. پس از بررسی قیمت/موجودی، ذخیره کنید.`
+        : `${created.length.toLocaleString('fa-IR')} تنوع جدید به لیست اضافه شد. می‌توانید کد پارسیک هر ردیف را ویرایش یا جستجو کنید.`,
+    );
+  };
+
+  const runParsikSkuSearch = async () => {
+    if (!parsikQuery.trim()) return;
+    setParsikSearching(true);
+    try {
+      const qs = new URLSearchParams({ search: parsikQuery.trim(), count: '20', page: '1' });
+      const res = await fetch(`${apiBase}/admin/parsik/products?${qs.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status === false || !Array.isArray(data.items)) {
+        toast.error(typeof data.message === 'string' ? data.message : 'جستجو در کاتالوگ پارسیک انجام نشد.');
+        setParsikResults([]);
+        return;
+      }
+      setParsikResults(
+        (data.items as Record<string, unknown>[]).map((item) => ({
+          sku: String(item.fldCodeKala ?? item.Code ?? '').trim(),
+          name: String(item.fldNameKala ?? item.Name ?? '').trim(),
+          groupName: String(item.fldGroupName ?? item.GroupName ?? '').trim(),
+          sitePrice: Number(item.sitePrice ?? item.fldFeeForoosh ?? 0) || 0,
+          stock: Math.max(0, Number(item.sumMande ?? item.Few ?? 0) || 0),
+        })),
+      );
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام جستجو در پارسیک.');
+    } finally {
+      setParsikSearching(false);
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -468,11 +544,15 @@ export function ProductEditorModal({
       Object.assign(sharedPayload, {
         variantUpdates: existingVariants.map((variant) => ({
           id: variant.id,
+          sku: variant.sku.trim() || undefined,
           price: Math.max(0, Number(variant.price) || 0),
           compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
           stock: Math.max(0, Number(variant.stock) || 0),
           isActive: variant.isActive,
         })),
+        ...(deletedVariantIds.length
+          ? { deletedVariantIds }
+          : {}),
         ...(unsavedNewVariants.length
           ? {
               newVariants: unsavedNewVariants.map((variant, index) => ({
@@ -1144,20 +1224,30 @@ export function ProductEditorModal({
               <div>
                 <h3 className="text-sm font-extrabold text-stone-800">ویژگی‌ها و تنوع‌های محصول</h3>
                 <p className="mt-0.5 text-[11px] text-stone-500">
-                  مقادیر ویژگی (مثلاً قدبندی یا رنگ) را انتخاب کرده و دکمه تولید تنوع‌ها را بزنید. SKU تنوع‌های قبلی پارسیک حفظ می‌شود.
+                  برای ترکیب‌های دارای یک کد مشترک در پارسیک، «کد پایه پارسیک» را وارد کنید تا کدهایی مثل <span className="font-mono" dir="ltr">23173-140</span> ساخته شود (یکتا در سایت و متصل به همان کد در پارسیک).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleGenerateVariants}
-                disabled={pendingCombinationsCount === 0}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {pendingCombinationsCount > 0
-                  ? `تولید تنوع‌ها (${pendingCombinationsCount.toLocaleString('fa-IR')} ترکیب)`
-                  : 'تولید تنوع‌ها'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  dir="ltr"
+                  value={baseParsikSku}
+                  onChange={(e) => setBaseParsikSku(normalizeDigits(e.target.value).replace(/[^\d]/g, ''))}
+                  placeholder="کد پایه پارسیک (اختیاری)"
+                  aria-label="کد پایه پارسیک برای تولید ترکیب‌ها"
+                  className="h-9 w-40 rounded-xl border border-stone-200 bg-white px-3 text-left font-mono text-xs outline-none focus:border-[var(--brand-primary)]"
+                />
+                <button
+                  type="button"
+                  onClick={handleGenerateVariants}
+                  disabled={pendingCombinationsCount === 0}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {pendingCombinationsCount > 0
+                    ? `تولید تنوع‌ها (${pendingCombinationsCount.toLocaleString('fa-IR')} ترکیب)`
+                    : 'تولید تنوع‌ها'}
+                </button>
+              </div>
             </div>
 
             {variants.length > 0 ? (
@@ -1182,32 +1272,53 @@ export function ProductEditorModal({
                     }`}
                   >
                     <div className="col-span-2 min-w-0 space-y-1 md:col-span-1">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-[11px] font-bold text-stone-800">{variant.label}</span>
                         {variant.isNew && (
                           <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
                             جدید
                           </span>
                         )}
+                        {(() => {
+                          const baseCode = extractBaseNumericSku(variant.sku);
+                          if (!baseCode || baseCode === variant.sku.trim()) return null;
+                          return (
+                            <span
+                              className="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 ring-1 ring-sky-200"
+                              title="متصل به کد پارسیک برای سینک قیمت، موجودی و فاکتور"
+                            >
+                              پارسیک: {baseCode}
+                            </span>
+                          );
+                        })()}
                       </div>
-                      {variant.isNew ? (
+                      <div className="flex items-center gap-1">
                         <input
                           dir="ltr"
-                          aria-label="SKU تنوع جدید"
+                          aria-label={`SKU تنوع ${variant.label}`}
                           value={variant.sku}
                           onChange={(e) =>
                             setVariants((current) =>
                               current.map((item, i) => (i === index ? { ...item, sku: e.target.value } : item)),
                             )
                           }
-                          placeholder="SKU"
-                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-left font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:py-1 sm:text-[10px]"
+                          placeholder="کد پارسیک یا 23173-140"
+                          className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-left font-mono text-base outline-none focus:border-[var(--brand-primary)] sm:py-1 sm:text-[10px]"
                         />
-                      ) : (
-                        <div dir="ltr" className="truncate font-mono text-[10px] text-stone-400">
-                          {variant.sku}
-                        </div>
-                      )}
+                        <button
+                          type="button"
+                          title="جستجو و انتخاب کد کالا از پارسیک"
+                          aria-label="جستجو در پارسیک"
+                          onClick={() => {
+                            setParsikResults([]);
+                            setParsikQuery(draft.title.split(' ').slice(0, 2).join(' '));
+                            setParsikLookupIdx(index);
+                          }}
+                          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-600 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] sm:h-7 sm:w-7"
+                        >
+                          <Search className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <span className="block text-[10px] font-bold text-stone-500 md:hidden">قیمت (تومان)</span>
@@ -1226,16 +1337,20 @@ export function ProductEditorModal({
                         <input type="checkbox" checked={variant.isActive} onChange={(e) => setVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} className="h-4 w-4 accent-[var(--brand-primary)]" />
                         فعال
                       </label>
-                      {variant.isNew && (
-                        <button
-                          type="button"
-                          aria-label="حذف تنوع جدید"
-                          onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
-                          className="cursor-pointer rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        aria-label="حذف تنوع"
+                        title={variant.isNew ? 'حذف تنوع جدید' : 'حذف این تنوع هنگام ذخیره'}
+                        onClick={() => {
+                          if (!variant.isNew && variant.id) {
+                            setDeletedVariantIds((prev) => (prev.includes(variant.id) ? prev : [...prev, variant.id]));
+                          }
+                          setVariants((current) => current.filter((_, i) => i !== index));
+                        }}
+                        className="cursor-pointer rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1305,6 +1420,130 @@ export function ProductEditorModal({
                 )}
               </div>
             </details>
+
+            {deletedVariantIds.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-[11px] font-bold text-rose-700">
+                <span>
+                  {deletedVariantIds.length.toLocaleString('fa-IR')} تنوع در صف حذف است؛ با زدن «ذخیره تغییرات» حذف می‌شوند.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletedVariantIds([]);
+                    setVariants(getVariantDrafts(product));
+                  }}
+                  className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[10px] hover:bg-rose-100"
+                >
+                  بازگردانی
+                </button>
+              </div>
+            )}
+
+            {parsikLookupIdx !== null && (
+              <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
+                <div className="flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3.5">
+                    <h4 className="text-sm font-black text-stone-900">اتصال کد کالا از پارسیک</h4>
+                    <button
+                      type="button"
+                      aria-label="بستن جستجوی پارسیک"
+                      onClick={() => setParsikLookupIdx(null)}
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="flex gap-2 border-b border-stone-100 p-4">
+                    <input
+                      type="search"
+                      value={parsikQuery}
+                      onChange={(e) => setParsikQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void runParsikSkuSearch();
+                        }
+                      }}
+                      placeholder="نام یا کد کالا در پارسیک..."
+                      className="h-10 flex-1 rounded-xl border border-stone-200 px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                    />
+                    <button
+                      type="button"
+                      disabled={parsikSearching}
+                      onClick={() => void runParsikSkuSearch()}
+                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-4 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50"
+                    >
+                      <Search className="h-3.5 w-3.5" />
+                      {parsikSearching ? 'جستجو…' : 'جستجو'}
+                    </button>
+                  </div>
+                  <div className="flex-1 divide-y divide-stone-100 overflow-y-auto">
+                    {parsikResults.length === 0 ? (
+                      <p className="py-10 text-center text-xs text-stone-400">
+                        {parsikSearching ? 'در حال جستجو در کاتالوگ پارسیک…' : 'نام مدل یا کد کالا را بنویسید و جستجو را بزنید.'}
+                      </p>
+                    ) : (
+                      parsikResults.map((item) => (
+                        <div key={item.sku} className="flex items-center justify-between gap-3 px-4 py-3 text-xs hover:bg-stone-50">
+                          <div className="min-w-0">
+                            <div className="font-bold text-stone-900">
+                              <span className="ml-2 font-mono text-stone-500">{item.sku}</span>
+                              {item.name}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-stone-500">
+                              {item.groupName} · قیمت: {item.sitePrice.toLocaleString('fa-IR')} · موجودی: {item.stock.toLocaleString('fa-IR')}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetRow = variants[parsikLookupIdx];
+                              const usedElsewhere = new Set(
+                                variants
+                                  .filter((_, i) => i !== parsikLookupIdx)
+                                  .map((v) => v.sku.trim().toLowerCase()),
+                              );
+                              let chosenSku = item.sku;
+                              if (usedElsewhere.has(chosenSku.toLowerCase())) {
+                                const suffix = makeSkuSuffix(targetRow?.label || String(parsikLookupIdx + 1));
+                                chosenSku = `${item.sku}-${suffix}`;
+                                let n = 2;
+                                while (usedElsewhere.has(chosenSku.toLowerCase())) {
+                                  chosenSku = `${item.sku}-${suffix}-${n}`;
+                                  n++;
+                                }
+                              }
+                              setVariants((current) =>
+                                current.map((row, i) =>
+                                  i === parsikLookupIdx
+                                    ? {
+                                        ...row,
+                                        sku: chosenSku,
+                                        price: item.sitePrice > 0 ? String(item.sitePrice) : row.price,
+                                        stock: String(item.stock),
+                                      }
+                                    : row,
+                                ),
+                              );
+                              if (!baseParsikSku) setBaseParsikSku(item.sku);
+                              setParsikLookupIdx(null);
+                              toast.success(
+                                chosenSku === item.sku
+                                  ? `کد پارسیک ${item.sku} متصل شد.`
+                                  : `کد مشترک ${chosenSku} (متصل به پارسیک ${item.sku}) ثبت شد.`,
+                              );
+                            }}
+                            className="shrink-0 cursor-pointer rounded-xl bg-[var(--brand-primary)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+                          >
+                            اتصال
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         )}
 

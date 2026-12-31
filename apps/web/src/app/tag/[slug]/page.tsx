@@ -153,13 +153,11 @@ export default async function TagPage({
         initialProducts={products ?? []}
       />
 
-      <div className="store-container pb-10">
-        <CategorySeoSection
-          categoryName={tag.name}
-          htmlContent={tag.description}
-          faqs={validFaqs}
-        />
-      </div>
+      <CategorySeoSection
+        categoryName={tag.name}
+        htmlContent={tag.description}
+        faqs={validFaqs}
+      />
     </>
   );
 }

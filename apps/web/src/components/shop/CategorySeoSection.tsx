@@ -39,7 +39,13 @@ export function CategorySeoSection({
   const [expanded, setExpanded] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const cleanHtml = htmlContent?.trim() ? sanitizeHtml(htmlContent, SEO_SANITIZE_OPTIONS) : '';
+  const sanitized = htmlContent?.trim() ? sanitizeHtml(htmlContent, SEO_SANITIZE_OPTIONS) : '';
+  // Wrap sanitized tables in a scrollable container so mobile viewports never squeeze columns.
+  const cleanHtml = sanitized
+    ? sanitized
+        .replace(/<table(\b[^>]*)>/gi, '<div class="my-4 w-full overflow-x-auto rounded-xl border border-stone-200 [scrollbar-width:thin]"><table$1>')
+        .replace(/<\/table>/gi, '</table></div>')
+    : '';
   const validFaqs = Array.isArray(faqs)
     ? faqs.filter((f) => f && typeof f.question === 'string' && f.question.trim() && typeof f.answer === 'string' && f.answer.trim())
     : [];
@@ -51,20 +57,16 @@ export function CategorySeoSection({
   return (
     <section aria-label={`توضیحات تخصصی ${categoryName}`} className="store-container pb-14 pt-4">
       {cleanHtml && (
-        <div className="rounded-3xl border border-line-light bg-white p-6 shadow-[0_8px_28px_rgba(30,24,24,0.03)] sm:p-8">
+        <div className="rounded-3xl border border-line-light bg-white p-4 shadow-[0_8px_28px_rgba(30,24,24,0.03)] sm:p-8">
           <div className="relative">
             <article
-              className={`prose-seo max-w-none overflow-hidden text-sm leading-8 text-stone-700 transition-[max-height] duration-500 ease-in-out [&_a]:font-bold [&_a]:text-brand [&_a]:underline-offset-4 hover:[&_a]:underline [&_blockquote]:my-4 [&_blockquote]:border-r-4 [&_blockquote]:border-brand [&_blockquote]:bg-pink-50/40 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-black [&_h2]:text-[#1C1917] [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-extrabold [&_h3]:text-[#1C1917] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:mb-3 [&_table]:my-4 [&_table]:w-full [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border-collapse [&_table]:text-xs [&_td]:border [&_td]:border-stone-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-right [&_th]:font-extrabold [&_th]:text-stone-800 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 ${
-                isLongContent && !expanded ? 'max-h-[260px]' : 'max-h-[2800px]'
+              className={`prose-seo max-w-none text-sm leading-8 text-stone-700 [&_a]:font-bold [&_a]:text-brand [&_a]:underline-offset-4 hover:[&_a]:underline [&_blockquote]:my-4 [&_blockquote]:border-r-4 [&_blockquote]:border-brand [&_blockquote]:bg-pink-50/40 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-black [&_h2]:text-[#1C1917] [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-extrabold [&_h3]:text-[#1C1917] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:mb-3 [&_table]:w-full [&_table]:min-w-[520px] [&_table]:border-collapse [&_table]:text-xs [&_td]:border-t [&_td]:border-l [&_td]:border-stone-200 [&_td]:px-3 [&_td]:py-2.5 [&_td:last-child]:border-l-0 [&_th]:border-l [&_th]:border-stone-200 [&_th]:bg-stone-50 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-right [&_th]:font-extrabold [&_th]:text-stone-800 [&_th:last-child]:border-l-0 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 ${
+                isLongContent && !expanded ? 'max-h-[260px] overflow-hidden' : ''
               }`}
               dangerouslySetInnerHTML={{ __html: cleanHtml }}
             />
-            {isLongContent && (
-              <div
-                className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white via-white/90 to-transparent transition-opacity duration-300 ${
-                  expanded ? 'opacity-0' : 'opacity-100'
-                }`}
-              />
+            {isLongContent && !expanded && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white via-white/90 to-transparent" />
             )}
           </div>
 

@@ -1289,9 +1289,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
           {/* Delivery Estimate & Order Tracking Bar */}
           {(ux.showDeliveryEstimate || ux.showOrderTrackingLink) && (
-            <div className="flex flex-col items-start gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+            <div className="flex flex-col items-stretch gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 sm:py-2.5">
               {ux.showDeliveryEstimate ? (
-                <div className="flex items-start gap-2 font-bold text-emerald-900 sm:items-center">
+                <div className="flex items-start gap-2 font-bold leading-5 text-emerald-900 sm:items-center">
                   <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 sm:mt-0" />
                   <span>{ux.deliveryEstimateText}</span>
                 </div>
@@ -1299,7 +1299,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
               {ux.showOrderTrackingLink && (
                 <Link
                   href="/track-order"
-                  className="shrink-0 self-end whitespace-nowrap rounded-lg bg-white/85 px-2.5 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200/80 transition hover:bg-white hover:text-emerald-900 sm:self-auto"
+                  className="inline-flex w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-white/90 px-3 py-2 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200/80 transition hover:bg-white hover:text-emerald-900 sm:w-auto sm:px-2.5 sm:py-1"
                 >
                   پیگیری سفارش ←
                 </Link>

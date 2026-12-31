@@ -29,6 +29,7 @@ import {
   extractImageFolders,
   matchFoldersToProducts,
   parseExcelProducts,
+  simplifyClothingSizeLabel,
   type ExcelGroupedProduct,
   type ImageFolderEntry,
 } from '@/lib/excel-product-parser';
@@ -116,12 +117,28 @@ function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolde
             : row,
         )
       : [];
+    // Also shorten any verbose clothing-size labels restored from earlier sessions
+    const cleanedProducts: ExcelGroupedProduct[] = parsed.products.map((p) => {
+      const nextSpecs = { ...(p.specs || {}) };
+      const nextVariants = p.variants.map((v) => {
+        const raw = (v.clothingSize || '').replace(/\s+/g, ' ').trim();
+        const short = simplifyClothingSizeLabel(raw);
+        if (raw && short !== raw) {
+          const curGuide = nextSpecs['راهنمای سایز'] || '';
+          if (!curGuide.includes(raw)) {
+            nextSpecs['راهنمای سایز'] = curGuide ? `${curGuide} · ${raw}` : raw;
+          }
+        }
+        return short !== v.clothingSize ? { ...v, clothingSize: short } : v;
+      });
+      return { ...p, specs: nextSpecs, variants: nextVariants };
+    });
     return {
       step: safeStep,
       fileName: typeof parsed.fileName === 'string' ? parsed.fileName : '',
       sheetName: typeof parsed.sheetName === 'string' ? parsed.sheetName : '',
       rawRowCount: Number(parsed.rawRowCount ?? 0) || 0,
-      products: parsed.products,
+      products: cleanedProducts,
       selectedGroupCode: typeof parsed.selectedGroupCode === 'string' ? parsed.selectedGroupCode : '',
       selectedGroupName: typeof parsed.selectedGroupName === 'string' ? parsed.selectedGroupName : '',
       matchDone: Boolean(parsed.matchDone),

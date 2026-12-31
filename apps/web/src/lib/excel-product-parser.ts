@@ -102,6 +102,29 @@ function cleanHeightValue(raw: string): string {
   return hMatch ? hMatch[1] : norm;
 }
 
+/**
+ * Shortens verbose Excel clothing-size strings (e.g. "سایز۱: ۳۸ تا ۴۲" -> "سایز ۱",
+ * "فری سایز ۳۸ تا ۵۰" -> "فری سایز") while preserving packed multi-size cells for review.
+ */
+export function simplifyClothingSizeLabel(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const norm = normalizeDigits(clean);
+  // Keep packed cells like "سایز۱: ۳۸ تا ۴۲ سایز۲: ۴۴تا۴۸" untouched so warnings stay clear
+  if (/سایز\s*1.*سایز\s*2/i.test(norm)) {
+    return clean;
+  }
+  if (/فری\s*سایز|فریسایز/.test(norm)) {
+    return 'فری سایز';
+  }
+  const sizeNum = norm.match(/^سایز\s*(\d+)\b/);
+  if (sizeNum) {
+    const faDigits = sizeNum[1].replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    return `سایز ${faDigits}`;
+  }
+  return clean;
+}
+
 function cleanDisplayTitle(raw: string): string {
   return raw
     .replace(/\s+/g, ' ')
@@ -216,13 +239,14 @@ export function parseExcelProducts(rows: string[][]): {
 
     const rawPrice = pick(row, map.price);
     const excelPrice = parseTomanPrice(rawPrice);
-    const clothingSize = pick(row, map.clothingSize).replace(/\s+/g, ' ');
+    const rawClothingSize = pick(row, map.clothingSize).replace(/\s+/g, ' ');
+    const clothingSize = simplifyClothingSizeLabel(rawClothingSize);
     const height = cleanHeightValue(pick(row, map.height));
 
     const rowWarnings: string[] = [];
     if (excelPrice <= 0) rowWarnings.push('بدون قیمت در اکسل');
-    if (!clothingSize && !height) rowWarnings.push('بدون سایز و قد');
-    if (/سایز\s*[1۱].*سایز\s*[2۲]/i.test(normalizeDigits(clothingSize))) {
+    if (!rawClothingSize && !height) rowWarnings.push('بدون سایز و قد');
+    if (/سایز\s*[1۱].*سایز\s*[2۲]/i.test(normalizeDigits(rawClothingSize))) {
       rowWarnings.push('دو سایز در یک سلول (نیاز به تفکیک یا بررسی)');
     }
 
@@ -299,6 +323,14 @@ export function parseExcelProducts(rows: string[][]): {
     }
 
     product.variants.push(variantRow);
+    // Preserve full size-range notes (e.g. "سایز۱: ۳۸ تا ۴۲") inside specs["راهنمای سایز"]
+    if (rawClothingSize && rawClothingSize !== clothingSize) {
+      const existingGuide = product.specs['راهنمای سایز'] || '';
+      const entryText = rawClothingSize.replace(/\s+/g, ' ').trim();
+      if (!existingGuide.includes(entryText)) {
+        product.specs['راهنمای سایز'] = existingGuide ? `${existingGuide} · ${entryText}` : entryText;
+      }
+    }
     for (const w of rowWarnings) {
       if (!product.warnings.includes(w)) product.warnings.push(w);
     }

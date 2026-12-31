@@ -6,6 +6,9 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileSpreadsheet,
   FolderOpen,
@@ -17,6 +20,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Star,
   Upload,
   X,
@@ -130,16 +134,51 @@ function extractBaseSku(sku: string): string {
 
 function buildVariantSuffix(height: string, clothingSize: string): string {
   const parts: string[] = [];
-  const normH = height.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).match(/\d+/);
-  const normS = clothingSize.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const normH = normalizeDigits(height).match(/\d+/);
+  const normS = normalizeDigits(clothingSize);
   if (/فری/.test(normS)) {
     parts.push('free');
   } else {
-    const sm = normS.match(/(?:سایز|س)\s*(\d+)/);
-    if (sm) parts.push(`s${sm[1]}`);
+    // Support combined numbered labels like "سایز ۱ - ۳۸" -> s1-38
+    const combo = normS.match(/(?:سایز|س)\s*(\d+)\s*[-–—·]\s*(\d+)/);
+    if (combo) {
+      parts.push(`s${combo[1]}-${combo[2]}`);
+    } else {
+      const sm = normS.match(/(?:سایز|س)\s*(\d+)/);
+      if (sm) parts.push(`s${sm[1]}`);
+    }
   }
   if (normH) parts.push(normH[0]);
   return parts.join('-') || 'v';
+}
+
+/**
+ * Flags rows where the same Parsik base SKU is assigned to different numbered size groups
+ * (e.g. سایز ۱ and سایز ۲ both pointing to 17396 on شومیز وست ریما), ignoring legitimate
+ * single-range auto-expansions (like سایز ۱ - ۳۸/۴۰/۴۲ all sharing 23118).
+ */
+function findDuplicateSizeGroupRows(
+  variants: Array<{ rowKey: string; clothingSize: string; selectedSku: string }>,
+): Set<string> {
+  const bySku = new Map<string, Array<{ rowKey: string; sGroup: string }>>();
+  for (const v of variants) {
+    const base = extractBaseSku(v.selectedSku);
+    if (!base) continue;
+    const normS = normalizeDigits(v.clothingSize || '').trim();
+    const gm = normS.match(/^(?:سایز|س)\s*([1-9])(?:\s*$|(?:\s*[-–—·]\s*\d+))/);
+    if (!gm) continue;
+    const list = bySku.get(base) ?? [];
+    list.push({ rowKey: v.rowKey, sGroup: gm[1] });
+    bySku.set(base, list);
+  }
+  const flagged = new Set<string>();
+  for (const list of bySku.values()) {
+    const distinctGroups = new Set(list.map((x) => x.sGroup));
+    if (distinctGroups.size >= 2) {
+      for (const item of list) flagged.add(item.rowKey);
+    }
+  }
+  return flagged;
 }
 
 function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolderEntry[]; restoredFromStorage: boolean }) | null {
@@ -268,6 +307,7 @@ export function AdminParsikExcelWizard({
   } | null>(null);
   const [autoRules, setAutoRules] = useState<AutoSplitRules>(DEFAULT_AUTO_SPLIT_RULES);
   const [rulesPanelOpen, setRulesPanelOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     setAutoRules(loadAutoSplitRules());
@@ -420,8 +460,19 @@ export function AdminParsikExcelWizard({
       0,
     );
     const includedVariants = included.reduce((acc, p) => acc + p.variants.length, 0);
-    return { included: included.length, totalRows, warnedProducts, matchedFolders, linkedSkus, includedVariants };
-  }, [products]);
+    const expandedProducts = products.filter((p) => Boolean(p.preExpandSnapshot)).length;
+    const allCollapsed = products.length > 0 && products.every((p) => collapsedGroups.has(p.groupKey));
+    return {
+      included: included.length,
+      totalRows,
+      warnedProducts,
+      matchedFolders,
+      linkedSkus,
+      includedVariants,
+      expandedProducts,
+      allCollapsed,
+    };
+  }, [products, collapsedGroups]);
 
   const handleExcelUpload = async (file: File | null) => {
     if (!file) return;
@@ -633,6 +684,29 @@ export function AdminParsikExcelWizard({
     }
   };
 
+  const selectAllProducts = () => {
+    setProducts((prev) => prev.map((p) => ({ ...p, included: true })));
+  };
+
+  const deselectAllProducts = () => {
+    setProducts((prev) => prev.map((p) => ({ ...p, included: false })));
+  };
+
+  const toggleGroupCollapse = (groupKey: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
+      return next;
+    });
+  };
+
+  const expandAllGroups = () => setCollapsedGroups(new Set());
+
+  const collapseAllGroups = () => {
+    setCollapsedGroups(new Set(products.map((p) => p.groupKey)));
+  };
+
   const undoAutoSplitForProduct = (groupKey: string) => {
     setProducts((prev) =>
       prev.map((p) => {
@@ -646,6 +720,27 @@ export function AdminParsikExcelWizard({
       }),
     );
     toast.info('تنوع‌های این محصول به حالت قبل از تفکیک خودکار بازگردانده شدند.');
+  };
+
+  const undoAutoSplitAll = () => {
+    const restorable = products.filter((p) => Boolean(p.preExpandSnapshot)).length;
+    if (restorable === 0) {
+      toast.info('هیچ محصولی برای بازگردانی وجود ندارد.');
+      return;
+    }
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.preExpandSnapshot
+          ? {
+              ...p,
+              variants: p.preExpandSnapshot,
+              preExpandSnapshot: undefined,
+              autoSplitApplied: false,
+            }
+          : p,
+      ),
+    );
+    toast.success(`${restorable.toLocaleString('fa-IR')} محصول به حالت قبل از تفکیک بازگردانده شدند.`);
   };
 
   const expandRowIntoSizes = (groupKey: string, rowKey: string, targetSizes: string[]) => {
@@ -1253,12 +1348,28 @@ export function AdminParsikExcelWizard({
       {/* Step 2: Review Grouped Products + Warnings + Folder Image Matching */}
       {step === 2 && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-bold text-stone-700">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs shadow-2xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-lg bg-stone-100 px-2.5 py-1.5 font-bold text-stone-700">
                 فعال برای ورود: <b className="text-stone-900">{stats.included.toLocaleString('fa-IR')}</b> از{' '}
                 {products.length.toLocaleString('fa-IR')} محصول
               </span>
+              <button
+                type="button"
+                onClick={selectAllProducts}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+              >
+                <CheckSquare className="h-3.5 w-3.5" />
+                انتخاب همه
+              </button>
+              <button
+                type="button"
+                onClick={deselectAllProducts}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-bold text-stone-700 transition hover:bg-stone-100"
+              >
+                <Square className="h-3.5 w-3.5" />
+                لغو انتخاب همه
+              </button>
               <input
                 ref={folderInputRef}
                 type="file"
@@ -1290,11 +1401,12 @@ export function AdminParsikExcelWizard({
               </button>
               <button
                 type="button"
+                disabled={stats.included === 0}
                 onClick={() => {
                   setStep(3);
                   if (!matchDone) void runParsikMatching(false);
                 }}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 تطبیق هوشمند با پارسیک
@@ -1468,76 +1580,124 @@ export function AdminParsikExcelWizard({
 
       {/* Step 3: Fuzzy Match Excel Variants to Parsik SKUs */}
       {step === 3 && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 border border-emerald-200">
-                متصل‌شده: {stats.linkedSkus.toLocaleString('fa-IR')} از {stats.includedVariants.toLocaleString('fa-IR')} ردیف
-              </span>
-              {matchMeta && (
-                <span className="text-[11px] text-stone-500">
-                  کاتالوگ کش: {matchMeta.cacheTotal.toLocaleString('fa-IR')} کالا
-                  {matchMeta.groupPoolSize > 0 ? ` (گروه: ${matchMeta.groupPoolSize.toLocaleString('fa-IR')})` : ''}
+        <div className="space-y-3.5">
+          <div className="space-y-2.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs shadow-2xs">
+            {/* Row 1: Summary + Selection + Undo All + Collapse All */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800">
+                  متصل‌شده: {stats.linkedSkus.toLocaleString('fa-IR')} از {stats.includedVariants.toLocaleString('fa-IR')} ردیف
                 </span>
-              )}
-              <button
-                type="button"
-                disabled={matching}
-                onClick={() => void runParsikMatching(false)}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${matching ? 'animate-spin' : ''}`} />
-                {matching ? 'در حال تطبیق…' : 'تطبیق مجدد'}
-              </button>
-              <button
-                type="button"
-                disabled={matching}
-                onClick={() => void runParsikMatching(true)}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-              >
-                کش تازه پارسیک
-              </button>
-              <button
-                type="button"
-                disabled={matching}
-                onClick={runAutoSplitAllNow}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-3 text-[11px] font-bold text-[var(--brand-primary-hover)] hover:bg-pink-100 disabled:opacity-50"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                تفکیک خودکار همه
-              </button>
-              <button
-                type="button"
-                onClick={() => setRulesPanelOpen((o) => !o)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border px-3 text-[11px] font-bold transition ${
-                  rulesPanelOpen
-                    ? 'border-stone-900 bg-stone-900 text-white'
-                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                قوانین خودکار {autoRules.enabled ? '(روشن)' : '(خاموش)'}
-              </button>
+                <span className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-bold text-stone-700">
+                  فعال: {stats.included.toLocaleString('fa-IR')} از {products.length.toLocaleString('fa-IR')} محصول
+                </span>
+                {matchMeta && (
+                  <span className="text-[11px] text-stone-500">
+                    کاتالوگ کش: {matchMeta.cacheTotal.toLocaleString('fa-IR')} کالا
+                    {matchMeta.groupPoolSize > 0 ? ` (گروه: ${matchMeta.groupPoolSize.toLocaleString('fa-IR')})` : ''}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={selectAllProducts}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <CheckSquare className="h-3.5 w-3.5" />
+                  انتخاب همه
+                </button>
+                <button
+                  type="button"
+                  onClick={deselectAllProducts}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-bold text-stone-700 transition hover:bg-stone-100"
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  لغو انتخاب همه
+                </button>
+                <button
+                  type="button"
+                  disabled={stats.expandedProducts === 0}
+                  onClick={undoAutoSplitAll}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  بازگردانی همه
+                  {stats.expandedProducts > 0 ? ` (${stats.expandedProducts.toLocaleString('fa-IR')})` : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={stats.allCollapsed ? expandAllGroups : collapseAllGroups}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 text-[11px] font-bold text-stone-700 transition hover:bg-stone-50"
+                >
+                  {stats.allCollapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+                  {stats.allCollapsed ? 'باز کردن همه' : 'بستن همه'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 font-bold text-stone-700 hover:bg-stone-50"
-              >
-                <ArrowRight className="h-3.5 w-3.5" />
-                قبلی
-              </button>
-              <button
-                type="button"
-                disabled={matching || importing || stats.linkedSkus === 0}
-                onClick={() => void runImport()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-bold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                ساخت پیش‌نویس محصولات ({stats.linkedSkus.toLocaleString('fa-IR')} SKU)
-              </button>
+            {/* Row 2: Matching Tools + Primary Import CTA */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={matching || stats.included === 0}
+                  onClick={() => void runParsikMatching(false)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${matching ? 'animate-spin' : ''}`} />
+                  {matching ? 'در حال تطبیق…' : 'تطبیق مجدد'}
+                </button>
+                <button
+                  type="button"
+                  disabled={matching || stats.included === 0}
+                  onClick={() => void runParsikMatching(true)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  کش تازه پارسیک
+                </button>
+                <button
+                  type="button"
+                  disabled={matching || stats.included === 0}
+                  onClick={runAutoSplitAllNow}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-3 text-[11px] font-bold text-[var(--brand-primary-hover)] hover:bg-pink-100 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  تفکیک خودکار همه
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRulesPanelOpen((o) => !o)}
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border px-3 text-[11px] font-bold transition ${
+                    rulesPanelOpen
+                      ? 'border-stone-900 bg-stone-900 text-white'
+                      : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  قوانین خودکار {autoRules.enabled ? '(روشن)' : '(خاموش)'}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={matching || importing || stats.linkedSkus === 0}
+                  onClick={() => void runImport()}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-bold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  ساخت پیش‌نویس محصولات ({stats.linkedSkus.toLocaleString('fa-IR')} SKU)
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1590,7 +1750,7 @@ export function AdminParsikExcelWizard({
                     onChange={(e) => updateAutoRules({ expandNumberedSizes: e.target.checked })}
                     className="h-3.5 w-3.5 accent-[var(--brand-primary)]"
                   />
-                  تفکیک سایز ۱/۲/۳ به اعداد ۳۸..۵۰
+                  تفکیک سایز ۱/۲/۳ به «سایز ۱ - ۳۸» تا «سایز ۳ - ۵۰»
                 </label>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-stone-700">
@@ -1656,16 +1816,56 @@ export function AdminParsikExcelWizard({
             </div>
           )}
 
-          <div className="space-y-4">
-            {products
-              .filter((p) => p.included)
-              .map((product) => (
-                <div key={product.groupKey} className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 bg-stone-50/70 px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-black text-stone-900">{product.title}</span>
+          <div className="space-y-3">
+            {products.map((product) => {
+              const isCollapsed = collapsedGroups.has(product.groupKey);
+              const linkedCount = product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length;
+              const duplicateGroupRows = findDuplicateSizeGroupRows(product.variants);
+              let mismatchCount = 0;
+              let outOfStockCount = 0;
+              for (const v of product.variants) {
+                if (!v.selectedSku) continue;
+                if (v.matchedStock === 0) outOfStockCount++;
+                if (v.excelPrice > 0 && v.matchedPrice > 0) {
+                  const dr = Math.abs(v.excelPrice - v.matchedPrice) / Math.max(v.excelPrice, v.matchedPrice);
+                  if (dr > 0.05) mismatchCount++;
+                }
+              }
+              return (
+                <div
+                  key={product.groupKey}
+                  className={`overflow-hidden rounded-2xl border bg-white shadow-2xs transition ${
+                    product.included ? 'border-stone-200' : 'border-stone-200/70 opacity-65'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-50/80 px-3.5 py-2.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={product.included}
+                        onChange={(e) => updateProduct(product.groupKey, { included: e.target.checked })}
+                        aria-label={`انتخاب ${product.title}`}
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--brand-primary)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupCollapse(product.groupKey)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-right text-xs font-black text-stone-900 hover:text-[var(--brand-primary)]"
+                      >
+                        {isCollapsed ? (
+                          <ChevronDown className="h-4 w-4 shrink-0 text-stone-400" />
+                        ) : (
+                          <ChevronUp className="h-4 w-4 shrink-0 text-stone-400" />
+                        )}
+                        <span>{product.title}</span>
+                      </button>
+                      {!product.included && (
+                        <span className="rounded-md bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">
+                          رد می‌شود
+                        </span>
+                      )}
                       {product.fabric && (
-                        <span className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600 border border-stone-200">
+                        <span className="rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600">
                           {product.fabric}
                         </span>
                       )}
@@ -1675,8 +1875,23 @@ export function AdminParsikExcelWizard({
                           تفکیک خودکار
                         </span>
                       )}
+                      {mismatchCount > 0 && (
+                        <span className="rounded-lg bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
+                          {mismatchCount.toLocaleString('fa-IR')} اختلاف قیمت
+                        </span>
+                      )}
+                      {duplicateGroupRows.size > 0 && (
+                        <span className="rounded-lg bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                          کد تکراری بین سایزها
+                        </span>
+                      )}
+                      {outOfStockCount > 0 && (
+                        <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-800 ring-1 ring-orange-200">
+                          {outOfStockCount.toLocaleString('fa-IR')} ناموجود
+                        </span>
+                      )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {product.preExpandSnapshot && (
                         <button
                           type="button"
@@ -1701,34 +1916,63 @@ export function AdminParsikExcelWizard({
                         <Ruler className="h-3 w-3" />
                         + تولید بازه قد / سایز
                       </button>
-                      <span className="text-[11px] font-bold text-stone-500">
-                        {product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length.toLocaleString('fa-IR')} /{' '}
-                        {product.variants.length.toLocaleString('fa-IR')} متصل
+                      <span
+                        className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                          linkedCount === product.variants.length && linkedCount > 0
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {linkedCount.toLocaleString('fa-IR')} / {product.variants.length.toLocaleString('fa-IR')} متصل
                       </span>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[780px] text-right text-xs">
-                      <thead className="border-b border-stone-100 text-[11px] text-stone-500">
+                  {!isCollapsed && (
+                  <div className="overflow-x-auto border-t border-stone-100">
+                    <table className="w-full min-w-[820px] text-right text-xs">
+                      <thead className="border-b border-stone-100 bg-white text-[10px] font-bold text-stone-500">
                         <tr>
-                          <th className="px-3 py-2.5">قد</th>
-                          <th className="px-3 py-2.5">سایز لباس</th>
-                          <th className="px-3 py-2.5">قیمت اکسل</th>
-                          <th className="px-3 py-2.5">کد/نام پیشنهادی پارسیک</th>
-                          <th className="px-3 py-2.5">SKU انتخابی</th>
-                          <th className="px-3 py-2.5">قیمت/موجودی پارسیک</th>
+                          <th className="px-2.5 py-2">قد</th>
+                          <th className="px-2.5 py-2">سایز لباس</th>
+                          <th className="px-2.5 py-2">قیمت اکسل</th>
+                          <th className="px-2.5 py-2">کد/نام پیشنهادی پارسیک</th>
+                          <th className="px-2.5 py-2">SKU / زیرکد</th>
+                          <th className="px-2.5 py-2">قیمت و موجودی پارسیک</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100">
                         {product.variants.map((v) => {
-                          const priceDiff =
-                            v.excelPrice > 0 && v.matchedPrice > 0
-                              ? Math.abs(v.excelPrice - v.matchedPrice) / Math.max(v.excelPrice, v.matchedPrice)
-                              : 0;
-                          const hasPriceMismatch = priceDiff > 0.05;
+                          const hasBothPrices = v.excelPrice > 0 && v.matchedPrice > 0;
+                          const priceDiff = hasBothPrices
+                            ? Math.abs(v.excelPrice - v.matchedPrice) / Math.max(v.excelPrice, v.matchedPrice)
+                            : 0;
+                          const hasPriceMismatch = Boolean(v.selectedSku && priceDiff > 0.05);
+                          const diffPctSigned = hasBothPrices
+                            ? Math.round(((v.matchedPrice - v.excelPrice) / v.excelPrice) * 100)
+                            : 0;
+                          const isDupGroupSku = duplicateGroupRows.has(v.rowKey);
+                          const baseSku = extractBaseSku(v.selectedSku);
+                          const sharedCount = baseSku
+                            ? product.variants.filter((rv) => extractBaseSku(rv.selectedSku) === baseSku).length
+                            : 0;
+                          const previewSubSku =
+                            sharedCount > 1 && baseSku
+                              ? `${baseSku}-${buildVariantSuffix(v.height, v.clothingSize)}`
+                              : '';
                           return (
-                            <tr key={v.rowKey} className={v.alreadyOnSite ? 'bg-amber-50/40' : ''}>
-                              <td className="px-3 py-2">
+                            <tr
+                              key={v.rowKey}
+                              className={
+                                v.alreadyOnSite
+                                  ? 'bg-amber-50/40'
+                                  : hasPriceMismatch
+                                    ? 'bg-rose-50/40'
+                                    : isDupGroupSku
+                                      ? 'bg-amber-50/25'
+                                      : ''
+                              }
+                            >
+                              <td className="px-2.5 py-1.5">
                                 <input
                                   type="text"
                                   value={v.height}
@@ -1748,10 +1992,10 @@ export function AdminParsikExcelWizard({
                                       ),
                                     );
                                   }}
-                                  className="h-8 w-16 rounded-lg border border-stone-200 px-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+                                  className="h-8 w-14 rounded-lg border border-stone-200 px-2 text-center text-xs font-bold tabular-nums outline-none focus:border-[var(--brand-primary)]"
                                 />
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-2.5 py-1.5">
                                 <input
                                   type="text"
                                   value={v.clothingSize}
@@ -1771,22 +2015,16 @@ export function AdminParsikExcelWizard({
                                       ),
                                     );
                                   }}
-                                  className="h-8 w-36 rounded-lg border border-stone-200 px-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+                                  className="h-8 w-32 rounded-lg border border-stone-200 px-2 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
                                 />
                                 {(() => {
                                   const rawSrc = v.rawClothingSize || v.clothingSize || '';
                                   const rangeOpts = expandClothingSizeOptions(rawSrc);
                                   if (rangeOpts.length < 2) return null;
-                                  const normDigits = rawSrc.replace(/[۰-۹٠-٩]/g, (ch) => {
-                                    const fi = '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);
-                                    if (fi >= 0) return String(fi);
-                                    const ai = '٠١٢٣٤٥٦٧٨٩'.indexOf(ch);
-                                    return ai >= 0 ? String(ai) : ch;
-                                  });
+                                  const normDigits = normalizeDigits(rawSrc);
                                   const isNumberedShortLabel = /^سایز\s*[1-9]\s*$/.test(
-                                    (v.clothingSize || '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim(),
+                                    normalizeDigits(v.clothingSize || '').trim(),
                                   );
-                                  // Keep "سایز ۱/۲/۳" rows clean unless the user explicitly enabled expandNumberedSizes
                                   if (isNumberedShortLabel && !autoRules.expandNumberedSizes) return null;
                                   const rm = normDigits.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
                                   const isPacked = /سایز\s*1.*سایز\s*2/i.test(normDigits);
@@ -1797,7 +2035,7 @@ export function AdminParsikExcelWizard({
                                         onClick={() => expandRowIntoSizes(product.groupKey, v.rowKey, rangeOpts)}
                                         className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-pink-50 px-1.5 py-0.5 text-[9px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200 transition hover:bg-[var(--brand-primary)] hover:text-white"
                                       >
-                                        تفکیک به {rangeOpts.length.toLocaleString('fa-IR')} سایز ({rangeOpts[0].replace('سایز ', '')}..{rangeOpts[rangeOpts.length - 1].replace('سایز ', '')})
+                                        تفکیک به {rangeOpts.length.toLocaleString('fa-IR')} سایز
                                       </button>
                                     );
                                   }
@@ -1823,16 +2061,16 @@ export function AdminParsikExcelWizard({
                                       className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-pink-50 px-1.5 py-0.5 text-[9px] font-bold text-[var(--brand-primary-hover)] ring-1 ring-pink-200 transition hover:bg-[var(--brand-primary)] hover:text-white"
                                     >
                                       <Ruler className="h-2.5 w-2.5" />
-                                      تفکیک با پیش‌نمایش ({rangeOpts.length.toLocaleString('fa-IR')} سایز)
+                                      تفکیک ({rangeOpts.length.toLocaleString('fa-IR')} سایز)
                                     </button>
                                   );
                                 })()}
                               </td>
-                              <td className="px-3 py-2 font-bold tabular-nums text-stone-700">
+                              <td className="px-2.5 py-1.5 whitespace-nowrap font-bold tabular-nums text-stone-700">
                                 {v.excelPrice > 0 ? v.excelPrice.toLocaleString('fa-IR') : '—'}
                               </td>
-                              <td className="px-3 py-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
+                              <td className="px-2.5 py-1.5">
+                                <div className="flex items-center gap-1.5">
                                   <select
                                     value={v.selectedSku}
                                     onChange={(e) => {
@@ -1840,7 +2078,7 @@ export function AdminParsikExcelWizard({
                                       const cand = v.candidates.find((c) => c.sku === pickedSku) ?? null;
                                       applyCandidateToRow(product.groupKey, v.rowKey, cand);
                                     }}
-                                    className="h-8 max-w-[260px] rounded-lg border border-stone-200 bg-white px-2 text-[11px] font-bold"
+                                    className="h-8 min-w-[290px] w-full max-w-[440px] rounded-lg border border-stone-200 bg-white px-2 text-[11px] font-bold outline-none focus:border-[var(--brand-primary)]"
                                   >
                                     <option value="">— انتخاب نشده / رد شود —</option>
                                     {v.candidates.map((c) => (
@@ -1865,24 +2103,11 @@ export function AdminParsikExcelWizard({
                                         query: product.originalTitle.split(' ').slice(0, 2).join(' '),
                                       });
                                     }}
-                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                                   >
                                     <Search className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
-                                {v.selectedSku && (() => {
-                                  const base = extractBaseSku(v.selectedSku);
-                                  const sharedCount = base
-                                    ? product.variants.filter((rv) => extractBaseSku(rv.selectedSku) === base).length
-                                    : 0;
-                                  if (sharedCount <= 1) return null;
-                                  const previewSku = `${base}-${buildVariantSuffix(v.height, v.clothingSize)}`;
-                                  return (
-                                    <div className="mt-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 ring-1 ring-sky-200">
-                                      کد مشترک پارسیک {base} ← ذخیره جداگانه: <span className="font-mono" dir="ltr">{previewSku}</span>
-                                    </div>
-                                  );
-                                })()}
                                 {v.alreadyOnSite && (
                                   <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-amber-800">
                                     <span>قبلاً در سایت: «{v.alreadyOnSite.title}»</span>
@@ -1895,7 +2120,7 @@ export function AdminParsikExcelWizard({
                                   </div>
                                 )}
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-2.5 py-1.5 whitespace-nowrap">
                                 <input
                                   type="text"
                                   dir="ltr"
@@ -1906,23 +2131,43 @@ export function AdminParsikExcelWizard({
                                     const cand = v.candidates.find((c) => c.sku === raw) ?? null;
                                     applyCandidateToRow(product.groupKey, v.rowKey, cand, raw);
                                   }}
-                                  className="h-8 w-24 rounded-lg border border-stone-200 px-2 font-mono text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
+                                  className={`h-8 w-24 rounded-lg border px-2 font-mono text-xs font-bold outline-none focus:border-[var(--brand-primary)] ${
+                                    isDupGroupSku ? 'border-amber-400 bg-amber-50/60' : 'border-stone-200'
+                                  }`}
                                 />
+                                {previewSubSku && (
+                                  <div className="mt-0.5 font-mono text-[9px] font-bold text-sky-700" dir="ltr" title={`کد پایه پارسیک: ${baseSku}`}>
+                                    ↳ {previewSubSku}
+                                  </div>
+                                )}
+                                {isDupGroupSku && (
+                                  <div className="mt-0.5 text-[9px] font-bold text-amber-800">
+                                    کد تکراری با سایز دیگر
+                                  </div>
+                                )}
                               </td>
-                              <td className="px-3 py-2 whitespace-nowrap">
+                              <td className="px-2.5 py-1.5 whitespace-nowrap">
                                 {v.selectedSku ? (
                                   <div className="space-y-0.5 text-[11px]">
                                     <div className="flex items-center gap-1.5">
                                       <span className="font-bold tabular-nums text-stone-800">
                                         {v.matchedPrice > 0 ? v.matchedPrice.toLocaleString('fa-IR') : '—'}
                                       </span>
-                                      <span className="font-bold tabular-nums text-emerald-700">
-                                        ({v.matchedStock.toLocaleString('fa-IR')} عدد)
+                                      <span
+                                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                          v.matchedStock > 0
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                        }`}
+                                      >
+                                        {v.matchedStock > 0
+                                          ? `${v.matchedStock.toLocaleString('fa-IR')} عدد`
+                                          : 'ناموجود (۰)'}
                                       </span>
                                     </div>
                                     {hasPriceMismatch && (
-                                      <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
-                                        اختلاف قیمت با اکسل
+                                      <span className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-800">
+                                        اختلاف قیمت ({diffPctSigned > 0 ? '+' : ''}{diffPctSigned.toLocaleString('fa-IR')}٪)
                                       </span>
                                     )}
                                   </div>
@@ -1936,8 +2181,10 @@ export function AdminParsikExcelWizard({
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </div>
-              ))}
+              );
+            })}
           </div>
         </div>
       )}

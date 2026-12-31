@@ -142,6 +142,10 @@ export function simplifyClothingSizeLabel(raw: string): string {
   if (/سایز\s*1.*سایز\s*2/i.test(norm)) {
     return clean;
   }
+  // Preserve already-expanded numbered labels like "سایز ۱ - ۳۸" or "سایز ۱ · ۳۸"
+  if (/^سایز\s*\d+\s*[-–—·]\s*\d+\s*$/.test(norm)) {
+    return clean;
+  }
   if (/فری\s*سایز|فریسایز/.test(norm)) {
     return 'فری سایز';
   }
@@ -156,6 +160,7 @@ export function simplifyClothingSizeLabel(raw: string): string {
 /**
  * Expands a clothing-size range or packed cell into individual selectable size labels.
  * - "فری سایز ۳۸ تا ۴۶" -> ["سایز ۳۸", "سایز ۴۰", "سایز ۴۲", "سایز ۴۴", "سایز ۴۶"]
+ * - "سایز۱: ۳۸ تا ۴۲" -> ["سایز ۱ - ۳۸", "سایز ۱ - ۴۰", "سایز ۱ - ۴۲"]
  * - "سایز۱: ۳۸ تا ۴۲ سایز۲: ۴۴تا۴۸" -> ["سایز ۱", "سایز ۲"]
  */
 export function expandClothingSizeOptions(rawText: string): string[] {
@@ -170,16 +175,18 @@ export function expandClothingSizeOptions(rawText: string): string[] {
     return Array.from(new Set(packedMatches)).map((num) => `سایز ${toFa(num)}`);
   }
 
-  // Case 2: numeric clothing range like "فری سایز ۳۸ تا ۴۶" or "۳۸ تا ۴۶"
+  // Case 2: numeric clothing range like "فری سایز ۳۸ تا ۴۶", "سایز۱: ۳۸ تا ۴۲", or "۳۸ تا ۴۶"
   const rangeMatch = norm.match(/\b(3[4-9]|4[0-9]|5[0-8])\s*(?:تا|[-–—])\s*(3[4-9]|4[0-9]|5[0-8])\b/);
   if (rangeMatch) {
     const start = Number(rangeMatch[1]);
     const end = Number(rangeMatch[2]);
     if (end > start && end - start <= 24) {
       const step = start % 2 === 0 && end % 2 === 0 ? 2 : 1;
+      const prefixMatch = norm.match(/^(?:سایز|س)\s*(\d+)\b/);
+      const labelPrefix = prefixMatch ? `سایز ${toFa(prefixMatch[1])} -` : 'سایز';
       const out: string[] = [];
       for (let s = start; s <= end; s += step) {
-        out.push(`سایز ${toFa(s)}`);
+        out.push(`${labelPrefix} ${toFa(s)}`);
       }
       return out;
     }
@@ -263,7 +270,11 @@ export function applyAutoSplitToProduct(
         const start = m ? Number(m[1]) : 0;
         const end = m ? Number(m[2]) : 0;
         const effectiveStep = start % 2 === 0 && end % 2 === 0 ? rules.garmentSizeStep : 1;
-        sizeSplits = expandRangeWithStep(rawSize, 34, 58, effectiveStep, 'سایز', true);
+        const toFa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        const numberedPrefixMatch = normRaw.match(/^(?:سایز|س)\s*(\d+)\b/)
+          || normalizeDigits(v.clothingSize.trim()).match(/^(?:سایز|س)\s*(\d+)\s*$/);
+        const sizePrefix = numberedPrefixMatch ? `سایز ${toFa(numberedPrefixMatch[1])} -` : 'سایز';
+        sizeSplits = expandRangeWithStep(rawSize, 34, 58, effectiveStep, sizePrefix, true);
       }
     }
 

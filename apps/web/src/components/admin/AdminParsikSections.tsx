@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Filter, PlusCircle, RefreshCw, Search, Send, Square, UserPlus, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Filter, Layers, PackagePlus, PlusCircle, RefreshCw, Search, Send, Square, UserPlus, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { readAdminCacheSection, writeAdminCacheSection } from '@/lib/admin-cache';
@@ -84,6 +84,296 @@ export function AdminParsikDataView({
     staleWarning: string | null;
   } | null>(null);
   const lastGroupSeqRef = useRef<number>(0);
+
+  // Selection & draft creation state for Parsik Products tab
+  type SelectedParsikRow = {
+    sku: string;
+    name: string;
+    groupName: string;
+    sitePrice: number;
+    stock: number;
+    height: string;
+    clothingSize: string;
+  };
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, SelectedParsikRow>>({});
+  const [createdSkuMap, setCreatedSkuMap] = useState<
+    Record<string, { id: string; title: string; status: string }>
+  >({});
+  const [draftModalOpen, setDraftModalOpen] = useState(false);
+  const [draftMode, setDraftMode] = useState<'SIMPLE' | 'VARIABLE'>('VARIABLE');
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftRows, setDraftRows] = useState<SelectedParsikRow[]>([]);
+  const [creatingDraft, setCreatingDraft] = useState(false);
+  const [creatingSingleSku, setCreatingSingleSku] = useState<string | null>(null);
+
+  const normalizeDigits = (val: string) =>
+    val.replace(/[۰-۹٠-٩]/g, (d) => {
+      const fa = '۰۱۲۳۴۵۶۷۸۹';
+      const ar = '٠١٢٣٤٥٦٧٨٩';
+      const fi = fa.indexOf(d);
+      if (fi >= 0) return String(fi);
+      const ai = ar.indexOf(d);
+      return ai >= 0 ? String(ai) : d;
+    });
+
+  const guessProductAttrs = (name: string): { height: string; clothingSize: string } => {
+    const n = normalizeDigits(name);
+    const hMatch = n.match(/(?:قد\s*)?(1[0-7][0-9])(?!\d)/);
+    const height = hMatch ? hMatch[1] : '';
+    let clothingSize = '';
+    if (/فری\s*سایز|فریسایز/.test(n)) {
+      clothingSize = 'فری سایز';
+    } else if (/(?:سایز|س)\s*1\b/.test(n)) {
+      clothingSize = 'سایز ۱';
+    } else if (/(?:سایز|س)\s*2\b/.test(n)) {
+      clothingSize = 'سایز ۲';
+    } else if (/(?:سایز|س)\s*3\b/.test(n)) {
+      clothingSize = 'سایز ۳';
+    }
+    return { height, clothingSize };
+  };
+
+  const buildCommonTitle = (names: string[]): string => {
+    if (names.length === 0) return '';
+    if (names.length === 1) return names[0].trim();
+    const cleaned = names.map((s) =>
+      normalizeDigits(s)
+        .replace(/(?:قد\s*)?1[0-7][0-9]\b/g, '')
+        .replace(/فری\s*سایز|فریسایز|(?:سایز|س)\s*[123]\b/g, '')
+        .replace(/[-–—]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+    const parts = cleaned.map((c) => c.split(' ').filter(Boolean));
+    const first = parts[0] ?? [];
+    const common: string[] = [];
+    for (let i = 0; i < first.length; i++) {
+      const token = first[i];
+      if (parts.every((p) => p[i] === token)) {
+        common.push(token);
+      } else {
+        break;
+      }
+    }
+    const result = common.join(' ').trim();
+    return result.length >= 4 ? result : cleaned[0];
+  };
+
+  const toSelectedRow = (row: Record<string, unknown>): SelectedParsikRow | null => {
+    const sku = normalizeDigits(String(row.fldCodeKala ?? row.Code ?? '').trim());
+    if (!sku || !/^\d+$/.test(sku)) return null;
+    const name = String(row.fldNameKala ?? row.Name ?? '').trim();
+    const groupName = String(row.fldGroupName ?? row.GroupName ?? '').trim();
+    const sitePrice = Number(row.sitePrice ?? row.fldFeeForoosh ?? row.RegularPrice ?? 0) || 0;
+    const stock = Math.max(0, Number(row.sumMande ?? row.Few ?? 0) || 0);
+    const { height, clothingSize } = guessProductAttrs(name);
+    return { sku, name, groupName, sitePrice, stock, height, clothingSize };
+  };
+
+  const getExistingProduct = (row: Record<string, unknown>): { id: string; title: string; status: string } | null => {
+    const sku = normalizeDigits(String(row.fldCodeKala ?? row.Code ?? '').trim());
+    if (sku && createdSkuMap[sku]) return createdSkuMap[sku];
+    const ex = row.existingProduct;
+    if (ex && typeof ex === 'object') {
+      const obj = ex as Record<string, unknown>;
+      if (obj.id) {
+        return {
+          id: String(obj.id),
+          title: String(obj.title ?? ''),
+          status: String(obj.status ?? 'DRAFT'),
+        };
+      }
+    }
+    return null;
+  };
+
+  const toggleSelectProduct = (row: Record<string, unknown>) => {
+    const info = toSelectedRow(row);
+    if (!info) return;
+    setSelectedProducts((prev) => {
+      const next = { ...prev };
+      if (next[info.sku]) {
+        delete next[info.sku];
+      } else {
+        next[info.sku] = info;
+      }
+      return next;
+    });
+  };
+
+  const openDraftModal = (mode: 'SIMPLE' | 'VARIABLE', explicitRows?: SelectedParsikRow[]) => {
+    const list = explicitRows ?? Object.values(selectedProducts);
+    if (list.length === 0) {
+      toast.error('حداقل یک کالای دارای کد عددی از جدول انتخاب کنید.');
+      return;
+    }
+    setDraftMode(mode);
+    setDraftRows(list.map((r) => ({ ...r })));
+    setDraftTitle(mode === 'SIMPLE' ? list[0].name : buildCommonTitle(list.map((r) => r.name)));
+    setDraftModalOpen(true);
+  };
+
+  const createSimpleDraftQuick = async (row: Record<string, unknown>) => {
+    const info = toSelectedRow(row);
+    if (!info) {
+      toast.error('کد کالای عددی معتبر برای این ردیف یافت نشد.');
+      return;
+    }
+    setCreatingSingleSku(info.sku);
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik/create-variable-product`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: info.name,
+          slug: toEnglishSlug(info.name) || undefined,
+          type: 'SIMPLE',
+          status: 'DRAFT',
+          syncNow: true,
+          variants: [
+            {
+              sku: info.sku,
+              price: info.sitePrice,
+              stock: info.stock,
+            },
+          ],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.exists) {
+        if (data.productId) {
+          setCreatedSkuMap((prev) => ({
+            ...prev,
+            [info.sku]: {
+              id: String(data.productId),
+              title: String(data.title ?? info.name),
+              status: String(data.status ?? 'DRAFT'),
+            },
+          }));
+        }
+        toast.info(data.message || 'این کالا قبلاً در سایت ثبت شده است.');
+        return;
+      }
+      if (!res.ok || data.ok === false) {
+        toast.error(data.message || 'ایجاد پیش‌نویس محصول انجام نشد.');
+        return;
+      }
+      setCreatedSkuMap((prev) => ({
+        ...prev,
+        [info.sku]: {
+          id: String(data.id ?? ''),
+          title: String(data.title ?? info.name),
+          status: String(data.status ?? 'DRAFT'),
+        },
+      }));
+      toast.success(`محصول ساده «${data.title || info.name}» به صورت پیش‌نویس ساخته شد.`);
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام ساخت محصول.');
+    } finally {
+      setCreatingSingleSku(null);
+    }
+  };
+
+  const submitDraftModal = async () => {
+    const cleanTitle = draftTitle.trim();
+    if (!cleanTitle) {
+      toast.error('عنوان محصول نمی‌تواند خالی باشد.');
+      return;
+    }
+    if (draftRows.length === 0) {
+      toast.error('هیچ ردیفی برای ساخت محصول انتخاب نشده است.');
+      return;
+    }
+    if (draftMode === 'VARIABLE') {
+      const missingAttrs = draftRows.some((r) => !r.height.trim() && !r.clothingSize.trim());
+      if (missingAttrs) {
+        toast.error('برای محصول متغیر، حداقل قدبندی یا سایز لباس را برای هر ردیف وارد کنید.');
+        return;
+      }
+    }
+
+    setCreatingDraft(true);
+    try {
+      const payload = {
+        title: cleanTitle,
+        slug: toEnglishSlug(cleanTitle) || undefined,
+        type: draftMode,
+        status: 'DRAFT',
+        syncNow: true,
+        variants: draftRows.map((r) => {
+          const attributes: Array<{ name: string; value: string }> = [];
+          if (draftMode === 'VARIABLE') {
+            if (r.height.trim()) attributes.push({ name: 'قدبندی', value: r.height.trim() });
+            if (r.clothingSize.trim()) attributes.push({ name: 'سایز لباس', value: r.clothingSize.trim() });
+          }
+          return {
+            sku: r.sku,
+            size: draftMode === 'VARIABLE' ? (r.height.trim() || r.clothingSize.trim()) : '',
+            attributes,
+            price: r.sitePrice,
+            stock: r.stock,
+          };
+        }),
+      };
+
+      const res = await fetch(`${apiBase}/admin/parsik/create-variable-product`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.exists) {
+        toast.info(data.message || 'یکی از کد کالاها قبلاً در سایت ثبت شده است.');
+        if (data.productId) {
+          setCreatedSkuMap((prev) => {
+            const next = { ...prev };
+            for (const r of draftRows) {
+              next[r.sku] = {
+                id: String(data.productId),
+                title: String(data.title ?? cleanTitle),
+                status: String(data.status ?? 'DRAFT'),
+              };
+            }
+            return next;
+          });
+        }
+        return;
+      }
+      if (!res.ok || data.ok === false) {
+        toast.error(data.message || 'ایجاد محصول پیش‌نویس انجام نشد.');
+        return;
+      }
+
+      setCreatedSkuMap((prev) => {
+        const next = { ...prev };
+        for (const r of draftRows) {
+          next[r.sku] = {
+            id: String(data.id ?? ''),
+            title: String(data.title ?? cleanTitle),
+            status: String(data.status ?? 'DRAFT'),
+          };
+        }
+        return next;
+      });
+      setSelectedProducts({});
+      setDraftModalOpen(false);
+      toast.success(
+        draftMode === 'SIMPLE'
+          ? `محصول ساده «${data.title || cleanTitle}» به صورت پیش‌نویس ساخته شد.`
+          : `محصول متغیر «${data.title || cleanTitle}» با ${Number(data.variantsCount ?? draftRows.length).toLocaleString('fa-IR')} تنوع به صورت پیش‌نویس ساخته شد.`,
+      );
+    } catch {
+      toast.error('خطا در ارتباط با سرور.');
+    } finally {
+      setCreatingDraft(false);
+    }
+  };
 
   const hasActiveProductFilters =
     Boolean(filterGroupCode) || Boolean(filterSearch.trim()) || filterInStock || filterHasPrice;
@@ -636,7 +926,7 @@ export function AdminParsikDataView({
   };
 
   const colCount =
-    tab === 'products' ? 5 : tab === 'customers' ? 4 : tab === 'groups' ? 4 : tab === 'invoices' ? 6 : 1;
+    tab === 'products' ? 7 : tab === 'customers' ? 4 : tab === 'groups' ? 4 : tab === 'invoices' ? 6 : 1;
 
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -946,6 +1236,44 @@ export function AdminParsikDataView({
         </div>
       )}
 
+      {tab === 'products' && Object.keys(selectedProducts).length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-pink-200 bg-pink-50/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--brand-primary)] px-2 text-[11px] font-black text-white">
+              {Object.keys(selectedProducts).length.toLocaleString('fa-IR')}
+            </span>
+            <span className="font-bold text-stone-800">کالای پارسیک انتخاب شده است</span>
+            <button
+              type="button"
+              onClick={() => setSelectedProducts({})}
+              className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-bold text-stone-500 hover:bg-white hover:text-rose-600"
+            >
+              لغو انتخاب
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {Object.keys(selectedProducts).length === 1 && (
+              <button
+                type="button"
+                onClick={() => openDraftModal('SIMPLE')}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-800 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+              >
+                <PackagePlus className="h-3.5 w-3.5" />
+                ساخت محصول ساده (پیش‌نویس)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openDraftModal('VARIABLE')}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white shadow-sm shadow-pink-500/20 transition hover:bg-[var(--brand-primary-hover)]"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              ساخت محصول متغیر ({Object.keys(selectedProducts).length.toLocaleString('fa-IR')} تنوع)
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
           {error}
@@ -1057,15 +1385,49 @@ export function AdminParsikDataView({
           <table className="w-full min-w-[640px] text-right text-xs">
             <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
               <tr>
-                {tab === 'products' && (
+                {tab === 'products' && (() => {
+                  const selectableRows = visibleItems
+                    .filter((r) => !getExistingProduct(r))
+                    .map(toSelectedRow)
+                    .filter((r): r is SelectedParsikRow => Boolean(r));
+                  const allPageSelected =
+                    selectableRows.length > 0 &&
+                    selectableRows.every((r) => Boolean(selectedProducts[r.sku]));
+                  return (
                   <>
-                    <th className="px-4 py-3">کد کالا</th>
-                    <th className="px-4 py-3">نام کالا</th>
-                    <th className="px-4 py-3">گروه</th>
-                    <th className="px-4 py-3">قیمت فروش</th>
-                    <th className="px-4 py-3">موجودی</th>
+                    <th className="w-10 px-3 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label="انتخاب همه کالاهای ثبت‌نشده این صفحه"
+                        checked={allPageSelected}
+                        disabled={selectableRows.length === 0}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedProducts((prev) => {
+                              const next = { ...prev };
+                              for (const r of selectableRows) next[r.sku] = r;
+                              return next;
+                            });
+                          } else {
+                            setSelectedProducts((prev) => {
+                              const next = { ...prev };
+                              for (const r of selectableRows) delete next[r.sku];
+                              return next;
+                            });
+                          }
+                        }}
+                        className="h-4 w-4 cursor-pointer accent-[var(--brand-primary)] disabled:cursor-not-allowed"
+                      />
+                    </th>
+                    <th className="px-3 py-3">کد کالا</th>
+                    <th className="px-3 py-3">نام کالا</th>
+                    <th className="px-3 py-3">گروه</th>
+                    <th className="px-3 py-3">قیمت فروش</th>
+                    <th className="px-3 py-3">موجودی</th>
+                    <th className="px-3 py-3 text-left">در سایت</th>
                   </>
-                )}
+                  );
+                })()}
                 {tab === 'customers' && (
                   <>
                     <th className="px-4 py-3">کد تفصیلی</th>
@@ -1100,25 +1462,73 @@ export function AdminParsikDataView({
                 const isSubGroup = groupCode.length > 3;
                 return (
                   <tr key={idx} className="hover:bg-stone-50/70">
-                    {tab === 'products' && (
+                    {tab === 'products' && (() => {
+                      const info = toSelectedRow(row);
+                      const existing = getExistingProduct(row);
+                      const isChecked = Boolean(info && selectedProducts[info.sku]);
+                      const isCreatingThis = Boolean(info && creatingSingleSku === info.sku);
+                      return (
                       <>
-                        <td className="px-4 py-3 font-mono font-bold text-stone-700">
+                        <td className="px-3 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`انتخاب ${info?.name || ''}`}
+                            disabled={!info || Boolean(existing)}
+                            checked={isChecked}
+                            onChange={() => toggleSelectProduct(row)}
+                            className="h-4 w-4 cursor-pointer accent-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                          />
+                        </td>
+                        <td className="px-3 py-3 font-mono font-bold text-stone-700">
                           {String(row.fldCodeKala ?? row.Code ?? '—')}
                         </td>
-                        <td className="px-4 py-3 font-bold text-stone-900">
+                        <td className="px-3 py-3 font-bold text-stone-900">
                           {String(row.fldNameKala ?? row.Name ?? '—')}
                         </td>
-                        <td className="px-4 py-3 text-stone-500">
+                        <td className="px-3 py-3 text-stone-500">
                           {String(row.fldGroupName ?? row.GroupName ?? '—')}
                         </td>
-                        <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                          {Number(row.fldFeeForoosh ?? row.RegularPrice ?? 0).toLocaleString('fa-IR')}
+                        <td className="px-3 py-3 font-bold tabular-nums text-stone-800">
+                          {Number(row.sitePrice ?? row.fldFeeForoosh ?? row.RegularPrice ?? 0).toLocaleString('fa-IR')}
                         </td>
-                        <td className="px-4 py-3 font-bold tabular-nums text-emerald-700">
+                        <td className="px-3 py-3 font-bold tabular-nums text-emerald-700">
                           {Number(row.sumMande ?? row.Few ?? 0).toLocaleString('fa-IR')}
                         </td>
+                        <td className="px-3 py-3 text-left whitespace-nowrap">
+                          {existing ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <span
+                                className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
+                                  existing.status === 'PUBLISHED'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-amber-50 text-amber-800'
+                                }`}
+                              >
+                                {existing.status === 'PUBLISHED' ? 'منتشرشده' : 'پیش‌نویس'}
+                              </span>
+                              <a
+                                href={`/admin?tab=products&editProduct=${encodeURIComponent(existing.id)}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                ویرایش
+                              </a>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!info || isCreatingThis}
+                              onClick={() => void createSimpleDraftQuick(row)}
+                              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-50"
+                            >
+                              <PackagePlus className={`h-3.5 w-3.5 ${isCreatingThis ? 'animate-pulse' : ''}`} />
+                              {isCreatingThis ? 'در حال ساخت…' : 'ایجاد پیش‌نویس'}
+                            </button>
+                          )}
+                        </td>
                       </>
-                    )}
+                      );
+                    })()}
                     {tab === 'customers' && (
                       <>
                         <td className="px-4 py-3 font-mono font-bold text-stone-700" dir="ltr">
@@ -1292,6 +1702,146 @@ export function AdminParsikDataView({
               بعدی
               <ChevronLeft className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Create Simple or Multi-Attribute Variable DRAFT Product from Selected Parsik Rows */}
+      {draftModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs sm:p-6">
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
+              <div>
+                <h4 className="text-sm font-black text-stone-900">
+                  {draftMode === 'SIMPLE'
+                    ? 'ساخت محصول ساده (پیش‌نویس) از پارسیک'
+                    : 'ساخت محصول متغیر چندبعدی (پیش‌نویس) از پارسیک'}
+                </h4>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  محصول با وضعیت پیش‌نویس ساخته و قیمت/موجودی آن با پارسیک همگام‌سازی می‌شود.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="بستن"
+                onClick={() => !creatingDraft && setDraftModalOpen(false)}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="space-y-1 sm:col-span-2">
+                  <span className="text-xs font-bold text-stone-700">عنوان محصول در سایت</span>
+                  <input
+                    type="text"
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs font-bold text-stone-700">نوع محصول</span>
+                  <select
+                    value={draftMode}
+                    onChange={(e) => setDraftMode(e.target.value === 'SIMPLE' ? 'SIMPLE' : 'VARIABLE')}
+                    className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold outline-none focus:border-[var(--brand-primary)]"
+                  >
+                    <option value="VARIABLE">متغیر (قد / سایز لباس)</option>
+                    <option value="SIMPLE" disabled={draftRows.length > 1}>
+                      ساده (تک‌کالا)
+                    </option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-stone-200">
+                <table className="w-full min-w-[580px] text-right text-xs">
+                  <thead className="border-b border-stone-100 bg-stone-50 text-stone-500">
+                    <tr>
+                      <th className="px-3 py-2.5">کد کالا</th>
+                      <th className="px-3 py-2.5">نام در پارسیک</th>
+                      {draftMode === 'VARIABLE' && (
+                        <>
+                          <th className="px-3 py-2.5">قدبندی</th>
+                          <th className="px-3 py-2.5">سایز لباس</th>
+                        </>
+                      )}
+                      <th className="px-3 py-2.5">قیمت</th>
+                      <th className="px-3 py-2.5">موجودی</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {draftRows.map((row, idx) => (
+                      <tr key={row.sku}>
+                        <td className="px-3 py-2 font-mono font-bold text-stone-700">{row.sku}</td>
+                        <td className="px-3 py-2 text-stone-800">{row.name}</td>
+                        {draftMode === 'VARIABLE' && (
+                          <>
+                            <td className="px-3 py-2">
+                              <input
+                                type="text"
+                                value={row.height}
+                                placeholder="مثلاً ۱۴۰"
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setDraftRows((prev) =>
+                                    prev.map((item, i) => (i === idx ? { ...item, height: val } : item)),
+                                  );
+                                }}
+                                className="h-8 w-24 rounded-lg border border-stone-200 px-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="text"
+                                value={row.clothingSize}
+                                placeholder="مثلاً سایز ۱: ۳۸ تا ۴۲"
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setDraftRows((prev) =>
+                                    prev.map((item, i) => (i === idx ? { ...item, clothingSize: val } : item)),
+                                  );
+                                }}
+                                className="h-8 w-36 rounded-lg border border-stone-200 px-2 text-xs outline-none focus:border-[var(--brand-primary)]"
+                              />
+                            </td>
+                          </>
+                        )}
+                        <td className="px-3 py-2 font-bold tabular-nums text-stone-700">
+                          {row.sitePrice.toLocaleString('fa-IR')}
+                        </td>
+                        <td className="px-3 py-2 font-bold tabular-nums text-emerald-700">
+                          {row.stock.toLocaleString('fa-IR')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 bg-stone-50/70 px-5 py-3.5">
+              <button
+                type="button"
+                disabled={creatingDraft}
+                onClick={() => setDraftModalOpen(false)}
+                className="h-10 cursor-pointer rounded-xl border border-stone-200 bg-white px-4 text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                disabled={creatingDraft}
+                onClick={() => void submitDraftModal()}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-5 text-xs font-bold text-white shadow-sm shadow-pink-500/20 transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
+              >
+                <PlusCircle className={`h-4 w-4 ${creatingDraft ? 'animate-spin' : ''}`} />
+                {creatingDraft ? 'در حال ساخت و همگام‌سازی…' : 'ساخت پیش‌نویس و همگام‌سازی'}
+              </button>
+            </div>
           </div>
         </div>
       )}

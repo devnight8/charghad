@@ -23,10 +23,11 @@ import {
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import { AdminParsikDataView, type ParsikSubTab } from '@/components/admin/AdminParsikSections';
+import { AdminParsikExcelWizard } from '@/components/admin/AdminParsikExcelWizard';
 import { useAdminSubTab } from '@/components/admin/AdminSubTabs';
 import { formatToman as formatPrice } from '@/lib/catalog';
 
-const PARSIK_TAB_IDS = ['settings', 'order-monitor', 'variants', 'customers', 'groups', 'products', 'invoices'] as const;
+const PARSIK_TAB_IDS = ['settings', 'order-monitor', 'variants', 'customers', 'groups', 'products', 'excel-import', 'invoices'] as const;
 type ParsikTabId = (typeof PARSIK_TAB_IDS)[number];
 
 interface ParsikMonitorOrder {
@@ -359,6 +360,7 @@ export function AdminParsikTab({
             ['customers', 'مشتریان'],
             ['groups', 'گروه محصول'],
             ['products', 'محصولات'],
+            ['excel-import', 'ورود هوشمند اکسل'],
             ['invoices', 'فاکتور فروش'],
           ] as Array<[ParsikTabId, string]>).map(([id, label]) => (
             <button
@@ -497,6 +499,8 @@ export function AdminParsikTab({
             </div>
           )}
         </div>
+      ) : subTab === 'excel-import' ? (
+        <AdminParsikExcelWizard apiBase={apiBase} token={token} />
       ) : subTab !== 'settings' ? (
         <AdminParsikDataView
           tab={subTab as Exclude<ParsikSubTab, 'settings'>}

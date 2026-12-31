@@ -1,7 +1,7 @@
 'use client';
 
 import { fetchLiveProducts } from '@/lib/api';
-import { Fragment, useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -106,6 +106,92 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const variantLabel = selectedVariant?.attributes
     .map((a) => `${a.attributeName}: ${a.label}`)
     .join(' | ');
+
+  // Build ordered attribute dimensions so multi-attribute products (e.g. قدبندی × سایز لباس)
+  // render as clean separate selector rows instead of flat combined chips.
+  const attributeDimensions = useMemo(() => {
+    const dimMap = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        slug: string;
+        displayType: 'PILL' | 'COLOR_SWATCH' | 'TEXT';
+        values: Array<{ label: string; slug: string; hexColor?: string | null }>;
+      }
+    >();
+    for (const v of product.variants) {
+      for (const attr of v.attributes) {
+        const key = attr.attributeSlug || attr.attributeName;
+        let dim = dimMap.get(key);
+        if (!dim) {
+          dim = {
+            key,
+            name: attr.attributeName,
+            slug: attr.attributeSlug,
+            displayType: attr.displayType,
+            values: [],
+          };
+          dimMap.set(key, dim);
+        }
+        if (!dim.values.some((val) => val.label === attr.label)) {
+          dim.values.push({
+            label: attr.label,
+            slug: attr.slug,
+            hexColor: attr.hexColor,
+          });
+        }
+      }
+    }
+    const dimRank = (slug: string, name: string) => {
+      const s = `${slug} ${name}`;
+      if (s.includes('color') || s.includes('رنگ')) return 0;
+      if (s.includes('ghad') || s.includes('قد')) return 1;
+      if (s.includes('size') || s.includes('سایز') || s.includes('قواره')) return 2;
+      return 3;
+    };
+    return Array.from(dimMap.values())
+      .map((dim) => ({
+        ...dim,
+        values: [...dim.values].sort((a, b) => a.label.localeCompare(b.label, 'fa', { numeric: true })),
+      }))
+      .sort((a, b) => dimRank(a.slug, a.name) - dimRank(b.slug, b.name));
+  }, [product.variants]);
+  const isMultiDimVariants = attributeDimensions.length >= 2;
+
+  const pickVariantForAttribute = (dimKey: string, valueLabel: string) => {
+    const desired = new Map<string, string>();
+    for (const attr of selectedVariant?.attributes ?? []) {
+      desired.set(attr.attributeSlug || attr.attributeName, attr.label);
+    }
+    desired.set(dimKey, valueLabel);
+
+    const exact = product.variants.find((v) =>
+      attributeDimensions.every((dim) => {
+        const target = desired.get(dim.key);
+        if (!target) return true;
+        return v.attributes.some(
+          (a) => (a.attributeSlug || a.attributeName) === dim.key && a.label === target,
+        );
+      }),
+    );
+    if (exact) {
+      setSelectedVariantId(exact.id);
+      setQuantity(1);
+      return;
+    }
+
+    const candidates = product.variants.filter((v) =>
+      v.attributes.some(
+        (a) => (a.attributeSlug || a.attributeName) === dimKey && a.label === valueLabel,
+      ),
+    );
+    const fallback = candidates.find((v) => v.stock > 0) || candidates[0];
+    if (fallback) {
+      setSelectedVariantId(fallback.id);
+      setQuantity(1);
+    }
+  };
   const currentAlertKey = `${product.id}:${selectedVariant?.id || ''}`;
   const storageKey = `charghad_stock_alerts_${user?.id || 'guest'}`;
   const alertSaved = savedAlertKeys.has(currentAlertKey);
@@ -616,6 +702,140 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                 </div>
               </div>
 
+              {isMultiDimVariants ? (
+                <div className="space-y-3.5 pt-2.5">
+                  {attributeDimensions.map((dim) => {
+                    const currentDimVal =
+                      selectedVariant?.attributes.find(
+                        (a) => (a.attributeSlug || a.attributeName) === dim.key,
+                      )?.label ?? '';
+                    const effectiveRecommended = heightReset
+                      ? customRecommendedSize
+                      : (customRecommendedSize || user?.recommendedSize);
+
+                    return (
+                      <div key={dim.key} className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-ink-heading">
+                            {dim.name}:{' '}
+                            <span className="font-semibold text-brand">{currentDimVal || '—'}</span>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {dim.values.map((val) => {
+                            const isSelected = currentDimVal === val.label;
+                            // Find the variant matching current selections on OTHER dimensions + this value
+                            const otherSelected = (selectedVariant?.attributes ?? []).filter(
+                              (a) => (a.attributeSlug || a.attributeName) !== dim.key,
+                            );
+                            const exactCombo = product.variants.find(
+                              (v) =>
+                                v.attributes.some(
+                                  (a) =>
+                                    (a.attributeSlug || a.attributeName) === dim.key &&
+                                    a.label === val.label,
+                                ) &&
+                                otherSelected.every((other) =>
+                                  v.attributes.some(
+                                    (a) =>
+                                      (a.attributeSlug || a.attributeName) ===
+                                        (other.attributeSlug || other.attributeName) &&
+                                      a.label === other.label,
+                                  ),
+                                ),
+                            );
+                            const anyWithVal = product.variants.filter((v) =>
+                              v.attributes.some(
+                                (a) =>
+                                  (a.attributeSlug || a.attributeName) === dim.key &&
+                                  a.label === val.label,
+                              ),
+                            );
+                            const comboExists = Boolean(exactCombo);
+                            const comboStock = exactCombo ? exactCombo.stock : 0;
+                            const anyInStock = anyWithVal.some((v) => v.stock > 0);
+                            const outOfStock = comboExists ? comboStock <= 0 : !anyInStock;
+                            const unavailableCombo = !comboExists && anyWithVal.length > 0;
+                            const isRecommended =
+                              Boolean(effectiveRecommended) &&
+                              val.label.includes(effectiveRecommended!);
+
+                            return (
+                              <button
+                                key={`${dim.key}-${val.label}`}
+                                type="button"
+                                onClick={() => pickVariantForAttribute(dim.key, val.label)}
+                                title={
+                                  unavailableCombo
+                                    ? 'این ترکیب با گزینه فعلی ثبت نشده؛ با کلیک به نزدیک‌ترین ترکیب موجود منتقل می‌شوید'
+                                    : undefined
+                                }
+                                className={`relative flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                                  isSelected
+                                    ? outOfStock
+                                      ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
+                                      : 'border-black bg-black text-white shadow-sm'
+                                    : unavailableCombo
+                                      ? 'border-dashed border-stone-200 bg-stone-50/60 text-stone-400 opacity-75 hover:border-stone-400 hover:opacity-100'
+                                      : outOfStock
+                                        ? 'border-dashed border-stone-300 bg-stone-50 text-stone-500 line-through opacity-80 hover:border-amber-400 hover:opacity-100'
+                                        : isRecommended
+                                          ? 'border-brand bg-pink-50/50 text-brand ring-1 ring-brand/30'
+                                          : 'border-line bg-white text-ink-heading hover:border-brand'
+                                }`}
+                              >
+                                {isRecommended && !outOfStock && !unavailableCombo && (
+                                  <span className="pointer-events-none absolute -top-2.5 right-1/2 translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
+                                    پیشنهاد برای شما
+                                  </span>
+                                )}
+                                {dim.displayType === 'COLOR_SWATCH' && val.hexColor && (
+                                  <span
+                                    className="h-4 w-4 rounded-full border border-white shadow-sm ring-1 ring-black/20"
+                                    style={{ backgroundColor: val.hexColor }}
+                                  />
+                                )}
+                                <span>{val.label}</span>
+                                {comboExists && (
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[10px] ${
+                                      outOfStock
+                                        ? 'bg-gray-200 text-ink-muted'
+                                        : isSelected
+                                          ? 'bg-white/20 text-white'
+                                          : 'bg-surface text-ink-muted'
+                                    }`}
+                                  >
+                                    {outOfStock
+                                      ? 'ناموجود'
+                                      : `${comboStock.toLocaleString('fa-IR')} عدد`}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {selectedVariant && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-[11px] text-stone-600">
+                      <span>
+                        انتخاب فعلی: <b className="text-ink-heading">{variantLabel}</b>
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          activeStock > 0 ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {activeStock > 0
+                          ? `موجود (${activeStock.toLocaleString('fa-IR')} عدد)`
+                          : 'ناموجود'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
               <div className="grid grid-cols-3 gap-2 pt-2.5 sm:flex sm:flex-wrap sm:gap-2.5">
                 {[...product.variants]
                   .sort((a, b) => {
@@ -683,6 +903,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   );
                 })}
               </div>
+              )}
             </div>
           )}
 

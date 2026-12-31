@@ -12,6 +12,7 @@ import {
   ImagePlus,
   Loader2,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
   Star,
@@ -45,6 +46,62 @@ interface ImportReportRow {
   categories?: string[];
 }
 
+const WIZARD_STORAGE_KEY = 'charghad_parsik_excel_wizard_v1';
+
+interface WizardPersistedState {
+  step: WizardStep;
+  fileName: string;
+  sheetName: string;
+  rawRowCount: number;
+  products: ExcelGroupedProduct[];
+  selectedGroupCode: string;
+  selectedGroupName: string;
+  matchDone: boolean;
+  matchMeta: {
+    cacheTotal: number;
+    groupPoolSize: number;
+    cachedAt: string | null;
+    partial: boolean;
+  } | null;
+  reportRows: ImportReportRow[];
+  savedAt: string;
+}
+
+// Module-level memory cache preserves full state including File[] & object URL previews across admin tab switches
+let wizardMemoryCache: (WizardPersistedState & { folders: ImageFolderEntry[] }) | null = null;
+
+function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolderEntry[]; restoredFromStorage: boolean }) | null {
+  if (wizardMemoryCache) {
+    return { ...wizardMemoryCache, restoredFromStorage: false };
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(WIZARD_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<WizardPersistedState>;
+    if (!parsed || !Array.isArray(parsed.products) || parsed.products.length === 0) return null;
+    const safeStep: WizardStep =
+      parsed.step === 2 || parsed.step === 3 || parsed.step === 4 ? parsed.step : 1;
+    return {
+      step: safeStep,
+      fileName: typeof parsed.fileName === 'string' ? parsed.fileName : '',
+      sheetName: typeof parsed.sheetName === 'string' ? parsed.sheetName : '',
+      rawRowCount: Number(parsed.rawRowCount ?? 0) || 0,
+      products: parsed.products,
+      selectedGroupCode: typeof parsed.selectedGroupCode === 'string' ? parsed.selectedGroupCode : '',
+      selectedGroupName: typeof parsed.selectedGroupName === 'string' ? parsed.selectedGroupName : '',
+      matchDone: Boolean(parsed.matchDone),
+      matchMeta: parsed.matchMeta ?? null,
+      reportRows: Array.isArray(parsed.reportRows) ? parsed.reportRows : [],
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
+      folders: [],
+      restoredFromStorage: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function AdminParsikExcelWizard({
   apiBase,
   token,
@@ -52,29 +109,36 @@ export function AdminParsikExcelWizard({
   apiBase: string;
   token: string;
 }) {
-  const [step, setStep] = useState<WizardStep>(1);
-  const [fileName, setFileName] = useState('');
-  const [sheetName, setSheetName] = useState('');
-  const [rawRowCount, setRawRowCount] = useState(0);
-  const [products, setProducts] = useState<ExcelGroupedProduct[]>([]);
-  const [folders, setFolders] = useState<ImageFolderEntry[]>([]);
+  const initialRef = useRef<ReturnType<typeof loadInitialWizardState> | undefined>(undefined);
+  if (initialRef.current === undefined) {
+    initialRef.current = loadInitialWizardState();
+  }
+  const init = initialRef.current;
+
+  const [step, setStep] = useState<WizardStep>(init?.step ?? 1);
+  const [fileName, setFileName] = useState(init?.fileName ?? '');
+  const [sheetName, setSheetName] = useState(init?.sheetName ?? '');
+  const [rawRowCount, setRawRowCount] = useState(init?.rawRowCount ?? 0);
+  const [products, setProducts] = useState<ExcelGroupedProduct[]>(init?.products ?? []);
+  const [folders, setFolders] = useState<ImageFolderEntry[]>(init?.folders ?? []);
+  const [restoredFromStorage, setRestoredFromStorage] = useState(Boolean(init?.restoredFromStorage));
   const [parsing, setParsing] = useState(false);
 
   // Parsik group selector (reuses cached groups)
   const [groupOptions, setGroupOptions] = useState<Array<{ code: string; name: string }>>([]);
-  const [selectedGroupCode, setSelectedGroupCode] = useState('');
-  const [selectedGroupName, setSelectedGroupName] = useState('');
+  const [selectedGroupCode, setSelectedGroupCode] = useState(init?.selectedGroupCode ?? '');
+  const [selectedGroupName, setSelectedGroupName] = useState(init?.selectedGroupName ?? '');
   const [loadingGroups, setLoadingGroups] = useState(false);
 
   // SKU Matching state
   const [matching, setMatching] = useState(false);
-  const [matchDone, setMatchDone] = useState(false);
+  const [matchDone, setMatchDone] = useState(Boolean(init?.matchDone));
   const [matchMeta, setMatchMeta] = useState<{
     cacheTotal: number;
     groupPoolSize: number;
     cachedAt: string | null;
     partial: boolean;
-  } | null>(null);
+  } | null>(init?.matchMeta ?? null);
   const [skuSearchRow, setSkuSearchRow] = useState<{ groupKey: string; rowKey: string; query: string } | null>(null);
   const [skuSearchResults, setSkuSearchResults] = useState<
     Array<{
@@ -90,14 +154,9 @@ export function AdminParsikExcelWizard({
 
   // Import execution state
   const [importing, setImporting] = useState(false);
-  const [reportRows, setReportRows] = useState<ImportReportRow[]>([]);
+  const [reportRows, setReportRows] = useState<ImportReportRow[]>(init?.reportRows ?? []);
 
   const folderInputRef = useRef<HTMLInputElement | null>(null);
-  const foldersRef = useRef<ImageFolderEntry[]>([]);
-
-  useEffect(() => {
-    foldersRef.current = folders;
-  }, [folders]);
 
   // Attach webkitdirectory cleanly via DOM ref so TypeScript stays strict
   useEffect(() => {
@@ -108,14 +167,67 @@ export function AdminParsikExcelWizard({
     }
   }, [step]);
 
-  // Release preview object URLs on unmount
+  // Persist wizard state in BOTH module memory (keeps image File[] across admin tab switches)
+  // and sessionStorage (survives accidental full-page navigation / browser Back / refresh).
   useEffect(() => {
-    return () => {
-      for (const folder of foldersRef.current) {
-        for (const u of folder.previews) URL.revokeObjectURL(u);
-      }
+    if (products.length === 0 && !fileName && folders.length === 0) {
+      return;
+    }
+    const snapshot: WizardPersistedState = {
+      step,
+      fileName,
+      sheetName,
+      rawRowCount,
+      products,
+      selectedGroupCode,
+      selectedGroupName,
+      matchDone,
+      matchMeta,
+      reportRows,
+      savedAt: new Date().toISOString(),
     };
-  }, []);
+    wizardMemoryCache = { ...snapshot, folders };
+    try {
+      window.sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // sessionStorage quota or privacy mode — module memory cache still preserves state within session
+    }
+  }, [
+    step,
+    fileName,
+    sheetName,
+    rawRowCount,
+    products,
+    folders,
+    selectedGroupCode,
+    selectedGroupName,
+    matchDone,
+    matchMeta,
+    reportRows,
+  ]);
+
+  const clearWizardSession = () => {
+    for (const folder of folders) {
+      for (const u of folder.previews) URL.revokeObjectURL(u);
+    }
+    wizardMemoryCache = null;
+    try {
+      window.sessionStorage.removeItem(WIZARD_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setStep(1);
+    setFileName('');
+    setSheetName('');
+    setRawRowCount(0);
+    setProducts([]);
+    setFolders([]);
+    setRestoredFromStorage(false);
+    setMatchDone(false);
+    setMatchMeta(null);
+    setReportRows([]);
+    toast.info('نشست قبلی پاک شد؛ می‌توانید فایل جدیدی انتخاب کنید.');
+  };
 
   // Load Parsik groups once for focused SKU matching
   useEffect(() => {
@@ -641,8 +753,27 @@ export function AdminParsikExcelWizard({
                 {label}
               </button>
             ))}
+            {products.length > 0 && !importing && (
+              <button
+                type="button"
+                onClick={clearWizardSession}
+                title="پاک کردن فایل فعلی و شروع از صفر"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-700 transition hover:bg-rose-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                شروع فایل جدید
+              </button>
+            )}
           </div>
         </div>
+        {restoredFromStorage && products.some((p) => Boolean(p.matchedFolderKey)) && folders.length === 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] font-bold text-amber-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              اطلاعات اکسل و SKUهای تطبیق‌یافته از نشست قبلی بازیابی شد. چون صفحه مرورگر دوباره بارگذاری شده، فقط برای آپلود عکس‌ها یک‌بار دیگر «پوشه تصاویر» را انتخاب کنید.
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Step 1: Upload Excel + Optional Image Parent Folder + Parsik Group */}

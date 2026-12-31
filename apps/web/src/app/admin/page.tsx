@@ -428,7 +428,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
-  const [productQuickFilter, setProductQuickFilter] = useState<'all' | 'zero-price' | 'out-of-stock'>('all');
+  const [productQuickFilter, setProductQuickFilter] = useState<
+    'all' | 'published' | 'draft' | 'archived' | 'zero-price' | 'out-of-stock'
+  >('all');
+  const [productPage, setProductPage] = useState(1);
+  const [productPageSize, setProductPageSize] = useState(20);
   const [syncingParsikId, setSyncingParsikId] = useState<string | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerRoleFilter, setCustomerRoleFilter] = useState<'ALL' | 'CUSTOMER' | 'STAFF' | 'ADMIN'>('ALL');
@@ -558,6 +562,23 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       for (const kind of Object.keys(EDIT_QUERY) as EditKind[]) {
         if (EDIT_TAB[kind] !== activeTab && url.searchParams.has(EDIT_QUERY[kind])) {
           url.searchParams.delete(EDIT_QUERY[kind]);
+          changed = true;
+        }
+      }
+      // Clean stale sub-tab query params when leaving their owning top-level tab
+      const subTabOwners: Array<[string, AdminTab]> = [
+        ['parsikTab', 'parsik-settings'],
+        ['subtab', 'sms-settings'],
+        ['seoTab', 'seo-studio'],
+        ['headerTab', 'header-settings'],
+        ['secTab', 'security-settings'],
+        ['uxTab', 'ux-settings'],
+        ['footerTab', 'footer-settings'],
+        ['sysTab', 'growth-system'],
+      ];
+      for (const [param, ownerTab] of subTabOwners) {
+        if (activeTab !== ownerTab && url.searchParams.has(param)) {
+          url.searchParams.delete(param);
           changed = true;
         }
       }
@@ -806,7 +827,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             return 'ok';
           }
           case 'products': {
-            const res = await getAdmin('products', true);
+            const res = await getAdmin('products?limit=500', true);
             if (res?.status === 401) return 'unauth';
             const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(res);
             if (!productData) return 'error';
@@ -816,7 +837,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const req = pendingEdit.current;
             if (req?.kind === 'product') {
               pendingEdit.current = null;
-              const found = loadedProducts.find((item) => item.slug === req.slug);
+              const found = loadedProducts.find((item) => item.slug === req.slug || item.id === req.slug);
               if (found) setEditingProd(found);
               else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
             }
@@ -1042,7 +1063,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             const req = pendingEdit.current;
             if (req?.kind === 'product') {
               pendingEdit.current = null;
-              const found = val.find((item) => item.slug === req.slug);
+              const found = val.find((item) => item.slug === req.slug || item.id === req.slug);
               if (found) setEditingProd(found);
             }
           },
@@ -1113,8 +1134,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         : Array.from(new Set([...getTabSections(activeTabRef.current), 'stats', 'settings']));
       // Always fetch uncached sections (settings is NEVER hydrated from stale IndexedDB so live DB always wins)
       void loadSections(initial);
-      // Stale-While-Revalidate: silently refresh live operational queues right away without blocking UI
-      const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
+      // Stale-While-Revalidate: silently refresh live operational queues & catalog right away without blocking UI
+      const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
       const liveToRevalidate = initial.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
       if (liveToRevalidate.length > 0) {
         void loadSections(liveToRevalidate, { force: true, silent: true });
@@ -1127,12 +1148,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     };
   }, [canAccessAdmin, isOperator, getTabSections, loadSections]);
 
-  // Lazy-load semi-static tabs once; silently revalidate live tabs & settings on open
+  // Lazy-load semi-static tabs once; silently revalidate live tabs, catalog & settings on open
   useEffect(() => {
     if (!canAccessAdmin || isOperator || !hydrationDoneRef.current) return;
     const sections = getTabSections(activeTab);
     void loadSections(sections);
-    const liveSet = new Set(['orders', 'stats', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
+    const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
     const liveCached = sections.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
     if (liveCached.length > 0) {
       void loadSections(liveCached, { force: true, silent: true });
@@ -2026,6 +2047,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const filteredOrders =
     orderFilter === 'ALL' ? orders : orders.filter((o) => o.status === orderFilter);
 
+  const publishedCount = products.filter((p) => p.status === 'PUBLISHED').length;
+  const draftCount = products.filter((p) => p.status === 'DRAFT').length;
+  const archivedCount = products.filter((p) => p.status === 'ARCHIVED').length;
   const zeroPriceCount = products.filter((p) => (p.basePrice ?? 0) <= 0).length;
   const outOfStockCount = products.filter((p) => (p.totalStock ?? 0) <= 0).length;
 
@@ -2035,10 +2059,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       p.title.includes(productSearch.trim()) ||
       p.slug.toLowerCase().includes(productSearch.trim().toLowerCase());
     if (!matchesSearch) return false;
+    if (productQuickFilter === 'published') return p.status === 'PUBLISHED';
+    if (productQuickFilter === 'draft') return p.status === 'DRAFT';
+    if (productQuickFilter === 'archived') return p.status === 'ARCHIVED';
     if (productQuickFilter === 'zero-price') return (p.basePrice ?? 0) <= 0;
     if (productQuickFilter === 'out-of-stock') return (p.totalStock ?? 0) <= 0;
     return true;
   });
+
+  const effectiveProductPageSize = productPageSize === 0 ? Math.max(1, filteredProducts.length) : productPageSize;
+  const totalProductPages = Math.max(1, Math.ceil(filteredProducts.length / effectiveProductPageSize));
+  const safeProductPage = Math.min(productPage, totalProductPages);
+  const productStartIdx = (safeProductPage - 1) * effectiveProductPageSize;
+  const paginatedProducts =
+    productPageSize === 0
+      ? filteredProducts
+      : filteredProducts.slice(productStartIdx, productStartIdx + effectiveProductPageSize);
 
   const maxDailyRev = Math.max(...(analytics?.dailySales?.map((d) => d.revenue) || [1]), 1);
 
@@ -2844,14 +2880,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           <input
                             type="text"
                             value={productSearch}
-                            onChange={(e) => setProductSearch(e.target.value)}
+                            onChange={(e) => {
+                              setProductSearch(e.target.value);
+                              setProductPage(1);
+                            }}
                             placeholder="جستجو بر اساس عنوان یا نامک..."
                             className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/80 pr-9 pl-9 text-base text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-[var(--brand-primary)] focus:bg-white focus:ring-2 focus:ring-[var(--brand-primary)]/10 sm:h-9 sm:text-xs"
                           />
                           {productSearch && (
                             <button
                               type="button"
-                              onClick={() => setProductSearch('')}
+                              onClick={() => {
+                                setProductSearch('');
+                                setProductPage(1);
+                              }}
                               aria-label="پاک کردن جستجو"
                               className="absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
                             >
@@ -2863,7 +2905,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         <div className="flex h-auto max-w-full min-w-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-xl border border-stone-200/90 bg-stone-50 p-1 text-[11px] font-bold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:h-9 sm:shrink-0">
                           <button
                             type="button"
-                            onClick={() => setProductQuickFilter('all')}
+                            onClick={() => {
+                              setProductQuickFilter('all');
+                              setProductPage(1);
+                            }}
                             className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
                               productQuickFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
                             }`}
@@ -2872,7 +2917,48 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </button>
                           <button
                             type="button"
-                            onClick={() => setProductQuickFilter('zero-price')}
+                            onClick={() => {
+                              setProductQuickFilter('published');
+                              setProductPage(1);
+                            }}
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
+                              productQuickFilter === 'published' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            منتشرشده ({publishedCount.toLocaleString('fa-IR')})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProductQuickFilter('draft');
+                              setProductPage(1);
+                            }}
+                            className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
+                              productQuickFilter === 'draft' ? 'bg-amber-500 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
+                            }`}
+                          >
+                            پیش‌نویس ({draftCount.toLocaleString('fa-IR')})
+                          </button>
+                          {archivedCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProductQuickFilter('archived');
+                                setProductPage(1);
+                              }}
+                              className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
+                                productQuickFilter === 'archived' ? 'bg-stone-700 text-white shadow-2xs' : 'text-stone-600 hover:bg-stone-200/70'
+                              }`}
+                            >
+                              بایگانی ({archivedCount.toLocaleString('fa-IR')})
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProductQuickFilter('zero-price');
+                              setProductPage(1);
+                            }}
                             className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
                               productQuickFilter === 'zero-price' ? 'bg-rose-600 text-white shadow-2xs' : 'text-rose-600 hover:bg-rose-50'
                             }`}
@@ -2881,9 +2967,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </button>
                           <button
                             type="button"
-                            onClick={() => setProductQuickFilter('out-of-stock')}
+                            onClick={() => {
+                              setProductQuickFilter('out-of-stock');
+                              setProductPage(1);
+                            }}
                             className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 transition sm:h-full sm:min-h-0 sm:py-0 ${
-                              productQuickFilter === 'out-of-stock' ? 'bg-amber-600 text-white shadow-2xs' : 'text-amber-700 hover:bg-amber-50'
+                              productQuickFilter === 'out-of-stock' ? 'bg-orange-600 text-white shadow-2xs' : 'text-orange-700 hover:bg-orange-50'
                             }`}
                           >
                             ناموجود ({outOfStockCount.toLocaleString('fa-IR')})
@@ -2893,7 +2982,12 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                       <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
                         <span className="inline-flex h-9 items-center rounded-xl bg-stone-50 px-3 text-[11px] font-bold text-stone-500">
-                          نمایش {filteredProducts.length.toLocaleString('fa-IR')} محصول
+                          {filteredProducts.length === 0
+                            ? '۰ محصول'
+                            : `نمایش ${(productStartIdx + 1).toLocaleString('fa-IR')} تا ${Math.min(
+                                productStartIdx + paginatedProducts.length,
+                                filteredProducts.length,
+                              ).toLocaleString('fa-IR')} از ${filteredProducts.length.toLocaleString('fa-IR')}`}
                         </span>
                         <label
                           className={`inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-xs font-bold text-stone-700 transition hover:bg-stone-100 ${
@@ -2931,7 +3025,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           محصولی با این فیلتر یافت نشد.
                         </div>
                       ) : (
-                        filteredProducts.map((p) => {
+                        paginatedProducts.map((p) => {
                           const activeVars = (p.variants || []).filter((v) => v.isActive !== false);
                           const minVarPrice =
                             activeVars
@@ -3119,7 +3213,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-stone-100">
-                            {filteredProducts.map((p) => (
+                            {paginatedProducts.map((p) => (
                               <tr key={p.id} className="transition hover:bg-pink-50/25">
                                 <td className="px-3 py-2.5">
                                   <input
@@ -3275,6 +3369,54 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         </table>
                       </div>
                     </div>
+
+                    {/* Products Pagination Bar */}
+                    {filteredProducts.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-4 py-3 text-xs shadow-2xs">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-bold text-stone-500">
+                            صفحه <b className="text-stone-900">{safeProductPage.toLocaleString('fa-IR')}</b> از{' '}
+                            <b className="text-stone-900">{totalProductPages.toLocaleString('fa-IR')}</b> ({filteredProducts.length.toLocaleString('fa-IR')} محصول)
+                          </span>
+                          <select
+                            aria-label="تعداد محصول در هر صفحه"
+                            value={productPageSize}
+                            onChange={(e) => {
+                              setProductPageSize(Number(e.target.value));
+                              setProductPage(1);
+                            }}
+                            className="h-8 cursor-pointer rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-bold text-stone-700 outline-none focus:border-[var(--brand-primary)]"
+                          >
+                            <option value={20}>۲۰ محصول در صفحه</option>
+                            <option value={50}>۵۰ محصول در صفحه</option>
+                            <option value={100}>۱۰۰ محصول در صفحه</option>
+                            <option value={0}>نمایش همه</option>
+                          </select>
+                        </div>
+                        {productPageSize !== 0 && totalProductPages > 1 && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={safeProductPage <= 1}
+                              onClick={() => setProductPage((prev) => Math.max(1, prev - 1))}
+                              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                              قبلی
+                            </button>
+                            <button
+                              type="button"
+                              disabled={safeProductPage >= totalProductPages}
+                              onClick={() => setProductPage((prev) => Math.min(totalProductPages, prev + 1))}
+                              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-white px-3.5 font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              بعدی
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -45,6 +45,33 @@ const FEATURE_HIGHLIGHTS = [
   'پشتیبانی ۹ الی ۲۲',
 ];
 
+function extractBaseParsikSku(sku?: string | null): string {
+  const s = (sku || '').trim();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return s;
+  const m = s.match(/^(\d+)[-–—_:/].+$/);
+  return m ? m[1] : '';
+}
+
+function sumUniqueVariantStock(
+  variants: Array<{ sku?: string | null; stock: number }>,
+): number {
+  const map = new Map<string, number>();
+  variants.forEach((v, idx) => {
+    const stock = Math.max(0, Number(v.stock) || 0);
+    const base = extractBaseParsikSku(v.sku);
+    const raw = (v.sku || '').trim();
+    const key = base ? `pk:${base}` : raw ? `sku:${raw}` : `idx:${idx}`;
+    const prev = map.get(key);
+    if (prev === undefined || stock > prev) {
+      map.set(key, stock);
+    }
+  });
+  let total = 0;
+  for (const val of map.values()) total += val;
+  return total;
+}
+
 export function ProductDetailView({ product }: { product: StoreProduct }) {
   const { addItem } = useCart();
   const { user, token, isAuthenticated } = useAuth();
@@ -103,6 +130,11 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   const activePrice = selectedVariant?.price ?? product.basePrice;
   const activeComparePrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
   const activeStock = selectedVariant?.stock ?? product.totalStock;
+  const sharedSkuCount = useMemo(() => {
+    const base = extractBaseParsikSku(selectedVariant?.sku);
+    if (!base) return 0;
+    return product.variants.filter((v) => extractBaseParsikSku(v.sku) === base).length;
+  }, [selectedVariant?.sku, product.variants]);
   const variantLabel = selectedVariant?.attributes
     .map((a) => `${a.attributeName}: ${a.label}`)
     .join(' | ');
@@ -704,7 +736,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
 
               {isMultiDimVariants ? (
                 <div className="space-y-3.5 pt-2.5">
-                  {attributeDimensions.map((dim) => {
+                  {attributeDimensions.map((dim, dimIdx) => {
+                    const isLeafDim = dimIdx === attributeDimensions.length - 1;
+                    const earlierDims = attributeDimensions.slice(0, dimIdx);
                     const currentDimVal =
                       selectedVariant?.attributes.find(
                         (a) => (a.attributeSlug || a.attributeName) === dim.key,
@@ -751,11 +785,33 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                                   a.label === val.label,
                               ),
                             );
+                            // For parent dimensions (e.g. قدبندی / رنگ), show real unique-SKU stock
+                            // across all child sizes matching any earlier selected dimensions.
+                            const scopedGroupVariants = earlierDims.length > 0
+                              ? anyWithVal.filter((v) =>
+                                  earlierDims.every((ed) => {
+                                    const picked = selectedVariant?.attributes.find(
+                                      (a) => (a.attributeSlug || a.attributeName) === ed.key,
+                                    )?.label;
+                                    if (!picked) return true;
+                                    return v.attributes.some(
+                                      (a) => (a.attributeSlug || a.attributeName) === ed.key && a.label === picked,
+                                    );
+                                  }),
+                                )
+                              : anyWithVal;
+                            const parentGroupPool =
+                              scopedGroupVariants.length > 0 ? scopedGroupVariants : anyWithVal;
                             const comboExists = Boolean(exactCombo);
-                            const comboStock = exactCombo ? exactCombo.stock : 0;
-                            const anyInStock = anyWithVal.some((v) => v.stock > 0);
-                            const outOfStock = comboExists ? comboStock <= 0 : !anyInStock;
-                            const unavailableCombo = !comboExists && anyWithVal.length > 0;
+                            const displayStock = isLeafDim
+                              ? (exactCombo ? exactCombo.stock : 0)
+                              : sumUniqueVariantStock(parentGroupPool);
+                            const showStockBadge = isLeafDim ? comboExists : parentGroupPool.length > 0;
+                            const anyInStock = parentGroupPool.some((v) => v.stock > 0);
+                            const outOfStock = isLeafDim
+                              ? (comboExists ? displayStock <= 0 : !anyInStock)
+                              : displayStock <= 0;
+                            const unavailableCombo = isLeafDim && !comboExists && anyWithVal.length > 0;
                             const isRecommended =
                               Boolean(effectiveRecommended) &&
                               val.label.includes(effectiveRecommended!);
@@ -768,7 +824,9 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                                 title={
                                   unavailableCombo
                                     ? 'این ترکیب با گزینه فعلی ثبت نشده؛ با کلیک به نزدیک‌ترین ترکیب موجود منتقل می‌شوید'
-                                    : undefined
+                                    : !isLeafDim && displayStock > 0
+                                      ? `مجموع موجودی واقعی انبار برای ${dim.name} ${val.label}`
+                                      : undefined
                                 }
                                 className={`relative flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition ${
                                   isSelected
@@ -796,7 +854,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                                   />
                                 )}
                                 <span>{val.label}</span>
-                                {comboExists && (
+                                {showStockBadge && (
                                   <span
                                     className={`rounded px-1.5 py-0.5 text-[10px] ${
                                       outOfStock
@@ -808,7 +866,7 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                                   >
                                     {outOfStock
                                       ? 'ناموجود'
-                                      : `${comboStock.toLocaleString('fa-IR')} عدد`}
+                                      : `${displayStock.toLocaleString('fa-IR')} عدد`}
                                   </span>
                                 )}
                               </button>
@@ -819,23 +877,31 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                     );
                   })}
                   {selectedVariant && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-[11px] text-stone-600">
-                      <span>
-                        انتخاب فعلی: <b className="text-ink-heading">{variantLabel}</b>
-                      </span>
-                      <span
-                        className={`font-bold ${
-                          activeStock > 0 ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
-                      >
-                        {activeStock > 0
-                          ? `موجود (${activeStock.toLocaleString('fa-IR')} عدد)`
-                          : 'ناموجود'}
-                      </span>
+                    <div className="space-y-1 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-[11px] text-stone-600">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          انتخاب فعلی: <b className="text-ink-heading">{variantLabel}</b>
+                        </span>
+                        <span
+                          className={`font-bold ${
+                            activeStock > 0 ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {activeStock > 0
+                            ? `موجود (${activeStock.toLocaleString('fa-IR')} عدد)`
+                            : 'ناموجود'}
+                        </span>
+                      </div>
+                      {sharedSkuCount > 1 && activeStock > 0 && (
+                        <p className="text-[10px] font-semibold text-stone-500">
+                          موجودی مشترک این گروه سایز در انبار مجموعاً {activeStock.toLocaleString('fa-IR')} عدد است.
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
               ) : (
+              <>
               <div className="grid grid-cols-3 gap-2 pt-2.5 sm:flex sm:flex-wrap sm:gap-2.5">
                 {[...product.variants]
                   .sort((a, b) => {
@@ -903,6 +969,12 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
                   );
                 })}
               </div>
+              {sharedSkuCount > 1 && activeStock > 0 && (
+                <p className="mt-2 text-[10px] font-semibold text-stone-500">
+                  موجودی مشترک این گروه در انبار مجموعاً {activeStock.toLocaleString('fa-IR')} عدد است.
+                </p>
+              )}
+              </>
               )}
             </div>
           )}

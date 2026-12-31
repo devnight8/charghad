@@ -219,6 +219,7 @@ export function AdminParsikTab({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
   const [showMissingSkus, setShowMissingSkus] = useState(false);
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<{ code: string; name: string; seq: number } | null>(null);
 
@@ -311,6 +312,33 @@ export function AdminParsikTab({
       toast.error('خطا در اجرای همگام‌سازی پارسیک.');
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleRecalculateStocks = async () => {
+    setRecalculating(true);
+    try {
+      const res = await fetch(`${apiBase}/admin/parsik/recalculate-stocks`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.status) {
+        const updated = Number(data.updated ?? 0);
+        const checked = Number(data.checked ?? 0);
+        toast.success(
+          updated > 0
+            ? `موجودی واقعی ${updated.toLocaleString('fa-IR')} محصول از ${checked.toLocaleString('fa-IR')} اصلاح شد.`
+            : `موجودی کل هر ${checked.toLocaleString('fa-IR')} محصول با انبار هماهنگ است.`,
+        );
+        await onRefresh();
+      } else {
+        toast.error(data.message || 'بازمحاسبه موجودی انجام نشد.');
+      }
+    } catch {
+      toast.error('خطا در ارتباط با سرور هنگام بازمحاسبه موجودی.');
+    } finally {
+      setRecalculating(false);
     }
   };
 
@@ -547,6 +575,16 @@ export function AdminParsikTab({
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? 'در حال سینک…' : 'همگام‌سازی فوری'}
+            </button>
+            <button
+              type="button"
+              disabled={recalculating}
+              onClick={() => void handleRecalculateStocks()}
+              title="حذف دوبارشماری کدهای مشترک پارسیک و اصلاح totalStock همه محصولات"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-100 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${recalculating ? 'animate-spin' : ''}`} />
+              {recalculating ? 'در حال اصلاح…' : 'بازمحاسبه موجودی واقعی'}
             </button>
           </div>
         </div>

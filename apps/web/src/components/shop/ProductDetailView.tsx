@@ -95,6 +95,30 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
   // Select first in-stock variant by default
   const firstAvailable = product.variants.find((v) => v.stock > 0) || product.variants[0];
   const [selectedVariantId, setSelectedVariantId] = useState<string>(firstAvailable?.id || '');
+
+  // Pre-select height when navigated from a product card height pill (e.g. ?ghad=140)
+  useEffect(() => {
+    if (typeof window === 'undefined' || product.variants.length === 0) return;
+    const ghad = new URLSearchParams(window.location.search).get('ghad')?.trim();
+    if (!ghad) return;
+    const norm = (s: string) =>
+      s.replace(/[۰-۹٠-٩]/g, (ch) => {
+        const fi = '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch);
+        if (fi >= 0) return String(fi);
+        const ai = '٠١٢٣٤٥٦٧٨٩'.indexOf(ch);
+        return ai >= 0 ? String(ai) : ch;
+      }).trim();
+    const target = norm(ghad);
+    const matches = product.variants.filter((v) =>
+      v.attributes.some(
+        (a) =>
+          (a.attributeSlug.includes('ghad') || a.attributeName.includes('قد')) &&
+          norm(a.label) === target,
+      ),
+    );
+    const pick = matches.find((v) => v.stock > 0) || matches[0];
+    if (pick) setSelectedVariantId(pick.id);
+  }, [product.variants]);
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'description' | 'reviews'>('description');
   const [sizeGuideOpen, setSizeGuideOpen] = useState<boolean>(false);

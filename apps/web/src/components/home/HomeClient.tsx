@@ -817,16 +817,18 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 }}
                 onPointerUp={() => { offersDragRef.current.active = false; }}
                 onPointerLeave={() => { offersDragRef.current.active = false; }}
-                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
+                className="flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
               >
                 {specialProducts.map((product) => (
                   <div
                     key={product.id}
                     className={`${
                       specialProducts.length === 1 ? 'w-full' : 'w-[calc(50%-6px)]'
-                    } shrink-0 snap-start sm:w-auto sm:shrink`}
+                    } flex shrink-0 snap-start sm:w-auto sm:shrink`}
                   >
-                    <ProductCard product={product} />
+                    <div className="h-full w-full">
+                      <ProductCard product={product} />
+                    </div>
                   </div>
                 ))}
               </div>

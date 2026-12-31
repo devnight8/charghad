@@ -70,6 +70,29 @@ interface WizardPersistedState {
 // Module-level memory cache preserves full state including File[] & object URL previews across admin tab switches
 let wizardMemoryCache: (WizardPersistedState & { folders: ImageFolderEntry[] }) | null = null;
 
+const VALID_PARSIK_SKU_RE = /^\d+(?:[-_][a-zA-Z0-9-]+)?$/;
+
+function extractBaseSku(sku: string): string {
+  const s = (sku || '').trim();
+  if (/^\d+$/.test(s)) return s;
+  const m = s.match(/^(\d+)[-–—_:/].+$/);
+  return m ? m[1] : '';
+}
+
+function buildVariantSuffix(height: string, clothingSize: string): string {
+  const parts: string[] = [];
+  const normH = height.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).match(/\d+/);
+  const normS = clothingSize.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  if (/فری/.test(normS)) {
+    parts.push('free');
+  } else {
+    const sm = normS.match(/(?:سایز|س)\s*(\d+)/);
+    if (sm) parts.push(`s${sm[1]}`);
+  }
+  if (normH) parts.push(normH[0]);
+  return parts.join('-') || 'v';
+}
+
 function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolderEntry[]; restoredFromStorage: boolean }) | null {
   if (wizardMemoryCache) {
     return { ...wizardMemoryCache, restoredFromStorage: false };
@@ -82,6 +105,17 @@ function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolde
     if (!parsed || !Array.isArray(parsed.products) || parsed.products.length === 0) return null;
     const safeStep: WizardStep =
       parsed.step === 2 || parsed.step === 3 || parsed.step === 4 ? parsed.step : 1;
+    const normalizedReport: ImportReportRow[] = Array.isArray(parsed.reportRows)
+      ? parsed.reportRows.map((row) =>
+          row.status === 'creating' || row.status === 'uploading' || row.status === 'pending'
+            ? {
+                ...row,
+                status: 'error',
+                message: 'فرآیند قبلی ناتمام ماند (صفحه بسته یا قطع شد). وضعیت محصول را در لیست محصولات چک کنید یا دوباره تلاش کنید.',
+              }
+            : row,
+        )
+      : [];
     return {
       step: safeStep,
       fileName: typeof parsed.fileName === 'string' ? parsed.fileName : '',
@@ -92,7 +126,7 @@ function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolde
       selectedGroupName: typeof parsed.selectedGroupName === 'string' ? parsed.selectedGroupName : '',
       matchDone: Boolean(parsed.matchDone),
       matchMeta: parsed.matchMeta ?? null,
-      reportRows: Array.isArray(parsed.reportRows) ? parsed.reportRows : [],
+      reportRows: normalizedReport,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
       folders: [],
       restoredFromStorage: true,
@@ -287,7 +321,7 @@ export function AdminParsikExcelWizard({
     const warnedProducts = products.filter((p) => p.warnings.length > 0).length;
     const matchedFolders = products.filter((p) => Boolean(p.matchedFolderKey)).length;
     const linkedSkus = included.reduce(
-      (acc, p) => acc + p.variants.filter((v) => /^\d+$/.test(v.selectedSku)).length,
+      (acc, p) => acc + p.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length,
       0,
     );
     const includedVariants = included.reduce((acc, p) => acc + p.variants.length, 0);
@@ -565,7 +599,7 @@ export function AdminParsikExcelWizard({
 
   const runImport = async () => {
     const queue = products.filter(
-      (p) => p.included && p.variants.some((v) => /^\d+$/.test(v.selectedSku.trim())),
+      (p) => p.included && p.variants.some((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())),
     );
     if (queue.length === 0) {
       toast.error('حداقل یک محصول با کد کالای عددی (SKU) انتخاب‌شده لازم است.');
@@ -587,13 +621,30 @@ export function AdminParsikExcelWizard({
     };
 
     for (const product of queue) {
-      const validVariants = product.variants.filter((v) => /^\d+$/.test(v.selectedSku.trim()));
-      const seenSkus = new Set<string>();
-      const uniqueVariants = validVariants.filter((v) => {
+      // Keep ALL variants even when multiple sizes/heights share the same Parsik SKU!
+      // Assign clean unique sub-SKUs (e.g. 23173-s1-150, 23173-s1-160) so every variant stays separate & synced to 23173.
+      const validVariants = product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim()));
+      const skuFreq = new Map<string, number>();
+      for (const v of validVariants) {
         const s = v.selectedSku.trim();
-        if (seenSkus.has(s)) return false;
-        seenSkus.add(s);
-        return true;
+        skuFreq.set(s, (skuFreq.get(s) ?? 0) + 1);
+      }
+      const usedInProduct = new Set<string>();
+      const preparedVariants = validVariants.map((v) => {
+        const rawSku = v.selectedSku.trim();
+        const base = extractBaseSku(rawSku) || rawSku;
+        let finalSku = rawSku;
+        if ((skuFreq.get(rawSku) ?? 0) > 1 || usedInProduct.has(finalSku)) {
+          const suffix = buildVariantSuffix(v.height, v.clothingSize);
+          finalSku = `${base}-${suffix}`;
+          let n = 2;
+          while (usedInProduct.has(finalSku)) {
+            finalSku = `${base}-${suffix}-${n}`;
+            n++;
+          }
+        }
+        usedInProduct.add(finalSku);
+        return { variant: v, finalSku };
       });
 
       const uploadedImages: Array<{ url: string; alt: string; isPrimary: boolean }> = [];
@@ -633,13 +684,15 @@ export function AdminParsikExcelWizard({
       patchReport(product.groupKey, {
         status: 'creating',
         uploadedImages: uploadedImages.length,
-        message: 'در حال ساخت پیش‌نویس و همگام‌سازی با پارسیک…',
+        message: `در حال ساخت پیش‌نویس با ${preparedVariants.length.toLocaleString('fa-IR')} تنوع…`,
       });
 
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 35000);
       try {
         const isSimple =
           product.type === 'SIMPLE' ||
-          (uniqueVariants.length === 1 && !uniqueVariants[0].height.trim() && !uniqueVariants[0].clothingSize.trim());
+          (preparedVariants.length === 1 && !preparedVariants[0].variant.height.trim() && !preparedVariants[0].variant.clothingSize.trim());
 
         const payload = {
           title: product.title.trim(),
@@ -653,15 +706,16 @@ export function AdminParsikExcelWizard({
             .map(([label, value]) => ({ label: label.trim(), value: String(value ?? '').trim() }))
             .filter((s) => s.label && s.value),
           images: uploadedImages,
-          syncNow: true,
-          variants: uniqueVariants.map((v) => {
+          // Prices & stocks are already fresh from Step 3's Parsik cache — skip slow synchronous ByCodeKala loops!
+          syncNow: false,
+          variants: preparedVariants.map(({ variant: v, finalSku }) => {
             const attributes: Array<{ name: string; value: string }> = [];
             if (!isSimple) {
               if (v.height.trim()) attributes.push({ name: 'قدبندی', value: v.height.trim() });
               if (v.clothingSize.trim()) attributes.push({ name: 'سایز لباس', value: v.clothingSize.trim() });
             }
             return {
-              sku: v.selectedSku.trim(),
+              sku: finalSku,
               size: !isSimple ? (v.height.trim() || v.clothingSize.trim()) : '',
               attributes,
               price: v.matchedPrice > 0 ? v.matchedPrice : v.excelPrice,
@@ -677,6 +731,7 @@ export function AdminParsikExcelWizard({
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(payload),
+          signal: controller.signal,
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 409 && data.exists) {
@@ -697,18 +752,23 @@ export function AdminParsikExcelWizard({
           patchReport(product.groupKey, {
             status: 'created',
             productId: data.id ? String(data.id) : undefined,
-            variantsCount: Number(data.variantsCount ?? uniqueVariants.length),
+            variantsCount: Number(data.variantsCount ?? preparedVariants.length),
             categories: cats,
             message: uploadedImages.length > 0
-              ? `ثبت شد با ${uploadedImages.length.toLocaleString('fa-IR')} تصویر`
-              : 'ثبت شد (بدون تصویر)',
+              ? `ثبت شد (${Number(data.variantsCount ?? preparedVariants.length).toLocaleString('fa-IR')} تنوع، ${uploadedImages.length.toLocaleString('fa-IR')} تصویر)`
+              : `ثبت شد (${Number(data.variantsCount ?? preparedVariants.length).toLocaleString('fa-IR')} تنوع، بدون تصویر)`,
           });
         }
-      } catch {
+      } catch (err) {
+        const timedOut = err instanceof DOMException && err.name === 'AbortError';
         patchReport(product.groupKey, {
           status: 'error',
-          message: 'خطا در ارتباط با سرور هنگام ساخت محصول.',
+          message: timedOut
+            ? 'زمان پاسخ سرور تمام شد (۳۵ ثانیه). لطفاً لیست محصولات را چک کنید که ثبت شده یا نه، سپس دوباره تلاش کنید.'
+            : 'خطا در ارتباط با سرور هنگام ساخت محصول.',
         });
+      } finally {
+        window.clearTimeout(timeoutId);
       }
     }
 
@@ -1208,7 +1268,7 @@ export function AdminParsikExcelWizard({
                       )}
                     </div>
                     <span className="text-[11px] font-bold text-stone-500">
-                      {product.variants.filter((v) => /^\d+$/.test(v.selectedSku)).length.toLocaleString('fa-IR')} /{' '}
+                      {product.variants.filter((v) => VALID_PARSIK_SKU_RE.test(v.selectedSku.trim())).length.toLocaleString('fa-IR')} /{' '}
                       {product.variants.length.toLocaleString('fa-IR')} متصل
                     </span>
                   </div>
@@ -1321,6 +1381,19 @@ export function AdminParsikExcelWizard({
                                     <Search className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
+                                {v.selectedSku && (() => {
+                                  const base = extractBaseSku(v.selectedSku);
+                                  const sharedCount = base
+                                    ? product.variants.filter((rv) => extractBaseSku(rv.selectedSku) === base).length
+                                    : 0;
+                                  if (sharedCount <= 1) return null;
+                                  const previewSku = `${base}-${buildVariantSuffix(v.height, v.clothingSize)}`;
+                                  return (
+                                    <div className="mt-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 ring-1 ring-sky-200">
+                                      کد مشترک پارسیک {base} ← ذخیره جداگانه: <span className="font-mono" dir="ltr">{previewSku}</span>
+                                    </div>
+                                  );
+                                })()}
                                 {v.alreadyOnSite && (
                                   <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-amber-800">
                                     <span>قبلاً در سایت: «{v.alreadyOnSite.title}»</span>
@@ -1340,7 +1413,7 @@ export function AdminParsikExcelWizard({
                                   value={v.selectedSku}
                                   placeholder="کد عددی"
                                   onChange={(e) => {
-                                    const raw = e.target.value.replace(/[^\d]/g, '');
+                                    const raw = e.target.value.replace(/[^\da-zA-Z_-]/g, '');
                                     const cand = v.candidates.find((c) => c.sku === raw) ?? null;
                                     applyCandidateToRow(product.groupKey, v.rowKey, cand, raw);
                                   }}

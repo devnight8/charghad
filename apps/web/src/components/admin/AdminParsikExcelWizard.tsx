@@ -33,6 +33,7 @@ import {
   expandClothingSizeOptions,
   extractImageFolders,
   matchFoldersToProducts,
+  normalizeDigits,
   parseExcelProducts,
   simplifyClothingSizeLabel,
   type AutoSplitRules,
@@ -58,7 +59,7 @@ interface ImportReportRow {
 }
 
 const WIZARD_STORAGE_KEY = 'charghad_parsik_excel_wizard_v1';
-const AUTO_RULES_STORAGE_KEY = 'charghad_auto_split_rules_v1';
+const AUTO_RULES_STORAGE_KEY = 'charghad_auto_split_rules_v2';
 
 function loadAutoSplitRules(): AutoSplitRules {
   if (typeof window === 'undefined') return DEFAULT_AUTO_SPLIT_RULES;
@@ -72,7 +73,7 @@ function loadAutoSplitRules(): AutoSplitRules {
       expandPackedSizes: parsed.expandPackedSizes !== false,
       expandHeightRanges: parsed.expandHeightRanges !== false,
       expandMultiHeightFreeSize: parsed.expandMultiHeightFreeSize !== false,
-      expandNumberedSizes: Boolean(parsed.expandNumberedSizes),
+      expandNumberedSizes: parsed.expandNumberedSizes !== false,
       garmentSizeStep: parsed.garmentSizeStep === 1 ? 1 : 2,
       chadorHeightStep: parsed.chadorHeightStep === 10 ? 10 : 5,
       abayaHeightStep: parsed.abayaHeightStep === 5 ? 5 : 10,
@@ -80,6 +81,20 @@ function loadAutoSplitRules(): AutoSplitRules {
   } catch {
     return DEFAULT_AUTO_SPLIT_RULES;
   }
+}
+
+function dedupeVariantRows<T extends { height: string; clothingSize: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const r of rows) {
+    const h = normalizeDigits(r.height || '').replace(/\s+/g, ' ').trim();
+    const s = normalizeDigits(r.clothingSize || '').replace(/\s+/g, ' ').trim();
+    const key = `${h}||${s}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+  }
+  return out;
 }
 
 interface WizardPersistedState {
@@ -166,7 +181,7 @@ function loadInitialWizardState(): (WizardPersistedState & { folders: ImageFolde
           ? { ...v, clothingSize: short, rawClothingSize: v.rawClothingSize || raw }
           : v;
       });
-      return { ...p, specs: nextSpecs, variants: nextVariants };
+      return { ...p, specs: nextSpecs, variants: dedupeVariantRows(nextVariants) };
     });
     return {
       step: safeStep,
@@ -640,6 +655,7 @@ export function AdminParsikExcelWizard({
         if (p.groupKey !== groupKey) return p;
         const idx = p.variants.findIndex((v) => v.rowKey === rowKey);
         if (idx < 0) return p;
+        const snapshot = p.preExpandSnapshot ?? p.variants;
         const src = p.variants[idx];
         const baseSku = extractBaseSku(src.selectedSku) || src.selectedSku.trim();
         const expanded = targetSizes.map((sizeLabel, sIdx) => ({
@@ -648,17 +664,20 @@ export function AdminParsikExcelWizard({
           clothingSize: sizeLabel,
           rawClothingSize: undefined,
           selectedSku: baseSku,
+          autoExpanded: true,
           warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
         }));
-        const nextVariants = [
+        const nextVariants = dedupeVariantRows([
           ...p.variants.slice(0, idx),
           ...expanded,
           ...p.variants.slice(idx + 1),
-        ];
+        ]);
         return {
           ...p,
           type: 'VARIABLE',
           variants: nextVariants,
+          preExpandSnapshot: snapshot,
+          autoSplitApplied: true,
         };
       }),
     );
@@ -667,9 +686,13 @@ export function AdminParsikExcelWizard({
 
   const applyRangeToWizard = (values: string[], dimension: RangeDimension) => {
     if (!rangeModal || values.length === 0) return;
+    let addedInfo = '';
+    let collapsedMultiSkuWarning = false;
     setProducts((prev) =>
       prev.map((p) => {
         if (p.groupKey !== rangeModal.groupKey) return p;
+        const snapshot = p.preExpandSnapshot ?? p.variants;
+
         if (rangeModal.mode === 'row' && rangeModal.rowKey) {
           const idx = p.variants.findIndex((v) => v.rowKey === rangeModal.rowKey);
           if (idx < 0) return p;
@@ -682,18 +705,52 @@ export function AdminParsikExcelWizard({
             clothingSize: dimension === 'size' ? val : src.clothingSize,
             rawClothingSize: dimension === 'size' ? undefined : src.rawClothingSize,
             selectedSku: baseSku,
+            autoExpanded: true,
             warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
           }));
+          const deduped = dedupeVariantRows([
+            ...p.variants.slice(0, idx),
+            ...expanded,
+            ...p.variants.slice(idx + 1),
+          ]);
+          addedInfo = `${deduped.length.toLocaleString('fa-IR')} ردیف یکتا`;
           return {
             ...p,
             type: 'VARIABLE',
-            variants: [...p.variants.slice(0, idx), ...expanded, ...p.variants.slice(idx + 1)],
+            variants: deduped,
+            preExpandSnapshot: snapshot,
+            autoSplitApplied: true,
           };
         }
 
-        // mode === 'product': cross-multiply existing rows by the selected heights/sizes
+        // mode === 'product': keep unique base rows along the OTHER dimension first so repeated clicks
+        // NEVER multiply exponentially (e.g. 6 -> 36 -> 216!).
+        const seenOther = new Set<string>();
+        const skusByOther = new Map<string, Set<string>>();
+        const seeds: typeof p.variants = [];
+        for (const row of p.variants) {
+          const otherKey = normalizeDigits(dimension === 'height' ? row.clothingSize : row.height)
+            .replace(/\s+/g, ' ')
+            .trim();
+          const rowBaseSku = extractBaseSku(row.selectedSku) || row.selectedSku.trim();
+          if (rowBaseSku) {
+            const skuSet = skusByOther.get(otherKey) ?? new Set<string>();
+            skuSet.add(rowBaseSku);
+            skusByOther.set(otherKey, skuSet);
+          }
+          if (seenOther.has(otherKey)) continue;
+          seenOther.add(otherKey);
+          seeds.push(row);
+        }
+        for (const skuSet of skusByOther.values()) {
+          if (skuSet.size > 1) {
+            collapsedMultiSkuWarning = true;
+            break;
+          }
+        }
+
         const stamp = Date.now();
-        const nextVariants = p.variants.flatMap((src, sIdx) => {
+        const expanded = seeds.flatMap((src, sIdx) => {
           const baseSku = extractBaseSku(src.selectedSku) || src.selectedSku.trim();
           return values.map((val, vIdx) => ({
             ...src,
@@ -702,19 +759,32 @@ export function AdminParsikExcelWizard({
             clothingSize: dimension === 'size' ? val : src.clothingSize,
             rawClothingSize: dimension === 'size' ? undefined : src.rawClothingSize,
             selectedSku: baseSku,
+            autoExpanded: true,
             warnings: src.warnings.filter((w) => !w.includes('دو سایز')),
           }));
         });
+
+        // Merge with any existing rows while strictly deduplicating by (height, clothingSize)
+        const deduped = dedupeVariantRows([...p.variants, ...expanded]);
+        addedInfo = `${deduped.length.toLocaleString('fa-IR')} ترکیب یکتا`;
         return {
           ...p,
           type: 'VARIABLE',
-          variants: nextVariants,
+          variants: deduped,
+          preExpandSnapshot: snapshot,
+          autoSplitApplied: true,
         };
       }),
     );
-    toast.success(
-      `${values.length.toLocaleString('fa-IR')} گزینه ${dimension === 'height' ? 'قدبندی' : 'سایز لباس'} با موفقیت اعمال شد.`,
-    );
+    if (collapsedMultiSkuWarning) {
+      toast.warning(
+        `بازه ${dimension === 'height' ? 'قدبندی' : 'سایز لباس'} اعمال شد (${addedInfo}) — توجه: این محصول چند کد پارسیک متفاوت داشت؛ برای حفظ دقیق هر کد از «بازگردانی» و دکمه «تفکیک خودکار همه» استفاده کنید.`,
+      );
+    } else {
+      toast.success(
+        `گزینه‌های ${dimension === 'height' ? 'قدبندی' : 'سایز لباس'} اعمال شد${addedInfo ? ` (${addedInfo})` : ''} — ردیف‌های تکراری خودکار حذف می‌شوند.`,
+      );
+    }
   };
 
   const applyCandidateToRow = (

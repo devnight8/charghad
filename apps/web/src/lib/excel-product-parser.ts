@@ -73,7 +73,7 @@ export const DEFAULT_AUTO_SPLIT_RULES: AutoSplitRules = {
   expandPackedSizes: true,
   expandHeightRanges: true,
   expandMultiHeightFreeSize: true,
-  expandNumberedSizes: false,
+  expandNumberedSizes: true,
   garmentSizeStep: 2,
   chadorHeightStep: 5,
   abayaHeightStep: 10,

@@ -8,7 +8,7 @@ import {
 import { productImageUrls } from './product-images';
 import { readStorefront } from './storefront-read';
 
-interface ApiProductRaw {
+export interface ApiProductRaw {
   id: string;
   title: string;
   slug: string;
@@ -64,7 +64,7 @@ interface ApiProductRaw {
   }[];
 }
 
-function mapApiProduct(raw: ApiProductRaw): StoreProduct {
+export function mapApiProduct(raw: ApiProductRaw): StoreProduct {
   const fallbackMatch = FALLBACK_PRODUCTS.find((p) => p.slug === raw.slug);
   const primaryCat = (raw.categories?.find((item) => item.isPrimary) ?? raw.categories?.[0])?.category;
   const images = productImageUrls(raw.images);

@@ -3323,13 +3323,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                         href={`/product/${p.slug}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
-                                        aria-label={`مشاهده ${p.title}`}
+                                        className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition ${
+                                          p.status === 'PUBLISHED'
+                                            ? 'border-stone-200 bg-white text-stone-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700'
+                                            : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white'
+                                        }`}
+                                        aria-label={
+                                          p.status === 'PUBLISHED'
+                                            ? `مشاهده ${p.title}`
+                                            : `پیش‌نمایش ${p.title}`
+                                        }
                                       >
                                         <ExternalLink className="h-3.5 w-3.5" />
                                       </a>
                                       <span className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-lg bg-stone-900 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-all duration-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
-                                        مشاهده در سایت
+                                        {p.status === 'PUBLISHED'
+                                          ? 'مشاهده در سایت'
+                                          : p.status === 'DRAFT'
+                                            ? 'پیش‌نمایش پیش‌نویس'
+                                            : 'پیش‌نمایش بایگانی'}
                                         <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-stone-900" />
                                       </span>
                                     </div>

@@ -1135,7 +1135,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       // Always fetch uncached sections (settings is NEVER hydrated from stale IndexedDB so live DB always wins)
       void loadSections(initial);
       // Stale-While-Revalidate: silently refresh live operational queues & catalog right away without blocking UI
-      const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
+      const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'attributes', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
       const liveToRevalidate = initial.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
       if (liveToRevalidate.length > 0) {
         void loadSections(liveToRevalidate, { force: true, silent: true });
@@ -1153,7 +1153,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     if (!canAccessAdmin || isOperator || !hydrationDoneRef.current) return;
     const sections = getTabSections(activeTab);
     void loadSections(sections);
-    const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
+    const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'attributes', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
     const liveCached = sections.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
     if (liveCached.length > 0) {
       void loadSections(liveCached, { force: true, silent: true });

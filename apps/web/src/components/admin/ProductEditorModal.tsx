@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns2, FileSpreadsheet, GitBranch, Maximize2, Plus, Save, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 import type { AdminAttributeRow } from './AdminAttributesTab';
@@ -252,6 +252,50 @@ export function ProductEditorModal({
     Array<{ sku: string; name: string; groupName: string; sitePrice: number; stock: number }>
   >([]);
   const [parsikSearching, setParsikSearching] = useState(false);
+  const [editingAttrIdx, setEditingAttrIdx] = useState<number | null>(null);
+  const [variantPickerOpen, setVariantPickerOpen] = useState(true);
+  const variantPickerRef = useRef<HTMLDivElement | null>(null);
+
+  const usedAttributeValueIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const v of variants) {
+      for (const id of v.attributeValueIds ?? []) s.add(id);
+    }
+    return s;
+  }, [variants]);
+
+  const describeAttributeIds = (ids: string[]): Array<{ attrId: string; attrName: string; valueId: string; label: string }> => {
+    const chips: Array<{ attrId: string; attrName: string; valueId: string; label: string }> = [];
+    for (const id of ids) {
+      for (const attr of attributes) {
+        const found = attr.values.find((v) => v.id === id);
+        if (found) {
+          chips.push({ attrId: attr.id, attrName: attr.name, valueId: found.id, label: found.label });
+          break;
+        }
+      }
+    }
+    return chips;
+  };
+
+  const setVariantAttributeForDim = (variantIndex: number, attrId: string, nextValueId: string) => {
+    const attr = attributes.find((a) => a.id === attrId);
+    if (!attr) return;
+    const dimValueIds = new Set(attr.values.map((v) => v.id));
+    setVariants((current) =>
+      current.map((row, idx) => {
+        if (idx !== variantIndex) return row;
+        const kept = (row.attributeValueIds ?? []).filter((id) => !dimValueIds.has(id));
+        const nextIds = nextValueId ? [...kept, nextValueId] : kept;
+        const chips = describeAttributeIds(nextIds);
+        return {
+          ...row,
+          attributeValueIds: nextIds,
+          label: chips.map((c) => `${c.attrName}: ${c.label}`).join(' / ') || 'تک‌سایز',
+        };
+      }),
+    );
+  };
 
   const extractBaseNumericSku = (sku: string): string => {
     const s = (sku || '').trim();
@@ -321,6 +365,8 @@ export function ProductEditorModal({
     const firstBase = loadedVars.map((v) => extractBaseNumericSku(v.sku)).find(Boolean) || '';
     setBaseParsikSku(firstBase);
     setParsikLookupIdx(null);
+    setEditingAttrIdx(null);
+    setVariantPickerOpen(true);
     setSelectedSetSlugs(
       product ? productSets[product.slug] || productSets[product.id] || [] : [],
     );
@@ -381,7 +427,9 @@ export function ProductEditorModal({
   const handleGenerateVariants = () => {
     const combos = makeVariantCombinations();
     if (!combos.length) {
-      toast.error('ابتدا حداقل یک مقدار ویژگی (مثلاً قدبندی یا رنگ) را انتخاب کنید.');
+      setVariantPickerOpen(true);
+      variantPickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast.info('ابتدا مقادیر ویژگی (مثلاً قدبندی‌ها و سایز لباس‌ها) را پایین همین کادر انتخاب کنید.');
       return;
     }
     const existingKeys = new Set(
@@ -549,6 +597,7 @@ export function ProductEditorModal({
           compareAtPrice: variant.compareAtPrice.trim() ? Number(variant.compareAtPrice) : null,
           stock: Math.max(0, Number(variant.stock) || 0),
           isActive: variant.isActive,
+          attributeValueIds: variant.attributeValueIds ?? [],
         })),
         ...(deletedVariantIds.length
           ? { deletedVariantIds }
@@ -1239,8 +1288,11 @@ export function ProductEditorModal({
                 <button
                   type="button"
                   onClick={handleGenerateVariants}
-                  disabled={pendingCombinationsCount === 0}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-bold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white transition ${
+                    pendingCombinationsCount > 0
+                      ? 'bg-[var(--brand-primary)] shadow-sm shadow-pink-500/20 hover:bg-[var(--brand-primary-hover)]'
+                      : 'bg-stone-800 hover:bg-stone-700'
+                  }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {pendingCombinationsCount > 0
@@ -1264,16 +1316,53 @@ export function ProductEditorModal({
                   <span>موجودی</span>
                   <span>وضعیت</span>
                 </div>
-                {variants.map((variant, index) => (
+                {variants.map((variant, index) => {
+                  const rowChips = describeAttributeIds(variant.attributeValueIds ?? []);
+                  const isEditingAttrs = editingAttrIdx === index;
+                  return (
                   <div
                     key={variant.id}
-                    className={`grid grid-cols-2 items-end gap-2 rounded-xl border p-2.5 md:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] md:items-center md:p-2 ${
+                    className={`space-y-2 rounded-xl border p-2.5 md:p-2 ${
                       variant.isNew ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200/80 bg-white'
                     }`}
                   >
-                    <div className="col-span-2 min-w-0 space-y-1 md:col-span-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-[11px] font-bold text-stone-800">{variant.label}</span>
+                  <div className="grid grid-cols-2 items-end gap-2 md:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] md:items-center">
+                    <div className="col-span-2 min-w-0 space-y-1.5 md:col-span-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {rowChips.length > 0 ? (
+                          rowChips.map((chip) => {
+                            const isHeight = chip.attrName.includes('قد');
+                            const isSize = chip.attrName.includes('سایز') || chip.attrName.includes('قواره');
+                            const chipCls = isHeight
+                              ? 'bg-sky-50 text-sky-800 ring-sky-200'
+                              : isSize
+                                ? 'bg-pink-50 text-[var(--brand-primary-hover)] ring-pink-200'
+                                : 'bg-stone-100 text-stone-700 ring-stone-200';
+                            return (
+                              <span
+                                key={`${variant.id}-${chip.valueId}`}
+                                className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1 ${chipCls}`}
+                              >
+                                {chip.attrName}: {chip.label}
+                              </span>
+                            );
+                          })
+                        ) : (
+                          <span className="truncate text-[11px] font-bold text-stone-800">{variant.label}</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setEditingAttrIdx(isEditingAttrs ? null : index)}
+                          title="تفکیک یا تغییر ویژگی‌های این تنوع (قدبندی، سایز لباس، رنگ...)"
+                          className={`inline-flex cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition ${
+                            isEditingAttrs
+                              ? 'bg-stone-900 text-white'
+                              : 'bg-stone-100 text-stone-600 hover:bg-pink-50 hover:text-[var(--brand-primary)]'
+                          }`}
+                        >
+                          <SlidersHorizontal className="h-2.5 w-2.5" />
+                          {isEditingAttrs ? 'بستن' : 'ویژگی‌ها'}
+                        </button>
                         {variant.isNew && (
                           <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
                             جدید
@@ -1346,6 +1435,7 @@ export function ProductEditorModal({
                             setDeletedVariantIds((prev) => (prev.includes(variant.id) ? prev : [...prev, variant.id]));
                           }
                           setVariants((current) => current.filter((_, i) => i !== index));
+                          if (editingAttrIdx === index) setEditingAttrIdx(null);
                         }}
                         className="cursor-pointer rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
                       >
@@ -1353,7 +1443,34 @@ export function ProductEditorModal({
                       </button>
                     </div>
                   </div>
-                ))}
+                  {isEditingAttrs && attributes.length > 0 && (
+                    <div className="grid gap-2 rounded-lg border border-stone-200/80 bg-stone-50/80 p-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {attributes.map((attr) => {
+                        const dimValIds = new Set(attr.values.map((v) => v.id));
+                        const currentVal = (variant.attributeValueIds ?? []).find((id) => dimValIds.has(id)) ?? '';
+                        return (
+                          <label key={attr.id} className="space-y-1 text-[10px] font-bold text-stone-600">
+                            <span>{attr.name}</span>
+                            <select
+                              value={currentVal}
+                              onChange={(e) => setVariantAttributeForDim(index, attr.id, e.target.value)}
+                              className="h-8 w-full rounded-lg border border-stone-200 bg-white px-2 text-xs font-bold text-stone-800 outline-none focus:border-[var(--brand-primary)]"
+                            >
+                              <option value="">— ندارد / حذف —</option>
+                              {attr.values.map((val) => (
+                                <option key={val.id} value={val.id}>
+                                  {val.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-pink-200 bg-white/80 px-4 py-3 text-center text-xs text-stone-500">
@@ -1361,23 +1478,36 @@ export function ProductEditorModal({
               </div>
             )}
 
-            <details
-              open={variants.length === 0}
-              className="group rounded-xl border border-pink-200/70 bg-white/60 p-3"
+            <div
+              ref={variantPickerRef}
+              className="rounded-xl border border-pink-200/80 bg-white/80 p-3"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-extrabold text-stone-700 select-none">
-                <span>
-                  {variants.length > 0
-                    ? '+ افزودن تنوع‌های جدید از ویژگی‌ها (قدبندی، رنگ و …)'
-                    : 'انتخاب مقادیر ویژگی‌ها برای تولید تنوع'}
-                </span>
-                <span className="text-[10px] font-bold text-[var(--brand-primary)] group-open:hidden">
-                  باز کردن
-                </span>
-                <span className="hidden text-[10px] font-bold text-stone-400 group-open:inline">
-                  بستن
-                </span>
-              </summary>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVariantPickerOpen((o) => !o)}
+                  className="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-stone-800"
+                >
+                  <span>
+                    {variants.length > 0
+                      ? 'انتخاب ویژگی‌ها برای افزودن ترکیب‌های جدید (قدبندی، سایز لباس، رنگ…)'
+                      : 'انتخاب مقادیر ویژگی‌ها برای تولید تنوع'}
+                  </span>
+                  <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
+                    {variantPickerOpen ? 'بستن' : 'باز کردن'}
+                  </span>
+                </button>
+                {draft.attributeValueIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => updateDraft('attributeValueIds', [])}
+                    className="cursor-pointer rounded-lg px-2 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50"
+                  >
+                    پاک‌کردن انتخاب ({draft.attributeValueIds.length.toLocaleString('fa-IR')})
+                  </button>
+                )}
+              </div>
+              {variantPickerOpen && (
               <div className="mt-3">
                 {attributes.length > 0 ? (
                   <div className="grid gap-2.5 md:grid-cols-2">
@@ -1387,6 +1517,7 @@ export function ProductEditorModal({
                         <div className="flex flex-wrap gap-1.5">
                           {attribute.values.map((value) => {
                             const selected = draft.attributeValueIds.includes(value.id);
+                            const alreadyUsed = usedAttributeValueIds.has(value.id);
                             return (
                               <button
                                 key={value.id}
@@ -1399,13 +1530,19 @@ export function ProductEditorModal({
                                       : [...draft.attributeValueIds, value.id],
                                   )
                                 }
-                                className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                title={alreadyUsed ? 'این مقدار روی تنوع‌های فعلی محصول ثبت شده است' : undefined}
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
                                   selected
                                     ? 'bg-[var(--brand-primary)] text-white shadow-xs'
-                                    : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)]'
+                                    : alreadyUsed
+                                      ? 'border border-pink-300 bg-pink-50/70 text-[var(--brand-primary-hover)] hover:border-[var(--brand-primary)]'
+                                      : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)]'
                                 }`}
                               >
-                                {value.label}
+                                {alreadyUsed && !selected && (
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" aria-hidden="true" />
+                                )}
+                                <span>{value.label}</span>
                               </button>
                             );
                           })}
@@ -1419,7 +1556,8 @@ export function ProductEditorModal({
                   </div>
                 )}
               </div>
-            </details>
+              )}
+            </div>
 
             {deletedVariantIds.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-[11px] font-bold text-rose-700">

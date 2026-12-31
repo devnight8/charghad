@@ -229,10 +229,14 @@ interface AnalyticsData {
     id: string;
     sku: string;
     stock: number;
-    price: number;
-    productTitle: string;
-    productSlug: string;
-    variantLabel: string;
+    price?: number;
+    sharedCount?: number;
+    productId?: string;
+    productTitle?: string;
+    productSlug?: string;
+    product?: { id?: string; title?: string; slug?: string };
+    variantLabel?: string;
+    label?: string;
   }>;
   topProducts: Array<{
     id: string;
@@ -2851,18 +2855,64 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                               شارژ سریع
                             </button>
                           </div>
-                          <div className="max-h-44 space-y-2 overflow-y-auto">
-                            {(analytics?.lowStockVariants || []).slice(0, 6).map((v) => (
-                              <div key={v.id} className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-xs shadow-2xs">
-                                <div className="min-w-0">
-                                  <div className="truncate font-bold text-stone-900">{v.productTitle}</div>
-                                  <div className="text-[10px] text-stone-500">{v.variantLabel}</div>
-                                </div>
-                                <span className="shrink-0 rounded-full bg-rose-100 px-2.5 py-0.5 font-black text-rose-700">
-                                  {v.stock} عدد
-                                </span>
-                              </div>
-                            ))}
+                          <div className="max-h-56 space-y-2 overflow-y-auto pl-1 [scrollbar-width:thin]">
+                            {(analytics?.lowStockVariants || []).length === 0 ? (
+                              <p className="rounded-xl bg-white/70 px-3 py-4 text-center text-xs text-stone-500">
+                                همه تنوع‌های فعال موجودی کافی دارند.
+                              </p>
+                            ) : (
+                              (analytics?.lowStockVariants || []).slice(0, 12).map((v) => {
+                                const pTitle = v.productTitle || v.product?.title || 'محصول نامشخص';
+                                const pId = v.productId || v.product?.id || '';
+                                const pSlug = v.productSlug || v.product?.slug || '';
+                                const vLabel = v.variantLabel || v.label || 'تنوع';
+                                const isOut = (v.stock ?? 0) <= 0;
+                                return (
+                                  <button
+                                    key={v.id}
+                                    type="button"
+                                    onClick={() => {
+                                      const target = products.find(
+                                        (p) => (pId && p.id === pId) || (pSlug && p.slug === pSlug),
+                                      );
+                                      if (target) {
+                                        setEditingProd(target);
+                                        return;
+                                      }
+                                      setActiveTab('products');
+                                      const q = pId || pSlug;
+                                      if (q && typeof window !== 'undefined') {
+                                        window.location.assign(`/admin?tab=products&editProduct=${encodeURIComponent(q)}`);
+                                      }
+                                    }}
+                                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-2 text-right text-xs shadow-2xs ring-1 ring-amber-100 transition hover:bg-white hover:ring-[var(--brand-primary)]/40"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="truncate font-bold text-stone-900">{pTitle}</div>
+                                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-stone-500">
+                                        <span className="truncate">{vLabel}</span>
+                                        {v.sku && (
+                                          <span dir="ltr" className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-stone-600">
+                                            {v.sku}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black tabular-nums ${
+                                        isOut
+                                          ? 'bg-rose-100 text-rose-700'
+                                          : 'bg-amber-100 text-amber-800'
+                                      }`}
+                                    >
+                                      {isOut
+                                        ? 'ناموجود'
+                                        : `${Number(v.stock).toLocaleString('fa-IR')} عدد`}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
                           </div>
                         </div>
                       </div>

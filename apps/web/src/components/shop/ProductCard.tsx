@@ -311,8 +311,8 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           {product.title}
         </Link>
 
-        {/* Single-line clean variant summary (prevents multi-row pill chaos on 2-col mobile) */}
-        <p className="mt-1 h-4 truncate text-[10px] font-medium text-stone-500 sm:text-[11px]">
+        {/* Single-line clean variant summary on mobile/tablet only (desktop has hover pills) */}
+        <p className="mt-1 min-h-[1.25rem] truncate text-[10px] font-medium leading-5 text-stone-500 lg:hidden">
           {compactMetaLine || '\u00A0'}
         </p>
 

@@ -268,8 +268,13 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     const cartAfterRes = await request.get(`${API_URL}/cart`, {
       headers: { Authorization: `Bearer ${parsedAuth.token}`, Accept: 'application/json' },
     });
-    const cartAfter = (await cartAfterRes.json()) as Array<{ productId?: string }>;
-    expect(cartAfter.length).toBe(0);
+    expect(cartAfterRes.ok()).toBeTruthy();
+    const cartAfter = (await cartAfterRes.json()) as {
+      items?: Array<{ productId?: string }>;
+      totalQuantity?: number;
+    };
+    expect(Array.isArray(cartAfter.items) ? cartAfter.items.length : -1).toBe(0);
+    expect(cartAfter.totalQuantity).toBe(0);
     expect(errors).toEqual([]);
     await ctx.close();
   });

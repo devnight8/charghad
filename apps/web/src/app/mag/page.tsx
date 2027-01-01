@@ -21,5 +21,23 @@ export default async function MagazinePage() {
     ),
   ]);
 
-  return <MagazineClient articles={articles} featuredProducts={featuredProducts.slice(0, 3)} />;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'مجله مد و حجاب', item: `${siteUrl}/mag` },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
+      <MagazineClient articles={articles} featuredProducts={featuredProducts.slice(0, 3)} />
+    </>
+  );
 }

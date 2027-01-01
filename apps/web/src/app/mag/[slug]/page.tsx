@@ -20,8 +20,15 @@ export async function generateMetadata({
   if (!article) {
     return { title: 'مقاله یافت نشد', robots: { index: false, follow: false } };
   }
+  let metaTitle = (article.seoTitle || article.title).trim();
+  if (!article.seoTitle && metaTitle.length > 62) {
+    const stripped = metaTitle.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (stripped.length >= 25 && stripped.length <= 65) {
+      metaTitle = stripped;
+    }
+  }
   return {
-    title: article.seoTitle || article.title,
+    title: metaTitle,
     description: article.seoDescription || article.excerpt,
     alternates: { canonical: `/mag/${encodeURIComponent(article.slug)}` },
     openGraph: {
@@ -78,9 +85,23 @@ export default async function SingleArticlePage({
     },
   };
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'مجله مد و حجاب', item: `${siteUrl}/mag` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+    ],
+  };
+
   return (
     <>
       <StorefrontEditLink kind="article" slug={article.slug} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

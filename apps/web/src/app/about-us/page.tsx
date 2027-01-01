@@ -22,8 +22,21 @@ const VALUES = [
 
 export default async function AboutUsPage() {
   const content = await fetchPageContent('about-us');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'درباره ما', item: `${siteUrl}/about-us` },
+    ],
+  };
   return (
     <div className="min-h-screen bg-[#FAFAF9] pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
       <StorefrontEditLink kind="page" slug="about-us" />
       {/* Editorial Hero */}
       <section className="relative overflow-hidden bg-gradient-to-bl from-[#1C1917] via-[#2a1f24] to-[#141210] py-16 text-white">

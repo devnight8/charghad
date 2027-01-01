@@ -33,7 +33,7 @@ export async function generateMetadata({
   return {
     title: params.search?.trim()
       ? `جستجو: ${params.search.trim()}`
-      : 'فروشگاه محصولات',
+      : 'فروشگاه چادر مشکی، عبا و روسری',
     alternates: { canonical: '/shop' },
     ...(hasFilter ? { robots: { index: false, follow: true } } : {}),
   };
@@ -52,12 +52,28 @@ export default async function ShopPage({
     limit: 48,
   });
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com').replace(/\/$/, '');
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'فروشگاه محصولات', item: `${siteUrl}/shop` },
+    ],
+  };
+
   return (
-    <ShopCatalogView
-      initialProducts={products}
-      initialSearch={params.search || ''}
-      initialSpecialOffer={params.specialOffer === 'true'}
-      initialLength={params.length || ''}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
+      <ShopCatalogView
+        initialProducts={products}
+        initialSearch={params.search || ''}
+        initialSpecialOffer={params.specialOffer === 'true'}
+        initialLength={params.length || ''}
+      />
+    </>
   );
 }

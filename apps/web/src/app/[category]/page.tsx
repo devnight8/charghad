@@ -7,7 +7,20 @@ import { CategoryContent } from '@/components/shop/CategoryContent';
 import { CategoryLoader } from '@/components/shop/CategoryLoader';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
+const DEFAULT_OG_IMAGE = `${SITE_URL}/images/mag/chador-size-guide.webp`;
 const loadCategory = cache(fetchLiveCategoryBySlug);
+const loadCategoryProducts = cache((slug: string) =>
+  fetchCatalogProducts({ category: slug, limit: 48 }, undefined, 120),
+);
+
+function toAbsUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `${SITE_URL}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+}
 
 export const revalidate = 120;
 
@@ -16,7 +29,12 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }) {
-  const [result, seo] = await Promise.all([loadCategory((await params).category), fetchSiteSeo()]);
+  const slug = (await params).category;
+  const [result, seo, products] = await Promise.all([
+    loadCategory(slug),
+    fetchSiteSeo(),
+    loadCategoryProducts(slug).catch(() => null),
+  ]);
   if (result.status === 'missing') return { robots: { index: false } };
   if (result.status === 'unavailable') return {};
   const { category } = result;
@@ -39,17 +57,29 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
     vars,
   });
   const canonical = category.seoCanonical?.trim() || `/${encodeURIComponent(category.slug)}`;
+  const isEmpty = Array.isArray(products) && products.length === 0;
+  const shouldNoIndex = Boolean(category.seoNoIndex || isEmpty);
+  const ogImage =
+    toAbsUrl(category.imageUrl) ||
+    toAbsUrl(Array.isArray(products) ? products[0]?.imageUrl : null) ||
+    DEFAULT_OG_IMAGE;
 
   return {
     title: resolvedTitle.absolute ? { absolute: resolvedTitle.text } : resolvedTitle.text,
     description,
     alternates: { canonical },
-    ...(category.seoNoIndex ? { robots: { index: false, follow: true } } : {}),
+    ...(shouldNoIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: ogTitle,
       description,
       url: canonical.startsWith('http') ? canonical : `${SITE_URL}${canonical}`,
-      ...(category.imageUrl ? { images: [category.imageUrl] } : {}),
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: ogTitle,
+      description,
+      images: [ogImage],
     },
   };
 }
@@ -64,6 +94,6 @@ export default async function CategoryPage({
   if (result.status === 'missing') notFound();
   if (result.status === 'unavailable') return <CategoryLoader key={slug} slug={slug} />;
 
-  const products = await fetchCatalogProducts({ category: slug, limit: 48 }, undefined, 120);
+  const products = await loadCategoryProducts(slug);
   return <CategoryContent category={result.category} products={products} />;
 }

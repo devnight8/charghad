@@ -11,12 +11,38 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com'
 function flattenCategories(nodes: LiveCategoryNode[]): string[] {
   const out: string[] = [];
   for (const n of nodes) {
-    if (n.slug) out.push(n.slug);
+    if (n.slug && !n.seoNoIndex) out.push(n.slug);
     if (Array.isArray(n.children) && n.children.length > 0) {
       out.push(...flattenCategories(n.children));
     }
   }
   return out;
+}
+
+function hasAnyCountField(nodes: LiveCategoryNode[]): boolean {
+  for (const n of nodes) {
+    if (typeof n._count?.products === 'number') return true;
+    if (Array.isArray(n.children) && hasAnyCountField(n.children)) return true;
+  }
+  return false;
+}
+
+function collectPopulatedCategorySlugs(nodes: LiveCategoryNode[], out: Set<string>): boolean {
+  let any = false;
+  for (const n of nodes) {
+    const childHas =
+      Array.isArray(n.children) && n.children.length > 0
+        ? collectPopulatedCategorySlugs(n.children, out)
+        : false;
+    const selfHas = (n._count?.products ?? 0) > 0;
+    if (selfHas || childHas) {
+      if (n.slug && !n.seoNoIndex) {
+        out.add(n.slug);
+      }
+      any = true;
+    }
+  }
+  return any;
 }
 
 // Always generate on request (underlying fetches remain cached via revalidate: 300)
@@ -40,13 +66,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const liveTree = await fetchLiveCategoryTree().catch(() => null);
-  const categorySlugs = Array.from(
-    new Set(
-      liveTree && liveTree.length > 0
-        ? flattenCategories(liveTree)
-        : FALLBACK_CATEGORIES.map((c) => c.slug),
-    ),
-  );
+  let categorySlugs: string[] = [];
+  if (liveTree && liveTree.length > 0) {
+    if (hasAnyCountField(liveTree)) {
+      const populated = new Set<string>();
+      collectPopulatedCategorySlugs(liveTree, populated);
+      // Fail-safe: only filter down if at least one populated category was detected
+      categorySlugs = populated.size > 0 ? Array.from(populated) : Array.from(new Set(flattenCategories(liveTree)));
+    } else {
+      categorySlugs = Array.from(new Set(flattenCategories(liveTree)));
+    }
+  } else {
+    categorySlugs = Array.from(new Set(FALLBACK_CATEGORIES.map((c) => c.slug)));
+  }
   const categoryRoutes: MetadataRoute.Sitemap = categorySlugs.map((slug) => ({
     url: `${SITE_URL}/${slug}`,
     lastModified: now,

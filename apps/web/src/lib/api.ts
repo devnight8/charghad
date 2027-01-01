@@ -192,6 +192,7 @@ export interface LiveCategoryNode {
   sortOrder?: number;
   isFeatured?: boolean;
   isActive?: boolean;
+  seoNoIndex?: boolean;
   children?: LiveCategoryNode[];
   _count?: { products: number };
 }

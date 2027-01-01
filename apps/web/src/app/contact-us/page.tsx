@@ -10,7 +10,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'تماس با ما و پشتیبانی',
+  title: 'تماس با ما، آدرس و پشتیبانی فروشگاه',
   description:
     'راه‌های ارتباط با حجاب‌سرای چارقد؛ آدرس فروشگاه حضوری در اهواز، شماره تماس پشتیبانی، ساعات پاسخگویی و مشاوره انتخاب قد و سایز چادر و عبا.',
   alternates: { canonical: '/contact-us' },
@@ -37,8 +37,21 @@ export default async function ContactUsPage() {
     fallbackPhone: phone,
   });
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'تماس با ما', item: `${SITE_URL}/contact-us` },
+    ],
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
+      />
       {localBusinessSchema && (
         <script
           type="application/ld+json"

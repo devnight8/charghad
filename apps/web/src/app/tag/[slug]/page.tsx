@@ -8,7 +8,20 @@ import { ShopCatalogView } from '@/components/shop/ShopCatalogView';
 import { CategorySeoSection } from '@/components/shop/CategorySeoSection';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
+const DEFAULT_OG_IMAGE = `${SITE_URL}/images/mag/chador-size-guide.webp`;
 const loadTag = cache(fetchLiveTagBySlug);
+const loadTagProducts = cache((slug: string) =>
+  fetchCatalogProducts({ tag: slug, limit: 48 }, undefined, 120),
+);
+
+function toAbsUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `${SITE_URL}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+}
 
 export const revalidate = 120;
 
@@ -17,7 +30,12 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const [result, seo] = await Promise.all([loadTag((await params).slug), fetchSiteSeo()]);
+  const slug = (await params).slug;
+  const [result, seo, products] = await Promise.all([
+    loadTag(slug),
+    fetchSiteSeo(),
+    loadTagProducts(slug).catch(() => null),
+  ]);
   if (result.status === 'missing') return { robots: { index: false } };
   if (result.status === 'unavailable') return {};
   const { tag } = result;
@@ -39,17 +57,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     vars,
   });
   const canonical = tag.seoCanonical?.trim() || `/tag/${encodeURIComponent(tag.slug)}`;
+  const isEmpty = Array.isArray(products) && products.length === 0;
+  const shouldNoIndex = Boolean(tag.seoNoIndex || isEmpty);
+  const ogImage =
+    toAbsUrl(tag.imageUrl) ||
+    toAbsUrl(Array.isArray(products) ? products[0]?.imageUrl : null) ||
+    DEFAULT_OG_IMAGE;
 
   return {
     title: resolvedTitle.absolute ? { absolute: resolvedTitle.text } : resolvedTitle.text,
     description,
     alternates: { canonical },
-    ...(tag.seoNoIndex ? { robots: { index: false, follow: true } } : {}),
+    ...(shouldNoIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: ogTitle,
       description,
       url: canonical.startsWith('http') ? canonical : `${SITE_URL}${canonical}`,
-      ...(tag.imageUrl ? { images: [tag.imageUrl] } : {}),
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: ogTitle,
+      description,
+      images: [ogImage],
     },
   };
 }
@@ -79,7 +109,7 @@ export default async function TagPage({
 
   const { tag } = result;
   const [products, allTags] = await Promise.all([
-    fetchCatalogProducts({ tag: slug, limit: 48 }, undefined, 120),
+    loadTagProducts(slug),
     fetchLiveTags().catch(() => []),
   ]);
   const heading = tag.seoH1?.trim() || tag.name;

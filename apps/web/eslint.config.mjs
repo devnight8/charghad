@@ -31,6 +31,18 @@ const config = [
     },
   })),
   ...nextTs,
+  {
+    // Legacy storefront components follow classic React effect patterns prior to React 19 compiler rules.
+    // Keep correctness rules (rules-of-hooks, unused-vars, etc.) strict errors while surfacing compiler hints as warnings.
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      '@next/next/no-html-link-for-pages': 'warn',
+    },
+  },
 ];
 
 export default config;

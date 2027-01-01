@@ -196,6 +196,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setAppliedCoupon(null);
   }, []);
 
+  // Wipe private cart state immediately when user logs out on a shared browser.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onLogout = () => {
+      setItems([]);
+      setAppliedCoupon(null);
+    };
+    window.addEventListener('charghad:auth-logout', onLogout);
+    return () => window.removeEventListener('charghad:auth-logout', onLogout);
+  }, []);
+
   const totalQuantity = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items],

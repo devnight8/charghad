@@ -13,12 +13,15 @@ import { CardAdmin } from '../CardTransfer';
 import type { PrintableOrder } from './PrintOrderModal';
 import { clientApiUrl as api } from '@/lib/client-api-url';
 
-type Payment = { status: string; gateway: string; amount: number; refId?: string; createdAt: string };
+type Payment = { id?: string; status: string; gateway: string; amount: number; refId?: string; traceNumber?: string; rrn?: string; createdAt: string };
 type Order = PrintableOrder & {
   status: string;
   subtotal?: number;
   discountAmount?: number;
+  walletUsed?: number;
+  refundedAmount?: number;
   shippingCost?: number;
+  paidFullyByWallet?: boolean;
   payments?: Payment[];
 };
 type Customer = { phone: string; firstName?: string | null; lastName?: string | null; role: string };
@@ -28,12 +31,13 @@ const money = (value: number) => (Number.isFinite(value) ? value : 0).toLocaleSt
 const formatDateSafe = (value?: string | null) => {
   if (!value) return '—';
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('fa-IR');
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' });
 };
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   VERIFIED: { label: 'موفق', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   PENDING: { label: 'در انتظار', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  PENDING_VERIFY: { label: 'در صف استعلام', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
   FAILED: { label: 'ناموفق', cls: 'bg-red-50 text-red-700 border-red-200' },
   REFUNDED: { label: 'برگشتی', cls: 'bg-stone-100 text-stone-700 border-stone-200' },
 };
@@ -47,11 +51,15 @@ const GATEWAY_LABELS: Record<string, string> = {
 };
 
 const orderRevenue = (order: Order) => {
-  const paid = Number(order.totalAmount) || 0;
-  if (paid > 0) return paid;
+  const gatewayPaid = Number(order.totalAmount) || 0;
+  const walletUsed = Number(order.walletUsed) || 0;
+  const refunded = Number(order.refundedAmount) || 0;
+  if (gatewayPaid > 0 || walletUsed > 0) {
+    return Math.max(0, gatewayPaid + walletUsed - refunded);
+  }
   return Math.max(
     0,
-    (Number(order.subtotal) || 0) - (Number(order.discountAmount) || 0) + (Number(order.shippingCost) || 0),
+    (Number(order.subtotal) || 0) - (Number(order.discountAmount) || 0) + (Number(order.shippingCost) || 0) - refunded,
   );
 };
 

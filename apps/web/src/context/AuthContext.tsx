@@ -1,6 +1,7 @@
 'use client';
 
 import { clientApiUrl as API_URL } from '@/lib/client-api-url';
+import { clearAdminCacheDb } from '@/lib/admin-cache';
 
 import { recommendChadorSize } from '@charghad/shared';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -559,21 +560,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = useCallback(() => {
+    const currentToken = token;
+    if (currentToken && !currentToken.startsWith('dev-jwt-')) {
+      void fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${currentToken}` },
+      }).catch(() => {});
+    }
     void fetch('/api/admin-preview-cookie', { method: 'DELETE' }).catch(() => {});
+    void clearAdminCacheDb();
     persistUser(null, null);
     setAddresses([]);
     setOrders([]);
+    setWishlistIds([]);
+    setWishlistProducts([]);
     setPendingOtp(null);
     try {
       localStorage.removeItem(ADDR_KEY);
       localStorage.removeItem(ORDERS_KEY);
+      localStorage.removeItem(WISHLIST_KEY);
+      localStorage.removeItem(WISHLIST_KEY + '_products');
+      localStorage.removeItem('charghad_cart_v1');
       localStorage.removeItem('charghad_cart_coupon_v1');
       sessionStorage.removeItem('charghad_checkout_addresses_v1');
+      window.dispatchEvent(new Event('charghad:auth-logout'));
     } catch {
       // ignore storage errors
     }
     toast.info('از حساب کاربری خارج شدید');
-  }, [persistUser]);
+  }, [persistUser, token]);
 
   const updateAddress = async (id: string, addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
     let updated: UserAddress = { ...addr, id };
@@ -660,12 +675,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const removeAddress = async (id: string) => {
     if (token && !token.startsWith('dev-jwt-')) {
       try {
-        await fetch(`${API_URL}/addresses/${id}`, {
+        const res = await fetch(`${API_URL}/addresses/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
         });
+        if (!res.ok && res.status !== 404) {
+          const err = await res.json().catch(() => ({}));
+          toast.error(err?.message || 'حذف آدرس روی سرور انجام نشد.');
+          return;
+        }
       } catch {
-        // fallback local removal
+        toast.error('خطای ارتباط با سرور در حذف آدرس.');
+        return;
       }
     }
     try {

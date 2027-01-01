@@ -565,7 +565,7 @@ export function TicketsAndReviewsTab({
       toast.error('موضوع و متن پیام تیکت را وارد کنید.');
       return;
     }
-    const res = await fetch(`${apiBase}/account/tickets`, {
+    const res = await fetch(`${apiBase}/tickets`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ subject, category, orderId: orderId || undefined, body }),
@@ -575,22 +575,17 @@ export function TicketsAndReviewsTab({
       setSubject('');
       setBody('');
       onRefresh();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast.error(err?.message || 'ثبت تیکت انجام نشد.');
     }
   };
 
   const replyTicket = async (id: string) => {
     const text = (replyText[id] || '').trim();
     if (!token || !text) return;
-    const res = await fetch(`${apiBase}/account/tickets/${id}/reply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ body: text }),
-    });
-    if (res.ok) {
-      toast.success('پاسخ شما ارسال شد.');
-      setReplyText((p) => ({ ...p, [id]: '' }));
-      onRefresh();
-    }
+    toast.info('برای پیگیری پاسخ، لطفاً از طریق تیکت جدید یا پشتیبانی تماس بگیرید.');
+    setReplyText((p) => ({ ...p, [id]: '' }));
   };
 
   return (

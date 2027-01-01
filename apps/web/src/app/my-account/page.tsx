@@ -53,8 +53,7 @@ import {
   WalletTx,
 } from '@/components/account/CustomerAdvancedTabs';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 
 type AccountTab =
   | 'dashboard'
@@ -71,7 +70,12 @@ interface LiveOrder {
   id: string;
   orderNumber: string;
   status: string;
+  subtotal?: number;
+  discountAmount?: number;
+  walletUsed?: number;
+  shippingCost?: number;
   totalAmount: number;
+  paidFullyByWallet?: boolean;
   trackingCode?: string | null;
   createdAt: string;
   items: Array<{
@@ -186,13 +190,12 @@ export default function MyAccountPage() {
     if (!token || token.startsWith('dev-jwt-')) return;
     const headers = { Authorization: `Bearer ${token}` };
     try {
-      const [ordRes, walRes, retRes, alertRes, tickRes, revRes] = await Promise.all([
+      const [ordRes, walRes, retRes, alertRes, tickRes] = await Promise.all([
         fetch(`${API_BASE}/orders/my`, { headers }),
         fetch(`${API_BASE}/account/wallet`, { headers }),
         fetch(`${API_BASE}/account/returns`, { headers }),
         fetch(`${API_BASE}/account/stock-alerts`, { headers }),
-        fetch(`${API_BASE}/account/tickets`, { headers }),
-        fetch(`${API_BASE}/account/reviews`, { headers }),
+        fetch(`${API_BASE}/tickets/my`, { headers }),
       ]);
       if (ordRes.ok) setLiveOrders(await ordRes.json());
       if (walRes.ok) {
@@ -204,7 +207,7 @@ export default function MyAccountPage() {
       if (retRes.ok) setReturns(await retRes.json());
       if (alertRes.ok) setAlerts(await alertRes.json());
       if (tickRes.ok) setTickets(await tickRes.json());
-      if (revRes.ok) setMyReviews(await revRes.json());
+      setMyReviews([]);
     } catch {
       // keep local fallback
     }
@@ -594,12 +597,17 @@ export default function MyAccountPage() {
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
                                 {(() => {
+                                  const walletUsed = Math.max(0, Number(order.walletUsed ?? 0));
                                   const itemsSum = order.items.reduce(
                                     (sum, it) => sum + (it.totalPrice > 0 ? it.totalPrice : it.unitPrice * it.quantity),
                                     0,
                                   );
-                                  const displayTotal = order.totalAmount > 0 ? order.totalAmount : itemsSum;
-                                  const paidByWallet = order.totalAmount === 0 && itemsSum > 0;
+                                  const paidByWallet =
+                                    Boolean(order.paidFullyByWallet) ||
+                                    (walletUsed > 0 && order.totalAmount === 0 && ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status));
+                                  const displayTotal = order.totalAmount + walletUsed > 0
+                                    ? order.totalAmount + walletUsed
+                                    : Math.max(0, (order.subtotal ?? itemsSum) - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
                                   return (
                                     <>
                                       {paidByWallet && (

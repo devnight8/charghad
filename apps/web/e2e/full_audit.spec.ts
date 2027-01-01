@@ -1,8 +1,12 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const WEB_URL = (process.env.E2E_BASE_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const API_URL = (process.env.E2E_API_URL || 'http://127.0.0.1:4000/api/v1').replace(/\/+$/, '');
 const ADMIN_PHONE = '09169925621';
+const ADMIN_CACHE_FILE = path.join(os.tmpdir(), 'charghad-e2e-admin-session.json');
 
 type ApiSession = {
   token: string;
@@ -38,8 +42,28 @@ async function otpLoginApi(request: APIRequestContext, phone: string): Promise<A
 }
 
 async function getAdminSession(request: APIRequestContext): Promise<ApiSession> {
-  if (!cachedAdminSession) {
-    cachedAdminSession = await otpLoginApi(request, ADMIN_PHONE);
+  if (cachedAdminSession) return cachedAdminSession;
+  try {
+    if (fs.existsSync(ADMIN_CACHE_FILE)) {
+      const saved = JSON.parse(fs.readFileSync(ADMIN_CACHE_FILE, 'utf8')) as ApiSession;
+      if (saved?.token) {
+        const probe = await request.get(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${saved.token}`, Accept: 'application/json' },
+        });
+        if (probe.ok()) {
+          cachedAdminSession = saved;
+          return saved;
+        }
+      }
+    }
+  } catch {
+    // ignore stale temp session
+  }
+  cachedAdminSession = await otpLoginApi(request, ADMIN_PHONE);
+  try {
+    fs.writeFileSync(ADMIN_CACHE_FILE, JSON.stringify(cachedAdminSession));
+  } catch {
+    // ignore tmp write error
   }
   return cachedAdminSession;
 }
@@ -227,7 +251,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     await page.getByRole('button', { name: 'پرداخت موفق' }).click();
 
     await page.waitForURL(/\/checkout\/result\?.*order=/);
-    await expect(page.getByText(/پرداخت با موفقیت انجام شد/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/پرداخت شما با موفقیت انجام شد|پرداخت با موفقیت انجام شد/).first()).toBeVisible({ timeout: 15_000 });
 
     const resultUrl = new URL(page.url());
     const orderNumber = resultUrl.searchParams.get('order') || '';

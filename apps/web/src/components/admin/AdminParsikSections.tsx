@@ -1347,16 +1347,16 @@ export function AdminParsikDataView({
                 const reviewRequired = status === 'REVIEW_REQUIRED';
                 const failed = status === 'FAILED';
                 const walletUsed = Number(row.walletUsed ?? 0);
-                const grossAmount = Number(row.grossAmount ?? row.totalAmount ?? 0);
+                  const grossAmount = Number(row.grossAmount ?? (Number(row.totalAmount ?? 0) + walletUsed));
                 return (
                   <tr key={orderId} className="hover:bg-stone-50/70">
                     <td className="px-4 py-3 font-mono font-bold text-stone-900">{String(row.orderNumber ?? '—')}</td>
                     <td className="px-4 py-3 font-mono text-stone-600" dir="ltr">{String(row.customerPhone ?? '—')}</td>
                     <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                      <div>{Number(row.totalAmount ?? 0).toLocaleString('fa-IR')}</div>
+                      <div>{grossAmount.toLocaleString('fa-IR')}</div>
                       {walletUsed > 0 && (
                         <div className="mt-0.5 text-[10px] font-medium text-stone-500">
-                          ناخالص: {grossAmount.toLocaleString('fa-IR')} · کیف‌پول: {walletUsed.toLocaleString('fa-IR')}
+                          سهم درگاه: {Number(row.totalAmount ?? 0).toLocaleString('fa-IR')} · کیف‌پول: {walletUsed.toLocaleString('fa-IR')}
                         </div>
                       )}
                     </td>

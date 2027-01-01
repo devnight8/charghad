@@ -116,14 +116,14 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const articleRoutes: MetadataRoute.Sitemap = (await fetchMagazineArticles()).map((art) => ({
+  const articleRoutes: MetadataRoute.Sitemap = (await fetchMagazineArticles(true)).map((art) => ({
     url: `${SITE_URL}/mag/${art.slug}`,
     lastModified: art.updatedAt || now,
     changeFrequency: 'monthly',
     priority: 0.75,
   }));
 
-  const indexableTags = await fetchLiveTags({ indexable: true }).catch(() => []);
+  const indexableTags = await fetchLiveTags({ indexable: true, strict: true });
   const tagRoutes: MetadataRoute.Sitemap = indexableTags.map((tag) => ({
     url: `${SITE_URL}/tag/${tag.slug}`,
     lastModified: tag.updatedAt ? new Date(tag.updatedAt) : now,

@@ -9,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { adminPages } from '@/lib/admin-pages';
 import { CardAdmin } from '../CardTransfer';
 import type { PrintableOrder } from './PrintOrderModal';
 import { clientApiUrl as api } from '@/lib/client-api-url';
@@ -117,7 +118,7 @@ export function Finance({
 }) {
   const [costs, setCosts] = useState<Record<string, number>>({});
   const [reportSummary, setReportSummary] = useState<FinanceReportSummary | null>(null);
-  const [reportRows, setReportRows] = useState<FinanceReportRow[]>([]);
+  const [exporting, setExporting] = useState(false);
   const [reportNonce, setReportNonce] = useState(0);
   const [filter, setFilter] = useState('');
   const [activePanel, setActivePanel] = useState<'transactions' | 'card' | 'profit'>('transactions');
@@ -175,7 +176,8 @@ export function Finance({
         if (!controller.signal.aborted) toast.error('هزینه‌ها دریافت نشد', { id: 'admin-costs' });
       });
 
-    fetch(api + '/admin/finance/report?count=500', {
+    setReportSummary(null);
+    fetch(api + '/admin/finance/report?count=1', {
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
       signal: controller.signal,
     })
@@ -184,12 +186,10 @@ export function Finance({
         if (data?.summary && typeof data.summary === 'object') {
           setReportSummary(data.summary as FinanceReportSummary);
         }
-        if (Array.isArray(data?.items)) {
-          setReportRows(data.items as FinanceReportRow[]);
-        }
+
       })
       .catch(() => {
-        // Keep slice fallback silently if report fetch is aborted or unavailable
+        if (!controller.signal.aborted) toast.error('دریافت گزارش مالی ممکن نشد.');
       });
 
     return () => controller.abort();
@@ -247,9 +247,12 @@ export function Finance({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() =>
-              reportRows.length > 0
-                ? download('orders', [
+            disabled={exporting || !admin}
+            onClick={async () => {
+              setExporting(true);
+              try {
+                const reportRows = await adminPages<FinanceReportRow>(api + '/admin/finance/report', token);
+                await download('orders', [
                     [
                       'سفارش',
                       'نام مشتری',
@@ -282,22 +285,17 @@ export function Finance({
                       row.invoiceStatus || '',
                       row.tehranDate || row.createdAt || '',
                     ]),
-                  ])
-                : download('orders', [
-                    ['سفارش', 'تلفن', 'مبلغ', 'وضعیت', 'تاریخ'],
-                    ...orders.map((order) => [
-                      order.orderNumber,
-                      order.user?.phone || '',
-                      order.totalAmount,
-                      order.status,
-                      order.createdAt,
-                    ]),
-                  ])
-            }
+                  ]);
+              } catch {
+                toast.error('گزارش کامل دریافت نشد. برای دریافت اکسل دوباره تلاش کنید.');
+              } finally {
+                setExporting(false);
+              }
+            }}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-            <span>اکسل سفارش‌ها</span>
+            <span>{exporting ? 'در حال آماده‌سازی…' : 'اکسل سفارش‌ها'}</span>
           </button>
           <button
             type="button"

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { requestIntent } from '@/lib/request-intent';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { clientApiUrl as API_URL } from '@/lib/client-api-url';
@@ -89,6 +90,7 @@ interface CartContextValue {
   addItem: (item: Omit<CartDrawerItem, 'key'>) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
+  refreshCart: () => Promise<void>;
   removeOrderedItems: (snapshot: OrderedItemSnapshot[]) => void;
   clearCart: () => void;
 }
@@ -98,7 +100,7 @@ const STORAGE_KEY = 'charghad_cart_v1';
 const COUPON_STORAGE_KEY = 'charghad_cart_coupon_v1';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [items, setItems] = useState<CartDrawerItem[]>([]);
   const itemsRef = useRef<CartDrawerItem[]>([]);
   const activeTokenRef = useRef<string | null>(null);
@@ -174,7 +176,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [appliedCoupon, storageLoaded]);
 
-  // Merge guest items once on login (never re-adding already-synced items) and refresh live server prices & stock.
+  const refreshCart = useCallback(async () => {
+    const session = activeTokenRef.current;
+    const previous = itemsRef.current;
+    if (!isRealToken(session) || previous.some(it => !it.serverItemId)) return;
+    try {
+      const res = await fetch(API_URL + '/cart', { cache: 'no-store', headers: {
+        Authorization: 'Bearer ' + session, Accept: 'application/json',
+      } });
+      if (!res.ok) return;
+      const payload = (await res.json()) as { items?: ServerCartItem[] };
+      if (activeTokenRef.current === session && previous === itemsRef.current && Array.isArray(payload.items)) {
+        setItems(mapServerCartItems(payload.items));
+      }
+    } catch { /* Retry on next focus. */ }
+  }, []);
+  useEffect(() => {
+    window.addEventListener('focus', refreshCart);
+    return () => window.removeEventListener('focus', refreshCart);
+  }, [refreshCart]);
+
+  // Guests retry the same merge even if a response is lost.
   useEffect(() => {
     if (!storageLoaded) return;
     if (!isRealToken(token)) {
@@ -196,10 +218,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           Accept: 'application/json',
         };
         if (guestItems.length > 0) {
+          const operation = await requestIntent('cart-merge', [user?.id, guestItems.map(g => [g.productId, g.slug, g.variantId, g.quantity])]);
+          if (!active || activeTokenRef.current !== sessionToken) return;
           const syncRes = await fetch(`${API_URL}/cart/sync`, {
             method: 'POST',
             headers,
             body: JSON.stringify({
+              operationId: operation.key,
               items: guestItems.map((g) => ({
                 productId: g.productId,
                 slug: g.slug,
@@ -224,7 +249,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             }
           }
           if (Array.isArray(syncPayload.cart?.items)) {
-            setItems(mapServerCartItems(syncPayload.cart.items));
+            const merged = mapServerCartItems(syncPayload.cart.items);
+            setItems(merged);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            operation.finish();
             return;
           }
         }
@@ -260,8 +288,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
 
     void syncCart();
-    return () => { active = false; };
-  }, [token, storageLoaded]);
+    return () => {
+      active = false;
+      if (syncedTokenRef.current === sessionToken) syncedTokenRef.current = null;
+    };
+  }, [token, storageLoaded, user?.id]);
 
   const addItem = (incoming: Omit<CartDrawerItem, 'key'>) => {
     if (!Number.isFinite(incoming.maxStock) || incoming.maxStock <= 0) {
@@ -485,6 +516,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         addItem,
         updateQuantity,
         removeItem,
+        refreshCart,
         removeOrderedItems,
         clearCart,
       }}

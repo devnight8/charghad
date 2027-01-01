@@ -23,6 +23,7 @@ export interface MaintenanceSettings {
   trackOrderLabel: string;
   showAdminLink: boolean;
   previewKeyHash: string;
+  previewRevision?: string;
 }
 
 export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = {
@@ -80,6 +81,7 @@ export function resolveMaintenanceSettings(raw: unknown): MaintenanceSettings {
     trackOrderLabel: str('trackOrderLabel', DEFAULT_MAINTENANCE_SETTINGS.trackOrderLabel),
     showAdminLink: s.showAdminLink !== false,
     previewKeyHash: str('previewKeyHash', ''),
+    previewRevision: str('previewRevision', ''),
   };
 }
 

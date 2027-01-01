@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { requestIntent } from '@/lib/request-intent';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -240,7 +241,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   setAddresses: (addresses: UserAddress[]) => void;
 }) {
   const router = useRouter();
-  const { items, subtotal, removeOrderedItems, appliedCoupon, setAppliedCoupon } = useCart();
+  const { items, subtotal, removeOrderedItems, refreshCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { ux } = useSiteConfig();
   const { user, addAddress, refreshProfile, logout } = useAuth();
 
@@ -255,10 +256,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   );
   const [selectedShipping, setShippingMethod] = useState<ShippingId | ''>('');
   const submittingRef = useRef(false);
-  const [pendingOrder, setPendingOrder] = useState<{ id: string; orderNumber: string; totalAmount: number; walletUsed: number } | null>(null);
-  const [transferOrderedSnapshot, setTransferOrderedSnapshot] = useState<Array<{ productId: string; variantId?: string; quantity: number }>>([]);
+  const [pendingOrder, setPendingOrder] = useState<{ id: string; orderNumber: string; totalAmount: number; walletUsed: number; cartSettled?: boolean } | null>(null);
+
   const [recoverableOrder, setRecoverableOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
-  const idempRef = useRef<{ sig: string; key: string } | null>(null);
+
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
   const [gateway, setGateway] = useState<'sepehr' | 'card' | 'sandbox' | ''>('');
@@ -416,12 +417,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const checkoutCart = items.length ? JSON.stringify(checkoutPayload) : '';
   const quoteKey = quoteAttempt + ':' + checkoutCart;
 
-  // Invalidate pending order & idempotency key whenever buyer modifies cart, address, shipping, wallet, gateway, or note.
+  const addressKey = JSON.stringify(addresses.find(a => a.id === selectedAddressId) || addresses[0]);
   useEffect(() => {
-    if (transfer || sandbox || completedRedirect) return;
-    setPendingOrder(null);
-    idempRef.current = null;
-  }, [checkoutCart, selectedAddressId, selectedShipping, useWallet, gateway, note, transfer, sandbox, completedRedirect]);
+    if (!transfer && !sandbox && !completedRedirect) setPendingOrder(null);
+  }, [checkoutCart, addressKey, selectedShipping, useWallet, gateway, note, transfer, sandbox, completedRedirect]);
 
   // Recover any active unpaid order on reload if cart is already cleared or browser reloaded mid-flow.
   useEffect(() => {
@@ -630,28 +629,14 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
       // Reuse existing order if direct-checkout already succeeded and only payment request failed.
       if (!order) {
-        const intentSig = JSON.stringify({
-          items: checkoutPayload.items,
-          couponCode: checkoutPayload.couponCode || null,
-          addressId: chosenAddress.id,
-          shippingMethod,
-          useWallet: applyWallet,
-          payableAmount: amounts.payableAmount,
-        });
-        if (!idempRef.current || idempRef.current.sig !== intentSig) {
-          const randKey =
-            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-              ? crypto.randomUUID()
-              : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-          idempRef.current = { sig: intentSig, key: randKey };
-        }
+        const intent = await requestIntent('checkout', [user?.id, checkoutPayload, chosenAddress, shippingMethod, applyWallet, gateway, note]);
 
         const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
-            'Idempotency-Key': idempRef.current.key,
+            'Idempotency-Key': intent.key,
           },
           body: JSON.stringify({
             ...checkoutPayload,
@@ -671,7 +656,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         if (!orderRes.ok) {
           const err = await orderRes.json().catch(() => ({}));
           if (orderRes.status === 409) {
-            idempRef.current = null;
+            intent.finish();
             setQuoteAttempt((attempt) => attempt + 1);
           }
           throw new Error(err.message || 'خطا در ثبت سفارش');
@@ -680,6 +665,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         const created = await orderRes.json();
         order = {
           id: created.order.id,
+          cartSettled: created.order.cartSettled,
           orderNumber: created.order.orderNumber,
           totalAmount: created.payableAmount,
           walletUsed: created.walletUsed,
@@ -687,14 +673,15 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         payableAmount = created.payableAmount;
         walletUsed = created.walletUsed;
         setPendingOrder(order);
+        intent.finish();
       }
 
       // If 100% paid via Wallet Balance
       if (payableAmount === 0) {
         setCompletedRedirect(true);
         setPendingOrder(null);
-        idempRef.current = null;
-        removeOrderedItems(
+        if (order.cartSettled) void refreshCart();
+        else removeOrderedItems(
           items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
         );
         void refreshProfile();
@@ -732,11 +719,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         return;
       }
       if (payRes.ok && gateway === 'card' && payData.gateway === 'card') {
-        setTransferOrderedSnapshot(
-          items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
-        );
         setPendingOrder(null);
-        idempRef.current = null;
         setTransfer(payData);
         window.scrollTo(0, 0);
         return;
@@ -788,7 +771,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       if (result.ok) {
         setCompletedRedirect(true);
         setPendingOrder(null);
-        idempRef.current = null;
+
       } else {
         params.set('reason', 'verify_failed');
       }
@@ -809,7 +792,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       </div>
     </div>
   );
-  if (transfer) return <Transfer token={token} row={transfer} onSent={() => removeOrderedItems(transferOrderedSnapshot)}/>;
+  if (transfer) return <Transfer token={token} row={transfer} />;
   if (sandbox) return (
     <section className="mx-auto my-16 max-w-md rounded-3xl border border-line-light bg-white p-6 text-center shadow-sm">
       <CreditCard className="mx-auto mb-3 text-brand" size={36} />

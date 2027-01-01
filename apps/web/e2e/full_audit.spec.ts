@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -394,6 +395,35 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
       await page.goto(`${WEB_URL}/admin`, { waitUntil: 'networkidle' });
       await expect(page.getByText('مرکز مالی و حسابداری').first()).toBeVisible({ timeout: 15_000 });
 
+      if (viewport.width > 1000) {
+        // Exercise the real browser download with a deterministic 3-page finance response.
+        await page.route('**/admin/finance/report?*', async route => {
+          const url = new URL(route.request().url());
+          if (!url.searchParams.has('page')) return route.continue();
+          const current = Number(url.searchParams.get('page'));
+          const rows = Array.from({length:501}, (_, i) => ({
+            orderId: String(i + 1), orderNumber: 'C-' + i, status: 'PAID', subtotal: 1000,
+            shippingCost: 50, discountAmount: 10, walletUsed: 40, gatewayAmount: 1000,
+            grossAmount: 1040, refundedAmount: 10, netCollected: 1030,
+          }));
+          await route.fulfill({json: {page:current,total:501,totalPages:3,
+            items:rows.slice((current - 1)*200, current*200)}});
+        });
+        const pending = page.waitForEvent('download');
+        await page.getByRole('button', {name:'اکسل سفارش‌ها'}).click();
+        const file = await (await pending).path();
+        const check = `
+import sys, zipfile, xml.etree.ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    sheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+    rows = sheet.findall(".//{*}row")
+    assert len(rows) == 502, len(rows)
+    ids = ["".join(row.find("{*}c").itertext()) for row in rows[1:]]
+    assert len(set(ids)) == 501
+`;
+        execFileSync('python3', ['-c', check, file!]);
+      }
+
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -465,6 +495,13 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
       // Reload without query still works via signed cookie
       const reloadRes = await page.reload({ waitUntil: 'networkidle' });
       expect(reloadRes?.status()).toBe(200);
+      const rotated = await request.patch(API_URL + '/admin/settings', {
+        headers: { Authorization: 'Bearer ' + adminSession.token, Accept: 'application/json' },
+        data: { key: 'maintenancePrivate', value: { previewKey: previewSecret + '-new' } },
+      });
+      expect(rotated.ok()).toBeTruthy();
+      await expect.poll(async () => (await ctx.request.get(WEB_URL + '/shop')).status(),
+        { timeout: 25000, intervals: [1000] }).toBe(503);
       await ctx.close();
     } finally {
       await request.patch(`${API_URL}/admin/settings`, {

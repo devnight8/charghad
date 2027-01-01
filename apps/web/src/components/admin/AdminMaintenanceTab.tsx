@@ -211,7 +211,7 @@ export function AdminMaintenanceTab({
       const nextKey = previewKey.trim();
       nextHash = nextKey ? await sha256Hex(nextKey) : '';
 
-      const nextMaint: MaintenanceSettings = { ...form, previewKeyHash: nextHash };
+      const nextMaint: MaintenanceSettings = { ...form, previewKeyHash: nextHash, previewRevision: crypto.randomUUID() };
       const nextUx: Record<string, unknown> = {
         ...(settings.storefrontUx || {}),
         maintenance: nextMaint,

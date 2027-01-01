@@ -34,6 +34,9 @@ interface ParsikMonitorOrder {
   id: string;
   orderNumber: string;
   totalAmount: number;
+  walletUsed?: number;
+  grossAmount?: number;
+  discountAmount?: number;
   subtotal?: number;
   shippingCost?: number;
   accountingSyncStatus?: string;
@@ -459,7 +462,9 @@ export function AdminParsikTab({
                 const isReview = rawStatus === 'REVIEW_REQUIRED';
                 const isFailed = rawStatus === 'FAILED';
                 const displayAmount =
-                  o.totalAmount > 0 ? o.totalAmount : Math.max(0, (o.subtotal ?? 0) + (o.shippingCost ?? 0));
+      o.grossAmount ?? (o.subtotal != null
+        ? Math.max(0, o.subtotal + (o.shippingCost ?? 0) - (o.discountAmount ?? 0))
+        : o.totalAmount + (o.walletUsed ?? 0));
                 const statusLabel = isSent
                   ? `ثبت‌شده · فاکتور ${invoiceNo}`
                   : isReview

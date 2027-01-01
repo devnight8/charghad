@@ -69,12 +69,15 @@ function mapArticle(post: PublicMagazineArticle): MagazineArticle {
   };
 }
 
-export async function fetchMagazineArticles(): Promise<MagazineArticle[]> {
+export async function fetchMagazineArticles(strict = false): Promise<MagazineArticle[]> {
   const isProd = process.env.NODE_ENV === 'production';
   try {
     const result = await readStorefront<PublicMagazineArticle[]>('articles', '/site-config/articles', { revalidate: 300 });
-    return result.ok ? result.data.map(mapArticle) : isProd ? [] : MAGAZINE_ARTICLES;
-  } catch {
+    if (result.ok && Array.isArray(result.data)) return result.data.map(mapArticle);
+    if (strict) throw new Error('Article directory unavailable');
+    return isProd ? [] : MAGAZINE_ARTICLES;
+  } catch (error) {
+    if (strict) throw error;
     return isProd ? [] : MAGAZINE_ARTICLES;
   }
 }
@@ -85,10 +88,13 @@ export const fetchMagazineArticle = cache(async function fetchMagazineArticle(sl
   try {
     const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug), { revalidate: 300 });
     if (!result.ok) {
-      return result.status === 404 ? undefined : fallback;
+      if (result.missing) return undefined;
+      throw new Error('Article temporarily unavailable');
     }
+    if (!result.data?.slug) throw new Error('Invalid article response');
     return mapArticle(result.data);
-  } catch {
+  } catch (error) {
+    if (!fallback) throw error;
     return fallback;
   }
 });

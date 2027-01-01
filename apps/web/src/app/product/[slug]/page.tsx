@@ -58,7 +58,8 @@ export async function generateMetadata({
     fetchSiteSeo(),
     fetchCanonicalDirectory(),
   ]);
-  if (productResult.status !== 'found') {
+  if (productResult.status === 'unavailable') throw new Error('Product temporarily unavailable');
+  if (productResult.status === 'missing') {
     return { title: 'محصول یافت نشد', robots: { index: false, follow: false } };
   }
   const product = productResult.product;

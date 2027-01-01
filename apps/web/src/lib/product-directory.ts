@@ -46,9 +46,9 @@ export async function fetchProductDirectoryStrict(): Promise<ProductDirectoryIte
   const seen = new Set<string>();
   let page = 1;
   let totalPages = 1;
-  const maxPages = 500;
+  let total: number | undefined;
 
-  while (page <= totalPages && page <= maxPages) {
+  while (page <= totalPages) {
     const res = await fetch(`${getApiBase()}/products?limit=100&page=${page}`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout?.(15000),
@@ -59,15 +59,22 @@ export async function fetchProductDirectoryStrict(): Promise<ProductDirectoryIte
     }
     const data = (await res.json()) as {
       items?: RawProductRow[];
-      meta?: { totalPages?: number };
+      meta?: { totalPages?: number; total?: number; page?: number };
     };
     if (!Array.isArray(data?.items)) {
       throw new Error(`Product directory returned invalid payload on page ${page}`);
     }
+    if (data.meta?.page !== page || !Number.isSafeInteger(data.meta.total) || !Number.isSafeInteger(data.meta.totalPages)
+        || (page > 1 && (total !== data.meta.total || totalPages !== data.meta.totalPages))) {
+      throw new Error('Invalid or changing product pagination');
+    }
+    total = data.meta.total;
+    totalPages = Number(data.meta.totalPages);
+    if (totalPages !== Math.ceil(Number(total) / 100)) throw new Error('Incomplete product pagination');
     for (const item of data.items) {
-      if (typeof item?.slug !== 'string' || item.slug.trim() === '') continue;
+      if (typeof item?.slug !== 'string' || item.slug.trim() === '') throw new Error('Missing product slug');
       const slug = item.slug.trim();
-      if (seen.has(slug)) continue;
+      if (seen.has(slug)) throw new Error('Repeated product slug');
       seen.add(slug);
       all.push({
         id: item.id,
@@ -85,11 +92,11 @@ export async function fetchProductDirectoryStrict(): Promise<ProductDirectoryIte
         updatedAt: item.updatedAt ?? null,
       });
     }
-    totalPages = Math.max(1, Number(data.meta?.totalPages ?? 1));
-    if (data.items.length === 0) break;
+    if (!data.items.length && total) throw new Error('Empty product page');
     page++;
   }
 
+  if (total !== all.length) throw new Error('Incomplete product directory');
   return all;
 }
 
@@ -124,7 +131,9 @@ export const fetchCanonicalDirectory = cache(async (): Promise<ProductDirectoryI
             status: item.status ?? 'PUBLISHED',
             basePrice: typeof item.basePrice === 'number' ? item.basePrice : 0,
             totalStock: typeof item.totalStock === 'number' ? item.totalStock : 0,
-            imageUrl: item.imageUrl ?? null,
+          imageUrl: item.imageUrl ?? null,
+          seoTitle: item.seoTitle ?? null,
+          seoDescription: item.seoDescription ?? null,
           };
         });
     }

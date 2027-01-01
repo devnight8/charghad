@@ -15,13 +15,13 @@ const EPHEMERAL_PREVIEW_SECRET = Array.from(crypto.getRandomValues(new Uint8Arra
   .map((b) => b.toString(16).padStart(2, '0'))
   .join('');
 
-function getPreviewSigningSecret(): string {
+function getPreviewSigningSecret(revision = ''): string {
   return (
     process.env.MAINTENANCE_PREVIEW_SECRET ||
     process.env.PREVIEW_SIGNING_SECRET ||
     process.env.JWT_SECRET ||
     EPHEMERAL_PREVIEW_SECRET
-  );
+  ) + ':' + revision;
 }
 
 const API_BASE = (
@@ -343,10 +343,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
             cache: 'no-store',
           });
           if (verifyRes.ok) {
-            const verifyData = (await verifyRes.json().catch(() => null)) as { valid?: boolean } | null;
+            const verifyData = (await verifyRes.json().catch(() => null)) as { valid?: boolean; revision?: string } | null;
             if (verifyData?.valid === true) {
               const signedCookie = await signPreviewToken(
-                getPreviewSigningSecret(),
+              getPreviewSigningSecret(verifyData.revision || maint.settings.previewRevision),
                 Date.now() + 7 * 24 * 60 * 60 * 1000,
               );
               const cleanUrl = request.nextUrl.clone();
@@ -376,7 +376,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       const hasPreviewAccess = Boolean(
         previewCookie.length > 0 &&
           previewCookie.length <= 256 &&
-          (await verifyPreviewToken(getPreviewSigningSecret(), previewCookie)),
+          (await verifyPreviewToken(getPreviewSigningSecret(maint.settings.previewRevision), previewCookie)),
       );
 
       if (!hasPreviewAccess) {

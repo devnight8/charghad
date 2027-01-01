@@ -160,23 +160,12 @@ export function ShopCatalogView({
     }
   }, [initialLength]);
 
-  // Scoped products for computing available filters on the current page (/shop or /[category])
-  const scopedProducts = useMemo(() => {
-    let list = catalogProducts;
-    if (initialSearch) {
-      const q = initialSearch.trim().toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.categoryName.toLowerCase().includes(q) ||
-          (p.shortDescription?.toLowerCase().includes(q) ?? false),
-      );
-    }
-    return list;
-  }, [catalogProducts, initialSearch]);
+  const scopedProducts = catalogProducts;
+  const [facets, setFacets] = useState<DynamicFilterGroup[]>();
 
   // Build dynamic filter groups strictly from attributes/specs that have >= 1 product in scope
   const dynamicFilters = useMemo<DynamicFilterGroup[]>(() => {
+    if (facets) return facets;
     const map = new Map<
       string,
       {
@@ -251,7 +240,7 @@ export function ShopCatalogView({
           .sort((a, b) => a.label.localeCompare(b.label, 'fa', { numeric: true })),
       }))
       .filter((g) => g.options.length > 0);
-  }, [scopedProducts]);
+  }, [scopedProducts, facets]);
 
   const setAttrFilter = (attrSlug: string, valueSlug: string) => {
     setSelectedAttrs((prev) => {
@@ -479,6 +468,7 @@ export function ShopCatalogView({
         maxPrice: priceMax !== null ? priceMax : undefined,
         attrs: Object.keys(selectedAttrs).length > 0 ? selectedAttrs : undefined,
         sort,
+        facets: true,
         page: requestedServerPage,
         limit: SERVER_CATALOG_CHUNK_LIMIT,
       };
@@ -491,6 +481,7 @@ export function ShopCatalogView({
       setProductStatus('ready');
       setCatalogProducts(pageRes.items);
       setServerMeta(pageRes.meta);
+      setFacets(pageRes.facets);
     }, 120);
 
     return () => {
@@ -502,80 +493,8 @@ export function ShopCatalogView({
   const isServerChunkPaged = Boolean(
     serverMeta && serverMeta.total > catalogProducts.length && serverMeta.limit >= productsPerPage,
   );
-
-  const products = useMemo(() => {
-    // When catalog exceeds 1 server chunk (>96 matching items), preserve server-side sort & filter order.
-    if (isServerChunkPaged) {
-      return catalogProducts;
-    }
-    let list = [...catalogProducts];
-    if (onlySpecial) {
-      list = list.filter((p) => p.isSpecialOffer);
-    }
-    if (initialSearch) {
-      const q = initialSearch.trim().toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.categoryName.toLowerCase().includes(q) ||
-          (p.shortDescription?.toLowerCase().includes(q) ?? false),
-      );
-    }
-    const activeEntries = Object.entries(selectedAttrs).filter(([, v]) => Boolean(v));
-    if (activeEntries.length > 0) {
-      list = list.filter((p) =>
-        activeEntries.every(([attrSlug, valSlug]) => {
-          const inVariants = p.variants.some((v) =>
-            v.attributes.some((a) => a.attributeSlug === attrSlug && a.slug === valSlug),
-          );
-          if (inVariants) return true;
-          if (attrSlug === 'fabric-origin') {
-            return (p.specs || []).some(
-              (s) => /کشور|مبدأ|مبدا/.test(s.label || '') && (s.value || '').trim() === valSlug,
-            );
-          }
-          if (attrSlug === 'material') {
-            return (p.specs || []).some((s) => {
-              const lbl = (s.label || '').trim();
-              const isMat =
-                /جنس/.test(lbl) ||
-                (/پارچه/.test(lbl) && !/کشور|مبدأ|مبدا|ویژگی|شستشو|ایستایی|چروک/.test(lbl));
-              return isMat && (s.value || '').trim() === valSlug;
-            });
-          }
-          return false;
-        }),
-      );
-    }
-    if (hasPriceFilter) {
-      list = list.filter((p) => {
-        const price = effectiveProductPrice(p);
-        if (price <= 0) return false;
-        if (priceMin !== null && price < priceMin) return false;
-        if (priceMax !== null && price > priceMax) return false;
-        return true;
-      });
-    }
-
-    if (sort === 'price_asc') {
-      list.sort((a, b) => {
-        const pa = effectiveProductPrice(a);
-        const pb = effectiveProductPrice(b);
-        return (pa > 0 ? pa : Number.POSITIVE_INFINITY) - (pb > 0 ? pb : Number.POSITIVE_INFINITY);
-      });
-    }
-    if (sort === 'price_desc') list.sort((a, b) => effectiveProductPrice(b) - effectiveProductPrice(a));
-    if (sort === 'popular') {
-      list.sort(
-        (a, b) =>
-          (b.soldCount ?? 0) - (a.soldCount ?? 0) ||
-          b.ratingCount - a.ratingCount,
-      );
-    }
-    if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
-
-    return list.filter((product) => !available || product.totalStock > 0);
-  }, [isServerChunkPaged, available, selectedAttrs, catalogProducts, initialSearch, hasPriceFilter, priceMin, priceMax, onlySpecial, sort]);
+  // The server already matched SKU, specs and active variants, even on a single page.
+  const products = catalogProducts;
   const emptyCategory = (category || tag) && catalogProducts.length === 0 && (!serverMeta || serverMeta.total === 0) && !initialSearch && !onlySpecial
     && !selectedLength && !selectedDimension && !hasPriceFilter;
   const {
@@ -1134,7 +1053,7 @@ export function ShopCatalogView({
                 onClick={() => setFiltersOpen(false)}
                 className="w-full cursor-pointer rounded-xl bg-brand py-3 text-xs font-bold text-white shadow-sm"
               >
-                نمایش {products.length.toLocaleString('fa-IR')} محصول
+                نمایش {totalCatalogCount.toLocaleString('fa-IR')} محصول
               </button>
             </div>
           </div>

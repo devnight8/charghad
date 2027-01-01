@@ -179,7 +179,7 @@ export async function fetchLiveCategoryBySlug(slug: string): Promise<CategoryRes
   }
 
   // Only a positive match is useful: not every category is featured.
-  const index = await readStorefront<StoreCategory[]>('category-index', '/categories?featured=true', {
+  const index = await readStorefront<StoreCategory[]>('category-index', '/categories?all=true', {
     revalidate: 120, budgetMs: 2500,
     signal: typeof window !== 'undefined' ? AbortSignal.timeout?.(6000) : undefined,
   });
@@ -216,14 +216,14 @@ async function requestCategories(suffix: string): Promise<LiveCategoryNode[] | n
 }
 
 export async function fetchAllCategoriesWithCounts(): Promise<LiveCategoryNode[] | null> {
-  return requestCategories('?featured=true');
+  return requestCategories('?all=true');
 }
 
 export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
-  // Laravel lists only immediate children. The featured index also contains
+  // Laravel lists only immediate children. The full index also contains
   // branches below the roots. Use it for enrichment, never to decide visibility.
   const [roots, index] = await Promise.all([
-    requestCategories(''), requestCategories('?featured=true'),
+    requestCategories(''), requestCategories('?all=true'),
   ]);
   if (!roots?.length || !index?.length) return roots;
   const byId = new Map(index.filter((row) => row.id && row.isActive !== false).map((row) => [row.id, row]));
@@ -275,6 +275,7 @@ export async function fetchHomeCategories(): Promise<StoreCategory[]> {
 }
 
 type ProductQuery = {
+  facets?: boolean;
   category?: string;
   tag?: string;
   includeDescendants?: boolean;
@@ -302,6 +303,8 @@ export async function fetchLiveProducts(
 
 // An empty catalog is a valid result. Keep it distinct from a failed request.
 export interface CatalogProductsPageResult {
+  facets?: Array<{ slug: string; name: string; displayType: string;
+    options: Array<{ slug: string; label: string; count: number; hexColor?: string | null }> }>;
   items: StoreProduct[];
   meta: {
     total: number;
@@ -318,6 +321,7 @@ export async function fetchCatalogProductsPage(
 ): Promise<CatalogProductsPageResult | null> {
   try {
     const qs = new URLSearchParams();
+    if (params?.facets) qs.set('facets', 'true');
     if (params?.category) qs.set('category', params.category);
     if (params?.tag) qs.set('tag', params.tag);
     if (params?.includeDescendants) qs.set('includeDescendants', 'true');
@@ -340,6 +344,7 @@ export async function fetchCatalogProductsPage(
 
     const result = await readStorefront<{
       items: ApiProductRaw[];
+      facets?: CatalogProductsPageResult['facets'];
       meta?: { total?: number; page?: number; limit?: number; totalPages?: number };
     }>('products', '/products?' + qs, {
       signal,
@@ -356,6 +361,7 @@ export async function fetchCatalogProductsPage(
     return {
       items: mapped,
       meta: { total, page, limit, totalPages },
+      facets: Array.isArray(result.data.facets) ? result.data.facets : undefined,
     };
   } catch {
     return null;
@@ -393,12 +399,15 @@ export type TagResult =
   | { status: 'missing' }
   | { status: 'unavailable' };
 
-export async function fetchLiveTags(opts?: { indexable?: boolean }): Promise<StoreTag[]> {
+export async function fetchLiveTags(opts?: { indexable?: boolean; strict?: boolean }): Promise<StoreTag[]> {
   try {
     const qs = opts?.indexable ? '?indexable=true' : '';
     const result = await readStorefront<StoreTag[]>('tags', `/tags${qs}`, { revalidate: 120, budgetMs: 4000 });
-    return result.ok && Array.isArray(result.data) ? result.data : [];
-  } catch {
+    if (result.ok && Array.isArray(result.data)) return result.data;
+    if (opts?.strict) throw new Error('Tags unavailable');
+    return [];
+  } catch (error) {
+    if (opts?.strict) throw error;
     return [];
   }
 }
@@ -407,7 +416,7 @@ export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
   try {
     const result = await readStorefront<StoreTag>('tag', `/tags/${encodeURIComponent(slug)}`, { revalidate: 120, budgetMs: 4000 });
     if (result.ok && result.data?.id) return { status: 'found', tag: result.data };
-    if (!result.ok && result.status === 404) return { status: 'missing' };
+    if (!result.ok && result.missing) return { status: 'missing' };
     return { status: 'unavailable' };
   } catch {
     return { status: 'unavailable' };
@@ -428,7 +437,7 @@ export async function fetchLiveProductResult(slug: string): Promise<ProductResul
     if (result.ok && result.data?.id) {
       return { status: 'found', product: mapApiProduct(result.data) };
     }
-    if (!result.ok && (result.missing || result.status === 404)) {
+    if (!result.ok && result.missing) {
       return { status: 'missing' };
     }
   } catch {

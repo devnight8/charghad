@@ -1,6 +1,8 @@
 'use client';
 
 import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
+import { useAdminSearch } from '@/lib/use-admin-search';
+import { adminPages } from '@/lib/admin-pages';
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -269,6 +271,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const [orderFilter, setOrderFilter] = useState('ALL');
   const [orderSearch, setOrderSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  const matchingOrders = useAdminSearch(API_BASE + '/admin/orders', activeTab === 'orders' && !previewContentOnly ? token : null, orderSearch, orders);
+  const matchingProducts = useAdminSearch(API_BASE + '/admin/products', activeTab === 'products' ? token : null, productSearch, products);
   const [productsServerPage, setProductsServerPage] = useState(1);
   const [productsServerTotal, setProductsServerTotal] = useState<number | null>(null);
   const [loadingMoreProducts, setLoadingMoreProducts] = useState(false);
@@ -704,15 +708,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               pendingEdit.current = null;
               let found = loadedProducts.find((item) => item.slug === req.slug || item.id === req.slug);
               if (!found) {
-                const searchRes = await getAdmin(
-                  `products?search=${encodeURIComponent(req.slug)}&limit=50`,
-                  true,
-                );
-                const searchPayload = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(searchRes);
-                const searchItems = Array.isArray(searchPayload)
-                  ? searchPayload
-                  : searchPayload?.items || [];
-                found = searchItems.find((item) => item.slug === req.slug || item.id === req.slug);
+                const slug = encodeURIComponent(req.slug);
+                const exact = await readJson<AdminProduct>(await getAdmin('products/' + slug, true));
+                if (exact && (exact.slug === req.slug || exact.id === req.slug)) found = exact;
+                else {
+                  const matches = await adminPages<AdminProduct>(API_BASE + '/admin/products?search=' + slug, token);
+                  found = matches.find(item => item.slug === req.slug || item.id === req.slug);
+                }
               }
               if (found) setEditingProd(found);
               else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
@@ -943,14 +945,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             if (!Array.isArray(raw)) return;
             const val = raw as AdminProduct[];
             setProducts(val);
-            const req = pendingEdit.current;
-            if (req?.kind === 'product') {
-              const found = val.find((item) => item.slug === req.slug || item.id === req.slug);
-              if (found) {
-                pendingEdit.current = null;
-                setEditingProd(found);
-              }
-            }
+
           },
         ],
         ['variants', (val) => setVariants(val as AdminVariantRow[])],
@@ -1743,9 +1738,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         body: JSON.stringify({
           status: orderEditForm.status,
           trackingCode: orderEditForm.trackingCode.trim() || null,
-          shippingCost: Math.max(0, Number(orderEditForm.shippingCost) || 0),
-          discountAmount: Math.max(0, Number(orderEditForm.discountAmount) || 0),
-          totalAmount: Math.max(0, Number(orderEditForm.totalAmount) || 0),
+
           customerNote: orderEditForm.customerNote.trim() || null,
           accountingSyncStatus: orderEditForm.accountingSyncStatus.trim() || null,
         }),
@@ -1821,12 +1814,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             // Continue archiving remaining orders
           }
         }
+        const failed = toArchive.length - archived;
         setSelectedOrderIds([]);
-        if (archived > 0) {
-          toast.success(`${archived.toLocaleString('fa-IR')} سفارش بایگانی شد.`, { id: toastId });
-        } else {
-          toast.error('بایگانی سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
-        }
+        if (failed) toast.warning(`${archived} سفارش بایگانی شد و ${failed} مورد انجام نشد.`, { id: toastId });
+        else toast.success(`${archived} سفارش بایگانی شد.`, { id: toastId });
         void fetchAll();
       },
     });
@@ -1958,22 +1949,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
           }
         }
         setSelectedOrderIds([]);
-        if (deleted > 0) {
-          toast.success(
-            `${deleted.toLocaleString('fa-IR')} سفارش حذف شد.${
-              protectedCount > 0
-                ? ` (${protectedCount.toLocaleString('fa-IR')} سفارش دارای سند مالی حفظ شد — از «بایگانی» استفاده کنید.)`
-                : ''
-            }`,
-            { id: toastId },
-          );
-        } else if (protectedCount > 0) {
-          toast.warning('سفارش‌های انتخاب‌شده دارای سابقه مالی هستند و حذف نمی‌شوند. از «بایگانی» استفاده کنید.', {
-            id: toastId,
-          });
-        } else {
-          toast.error('حذف سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
-        }
+        const failed = toDelete.length - deleted - protectedCount;
+        if (failed || protectedCount) {
+          toast.warning(`${deleted} حذف شد، ${protectedCount} محافظت‌شده و ${failed} ناموفق.`, { id: toastId });
+        } else toast.success(`${deleted} سفارش حذف شد.`, { id: toastId });
         void fetchAll();
       },
     });
@@ -2237,17 +2216,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     });
   };
 
-  const filteredOrders = orders.filter((o) => {
-    if (orderFilter !== 'ALL' && o.status !== orderFilter) return false;
-    const q = orderSearch.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (o.orderNumber || '').toLowerCase().includes(q) ||
-      (o.trackingCode || '').toLowerCase().includes(q) ||
-      (o.user?.phone || '').toLowerCase().includes(q) ||
-      `${o.user?.firstName || ''} ${o.user?.lastName || ''}`.toLowerCase().includes(q)
-    );
-  });
+  const filteredOrders = matchingOrders.filter(o => orderFilter === 'ALL' || o.status === orderFilter);
 
   const publishedCount = products.filter((p) => p.status === 'PUBLISHED').length;
   const draftCount = products.filter((p) => p.status === 'DRAFT').length;
@@ -2255,12 +2224,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const zeroPriceCount = products.filter((p) => (p.basePrice ?? 0) <= 0).length;
   const outOfStockCount = products.filter((p) => (p.totalStock ?? 0) <= 0).length;
 
-  const filteredProducts = products.filter((p) => {
-    const matchesSearch =
-      !productSearch.trim() ||
-      p.title.includes(productSearch.trim()) ||
-      p.slug.toLowerCase().includes(productSearch.trim().toLowerCase());
-    if (!matchesSearch) return false;
+  const filteredProducts = matchingProducts.filter((p) => {
     if (productQuickFilter === 'published') return p.status === 'PUBLISHED';
     if (productQuickFilter === 'draft') return p.status === 'DRAFT';
     if (productQuickFilter === 'archived') return p.status === 'ARCHIVED';
@@ -3682,7 +3646,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </button>
                           </div>
                         )}
-                        {productsServerTotal !== null && products.length < productsServerTotal && (
+                        {!productSearch.trim() && productsServerTotal !== null && products.length < productsServerTotal && (
                           <button
                             type="button"
                             disabled={loadingMoreProducts}
@@ -4086,7 +4050,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         );
                       })
                     )}
-                    {ordersServerTotal !== null && orders.length < ordersServerTotal && (
+                    {!orderSearch.trim() && ordersServerTotal !== null && orders.length < ordersServerTotal && (
                       <div className="flex justify-center pt-2">
                         <button
                           type="button"
@@ -5387,7 +5351,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <label className="mb-1 block font-bold text-stone-700">هزینه ارسال</label>
                   <input
                     type="number"
-                    value={orderEditForm.shippingCost}
+                    disabled value={orderEditForm.shippingCost}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, shippingCost: e.target.value }))}
                     className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
@@ -5396,7 +5360,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <label className="mb-1 block font-bold text-stone-700">تخفیف</label>
                   <input
                     type="number"
-                    value={orderEditForm.discountAmount}
+                    disabled value={orderEditForm.discountAmount}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, discountAmount: e.target.value }))}
                     className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />
@@ -5405,7 +5369,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   <label className="mb-1 block font-bold text-stone-700">مبلغ پرداختی</label>
                   <input
                     type="number"
-                    value={orderEditForm.totalAmount}
+                    disabled value={orderEditForm.totalAmount}
                     onChange={(e) => setOrderEditForm((f) => ({ ...f, totalAmount: e.target.value }))}
                     className="h-10 w-full rounded-xl border border-stone-200 px-3 text-base outline-none focus:border-[var(--brand-primary)] sm:text-xs"
                   />

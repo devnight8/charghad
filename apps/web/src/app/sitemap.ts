@@ -3,7 +3,7 @@ import { FALLBACK_CATEGORIES } from '@/lib/catalog';
 import { fetchAllCategoriesWithCounts, fetchLiveCategoryTree, fetchLiveTags, type LiveCategoryNode } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
-import { fetchProductDirectory } from '@/lib/product-directory';
+import { fetchProductDirectoryStrict } from '@/lib/product-directory';
 import { resolveCanonicalSettings, resolveProductCanonical } from '@/lib/product-canonicals';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
@@ -80,8 +80,10 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     categorySlugs = collectPopulatedFromFlat(flatCats);
   } else if (liveTree && liveTree.length > 0) {
     categorySlugs = Array.from(new Set(flattenCategories(liveTree)));
-  } else {
+  } else if (process.env.NODE_ENV !== 'production') {
     categorySlugs = Array.from(new Set(FALLBACK_CATEGORIES.map((c) => c.slug)));
+  } else {
+    throw new Error('Categories unavailable for sitemap rebuild');
   }
   const categoryRoutes: MetadataRoute.Sitemap = categorySlugs.map((slug) => ({
     url: `${SITE_URL}/${slug}`,
@@ -90,7 +92,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  const liveProducts = await fetchProductDirectory();
+  const liveProducts = await fetchProductDirectoryStrict();
   const sitemapProducts = canonicalSettings.excludeFromSitemap
     ? liveProducts.filter((prod) => resolveProductCanonical(prod.slug, liveProducts, canonicalSettings, SITE_URL).isSelf)
     : liveProducts;

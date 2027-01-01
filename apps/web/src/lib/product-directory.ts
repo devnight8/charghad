@@ -14,6 +14,20 @@ export interface ProductDirectoryItem {
   updatedAt?: string | null;
 }
 
+type RawProductRow = {
+  id?: string;
+  slug?: string;
+  title?: string;
+  status?: string;
+  basePrice?: number;
+  totalStock?: number;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  imageUrl?: string | null;
+  images?: Array<{ url?: string }>;
+  updatedAt?: string | null;
+};
+
 function getApiBase(): string {
   return (
     (typeof window === 'undefined' && process.env.SERVER_API_URL) ||
@@ -23,40 +37,41 @@ function getApiBase(): string {
 }
 
 /**
- * Cached directory of published storefront products used by sitemap.ts and
- * product/[slug]/page.tsx for canonical resolution and sibling model chips.
- * Uses a generous 15s timeout so large catalogs never silently drop to [].
+ * Fetches ALL published products across every API page (limit=100).
+ * Throws on any partial page failure so callers like sitemap.ts never overwrite healthy cache with incomplete data.
  */
-export const fetchProductDirectory = cache(async (): Promise<ProductDirectoryItem[]> => {
-  try {
-    const res = await fetch(`${getApiBase()}/products?limit=500`, {
+export async function fetchProductDirectoryStrict(): Promise<ProductDirectoryItem[]> {
+  const all: ProductDirectoryItem[] = [];
+  const seen = new Set<string>();
+  let page = 1;
+  let totalPages = 1;
+  const maxPages = 50;
+
+  while (page <= totalPages && page <= maxPages) {
+    const res = await fetch(`${getApiBase()}/products?limit=100&page=${page}`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout?.(15000),
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      throw new Error(`Product directory fetch failed on page ${page}: HTTP ${res.status}`);
+    }
     const data = (await res.json()) as {
-      items?: Array<{
-        id?: string;
-        slug?: string;
-        title?: string;
-        status?: string;
-        basePrice?: number;
-        totalStock?: number;
-        seoTitle?: string | null;
-        seoDescription?: string | null;
-        imageUrl?: string | null;
-        images?: Array<{ url?: string }>;
-        updatedAt?: string | null;
-      }>;
+      items?: RawProductRow[];
+      meta?: { totalPages?: number };
     };
-    if (!Array.isArray(data?.items)) return [];
-    return data.items
-      .filter((item) => typeof item?.slug === 'string' && item.slug.trim() !== '')
-      .map((item) => ({
+    if (!Array.isArray(data?.items)) {
+      throw new Error(`Product directory returned invalid payload on page ${page}`);
+    }
+    for (const item of data.items) {
+      if (typeof item?.slug !== 'string' || item.slug.trim() === '') continue;
+      const slug = item.slug.trim();
+      if (seen.has(slug)) continue;
+      seen.add(slug);
+      all.push({
         id: item.id,
-        slug: item.slug!.trim(),
-        title: typeof item.title === 'string' ? item.title.trim() : item.slug!.trim(),
+        slug,
+        title: typeof item.title === 'string' ? item.title.trim() : slug,
         status: item.status ?? 'PUBLISHED',
         basePrice: typeof item.basePrice === 'number' ? item.basePrice : 0,
         totalStock: typeof item.totalStock === 'number' ? item.totalStock : 0,
@@ -67,7 +82,19 @@ export const fetchProductDirectory = cache(async (): Promise<ProductDirectoryIte
           ? item.images.map((img) => img?.url).filter((u): u is string => typeof u === 'string' && u.trim() !== '')
           : [],
         updatedAt: item.updatedAt ?? null,
-      }));
+      });
+    }
+    totalPages = Math.max(1, Number(data.meta?.totalPages ?? 1));
+    if (data.items.length === 0) break;
+    page++;
+  }
+
+  return all;
+}
+
+export const fetchProductDirectory = cache(async (): Promise<ProductDirectoryItem[]> => {
+  try {
+    return await fetchProductDirectoryStrict();
   } catch {
     return [];
   }

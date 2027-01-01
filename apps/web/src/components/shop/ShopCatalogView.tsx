@@ -346,13 +346,14 @@ export function ShopCatalogView({
     const timeout = window.setTimeout(async () => {
       const query = {
         category: category?.slug,
+        includeDescendants: Boolean(category?.slug),
         tag: tag?.slug,
         search: initialSearch,
         specialOffer: onlySpecial,
         length: selectedLength,
         dimension: selectedDimension,
         sort,
-        limit: 48,
+        limit: 100,
       };
       const filtered = category || tag
         ? await fetchCatalogProducts(query, AbortSignal.timeout?.(12000))

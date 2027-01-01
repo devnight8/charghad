@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Copy, ExternalLink, Package, Search, Truck } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Package, Search, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApiUrl } from '@/lib/client-api-url';
 import { formatToman } from '@/lib/catalog';

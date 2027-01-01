@@ -8,7 +8,7 @@ on:
 
 jobs:
   web:
-    name: Web (typecheck, unit tests, build)
+    name: Web (typecheck, lint, unit tests, build)
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -26,5 +26,116 @@ jobs:
         run: node --experimental-strip-types --test apps/web/tests/*.test.mjs
       - name: Typecheck web
         run: npm run lint --workspace=@charghad/web
+      - name: ESLint web
+        run: |
+          npm install --no-save --no-package-lock --legacy-peer-deps eslint@^9 eslint-config-next@^16.5.1
+          npx eslint --config apps/web/eslint.config.mjs --quiet apps/web/src
       - name: Build web
         run: npm run build --workspace=@charghad/web
+
+  e2e:
+    name: Full-stack E2E (Laravel + MySQL 8 + Next.js + Playwright)
+    needs: web
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: charghad_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      APP_ENV: testing
+      APP_URL: http://127.0.0.1:4000
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: charghad_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      PAYMENT_SANDBOX: 'true'
+      SERVER_API_URL: http://127.0.0.1:4000/api/v1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:4000/api/v1
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+      MAINTENANCE_PREVIEW_SECRET: e2e-preview-hmac-secret-2027
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: website
+
+      - uses: actions/checkout@v4
+        with:
+          repository: devnight8/charghad-laravel-next
+          ref: fix/full-audit-remediation
+          path: laravel-api
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, pdo_mysql, pdo_sqlite, curl, json, openssl, gd
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Boot Laravel API + MySQL 8
+        working-directory: laravel-api
+        run: |
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction --no-progress
+          php artisan key:generate --force
+          php artisan migrate --force
+          php artisan db:seed --force
+          nohup php artisan serve --host=127.0.0.1 --port=4000 > /tmp/laravel.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/api/v1/site-config >/dev/null; then
+              echo "Laravel ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/laravel.log
+          exit 1
+
+      - name: Build & start Next.js frontend
+        working-directory: website
+        run: |
+          npm ci
+          npm run build --workspace=@charghad/shared
+          npm run build --workspace=@charghad/web
+          nohup npx --workspace=@charghad/web next start -H 127.0.0.1 -p 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/ >/dev/null; then
+              echo "Next.js ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/next.log
+          exit 1
+
+      - name: Run Playwright full-audit E2E tests (Desktop + Mobile)
+        working-directory: website
+        run: |
+          npm install --no-save --no-package-lock --legacy-peer-deps @playwright/test
+          npx playwright install --with-deps chromium
+          npx --workspace=@charghad/web playwright test --config=apps/web/playwright.config.ts
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-diagnostics
+          path: |
+            website/apps/web/playwright-report
+            website/apps/web/test-results
+            /tmp/laravel.log
+            /tmp/next.log
+          retention-days: 5

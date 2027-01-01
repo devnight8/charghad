@@ -246,7 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const serverList = Array.isArray(rows) ? rows : [];
         const serverIds = serverList.map((r) => String(r.productId));
 
-        // Merge any guest wishlist items saved before login, then clear guest storage so they never bleed to another account.
+        // Read guest wishlist before clearing; ONLY clear guest storage after server confirms merge.
         let guestIds: string[] = [];
         try {
           const rawGuest = localStorage.getItem(wishlistKeyFor(null)) ?? localStorage.getItem(WISHLIST_KEY);
@@ -254,25 +254,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const parsed = JSON.parse(rawGuest);
             if (Array.isArray(parsed)) guestIds = parsed.map(String).filter((id) => /^\d+$/.test(id));
           }
-          localStorage.removeItem(wishlistKeyFor(null));
-          localStorage.removeItem(wishlistKeyFor(null) + '_products');
-          localStorage.removeItem(WISHLIST_KEY);
-          localStorage.removeItem(WISHLIST_KEY + '_products');
         } catch {
           // ignore storage errors
         }
 
         const missingOnServer = guestIds.filter((id) => !serverIds.includes(id));
         if (missingOnServer.length > 0) {
-          await Promise.all(
-            missingOnServer.map((id) =>
-              fetch(`${API_URL}/wishlist/${encodeURIComponent(id)}`, { method: 'POST', headers }).catch(() => null),
-            ),
-          );
+          const mergeRes = await fetch(`${API_URL}/wishlist/merge`, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productIds: missingOnServer }),
+          }).catch(() => null);
           if (!active || activeToken.current !== sessionToken) return;
-          const refreshed = await fetch(`${API_URL}/wishlist`, { headers, cache: 'no-store' });
-          if (refreshed.ok) {
-            const refreshedRows = (await refreshed.json()) as typeof serverList;
+          if (mergeRes && mergeRes.ok) {
+            try {
+              localStorage.removeItem(wishlistKeyFor(null));
+              localStorage.removeItem(wishlistKeyFor(null) + '_products');
+              localStorage.removeItem(WISHLIST_KEY);
+              localStorage.removeItem(WISHLIST_KEY + '_products');
+            } catch {
+              // ignore storage errors
+            }
+            const refreshedRows = (await mergeRes.json()) as typeof serverList;
             if (Array.isArray(refreshedRows)) {
               const ids = refreshedRows.map((r) => String(r.productId));
               const mapped: SavedProduct[] = refreshedRows
@@ -294,6 +297,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               }
               return;
             }
+          }
+        } else if (guestIds.length > 0) {
+          try {
+            localStorage.removeItem(wishlistKeyFor(null));
+            localStorage.removeItem(wishlistKeyFor(null) + '_products');
+            localStorage.removeItem(WISHLIST_KEY);
+            localStorage.removeItem(WISHLIST_KEY + '_products');
+          } catch {
+            // ignore storage errors
           }
         }
 

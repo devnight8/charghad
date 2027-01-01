@@ -10,7 +10,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/images/mag/chador-size-guide.webp`;
 const loadCategory = cache(fetchLiveCategoryBySlug);
 const loadCategoryProducts = cache((slug: string) =>
-  fetchCatalogProducts({ category: slug, limit: 48 }, undefined, 120),
+  fetchCatalogProducts({ category: slug, includeDescendants: true, limit: 48 }, undefined, 120),
 );
 
 function toAbsUrl(raw?: string | null): string | null {

@@ -134,9 +134,6 @@ export function ShopCatalogView({
   // Scoped products for computing available filters on the current page (/shop or /[category])
   const scopedProducts = useMemo(() => {
     let list = catalogProducts;
-    if (category?.slug) {
-      list = list.filter((p) => (p.categorySlugs ?? [p.categorySlug]).includes(category.slug));
-    }
     if (initialSearch) {
       const q = initialSearch.trim().toLowerCase();
       list = list.filter(
@@ -147,7 +144,7 @@ export function ShopCatalogView({
       );
     }
     return list;
-  }, [catalogProducts, category?.slug, initialSearch]);
+  }, [catalogProducts, initialSearch]);
 
   // Build dynamic filter groups strictly from attributes/specs that have >= 1 product in scope
   const dynamicFilters = useMemo<DynamicFilterGroup[]>(() => {
@@ -437,8 +434,12 @@ export function ShopCatalogView({
         tag: tag?.slug,
         search: initialSearch,
         specialOffer: onlySpecial,
+        available: available || undefined,
         length: selectedLength,
         dimension: selectedDimension,
+        minPrice: priceMin !== null ? priceMin : undefined,
+        maxPrice: priceMax !== null ? priceMax : undefined,
+        attrs: Object.keys(selectedAttrs).length > 0 ? selectedAttrs : undefined,
         sort,
         limit: 100,
       };
@@ -458,13 +459,10 @@ export function ShopCatalogView({
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, onlySpecial, sort, retry]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, onlySpecial, available, priceMin, priceMax, selectedAttrs, sort, retry]);
 
   const products = useMemo(() => {
     let list = [...catalogProducts];
-    if (category?.slug) {
-      list = list.filter((p) => (p.categorySlugs ?? [p.categorySlug]).includes(category.slug));
-    }
     if (onlySpecial) {
       list = list.filter((p) => p.isSpecialOffer);
     }

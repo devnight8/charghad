@@ -51,7 +51,11 @@ export default function CartPage() {
         const response = await fetch(`${API_BASE}/coupons/validate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: appliedCoupon.code, subtotal }),
+          body: JSON.stringify({
+            code: appliedCoupon.code,
+            subtotal,
+            items: items.map(({ productId, slug, variantId, quantity }) => ({ productId, slug, variantId, quantity })),
+          }),
           signal: controller.signal,
         });
         if (!response.ok) {
@@ -76,7 +80,7 @@ export default function CartPage() {
 
     void refreshCoupon();
     return () => controller.abort();
-  }, [subtotal, appliedCoupon, setAppliedCoupon]);
+  }, [subtotal, appliedCoupon, items, setAppliedCoupon]);
 
   const applyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,7 +95,11 @@ export default function CartPage() {
       const response = await fetch(`${API_BASE}/coupons/validate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponCode.trim(), subtotal }),
+        body: JSON.stringify({
+          code: couponCode.trim(),
+          subtotal,
+          items: items.map(({ productId, slug, variantId, quantity }) => ({ productId, slug, variantId, quantity })),
+        }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -285,7 +293,7 @@ export default function CartPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 text-stone-500">
                     <Truck className="h-4 w-4 shrink-0 text-stone-400" />
-                    <span className="truncate">ارسال · {rule?.title || 'پست پیشتاز'}</span>
+                    <span className="truncate">ارسال (برآورد {rule?.title || 'پیش‌فرض'})</span>
                   </span>
                   <span
                     className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${

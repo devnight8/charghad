@@ -45,7 +45,7 @@ export async function fetchProductDirectoryStrict(): Promise<ProductDirectoryIte
   const seen = new Set<string>();
   let page = 1;
   let totalPages = 1;
-  const maxPages = 50;
+  const maxPages = 500;
 
   while (page <= totalPages && page <= maxPages) {
     const res = await fetch(`${getApiBase()}/products?limit=100&page=${page}`, {

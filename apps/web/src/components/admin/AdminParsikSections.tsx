@@ -1341,34 +1341,69 @@ export function AdminParsikDataView({
             <tbody className="divide-y divide-stone-100">
               {visibleItems.map((row) => {
                 const orderId = String(row.orderId ?? '');
-                const sent = row.invoiceStatus === 'SENT';
-                const reviewRequired = row.invoiceStatus === 'REVIEW_REQUIRED';
+                const status = String(row.invoiceStatus ?? 'PENDING');
+                const sent = status === 'SENT';
+                const sending = status === 'SENDING';
+                const reviewRequired = status === 'REVIEW_REQUIRED';
+                const failed = status === 'FAILED';
+                const walletUsed = Number(row.walletUsed ?? 0);
+                const grossAmount = Number(row.grossAmount ?? row.totalAmount ?? 0);
                 return (
                   <tr key={orderId} className="hover:bg-stone-50/70">
                     <td className="px-4 py-3 font-mono font-bold text-stone-900">{String(row.orderNumber ?? '—')}</td>
                     <td className="px-4 py-3 font-mono text-stone-600" dir="ltr">{String(row.customerPhone ?? '—')}</td>
                     <td className="px-4 py-3 font-bold tabular-nums text-stone-800">
-                      {Number(row.totalAmount ?? 0).toLocaleString('fa-IR')}
+                      <div>{Number(row.totalAmount ?? 0).toLocaleString('fa-IR')}</div>
+                      {walletUsed > 0 && (
+                        <div className="mt-0.5 text-[10px] font-medium text-stone-500">
+                          ناخالص: {grossAmount.toLocaleString('fa-IR')} · کیف‌پول: {walletUsed.toLocaleString('fa-IR')}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${
-                          sent ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          sent
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : failed || reviewRequired
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-amber-50 text-amber-700'
                         }`}
                       >
-                        {sent ? 'ثبت‌شده در پارسیک ✓' : reviewRequired ? 'نیاز به بررسی در پارسیک' : 'در انتظار ارسال'}
+                        {sent
+                          ? 'ثبت‌شده در پارسیک ✓'
+                          : reviewRequired
+                            ? 'نیاز به بررسی در پارسیک'
+                            : failed
+                              ? 'ارسال ناموفق'
+                              : sending
+                                ? 'در حال ارسال…'
+                                : 'در انتظار ارسال'}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-stone-600">{String(row.externalId ?? '—')}</td>
                     <td className="px-4 py-3 text-left">
                       <button
                         type="button"
-                        disabled={pushingId === orderId || sent || reviewRequired}
+                        disabled={pushingId === orderId || sent || sending}
                         onClick={() => void pushInvoice(orderId)}
+                        title={
+                          reviewRequired
+                            ? 'پیش از ارسال مجدد، ثبت‌نشدن فاکتور در پارسیک را چک کنید'
+                            : 'ارسال یا استعلام فاکتور در پارسیک'
+                        }
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[var(--brand-primary)] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
                       >
                         <Send className={`h-3 w-3 ${pushingId === orderId ? 'animate-pulse' : ''}`} />
-                        {pushingId === orderId ? 'در حال ارسال…' : sent ? 'ثبت شده' : reviewRequired ? 'بررسی لازم است' : 'ارسال به پارسیک'}
+                        {pushingId === orderId
+                          ? 'در حال ارسال…'
+                          : sent
+                            ? 'ثبت شده'
+                            : reviewRequired
+                              ? 'بررسی و ارسال مجدد'
+                              : failed
+                                ? 'تلاش مجدد'
+                                : 'ارسال به پارسیک'}
                       </button>
                     </td>
                   </tr>

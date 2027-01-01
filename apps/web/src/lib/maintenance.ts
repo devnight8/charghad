@@ -91,6 +91,45 @@ export async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
+async function importHmacKey(secret: string): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  return crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret || 'charghad-preview-fallback'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+export async function signPreviewToken(secret: string, expiresAtMs: number): Promise<string> {
+  const payload = String(Math.floor(expiresAtMs));
+  const key = await importHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const hex = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${payload}.${hex}`;
+}
+
+export async function verifyPreviewToken(secret: string, token: string): Promise<boolean> {
+  const dot = token.indexOf('.');
+  if (dot <= 0) return false;
+  const payload = token.slice(0, dot);
+  const providedHex = token.slice(dot + 1);
+  if (!/^\d{10,16}$/.test(payload) || !/^[0-9a-f]{64}$/i.test(providedHex)) return false;
+  const exp = Number(payload);
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  const expected = await signPreviewToken(secret, exp);
+  const expectedHex = expected.slice(expected.indexOf('.') + 1);
+  if (providedHex.length !== expectedHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expectedHex.length; i++) {
+    diff |= expectedHex.charCodeAt(i) ^ providedHex.toLowerCase().charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function escHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')

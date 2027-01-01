@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  Archive,
   ArrowRightLeft,
   BarChart3,
   Bell,
@@ -442,7 +443,14 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
   // Filters & Modals
   const [orderFilter, setOrderFilter] = useState('ALL');
+  const [orderSearch, setOrderSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  const [productsServerPage, setProductsServerPage] = useState(1);
+  const [productsServerTotal, setProductsServerTotal] = useState<number | null>(null);
+  const [loadingMoreProducts, setLoadingMoreProducts] = useState(false);
+  const [ordersServerPage, setOrdersServerPage] = useState(1);
+  const [ordersServerTotal, setOrdersServerTotal] = useState<number | null>(null);
+  const [loadingMoreOrders, setLoadingMoreOrders] = useState(false);
   const [productQuickFilter, setProductQuickFilter] = useState<
     'all' | 'published' | 'draft' | 'archived' | 'zero-price' | 'out-of-stock'
   >('all');
@@ -672,6 +680,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     title: string;
     description: string;
     confirmLabel?: string;
+    danger?: boolean;
     onConfirm: () => Promise<void> | void;
   } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -851,17 +860,36 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             return 'ok';
           }
           case 'products': {
-            const res = await getAdmin('products?limit=500', true);
+            const res = await getAdmin('products?page=1&count=200', true);
             if (res?.status === 401) return 'unauth';
-            const productData = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(res);
+            const productData = await readJson<AdminProduct[] | { items?: AdminProduct[]; total?: number }>(res);
             if (!productData) return 'error';
-            const loadedProducts: AdminProduct[] = Array.isArray(productData) ? productData : productData?.items || [];
+            const loadedProducts: AdminProduct[] = Array.isArray(productData)
+              ? productData
+              : productData?.items || [];
             setProducts(loadedProducts);
+            setProductsServerPage(1);
+            setProductsServerTotal(
+              !Array.isArray(productData) && typeof productData?.total === 'number'
+                ? productData.total
+                : loadedProducts.length,
+            );
             writeAdminCache('products', loadedProducts);
             const req = pendingEdit.current;
             if (req?.kind === 'product') {
               pendingEdit.current = null;
-              const found = loadedProducts.find((item) => item.slug === req.slug || item.id === req.slug);
+              let found = loadedProducts.find((item) => item.slug === req.slug || item.id === req.slug);
+              if (!found) {
+                const searchRes = await getAdmin(
+                  `products?search=${encodeURIComponent(req.slug)}&limit=50`,
+                  true,
+                );
+                const searchPayload = await readJson<AdminProduct[] | { items?: AdminProduct[] }>(searchRes);
+                const searchItems = Array.isArray(searchPayload)
+                  ? searchPayload
+                  : searchPayload?.items || [];
+                found = searchItems.find((item) => item.slug === req.slug || item.id === req.slug);
+              }
               if (found) setEditingProd(found);
               else toast.error('محصول موردنظر برای ویرایش در دسترس نیست.');
             }
@@ -877,10 +905,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             return 'ok';
           }
           case 'orders': {
-            const res = await getAdmin('orders');
+            const res = await getAdmin('orders?page=1&count=200');
             if (res?.status === 401) return 'unauth';
-            const data = await readJson<AdminOrder[]>(res);
-            if (!data) return 'error';
+            const rawOrders = await readJson<AdminOrder[] | { items?: AdminOrder[]; total?: number }>(res);
+            if (!rawOrders) return 'error';
+            const data: AdminOrder[] = Array.isArray(rawOrders) ? rawOrders : rawOrders?.items || [];
+            setOrdersServerPage(1);
+            setOrdersServerTotal(
+              !Array.isArray(rawOrders) && typeof rawOrders?.total === 'number'
+                ? rawOrders.total
+                : data.length,
+            );
             if (ordersLoadedOnceRef.current && options?.silent) {
               const freshOrders = data.filter((o) => !knownOrderIdsRef.current.has(o.id));
               if (freshOrders.length > 0) {
@@ -1764,23 +1799,28 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const handleDeleteProduct = (productId: string, title: string) => {
     if (!token) return;
     setConfirmState({
-      title: 'حذف محصول',
-      description: `آیا مطمئن هستید که محصول «${title}» به‌صورت کامل حذف شود؟ این عملیات قابل بازگشت نیست.`,
-      confirmLabel: 'حذف محصول',
+      title: 'حذف یا بایگانی محصول',
+      description: `آیا مطمئن هستید که محصول «${title}» حذف شود؟ اگر محصول سابقه سفارش داشته باشد، برای حفظ اسناد مالی به وضعیت «بایگانی» منتقل می‌شود.`,
+      confirmLabel: 'تأیید و ادامه',
       onConfirm: async () => {
         try {
           const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
             method: 'DELETE',
             headers: { Authorization: `Bearer ${token}` },
           });
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
             toast.error(data?.message || 'حذف محصول انجام نشد.');
             return;
           }
-          setProducts((prev) => prev.filter((p) => p.id !== productId));
+          if (data?.archived) {
+            setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, status: 'ARCHIVED' } : p)));
+            toast.info('محصول به‌دلیل داشتن سابقه سفارش به «بایگانی» منتقل شد.');
+          } else {
+            setProducts((prev) => prev.filter((p) => p.id !== productId));
+            toast.success('محصول حذف شد.');
+          }
           setSelectedProductIds((prev) => prev.filter((id) => id !== productId));
-          toast.success('محصول حذف شد.');
         } catch {
           toast.error('خطا در حذف محصول.');
         }
@@ -1815,29 +1855,41 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     const toDelete = [...selectedProductIds];
     setConfirmState({
       title: `حذف گروهی ${toDelete.length.toLocaleString('fa-IR')} محصول`,
-      description: `همه‌ی ${toDelete.length.toLocaleString('fa-IR')} محصول انتخاب‌شده همراه با تصاویر و تنوع‌هایشان به‌صورت دائمی حذف خواهند شد. ادامه می‌دهید؟`,
-      confirmLabel: `حذف ${toDelete.length.toLocaleString('fa-IR')} محصول`,
+      description: `همه‌ی ${toDelete.length.toLocaleString('fa-IR')} محصول انتخاب‌شده بررسی می‌شوند؛ محصولات بدون سابقه سفارش حذف و محصولات دارای سفارش بایگانی خواهند شد.`,
+      confirmLabel: `ادامه (${toDelete.length.toLocaleString('fa-IR')})`,
       onConfirm: async () => {
         let deleted = 0;
+        let archived = 0;
+        let blocked = 0;
         const toastId = 'bulk-delete-products';
-        toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} محصول…`, { id: toastId });
+        toast.loading(`در حال پردازش ${toDelete.length.toLocaleString('fa-IR')} محصول…`, { id: toastId });
         for (const productId of toDelete) {
           try {
             const res = await fetch(`${API_BASE}/admin/products/${encodeURIComponent(productId)}`, {
               method: 'DELETE',
               headers: { Authorization: `Bearer ${token}` },
             });
-            if (res.ok) deleted++;
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              if (data?.archived) archived++;
+              else deleted++;
+            } else {
+              blocked++;
+            }
           } catch {
-            // Continue deleting remaining products
+            blocked++;
           }
         }
-        setProducts((prev) => prev.filter((p) => !toDelete.includes(p.id)));
         setSelectedProductIds([]);
-        if (deleted > 0) {
-          toast.success(`${deleted.toLocaleString('fa-IR')} محصول حذف شد.`, { id: toastId });
+        if (deleted > 0 || archived > 0) {
+          const parts = [
+            deleted > 0 ? `${deleted.toLocaleString('fa-IR')} حذف` : '',
+            archived > 0 ? `${archived.toLocaleString('fa-IR')} بایگانی` : '',
+            blocked > 0 ? `${blocked.toLocaleString('fa-IR')} مسدود (رزرو فعال)` : '',
+          ].filter(Boolean);
+          toast.success(parts.join(' · '), { id: toastId });
         } else {
-          toast.error('حذف محصولات انتخاب‌شده انجام نشد.', { id: toastId });
+          toast.error('عملیات روی محصولات انتخاب‌شده انجام نشد (احتمالاً موجودی رزروشده دارند).', { id: toastId });
         }
         void fetchAll();
       },
@@ -1889,11 +1941,136 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     }
   };
 
+  const archiveOrderRequest = async (orderId: string) => {
+    if (!token) return false;
+    const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}/archive`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ reason: 'بایگانی توسط مدیر' }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data?.message || 'بایگانی سفارش انجام نشد.');
+      return false;
+    }
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
+    return true;
+  };
+
+  const handleArchiveOrder = (orderId: string, orderNumber: string) => {
+    if (!token) return;
+    setConfirmState({
+      title: 'بایگانی سفارش',
+      description: `سفارش ${orderNumber} از فهرست فعال خارج می‌شود اما تمام اسناد مالی، پرداخت و فاکتور آن حفظ خواهد شد.`,
+      confirmLabel: 'بایگانی سفارش',
+      danger: false,
+      onConfirm: async () => {
+        if (await archiveOrderRequest(orderId)) {
+          toast.success('سفارش بایگانی شد (سوابق مالی محفوظ ماند).');
+        }
+      },
+    });
+  };
+
+  const handleBulkArchiveOrders = () => {
+    if (!token || selectedOrderIds.length === 0) return;
+    const toArchive = [...selectedOrderIds];
+    setConfirmState({
+      title: `بایگانی گروهی ${toArchive.length.toLocaleString('fa-IR')} سفارش`,
+      description: `همه‌ی ${toArchive.length.toLocaleString('fa-IR')} سفارش انتخاب‌شده بایگانی می‌شوند و اسناد مالی آن‌ها محفوظ می‌ماند.`,
+      confirmLabel: `بایگانی ${toArchive.length.toLocaleString('fa-IR')} سفارش`,
+      danger: false,
+      onConfirm: async () => {
+        let archived = 0;
+        const toastId = 'bulk-archive-orders';
+        toast.loading(`در حال بایگانی ${toArchive.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
+        for (const orderId of toArchive) {
+          try {
+            const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}/archive`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ reason: 'بایگانی گروهی توسط مدیر' }),
+            });
+            if (res.ok) archived++;
+          } catch {
+            // Continue archiving remaining orders
+          }
+        }
+        setSelectedOrderIds([]);
+        if (archived > 0) {
+          toast.success(`${archived.toLocaleString('fa-IR')} سفارش بایگانی شد.`, { id: toastId });
+        } else {
+          toast.error('بایگانی سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
+        }
+        void fetchAll();
+      },
+    });
+  };
+
+  const loadMoreProducts = async () => {
+    if (!token || loadingMoreProducts) return;
+    setLoadingMoreProducts(true);
+    const nextPage = productsServerPage + 1;
+    try {
+      const res = await fetch(`${API_BASE}/admin/products?page=${nextPage}&count=200`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        toast.error('دریافت صفحه بعدی محصولات ناموفق بود.');
+        return;
+      }
+      const data = await res.json();
+      const batch: AdminProduct[] = Array.isArray(data) ? data : data?.items || [];
+      if (batch.length > 0) {
+        setProducts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...batch.filter((p) => !seen.has(p.id))];
+        });
+        setProductsServerPage(nextPage);
+      }
+      if (typeof data?.total === 'number') setProductsServerTotal(data.total);
+    } catch {
+      toast.error('خطای ارتباط هنگام دریافت محصولات.');
+    } finally {
+      setLoadingMoreProducts(false);
+    }
+  };
+
+  const loadMoreOrders = async () => {
+    if (!token || loadingMoreOrders) return;
+    setLoadingMoreOrders(true);
+    const nextPage = ordersServerPage + 1;
+    try {
+      const res = await fetch(`${API_BASE}/admin/orders?page=${nextPage}&count=200`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        toast.error('دریافت سفارش‌های بیشتر ناموفق بود.');
+        return;
+      }
+      const data = await res.json();
+      const batch: AdminOrder[] = Array.isArray(data) ? data : data?.items || [];
+      if (batch.length > 0) {
+        setOrders((prev) => {
+          const seen = new Set(prev.map((o) => o.id));
+          return [...prev, ...batch.filter((o) => !seen.has(o.id))];
+        });
+        setOrdersServerPage(nextPage);
+      }
+      if (typeof data?.total === 'number') setOrdersServerTotal(data.total);
+    } catch {
+      toast.error('خطای ارتباط هنگام دریافت سفارش‌ها.');
+    } finally {
+      setLoadingMoreOrders(false);
+    }
+  };
+
   const handleDeleteOrder = (orderId: string, orderNumber: string) => {
     if (!token) return;
     setConfirmState({
-      title: 'حذف کامل سفارش',
-      description: `سفارش ${orderNumber} همراه با اقلام و تراکنش‌های ثبت‌شده به‌صورت کامل حذف خواهد شد. آیا مطمئن هستید؟`,
+      title: 'حذف یا بایگانی سفارش',
+      description: `سفارش ${orderNumber} فقط در صورتی حذف می‌شود که سابقه مالی یا فاکتور فعال نداشته باشد.`,
       confirmLabel: 'حذف سفارش',
       onConfirm: async () => {
         try {
@@ -1901,8 +2078,24 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             method: 'DELETE',
             headers: { Authorization: `Bearer ${token}` },
           });
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
+            if (res.status === 409 && data?.code === 'FINANCIAL_RECORD_PROTECTED') {
+              setConfirmState({
+                title: 'حفظ سند مالی — بایگانی سفارش',
+                description:
+                  data?.message ||
+                  `سفارش ${orderNumber} دارای پرداخت یا فاکتور ثبت‌شده است و حذف نمی‌شود. آیا مایل به بایگانی آن هستید؟`,
+                confirmLabel: 'بایگانی سفارش',
+                danger: false,
+                onConfirm: async () => {
+                  if (await archiveOrderRequest(orderId)) {
+                    toast.success('سفارش بایگانی شد (سوابق مالی محفوظ ماند).');
+                  }
+                },
+              });
+              return;
+            }
             toast.error(data?.message || 'حذف سفارش انجام نشد.');
             return;
           }
@@ -1921,12 +2114,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     const toDelete = [...selectedOrderIds];
     setConfirmState({
       title: `حذف گروهی ${toDelete.length.toLocaleString('fa-IR')} سفارش`,
-      description: `همه‌ی ${toDelete.length.toLocaleString('fa-IR')} سفارش انتخاب‌شده به‌صورت کامل از دیتابیس حذف خواهند شد. این عملیات قابل بازگشت نیست.`,
+      description: `فقط سفارش‌های بدون سند مالی حذف می‌شوند؛ سفارش‌های دارای پرداخت یا فاکتور به‌صورت امن رد شده و می‌توانید از گزینه «بایگانی» استفاده کنید.`,
       confirmLabel: `حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش`,
       onConfirm: async () => {
         let deleted = 0;
+        let protectedCount = 0;
         const toastId = 'bulk-delete-orders';
-        toast.loading(`در حال حذف ${toDelete.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
+        toast.loading(`در حال پردازش ${toDelete.length.toLocaleString('fa-IR')} سفارش…`, { id: toastId });
         for (const orderId of toDelete) {
           try {
             const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(orderId)}`, {
@@ -1934,14 +2128,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
               headers: { Authorization: `Bearer ${token}` },
             });
             if (res.ok) deleted++;
+            else if (res.status === 409) protectedCount++;
           } catch {
             // Continue deleting remaining orders
           }
         }
-        setOrders((prev) => prev.filter((o) => !toDelete.includes(o.id)));
         setSelectedOrderIds([]);
         if (deleted > 0) {
-          toast.success(`${deleted.toLocaleString('fa-IR')} سفارش حذف شد.`, { id: toastId });
+          toast.success(
+            `${deleted.toLocaleString('fa-IR')} سفارش حذف شد.${
+              protectedCount > 0
+                ? ` (${protectedCount.toLocaleString('fa-IR')} سفارش دارای سند مالی حفظ شد — از «بایگانی» استفاده کنید.)`
+                : ''
+            }`,
+            { id: toastId },
+          );
+        } else if (protectedCount > 0) {
+          toast.warning('سفارش‌های انتخاب‌شده دارای سابقه مالی هستند و حذف نمی‌شوند. از «بایگانی» استفاده کنید.', {
+            id: toastId,
+          });
         } else {
           toast.error('حذف سفارش‌های انتخاب‌شده انجام نشد.', { id: toastId });
         }
@@ -2059,8 +2264,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     if (!token) return;
     const label = [c.firstName, c.lastName].filter(Boolean).join(' ') || c.phone;
     setConfirmState({
-      title: 'حذف کاربر',
-      description: `آیا از حذف دائمی «${label}» (${c.phone}) اطمینان دارید؟`,
+      title: 'حذف یا غیرفعال‌سازی کاربر',
+      description: `آیا از حذف «${label}» (${c.phone}) اطمینان دارید؟ حساب‌های دارای سفارش یا تراکنش کیف‌پول حذف نمی‌شوند.`,
       confirmLabel: 'حذف کاربر',
       onConfirm: async () => {
         const res = await fetch(`${API_BASE}/admin/users/${c.id}`, {
@@ -2069,6 +2274,30 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (res.status === 409 && data?.code === 'USER_HAS_FINANCIAL_HISTORY') {
+            setConfirmState({
+              title: 'غیرفعال‌سازی حساب دارای سابقه مالی',
+              description:
+                data?.message ||
+                `«${label}» دارای سفارش یا تراکنش مالی است و حذف نمی‌شود. آیا مایل به غیرفعال‌سازی حساب (قطع دسترسی بدون حذف تاریخچه) هستید؟`,
+              confirmLabel: 'غیرفعال‌سازی حساب',
+              danger: false,
+              onConfirm: async () => {
+                const deactRes = await fetch(`${API_BASE}/admin/users/${c.id}?deactivate=true`, {
+                  method: 'DELETE',
+                  headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+                });
+                if (!deactRes.ok) {
+                  toast.error('غیرفعال‌سازی کاربر انجام نشد.');
+                  return;
+                }
+                toast.success('حساب کاربر غیرفعال شد و سوابق مالی حفظ گردید.');
+                setCustomerReloadKey((k) => k + 1);
+                void fetchAll();
+              },
+            });
+            return;
+          }
           toast.error(data?.message || 'حذف کاربر انجام نشد.');
           return;
         }
@@ -2089,7 +2318,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     const ids = Array.from(selectedCustomerIds);
     setConfirmState({
       title: 'حذف گروهی کاربران انتخاب‌شده',
-      description: `${ids.length.toLocaleString('fa-IR')} کاربر انتخاب‌شده به‌صورت دائمی حذف شوند؟ (حساب‌های مدیر کل و حساب خودتان محفوظ می‌مانند.)`,
+      description: `${ids.length.toLocaleString('fa-IR')} کاربر انتخاب‌شده حذف شوند؟ (کاربران دارای سابقه مالی به‌طور خودکار محافظت می‌شوند.)`,
       confirmLabel: 'حذف انتخاب‌شده‌ها',
       onConfirm: async () => {
         const res = await fetch(`${API_BASE}/admin/users/bulk-delete`, {
@@ -2103,6 +2332,39 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (res.status === 409) {
+            setConfirmState({
+              title: 'حساب‌های دارای سابقه مالی در انتخاب شما',
+              description:
+                data?.message ||
+                'برخی کاربران انتخاب‌شده دارای سفارش یا تراکنش مالی هستند. مایلید این حساب‌ها غیرفعال شوند و مابقی حذف گردند؟',
+              confirmLabel: 'غیرفعال‌سازی محافظت‌شده‌ها و حذف مابقی',
+              danger: false,
+              onConfirm: async () => {
+                const retryRes = await fetch(`${API_BASE}/admin/users/bulk-delete`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({ ids, deactivateProtected: true }),
+                });
+                const retryData = await retryRes.json().catch(() => ({}));
+                if (!retryRes.ok) {
+                  toast.error(retryData?.message || 'عملیات انجام نشد.');
+                  return;
+                }
+                toast.success(
+                  `${Number(retryData?.deleted || 0).toLocaleString('fa-IR')} حذف و ${Number(retryData?.deactivated || 0).toLocaleString('fa-IR')} حساب غیرفعال شد.`,
+                );
+                setSelectedCustomerIds(new Set());
+                setCustomerReloadKey((k) => k + 1);
+                void fetchAll();
+              },
+            });
+            return;
+          }
           toast.error(data?.message || 'حذف گروهی انجام نشد.');
           return;
         }
@@ -2117,10 +2379,10 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
   const handleDeleteAllCustomers = () => {
     if (!token) return;
     setConfirmState({
-      title: 'حذف همه مشتریان',
+      title: 'حذف مشتریان بدون سابقه مالی',
       description:
-        'آیا مطمئن هستید که می‌خواهید همه کاربران با نقش مشتری (CUSTOMER) حذف شوند؟ حساب‌های مدیر کل (ADMIN) و اپراتور (STAFF) حذف نمی‌شوند.',
-      confirmLabel: 'بله، همه مشتریان حذف شوند',
+        'تنها مشتریان بدون سفارش یا تراکنش مالی حذف می‌شوند. حساب‌های مدیر، اپراتور و مشتریان دارای سابقه مالی کاملاً محفوظ می‌مانند.',
+      confirmLabel: 'ادامه',
       onConfirm: async () => {
         const res = await fetch(`${API_BASE}/admin/users/bulk-delete`, {
           method: 'POST',
@@ -2133,10 +2395,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          toast.error(data?.message || 'حذف همه مشتریان انجام نشد.');
+          toast.error(data?.message || 'حذف مشتریان انجام نشد.');
           return;
         }
-        toast.success(`${Number(data?.deleted || 0).toLocaleString('fa-IR')} مشتری حذف شد.`);
+        const delCount = Number(data?.deleted || 0);
+        const skipCount = Number(data?.skipped || 0);
+        toast.success(
+          `${delCount.toLocaleString('fa-IR')} مشتری حذف شد.${
+            skipCount > 0 ? ` (${skipCount.toLocaleString('fa-IR')} حساب دارای سابقه مالی حفظ شد.)` : ''
+          }`,
+        );
         setSelectedCustomerIds(new Set());
         setCustomerPage(1);
         setCustomerReloadKey((k) => k + 1);
@@ -2145,8 +2413,17 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     });
   };
 
-  const filteredOrders =
-    orderFilter === 'ALL' ? orders : orders.filter((o) => o.status === orderFilter);
+  const filteredOrders = orders.filter((o) => {
+    if (orderFilter !== 'ALL' && o.status !== orderFilter) return false;
+    const q = orderSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (o.orderNumber || '').toLowerCase().includes(q) ||
+      (o.trackingCode || '').toLowerCase().includes(q) ||
+      (o.user?.phone || '').toLowerCase().includes(q) ||
+      `${o.user?.firstName || ''} ${o.user?.lastName || ''}`.toLowerCase().includes(q)
+    );
+  });
 
   const publishedCount = products.filter((p) => p.status === 'PUBLISHED').length;
   const draftCount = products.filter((p) => p.status === 'DRAFT').length;
@@ -2784,7 +3061,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {/* 1. OVERVIEW & ANALYTICS */}
                 {activeTab === 'overview' && (
                   <div className="space-y-6">
-                    {token && !previewContentOnly && <Finance orders={orders} customers={customers} token={token} admin={user?.role === 'ADMIN'} />}
+                    {token && !previewContentOnly && (
+                      <Finance
+                        orders={orders}
+                        customers={customers}
+                        token={token}
+                        admin={user?.role === 'ADMIN'}
+                        onRefresh={() => void fetchAll()}
+                      />
+                    )}
                     {/* Luxury KPI Cards */}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md">
@@ -3573,6 +3858,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             </button>
                           </div>
                         )}
+                        {productsServerTotal !== null && products.length < productsServerTotal && (
+                          <button
+                            type="button"
+                            disabled={loadingMoreProducts}
+                            onClick={() => void loadMoreProducts()}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 font-bold text-stone-700 transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-50"
+                          >
+                            {loadingMoreProducts
+                              ? 'در حال بارگذاری…'
+                              : `بارگذاری ۲۰۰ محصول بعدی (${(productsServerTotal - products.length).toLocaleString('fa-IR')} باقیمانده)`}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3622,7 +3919,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                 {activeTab === 'orders' && (
                   <div className="min-h-[70vh] space-y-4">
                     <div className="flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-2xs xl:flex-row xl:flex-nowrap xl:items-center xl:justify-between">
-                      <div className="flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] xl:flex-1 xl:pb-0 [&::-webkit-scrollbar]:hidden">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 xl:flex-1">
+                        <div className="relative w-full sm:w-52">
+                          <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+                          <input
+                            type="text"
+                            value={orderSearch}
+                            onChange={(e) => setOrderSearch(e.target.value)}
+                            placeholder="جستجوی سفارش، موبایل یا کد رهگیری..."
+                            className="h-8 w-full rounded-xl border border-stone-200 bg-stone-50 pr-8 pl-2.5 text-xs outline-none focus:border-[var(--brand-primary)] focus:bg-white"
+                          />
+                        </div>
+                        <div className="flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] xl:flex-1 xl:pb-0 [&::-webkit-scrollbar]:hidden">
                         {['ALL', ...Object.keys(ORDER_STATUS_LABELS)].map((st) => (
                           <button
                             key={st}
@@ -3637,6 +3945,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                             {st === 'ALL' ? 'همه سفارش‌ها' : ORDER_STATUS_LABELS[st].label}
                           </button>
                         ))}
+                        </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-stone-100 pt-2 xl:flex-nowrap xl:border-t-0 xl:border-r xl:border-stone-200 xl:pt-0 xl:pr-2.5">
                         <label
@@ -3686,16 +3995,27 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                               </span>
                             </button>
                             {user?.role === 'ADMIN' && (
-                              <button
-                                type="button"
-                                onClick={() => void handleBulkDeleteOrders()}
-                                title="حذف گروهی"
-                                aria-label={`حذف گروهی (${selectedOrderIds.length.toLocaleString('fa-IR')})`}
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-700 2xl:px-3 2xl:text-xs"
-                              >
-                                <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                                <span>حذف ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleBulkArchiveOrders()}
+                                  title="بایگانی گروهی"
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 2xl:px-3 2xl:text-xs"
+                                >
+                                  <Archive className="h-3.5 w-3.5 shrink-0" />
+                                  <span>بایگانی</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleBulkDeleteOrders()}
+                                  title="حذف گروهی"
+                                  aria-label={`حذف گروهی (${selectedOrderIds.length.toLocaleString('fa-IR')})`}
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-700 2xl:px-3 2xl:text-xs"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                  <span>حذف ({selectedOrderIds.length.toLocaleString('fa-IR')})</span>
+                                </button>
+                              </>
                             )}
                           </>
                         )}
@@ -3837,14 +4157,25 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                   ویرایش
                                 </button>
                                 {user?.role === 'ADMIN' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleDeleteOrder(order.id, order.orderNumber)}
-                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                    حذف
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleArchiveOrder(order.id, order.orderNumber)}
+                                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                                      title="بایگانی سفارش با حفظ سوابق مالی"
+                                    >
+                                      <Archive className="h-3 w-3" />
+                                      بایگانی
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleDeleteOrder(order.id, order.orderNumber)}
+                                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      حذف
+                                    </button>
+                                  </>
                                 )}
                                 {(() => {
                                   const itemsTotal = (order.items || []).reduce(
@@ -3930,6 +4261,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           </div>
                         );
                       })
+                    )}
+                    {ordersServerTotal !== null && orders.length < ordersServerTotal && (
+                      <div className="flex justify-center pt-2">
+                        <button
+                          type="button"
+                          disabled={loadingMoreOrders}
+                          onClick={() => void loadMoreOrders()}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-5 text-xs font-bold text-stone-700 shadow-2xs transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-50"
+                        >
+                          {loadingMoreOrders
+                            ? 'در حال بارگذاری…'
+                            : `بارگذاری سفارش‌های بیشتر (${(ordersServerTotal - orders.length).toLocaleString('fa-IR')} باقیمانده)`}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -5412,18 +5757,20 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         title={confirmState?.title || ''}
         description={confirmState?.description || ''}
         confirmLabel={confirmState?.confirmLabel}
+        danger={confirmState?.danger ?? true}
         loading={confirmBusy}
         onCancel={() => !confirmBusy && setConfirmState(null)}
         onConfirm={async () => {
-          if (!confirmState || confirmBusy) return;
+          const invoked = confirmState;
+          if (!invoked || confirmBusy) return;
           setConfirmBusy(true);
           try {
-            await confirmState.onConfirm();
+            await invoked.onConfirm();
           } catch (err) {
             toast.error(err instanceof Error && err.message ? err.message : 'اجرای عملیات با خطا مواجه شد.');
           } finally {
             setConfirmBusy(false);
-            setConfirmState(null);
+            setConfirmState((prev) => (prev === invoked ? null : prev));
           }
         }}
       />

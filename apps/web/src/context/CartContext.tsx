@@ -195,20 +195,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         };
-        for (const guest of guestItems) {
-          if (!active || activeTokenRef.current !== sessionToken) return;
-          const postRes = await fetch(`${API_URL}/cart/items`, {
+        if (guestItems.length > 0) {
+          const syncRes = await fetch(`${API_URL}/cart/sync`, {
             method: 'POST',
             headers,
             body: JSON.stringify({
-              productId: guest.productId,
-              variantId: guest.variantId ?? null,
-              quantity: guest.quantity,
+              items: guestItems.map((g) => ({
+                productId: g.productId,
+                slug: g.slug,
+                variantId: g.variantId ?? null,
+                quantity: g.quantity,
+              })),
+              mode: 'merge',
             }),
           }).catch(() => null);
-          if (postRes && !postRes.ok) {
-            const err = (await postRes.json().catch(() => ({}))) as { message?: string };
-            if (err.message) toast.warning(`«${guest.title}»: ${err.message}`);
+          if (!syncRes || !syncRes.ok) {
+            // Transient network/server failure -> keep guest items locally intact instead of overwriting!
+            return;
+          }
+          if (!active || activeTokenRef.current !== sessionToken) return;
+          const syncPayload = (await syncRes.json()) as {
+            cart?: { items?: ServerCartItem[] };
+            rejectedItems?: Array<{ title?: string; reason?: string }>;
+          };
+          if (Array.isArray(syncPayload.rejectedItems) && syncPayload.rejectedItems.length > 0) {
+            for (const rej of syncPayload.rejectedItems) {
+              toast.warning(`${rej.title ? `«${rej.title}»: ` : ''}${rej.reason || 'امکان افزودن این کالا وجود نداشت.'}`);
+            }
+          }
+          if (Array.isArray(syncPayload.cart?.items)) {
+            setItems(mapServerCartItems(syncPayload.cart.items));
+            return;
           }
         }
         if (!active || activeTokenRef.current !== sessionToken) return;

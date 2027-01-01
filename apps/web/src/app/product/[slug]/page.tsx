@@ -107,11 +107,9 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = safeDecodeSlug(slug);
-  const [productResult, allArticles, seo, directory] = await Promise.all([
+  const [productResult, seo] = await Promise.all([
     loadProduct(decodedSlug),
-    fetchMagazineArticles().catch(() => []),
     fetchSiteSeo(),
-    fetchProductDirectory(),
   ]);
 
   if (productResult.status !== 'found') {
@@ -121,9 +119,17 @@ export default async function ProductPage({
         notFound();
       }
     }
-    return <ProductDetailLoader slug={decodedSlug} />;
+    return <ProductDetailLoader slug={decodedSlug} ssrUnavailable={productResult.status === 'unavailable'} />;
   }
   const product = productResult.product;
+
+  const [allArticles, directory] = await Promise.all([
+    Promise.race([
+      fetchMagazineArticles().catch(() => []),
+      new Promise<Awaited<ReturnType<typeof fetchMagazineArticles>>>((resolve) => setTimeout(() => resolve([]), 1500)),
+    ]),
+    fetchProductDirectory(),
+  ]);
 
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);
   const siblingGroup = getSiblingProducts(product.slug, directory, canonicalSettings);

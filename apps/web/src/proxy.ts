@@ -5,10 +5,24 @@ import {
   DEFAULT_MAINTENANCE_SETTINGS,
   renderMaintenanceHtml,
   resolveMaintenanceSettings,
-  sha256Hex,
+  signPreviewToken,
+  verifyPreviewToken,
   type MaintenanceContactLink,
   type MaintenanceSettings,
 } from './lib/maintenance';
+
+const EPHEMERAL_PREVIEW_SECRET = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+  .map((b) => b.toString(16).padStart(2, '0'))
+  .join('');
+
+function getPreviewSigningSecret(): string {
+  return (
+    process.env.MAINTENANCE_PREVIEW_SECRET ||
+    process.env.PREVIEW_SIGNING_SECRET ||
+    process.env.JWT_SECRET ||
+    EPHEMERAL_PREVIEW_SECRET
+  );
+}
 
 const API_BASE = (
   process.env.SERVER_API_URL ||
@@ -315,32 +329,54 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
         (pathname === '/track-order' || pathname.startsWith('/track-order/')));
 
     if (!isAuthPage && !isOrderCallback) {
-      // Allow valid ?preview=<secret> link (stores secret in HttpOnly cookie & strips query;
-      // never store previewKeyHash directly in the cookie because previewKeyHash is exposed via /site-config)
+      // Verify ?preview=<secret> against server endpoint (never compare hashes client-side or store raw secrets)
       const previewParam = (searchParams.get('preview') || '').trim();
-      if (previewParam && previewParam.length <= 256 && maint.settings.previewKeyHash) {
-        const paramHash = await sha256Hex(previewParam);
-        if (paramHash === maint.settings.previewKeyHash) {
-          const cleanUrl = request.nextUrl.clone();
-          cleanUrl.searchParams.delete('preview');
-          const res = NextResponse.redirect(cleanUrl, 302);
-          res.cookies.set(PREVIEW_COOKIE, previewParam, {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-            path: '/',
-            maxAge: 60 * 60 * 24 * 7,
+      if (previewParam && previewParam.length <= 256) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2500);
+        try {
+          const verifyRes = await fetch(`${API_BASE}/maintenance/verify-preview`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ key: previewParam }),
+            signal: controller.signal,
+            cache: 'no-store',
           });
-          return res;
+          if (verifyRes.ok) {
+            const verifyData = (await verifyRes.json().catch(() => null)) as { valid?: boolean } | null;
+            if (verifyData?.valid === true) {
+              const signedCookie = await signPreviewToken(
+                getPreviewSigningSecret(),
+                Date.now() + 7 * 24 * 60 * 60 * 1000,
+              );
+              const cleanUrl = request.nextUrl.clone();
+              cleanUrl.searchParams.delete('preview');
+              const isHttps =
+                request.nextUrl.protocol === 'https:' ||
+                request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https';
+              const res = NextResponse.redirect(cleanUrl, 302);
+              res.cookies.set(PREVIEW_COOKIE, signedCookie, {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: process.env.NODE_ENV === 'production' && isHttps,
+                path: '/',
+                maxAge: 60 * 60 * 24 * 7,
+              });
+              return res;
+            }
+          }
+        } catch {
+          // Ignore verification timeout and fall through to maintenance screen
+        } finally {
+          clearTimeout(timer);
         }
       }
 
       const previewCookie = (request.cookies.get(PREVIEW_COOKIE)?.value || '').trim();
       const hasPreviewAccess = Boolean(
-        maint.settings.previewKeyHash &&
-          previewCookie.length > 0 &&
+        previewCookie.length > 0 &&
           previewCookie.length <= 256 &&
-          (await sha256Hex(previewCookie)) === maint.settings.previewKeyHash,
+          (await verifyPreviewToken(getPreviewSigningSecret(), previewCookie)),
       );
 
       if (!hasPreviewAccess) {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Eye, Pencil } from 'lucide-react';
-import { fetchLiveProductBySlug, mapApiProduct, type ApiProductRaw } from '@/lib/api';
+import { fetchLiveProductResult, mapApiProduct, type ApiProductRaw } from '@/lib/api';
 import { clientApiUrl } from '@/lib/client-api-url';
 import { useAuth } from '@/context/AuthContext';
 import { type StoreProduct } from '@/lib/catalog';
@@ -17,11 +17,12 @@ type AdminPreviewRaw = ApiProductRaw & { status?: string | null };
  * is not PUBLISHED yet. Authenticated ADMIN/STAFF users can securely preview
  * DRAFT / ARCHIVED products via /admin/products while guests still see 404.
  */
-export function ProductDetailLoader({ slug }: { slug: string }) {
+export function ProductDetailLoader({ slug, ssrUnavailable = false }: { slug: string; ssrUnavailable?: boolean }) {
   const { user, token, isAuthenticated, isLoading: authLoading } = useAuth();
   const [product, setProduct] = useState<StoreProduct | null>(null);
   const [previewStatus, setPreviewStatus] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [confirmedMissing, setConfirmedMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const isStaffUser = Boolean(
@@ -31,13 +32,14 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
   useEffect(() => {
     let active = true;
     setMissing(false);
+    setConfirmedMissing(false);
     setPreviewStatus(null);
 
     const load = async () => {
-      const live = await fetchLiveProductBySlug(slug);
+      const liveResult = await fetchLiveProductResult(slug);
       if (!active) return;
-      if (live) {
-        setProduct(live);
+      if (liveResult.status === 'found') {
+        setProduct(liveResult.product);
         return;
       }
 
@@ -46,7 +48,8 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
 
       if (isStaffUser && token) {
         try {
-          const res = await fetch(`${clientApiUrl}/admin/products?limit=500`, {
+          const needle = slug.trim();
+          const res = await fetch(`${clientApiUrl}/admin/products?search=${encodeURIComponent(needle)}&limit=50`, {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: 'application/json',
@@ -56,7 +59,6 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
           if (res.ok) {
             const payload = (await res.json()) as AdminPreviewRaw[] | { items?: AdminPreviewRaw[] };
             const list = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
-            const needle = slug.trim();
             const found = list.find((item) => item.slug === needle || String(item.id) === needle);
             if (!active) return;
             if (found) {
@@ -66,23 +68,39 @@ export function ProductDetailLoader({ slug }: { slug: string }) {
             }
           }
         } catch {
-          // Fall through to missing state
+          // Fall through to missing/unavailable state
         }
       }
 
-      if (active) setMissing(true);
+      if (active) {
+        setConfirmedMissing(liveResult.status === 'missing' && !ssrUnavailable);
+        setMissing(true);
+      }
     };
 
     void load();
     return () => {
       active = false;
     };
-  }, [slug, attempt, authLoading, isStaffUser, token]);
+  }, [slug, attempt, authLoading, isStaffUser, token, ssrUnavailable]);
 
   if (missing) {
+    if (confirmedMissing) {
+      return (
+        <div className="store-container py-20 text-center text-sm" dir="rtl" role="status">
+          <p className="font-bold text-ink-heading">این محصول یافت نشد یا از فروشگاه حذف شده است.</p>
+          <Link
+            href="/shop"
+            className="mt-4 inline-flex rounded-full bg-brand px-6 py-2 text-xs font-bold text-white"
+          >
+            مشاهده همه محصولات
+          </Link>
+        </div>
+      );
+    }
     return (
       <div className="store-container py-20 text-center text-sm" dir="rtl" role="status">
-        <p className="font-bold text-ink-heading">ارتباط با اطلاعات محصول برقرار نشد یا محصول یافت نشد.</p>
+        <p className="font-bold text-ink-heading">دریافت اطلاعات محصول موقتاً با مشکل مواجه شد.</p>
         <button
           type="button"
           className="mt-4 rounded-full border border-line px-6 py-2 text-xs font-bold hover:border-brand hover:text-brand"

@@ -221,7 +221,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   setAddresses: (addresses: UserAddress[]) => void;
 }) {
   const router = useRouter();
-  const { items, subtotal, clearCart, appliedCoupon, setAppliedCoupon } = useCart();
+  const { items, subtotal, removeOrderedItems, appliedCoupon, setAppliedCoupon } = useCart();
   const { ux } = useSiteConfig();
   const { user, addAddress, refreshProfile, logout } = useAuth();
 
@@ -237,6 +237,8 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [selectedShipping, setShippingMethod] = useState<ShippingId | ''>('');
   const submittingRef = useRef(false);
   const [pendingOrder, setPendingOrder] = useState<{ id: string; orderNumber: string; totalAmount: number; walletUsed: number } | null>(null);
+  const [transferOrderedSnapshot, setTransferOrderedSnapshot] = useState<Array<{ productId: string; variantId?: string; quantity: number }>>([]);
+  const [recoverableOrder, setRecoverableOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
   const idempRef = useRef<{ sig: string; key: string } | null>(null);
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
@@ -352,7 +354,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         const response = await fetch(`${API_BASE}/coupons/validate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: appliedCoupon.code, subtotal }),
+          body: JSON.stringify({
+            code: appliedCoupon.code,
+            subtotal,
+            items: items.map(({ productId, slug, variantId, quantity }) => ({ productId, slug, variantId, quantity })),
+          }),
           signal: controller.signal,
         });
         const result = await response.json().catch(() => ({}));
@@ -380,7 +386,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
     void refreshCoupon();
     return () => controller.abort();
-  }, [subtotal, appliedCoupon, setAppliedCoupon]);
+  }, [subtotal, appliedCoupon, items, setAppliedCoupon]);
 
   const checkoutPayload = {
     items: items.map(({ productId, slug, variantId, variantLabel, quantity }) => ({
@@ -390,6 +396,35 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   };
   const checkoutCart = items.length ? JSON.stringify(checkoutPayload) : '';
   const quoteKey = quoteAttempt + ':' + checkoutCart;
+
+  // Invalidate pending order & idempotency key whenever buyer modifies cart, address, shipping, wallet, gateway, or note.
+  useEffect(() => {
+    if (transfer || sandbox || completedRedirect) return;
+    setPendingOrder(null);
+    idempRef.current = null;
+  }, [checkoutCart, selectedAddressId, selectedShipping, useWallet, gateway, note, transfer, sandbox, completedRedirect]);
+
+  // Recover any active unpaid order on reload if cart is already cleared or browser reloaded mid-flow.
+  useEffect(() => {
+    if (!token || pendingOrder || transfer || sandbox || completedRedirect) return;
+    let active = true;
+    fetch(`${API_BASE}/orders/pending-latest`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { order?: { id: string; orderNumber: string; totalAmount: number } | null } | null) => {
+        if (active && data?.order?.id) {
+          setRecoverableOrder({
+            id: String(data.order.id),
+            orderNumber: String(data.order.orderNumber),
+            totalAmount: Number(data.order.totalAmount) || 0,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [token, pendingOrder, transfer, sandbox, completedRedirect]);
   const currentQuote = quoteResult?.key === quoteKey ? quoteResult : undefined;
   const quote = currentQuote && 'quote' in currentQuote ? currentQuote.quote : undefined;
   const quoteError = currentQuote && 'error' in currentQuote ? currentQuote.error : undefined;
@@ -473,7 +508,11 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       const response = await fetch(`${API_BASE}/coupons/validate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponCode.trim(), subtotal }),
+        body: JSON.stringify({
+          code: couponCode.trim(),
+          subtotal,
+          items: items.map(({ productId, slug, variantId, quantity }) => ({ productId, slug, variantId, quantity })),
+        }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -636,7 +675,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         setCompletedRedirect(true);
         setPendingOrder(null);
         idempRef.current = null;
-        clearCart();
+        removeOrderedItems(
+          items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+        );
         void refreshProfile();
         toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
         router.replace(`/checkout/result?order=${encodeURIComponent(order.orderNumber)}`);
@@ -672,6 +713,9 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         return;
       }
       if (payRes.ok && gateway === 'card' && payData.gateway === 'card') {
+        setTransferOrderedSnapshot(
+          items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+        );
         setPendingOrder(null);
         idempRef.current = null;
         setTransfer(payData);
@@ -746,7 +790,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       </div>
     </div>
   );
-  if (transfer) return <Transfer token={token} row={transfer} onSent={clearCart}/>;
+  if (transfer) return <Transfer token={token} row={transfer} onSent={() => removeOrderedItems(transferOrderedSnapshot)}/>;
   if (sandbox) return (
     <section className="mx-auto my-16 max-w-md rounded-3xl border border-line-light bg-white p-6 text-center shadow-sm">
       <CreditCard className="mx-auto mb-3 text-brand" size={36} />
@@ -765,6 +809,16 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
 
   return (
     <div className="store-container py-5 sm:py-8">
+      {recoverableOrder && !pendingOrder && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
+          <span>
+            شما یک سفارش در انتظار پرداخت به شماره <bdi dir="ltr" className="font-mono font-bold">{recoverableOrder.orderNumber}</bdi> دارید (مبلغ {formatToman(recoverableOrder.totalAmount)} تومان).
+          </span>
+          <Link href="/my-account?tab=orders" className="rounded-xl bg-amber-900 px-3 py-1.5 font-bold text-white hover:bg-amber-800">
+            مشاهده و ادامه پرداخت
+          </Link>
+        </div>
+      )}
       {/* 3-Step Stepper */}
       <div className="mb-6 flex items-center justify-center gap-1.5 text-[11px] font-bold sm:mb-8 sm:gap-5 sm:text-sm">
         <Link href="/cart" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-emerald-600 sm:gap-2">
@@ -1265,8 +1319,18 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
               </div>
 
               <div className="max-h-60 space-y-2.5 overflow-y-auto pt-1 pr-0.5">
-                {items.map((item) => (
-                  <div key={item.key} className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50/60 p-2">
+                {(quote?.items?.length ? quote.items : items.map((i) => ({
+                  productId: i.productId,
+                  variantId: i.variantId ?? null,
+                  slug: i.slug,
+                  title: i.title,
+                  variantLabel: i.variantLabel ?? null,
+                  imageUrl: i.imageUrl,
+                  unitPrice: i.unitPrice,
+                  quantity: i.quantity,
+                  lineTotal: i.unitPrice * i.quantity,
+                }))).map((item) => (
+                  <div key={`${item.productId}::${item.variantId ?? 'default'}`} className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50/60 p-2">
                     <div className="relative h-14 w-12 shrink-0">
                       <div className="h-full w-full overflow-hidden rounded-xl bg-white ring-1 ring-stone-200/60">
                         <img
@@ -1285,7 +1349,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
                         <p className="mt-0.5 line-clamp-1 text-[10px] text-stone-500">{item.variantLabel}</p>
                       )}
                       <p className="mt-1 text-xs font-extrabold text-stone-900 tabular-nums">
-                        {formatToman(item.unitPrice * item.quantity)}{' '}
+                        {formatToman(item.lineTotal)}{' '}
                         <span className="text-[10px] font-normal text-stone-500">تومان</span>
                       </p>
                     </div>

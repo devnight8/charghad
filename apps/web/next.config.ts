@@ -4,6 +4,14 @@ import { fileURLToPath } from 'node:url';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 const isStandalone = process.env.STANDALONE_BUILD === '1';
+const publicApiOrigin = (() => {
+  try {
+    const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+    return /^https?:\/\//i.test(raw) ? new URL(raw).origin : '';
+  } catch {
+    return '';
+  }
+})();
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -59,7 +67,7 @@ const nextConfig: NextConfig = {
       {
         key: 'Content-Security-Policy',
         value:
-          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://trustseal.enamad.ir https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://api-v2.charghadhejab.com https://charghadhejab.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://trustseal.enamad.ir; form-action 'self' https://api-v2.charghadhejab.com https://sepehr.shaparak.ir https://mabna.shaparak.ir; frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+          `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://trustseal.enamad.ir https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' ${publicApiOrigin ? `${publicApiOrigin} ` : ''}https://api-v2.charghadhejab.com https://charghadhejab.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://trustseal.enamad.ir; form-action 'self' ${publicApiOrigin ? `${publicApiOrigin} ` : ''}https://api-v2.charghadhejab.com https://sepehr.shaparak.ir https://mabna.shaparak.ir; frame-ancestors 'self'; base-uri 'self'; object-src 'none';`,
       },
       ...(process.env.NEXT_PUBLIC_PREVIEW === 'true'
         ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]

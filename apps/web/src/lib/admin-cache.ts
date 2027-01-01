@@ -4,21 +4,36 @@ const DB_VERSION = 2;
 const DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes max stale window
 const BROADCAST_CHANNEL = 'charghad_admin_cache_sync';
 
+const HAS_SESSION_COOKIE_KEY = 'charghad_user_v1';
+
+function readStoredSession(): { userId?: string; role?: string } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const rawUser = window.localStorage.getItem(HAS_SESSION_COOKIE_KEY);
+    if (!rawUser) return null;
+    const parsed = JSON.parse(rawUser) as {
+      user?: { id?: string; role?: string };
+      token?: string | null;
+      id?: string;
+      role?: string;
+    };
+    const id = parsed?.user?.id ?? parsed?.id;
+    const role = parsed?.user?.role ?? parsed?.role;
+    if (!id) return null;
+    return { userId: String(id), role: role ? String(role) : 'USER' };
+  } catch {
+    return null;
+  }
+}
+
 function getCacheScope(): string {
   if (typeof window === 'undefined') return 'ssr';
-  try {
-    const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'default').replace(/\/+$/, '');
-    const rawUser = window.localStorage.getItem('charghad_user');
-    if (rawUser) {
-      const parsed = JSON.parse(rawUser) as { id?: string; role?: string };
-      if (parsed?.id) {
-        return `${apiBase}::${parsed.id}::${parsed.role || 'USER'}`;
-      }
-    }
-    return `${apiBase}::anon`;
-  } catch {
-    return 'default::anon';
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'default').replace(/\/+$/, '');
+  const session = readStoredSession();
+  if (session?.userId) {
+    return `${apiBase}::${session.userId}::${session.role || 'USER'}`;
   }
+  return `${apiBase}::anon`;
 }
 
 function scopedKey(key: string): string {
@@ -74,6 +89,7 @@ function openDb(): Promise<IDBDatabase | null> {
 }
 
 export async function readAdminCacheSection<T>(key: string, maxAgeMs: number = DEFAULT_TTL_MS): Promise<T | null> {
+  if (!readStoredSession()) return null;
   const db = await openDb();
   if (!db) return null;
   const fullKey = scopedKey(key);
@@ -102,6 +118,7 @@ export async function readAdminCacheSection<T>(key: string, maxAgeMs: number = D
 }
 
 export async function writeAdminCacheSection(key: string, data: unknown): Promise<void> {
+  if (!readStoredSession()) return;
   const db = await openDb();
   if (!db) return;
   const fullKey = scopedKey(key);

@@ -13,6 +13,8 @@ export interface ApiProductRaw {
   title: string;
   slug: string;
   sku?: string | null;
+  accountingCode?: string | null;
+  productType?: 'SIMPLE' | 'VARIABLE';
   videoUrl?: string | null;
   shortDescription?: string | null;
   description?: string | null;
@@ -77,6 +79,8 @@ export function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     title: raw.title,
     slug: raw.slug,
     sku: raw.sku,
+    accountingCode: raw.accountingCode ?? null,
+    productType: raw.productType === 'VARIABLE' ? 'VARIABLE' : 'SIMPLE',
     imageUrl: mainImage,
     videoUrl: raw.videoUrl || null,
     gallery: images.length > 0 ? images : fallbackMatch?.gallery || [mainImage],
@@ -276,10 +280,12 @@ type ProductQuery = {
   includeDescendants?: boolean;
   search?: string;
   specialOffer?: boolean;
+  available?: boolean;
   length?: string;
   dimension?: string;
   minPrice?: number;
   maxPrice?: number;
+  attrs?: Record<string, string>;
   sort?: string;
   page?: number;
   limit?: number;
@@ -307,10 +313,16 @@ export async function fetchCatalogProducts(
     if (params?.includeDescendants) qs.set('includeDescendants', 'true');
     if (params?.search) qs.set('search', params.search);
     if (params?.specialOffer) qs.set('specialOffer', 'true');
+    if (params?.available) qs.set('available', 'true');
     if (params?.length) qs.set('length', params.length);
     if (params?.dimension) qs.set('dimension', params.dimension);
     if (params?.minPrice !== undefined) qs.set('minPrice', String(params.minPrice));
     if (params?.maxPrice !== undefined) qs.set('maxPrice', String(params.maxPrice));
+    if (params?.attrs) {
+      for (const [k, v] of Object.entries(params.attrs)) {
+        if (k && v) qs.set(`attr_${k}`, v);
+      }
+    }
     if (params?.sort) qs.set('sort', params.sort);
     if (params?.page && params.page > 1) qs.set('page', String(params.page));
     qs.set('limit', String(params?.limit || 100));
@@ -400,4 +412,23 @@ export async function fetchLiveProductResult(slug: string): Promise<ProductResul
 export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
   const res = await fetchLiveProductResult(slug);
   return res.status === 'found' ? res.product : undefined;
+}
+
+export async function fetchProductContext(slug: string): Promise<{
+  reviews: NonNullable<ApiProductRaw['reviews']>;
+  related: StoreProduct[];
+} | null> {
+  try {
+    const res = await readStorefront<{
+      reviews?: NonNullable<ApiProductRaw['reviews']>;
+      related?: ApiProductRaw[];
+    }>('product-context', `/products/${encodeURIComponent(slug)}/context`, { revalidate: 60, budgetMs: 3500 });
+    if (!res.ok) return null;
+    return {
+      reviews: Array.isArray(res.data.reviews) ? res.data.reviews : [],
+      related: Array.isArray(res.data.related) ? res.data.related.map(mapApiProduct) : [],
+    };
+  } catch {
+    return null;
+  }
 }

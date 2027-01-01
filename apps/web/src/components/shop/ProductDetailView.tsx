@@ -1,6 +1,6 @@
 'use client';
 
-import { fetchLiveProducts } from '@/lib/api';
+import { fetchLiveProducts, fetchProductContext } from '@/lib/api';
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import Link from 'next/link';
@@ -360,41 +360,68 @@ export function ProductDetailView({ product }: { product: StoreProduct }) {
       history = JSON.parse(localStorage.getItem('recentProducts') || '[]').filter((slug:string) => slug !== product.slug).slice(0,8);
       localStorage.setItem('recentProducts',JSON.stringify([product.slug,...history]));
     } catch { history = []; }
-    fetchLiveProducts({limit: 60}, []).then(items => {
+    fetchProductContext(product.slug).then(async (ctx) => {
       if (!active) return;
-      setRecent(history.flatMap(slug => items.filter(item => item.slug === slug)).slice(0,4));
-      setRelated(
-        items
-          .filter((item) => item.slug !== product.slug && item.totalStock > 0)
-          .sort((first, second) => {
-            const firstSameCat = Number(
-              Boolean(product.categorySlug) && first.categorySlug === product.categorySlug,
+      let relatedPool = ctx?.related || [];
+      if (relatedPool.length === 0) {
+        relatedPool = await fetchLiveProducts({ category: product.categorySlug, limit: 8 }, []);
+      }
+      if (!active) return;
+      if (history.length > 0) {
+        fetch(`${API_BASE}/products/lookup/wishlist?slugs=${encodeURIComponent(history.join(','))}`)
+          .then((r) => (r.ok ? r.json() : []))
+          .then((rows: Array<{ slug?: string }>) => {
+            if (!active || !Array.isArray(rows)) return;
+            const slugSet = new Set(rows.map((x) => x.slug).filter(Boolean));
+            setRecent(
+              history
+                .map((s) => relatedPool.find((i) => i.slug === s) || itemsFallback(rows, s))
+                .filter((x): x is StoreProduct => Boolean(x && slugSet.has(x.slug)))
+                .slice(0, 4),
             );
-            const secondSameCat = Number(
-              Boolean(product.categorySlug) && second.categorySlug === product.categorySlug,
-            );
-            if (secondSameCat !== firstSameCat) return secondSameCat - firstSameCat;
-            const firstTagOverlap = (first.categorySlugs || []).filter((c) =>
-              (product.categorySlugs || []).includes(c),
-            ).length;
-            const secondTagOverlap = (second.categorySlugs || []).filter((c) =>
-              (product.categorySlugs || []).includes(c),
-            ).length;
-            return secondTagOverlap - firstTagOverlap;
           })
+          .catch(() => {});
+      }
+      setRelated(
+        relatedPool
+          .filter((item) => item.slug !== product.slug && item.totalStock > 0)
           .slice(0, 4),
       );
       const configuredSetSlugs = productSets[product.slug] || productSets[product.id] || [];
       if (configuredSetSlugs.length > 0) {
+        const missingSlugs = configuredSetSlugs.filter((s) => !relatedPool.some((i) => i.slug === s));
+        let fullPool = [...relatedPool];
+        if (missingSlugs.length > 0) {
+          const extra = await fetchLiveProducts({ limit: 30 }, []).catch(() => []);
+          fullPool = [...fullPool, ...extra];
+        }
+        if (!active) return;
         setComplementary(
           configuredSetSlugs
-            .map((slug) => items.find((item) => item.slug === slug))
+            .map((slug) => fullPool.find((item) => item.slug === slug))
             .filter((item): item is StoreProduct => Boolean(item && item.slug !== product.slug)),
         );
       } else {
         setComplementary([]);
       }
     });
+    function itemsFallback(rows: Array<Record<string, unknown>>, slug: string): StoreProduct | undefined {
+      const hit = rows.find((r) => r.slug === slug);
+      if (!hit) return undefined;
+      return {
+        ...product,
+        id: String(hit.id || slug),
+        slug,
+        title: String(hit.title || slug),
+        basePrice: Number(hit.basePrice) || 0,
+        compareAtPrice: hit.compareAtPrice != null ? Number(hit.compareAtPrice) : null,
+        discountPercent: hit.discountPercent != null ? Number(hit.discountPercent) : null,
+        totalStock: Number(hit.totalStock) || 0,
+        imageUrl: Array.isArray(hit.images) && hit.images[0]?.url ? String(hit.images[0].url) : '/images/products/laya-2.webp',
+        gallery: [],
+        variants: [],
+      };
+    }
     return () => { active = false; };
   },[product.slug,product.id,product.categorySlug,productSets]);
 

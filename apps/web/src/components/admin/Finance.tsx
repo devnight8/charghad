@@ -26,6 +26,36 @@ type Order = PrintableOrder & {
 };
 type Customer = { phone: string; firstName?: string | null; lastName?: string | null; role: string };
 type Cost = { orderId: string; amount: number };
+type FinanceReportSummary = {
+  totalOrders: number;
+  grossRevenue: number;
+  gatewayRevenue: number;
+  walletRevenue: number;
+  refundedTotal: number;
+  netRevenue: number;
+  shippingTotal: number;
+  discountTotal: number;
+  avgOrderValue: number;
+};
+type FinanceReportRow = {
+  orderId: string;
+  orderNumber: string;
+  status: string;
+  customerPhone?: string | null;
+  customerName?: string | null;
+  subtotal: number;
+  discountAmount: number;
+  shippingCost: number;
+  grossAmount: number;
+  walletUsed: number;
+  gatewayAmount: number;
+  refundedAmount: number;
+  netCollected: number;
+  invoiceStatus?: string;
+  externalId?: string | null;
+  tehranDate?: string | null;
+  createdAt?: string | null;
+};
 
 const money = (value: number) => (Number.isFinite(value) ? value : 0).toLocaleString('fa-IR');
 const formatDateSafe = (value?: string | null) => {
@@ -77,13 +107,18 @@ export function Finance({
   customers,
   token,
   admin,
+  onRefresh,
 }: {
   orders: Order[];
   customers: Customer[];
   token: string;
   admin: boolean;
+  onRefresh?: () => void;
 }) {
   const [costs, setCosts] = useState<Record<string, number>>({});
+  const [reportSummary, setReportSummary] = useState<FinanceReportSummary | null>(null);
+  const [reportRows, setReportRows] = useState<FinanceReportRow[]>([]);
+  const [reportNonce, setReportNonce] = useState(0);
   const [filter, setFilter] = useState('');
   const [activePanel, setActivePanel] = useState<'transactions' | 'card' | 'profit'>('transactions');
   const [inquiringId, setInquiringId] = useState<string | null>(null);
@@ -101,7 +136,16 @@ export function Finance({
         toast.error(data?.message || 'استعلام تراکنش انجام نشد.');
         return;
       }
-      toast.success(data?.message || 'استعلام تراکنش انجام شد.');
+      const nextStatus = String(data?.status || '').toUpperCase();
+      if (nextStatus === 'FAILED') {
+        toast.error(data?.message || 'تراکنش توسط درگاه ناموفق اعلام شد.');
+      } else if (nextStatus === 'PENDING' || nextStatus === 'PENDING_VERIFY') {
+        toast.warning(data?.message || 'تراکنش هنوز در حال بررسی است.');
+      } else {
+        toast.success(data?.message || 'استعلام تراکنش انجام شد.');
+      }
+      setReportNonce((n) => n + 1);
+      onRefresh?.();
     } catch {
       toast.error('خطای ارتباط در استعلام تراکنش.');
     } finally {
@@ -130,8 +174,26 @@ export function Finance({
       .catch(() => {
         if (!controller.signal.aborted) toast.error('هزینه‌ها دریافت نشد', { id: 'admin-costs' });
       });
+
+    fetch(api + '/admin/finance/report?count=500', {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data?.summary && typeof data.summary === 'object') {
+          setReportSummary(data.summary as FinanceReportSummary);
+        }
+        if (Array.isArray(data?.items)) {
+          setReportRows(data.items as FinanceReportRow[]);
+        }
+      })
+      .catch(() => {
+        // Keep slice fallback silently if report fetch is aborted or unavailable
+      });
+
     return () => controller.abort();
-  }, [admin, token]);
+  }, [admin, token, reportNonce]);
 
   const allTransactions = orders.flatMap((order) => {
     const titles = [
@@ -147,10 +209,16 @@ export function Finance({
 
   const sales = orders.filter(
     (order) =>
-      ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) &&
+      (['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ||
+        (order.status === 'REFUNDED' &&
+          (Number(order.walletUsed) > 0 ||
+            Number(order.refundedAmount) > 0 ||
+            order.payments?.some((p) => p.status === 'VERIFIED' && p.gateway !== 'sandbox')))) &&
       !order.payments?.some((payment) => payment.gateway === 'sandbox' && payment.status === 'VERIFIED'),
   );
-  const totalSalesAmount = sales.reduce((sum, order) => sum + orderRevenue(order), 0);
+  const totalSalesAmount = reportSummary
+    ? Number(reportSummary.netRevenue ?? 0)
+    : sales.reduce((sum, order) => sum + orderRevenue(order), 0);
   const complete = sales.filter((order) => costs[order.id] !== undefined);
   const completeRevenue = complete.reduce((sum, order) => sum + orderRevenue(order), 0);
   const profit = complete.reduce((sum, order) => sum + orderRevenue(order) - costs[order.id], 0);
@@ -169,7 +237,9 @@ export function Finance({
           <div>
             <h2 className="text-base font-black text-[#1C1917]">مرکز مالی و حسابداری</h2>
             <p className="text-[11px] text-stone-500">
-              گزارش زنده از {money(orders.length)} سفارش اخیر · سود خالص، کارت‌به‌کارت و تراکنش‌ها
+              {reportSummary
+                ? `گزارش کامل از ${money(reportSummary.totalOrders)} سفارش پرداخت‌شده · ناخالص ${money(reportSummary.grossRevenue)} تومان`
+                : `گزارش از ${money(orders.length)} سفارش اخیر · سود خالص، کارت‌به‌کارت و تراکنش‌ها`}
             </p>
           </div>
         </div>
@@ -178,16 +248,51 @@ export function Finance({
           <button
             type="button"
             onClick={() =>
-              download('orders', [
-                ['سفارش', 'تلفن', 'مبلغ', 'وضعیت', 'تاریخ'],
-                ...orders.map((order) => [
-                  order.orderNumber,
-                  order.user?.phone || '',
-                  order.totalAmount,
-                  order.status,
-                  order.createdAt,
-                ]),
-              ])
+              reportRows.length > 0
+                ? download('orders', [
+                    [
+                      'سفارش',
+                      'نام مشتری',
+                      'تلفن',
+                      'جمع اقلام',
+                      'تخفیف',
+                      'ارسال',
+                      'ناخالص',
+                      'کیف پول',
+                      'درگاه',
+                      'مستردشده',
+                      'دریافتی خالص',
+                      'وضعیت',
+                      'وضعیت فاکتور',
+                      'تاریخ تهران',
+                    ],
+                    ...reportRows.map((row) => [
+                      row.orderNumber,
+                      row.customerName || '',
+                      row.customerPhone || '',
+                      row.subtotal,
+                      row.discountAmount,
+                      row.shippingCost,
+                      row.grossAmount,
+                      row.walletUsed,
+                      row.gatewayAmount,
+                      row.refundedAmount,
+                      row.netCollected,
+                      row.status,
+                      row.invoiceStatus || '',
+                      row.tehranDate || row.createdAt || '',
+                    ]),
+                  ])
+                : download('orders', [
+                    ['سفارش', 'تلفن', 'مبلغ', 'وضعیت', 'تاریخ'],
+                    ...orders.map((order) => [
+                      order.orderNumber,
+                      order.user?.phone || '',
+                      order.totalAmount,
+                      order.status,
+                      order.createdAt,
+                    ]),
+                  ])
             }
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-brand hover:bg-pink-50 hover:text-brand"
           >
@@ -218,7 +323,7 @@ export function Finance({
       <div className="grid grid-cols-1 gap-3 border-b border-stone-100 bg-stone-50/50 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 sm:px-6">
         <div className="min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-[11px] font-bold text-stone-500">فروش واقعی تأییدشده</span>
+            <span className="text-[11px] font-bold text-stone-500">فروش واقعی تأییدشده (خالص)</span>
             <span className="shrink-0 rounded-lg bg-pink-50 p-1.5 text-brand">
               <TrendingUp className="h-4 w-4" />
             </span>
@@ -226,7 +331,11 @@ export function Finance({
           <div className="mt-2 text-lg font-black text-[#1C1917] tabular-nums">
             {money(totalSalesAmount)} <span className="text-xs font-semibold text-stone-400">تومان</span>
           </div>
-          <div className="mt-1 text-[11px] text-stone-500">از {money(sales.length)} سفارش پرداخت‌شده</div>
+          <div className="mt-1 text-[11px] text-stone-500">
+            {reportSummary
+              ? `از ${money(reportSummary.totalOrders)} سفارش · کیف‌پول ${money(reportSummary.walletRevenue)} · برگشت ${money(reportSummary.refundedTotal)}`
+              : `از ${money(sales.length)} سفارش پرداخت‌شده`}
+          </div>
         </div>
 
         <div className="min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4">

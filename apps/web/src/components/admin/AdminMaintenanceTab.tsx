@@ -197,7 +197,7 @@ export function AdminMaintenanceTab({
   );
 
   const previewUrl = previewKey
-    ? `https://charghadhejab.com/?preview=${encodeURIComponent(previewKey)}`
+    ? `${assetBase.replace(/\/+$/, '')}/?preview=${encodeURIComponent(previewKey)}`
     : '';
 
   const handleSave = async () => {

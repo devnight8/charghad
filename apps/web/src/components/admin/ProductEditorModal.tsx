@@ -49,6 +49,7 @@ export interface AdminProductEditorData {
   isSpecialOffer: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
+  updatedAt?: string | null;
   images?: Array<{ url: string; isPrimary?: boolean; alt?: string | null }>;
   categories?: Array<{ category: { id: string } }>;
   tags?: Array<{ id: string; name?: string; slug?: string }>;
@@ -632,6 +633,7 @@ export function ProductEditorModal({
           ? 'VARIABLE'
           : 'SIMPLE',
       status: draft.status,
+      ...(product?.updatedAt ? { ifUpdatedAt: product.updatedAt } : {}),
       isFeatured: draft.isFeatured,
       isSpecialOffer: draft.isSpecialOffer,
       seoTitle: draft.seoTitle.trim() || null,
@@ -709,6 +711,13 @@ export function ProductEditorModal({
       );
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        if (response.status === 409 && data?.code === 'VERSION_CONFLICT') {
+          toast.error(
+            data.message || 'این محصول هم‌زمان در جای دیگری ویرایش شده است. اطلاعات جدید در حال بارگذاری است.',
+          );
+          onSaved();
+          return;
+        }
         toast.error(data.message || `ذخیره محصول انجام نشد (کد ${response.status}).`);
         return;
       }

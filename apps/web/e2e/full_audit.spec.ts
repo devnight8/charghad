@@ -1,0 +1,400 @@
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+
+const WEB_URL = (process.env.E2E_BASE_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+const API_URL = (process.env.E2E_API_URL || 'http://127.0.0.1:4000/api/v1').replace(/\/+$/, '');
+const ADMIN_PHONE = '09169925621';
+
+async function otpLoginApi(request: APIRequestContext, phone: string) {
+  const sendRes = await request.post(`${API_URL}/auth/otp/send`, {
+    data: { phone },
+  });
+  expect(sendRes.ok()).toBeTruthy();
+  const sendData = await sendRes.json();
+  expect(sendData.devCode).toMatch(/^\d{6}$/);
+
+  const verifyRes = await request.post(`${API_URL}/auth/otp/verify`, {
+    data: { phone, code: String(sendData.devCode) },
+  });
+  expect(verifyRes.ok()).toBeTruthy();
+  return (await verifyRes.json()) as {
+    token: string;
+    user: { id: string; phone: string; role: string };
+  };
+}
+
+async function otpLoginUi(page: Page, pathToOpen: string, phone: string) {
+  await page.goto(`${WEB_URL}${pathToOpen}`, { waitUntil: 'networkidle' });
+  const phoneInput = page.locator('#login-phone');
+  await expect(phoneInput).toBeVisible();
+  await phoneInput.fill(phone);
+
+  const otpPromise = page.waitForResponse(
+    (resp) => resp.url().includes('/auth/otp/send') && resp.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: /دریافت کد/ }).click();
+  const otpResp = await otpPromise;
+  expect(otpResp.ok()).toBeTruthy();
+  const otpPayload = await otpResp.json();
+  const code = String(otpPayload.devCode || '');
+  expect(code).toMatch(/^\d{6}$/);
+
+  const codeInput = page.getByLabel('کد تأیید ۶ رقمی');
+  await expect(codeInput).toBeVisible();
+  await codeInput.fill(code);
+  await page.getByRole('button', { name: 'تأیید و ورود به حساب' }).click();
+}
+
+test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () => {
+  test('T14 & T21: Desktop + Mobile SSR category descendants & true HTTP 404 without horizontal overflow', async ({
+    browser,
+    request,
+  }) => {
+    const missingProductResp = await request.get(`${WEB_URL}/product/missing-product-e2e-404`);
+    expect(missingProductResp.status()).toBe(404);
+
+    const missingCatResp = await request.get(`${WEB_URL}/missing-category-e2e-404`);
+    expect(missingCatResp.status()).toBe(404);
+
+    // Desktop viewport (1280x800): parent category /chador shows child category product
+    const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const desktopPage = await desktopCtx.newPage();
+    const pageErrors: string[] = [];
+    desktopPage.on('pageerror', (err) => pageErrors.push(err.message));
+
+    const catResp = await desktopPage.goto(`${WEB_URL}/chador`, { waitUntil: 'networkidle' });
+    expect(catResp?.status()).toBe(200);
+    await expect(desktopPage.getByText('چادر عربی اصیل کن‌کن ژاپنی').first()).toBeVisible();
+
+    const overflowDesktop = await desktopPage.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflowDesktop).toBeLessThanOrEqual(2);
+    expect(pageErrors).toEqual([]);
+    await desktopCtx.close();
+
+    // Mobile viewport (390x844): category & product page fit without horizontal overflow
+    const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobilePage = await mobileCtx.newPage();
+    const mobileErrors: string[] = [];
+    mobilePage.on('pageerror', (err) => mobileErrors.push(err.message));
+
+    await mobilePage.goto(`${WEB_URL}/product/chador-arabi-kenken-japanese`, {
+      waitUntil: 'networkidle',
+    });
+    await expect(mobilePage.getByRole('heading', { name: /چادر عربی اصیل کن‌کن ژاپنی/ })).toBeVisible();
+    const overflowMobile = await mobilePage.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflowMobile).toBeLessThanOrEqual(2);
+    expect(mobileErrors).toEqual([]);
+    await mobileCtx.close();
+  });
+
+  test('T05/T06/T08/T12: Guest cart + wishlist merge -> coupon CHARGHAD10 -> sandbox checkout -> result & tracking', async ({
+    browser,
+    request,
+  }) => {
+    const customerPhone = '09123450001';
+
+    // Lookup seeded products so IDs are dynamic
+    const productsRes = await request.get(`${API_URL}/products?limit=20`);
+    expect(productsRes.ok()).toBeTruthy();
+    const productsPayload = await productsRes.json();
+    const catalog = Array.isArray(productsPayload) ? productsPayload : productsPayload.items || [];
+    const scarf = catalog.find((p: { slug: string }) => p.slug === 'scarf-cotton-summer');
+    const abaya = catalog.find((p: { slug: string }) => p.slug === 'abaya-majlesi-neda');
+    expect(scarf).toBeTruthy();
+    expect(abaya).toBeTruthy();
+
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    // 1. Add item to cart while unauthenticated + seed guest wishlist item for merge check
+    await page.goto(`${WEB_URL}/product/scarf-cotton-summer`, { waitUntil: 'networkidle' });
+    await page.evaluate((abayaProduct) => {
+      localStorage.setItem(
+        'charghad_wishlist_v1:guest',
+        JSON.stringify([
+          {
+            id: abayaProduct.id,
+            title: abayaProduct.title,
+            slug: abayaProduct.slug,
+            imageUrl: abayaProduct.imageUrl || '/images/products/abaya-1.jpg',
+            basePrice: abayaProduct.basePrice || 2950000,
+          },
+        ]),
+      );
+    }, abaya);
+
+    await page.getByRole('button', { name: 'افزودن به سبد خرید' }).first().click();
+
+    // 2. Authenticate via OTP UI on /my-account -> triggers CartContext sync & wishlist merge
+    await otpLoginUi(page, '/my-account', customerPhone);
+    await expect(page.getByText('خروج از حساب').first()).toBeVisible();
+
+    const storedAuth = await page.evaluate(() => localStorage.getItem('charghad_user_v1'));
+    expect(storedAuth).toBeTruthy();
+    const parsedAuth = JSON.parse(storedAuth || '{}') as { token?: string };
+    expect(parsedAuth.token).toBeTruthy();
+
+    // Verify server wishlist received guest item via POST /wishlist/merge
+    await expect
+      .poll(async () => {
+        const wRes = await request.get(`${API_URL}/wishlist`, {
+          headers: { Authorization: `Bearer ${parsedAuth.token}` },
+        });
+        if (!wRes.ok()) return false;
+        const wItems = (await wRes.json()) as Array<{ slug?: string; id?: string }>;
+        return Array.isArray(wItems) && wItems.some((item) => item.slug === 'abaya-majlesi-neda');
+      })
+      .toBeTruthy();
+
+    // Verify merged cart survives reload
+    await page.goto(`${WEB_URL}/cart`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('روسری نخی تابستانی قواره ۱۴۰').first()).toBeVisible();
+
+    // 3. Create customer shipping address on API & run real sandbox checkout with coupon CHARGHAD10
+    const addrRes = await request.post(`${API_URL}/addresses`, {
+      headers: { Authorization: `Bearer ${parsedAuth.token}` },
+      data: {
+        title: 'منزل',
+        recipientName: 'فاطمه احمدی',
+        recipientPhone: customerPhone,
+        province: 'تهران',
+        city: 'تهران',
+        postalCode: '1234567890',
+        fullAddress: 'تهران، خیابان انقلاب، پلاک ۱۲',
+        isDefault: true,
+      },
+    });
+    expect(addrRes.ok()).toBeTruthy();
+
+    await page.goto(`${WEB_URL}/checkout`, { waitUntil: 'networkidle' });
+    await page.getByLabel('کد تخفیف').fill('CHARGHAD10');
+    await page.getByRole('button', { name: 'اعمال' }).click();
+    await expect(page.getByText('۶۸٬۰۰۰').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'ورود به درگاه تستی' }).click();
+    await expect(page.getByRole('heading', { name: 'درگاه پرداخت تستی' })).toBeVisible();
+    await page.getByRole('button', { name: 'پرداخت موفق' }).click();
+
+    await page.waitForURL(/\/checkout\/result\?.*order=/);
+    await expect(page.getByText(/پرداخت با موفقیت انجام شد/).first()).toBeVisible();
+
+    const resultUrl = new URL(page.url());
+    const orderNumber = resultUrl.searchParams.get('order') || '';
+    expect(orderNumber).toBeTruthy();
+
+    // 4. Verify tracking page reflects confirmed order state & cart cleared purchased item
+    await page.goto(`${WEB_URL}/track-order?order=${encodeURIComponent(orderNumber)}`, {
+      waitUntil: 'networkidle',
+    });
+    await page.getByPlaceholder('09123456789').fill(customerPhone);
+    await page.getByRole('button', { name: 'استعلام وضعیت سفارش' }).click();
+    await expect(page.getByText('تأیید پرداخت').first()).toBeVisible();
+
+    const cartAfterRes = await request.get(`${API_URL}/cart`, {
+      headers: { Authorization: `Bearer ${parsedAuth.token}` },
+    });
+    const cartAfter = (await cartAfterRes.json()) as Array<{ productId?: string }>;
+    expect(cartAfter.length).toBe(0);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('T02/T09/T15: Admin login on Desktop & Mobile, RBAC STAFF isolation & 409 VERSION_CONFLICT', async ({
+    browser,
+    request,
+  }) => {
+    const adminSession = await otpLoginApi(request, ADMIN_PHONE);
+    const staffPhone = '09123450002';
+    const staffInitial = await otpLoginApi(request, staffPhone);
+
+    const promoteRes = await request.patch(`${API_URL}/admin/users/${staffInitial.user.id}/role`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: { role: 'STAFF' },
+    });
+    expect(promoteRes.ok()).toBeTruthy();
+
+    // STAFF gets 403 on ADMIN-only catalog & finance endpoints
+    const staffProductsRes = await request.get(`${API_URL}/admin/products`, {
+      headers: { Authorization: `Bearer ${staffInitial.token}` },
+    });
+    expect(staffProductsRes.status()).toBe(403);
+
+    const staffFinanceRes = await request.get(`${API_URL}/admin/finance/report`, {
+      headers: { Authorization: `Bearer ${staffInitial.token}` },
+    });
+    expect(staffFinanceRes.status()).toBe(403);
+
+    // STAFF succeeds on STAFF-allowed orders endpoint
+    const staffOrdersRes = await request.get(`${API_URL}/admin/orders?page=1&count=10`, {
+      headers: { Authorization: `Bearer ${staffInitial.token}` },
+    });
+    expect(staffOrdersRes.ok()).toBeTruthy();
+
+    // Optimistic Concurrency Check (T02): two edits using identical ifUpdatedAt -> second returns 409
+    const adminProdRes = await request.get(`${API_URL}/admin/products?search=scarf-cotton-summer`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+    });
+    const prodList = (await adminProdRes.json()) as Array<{
+      id: string;
+      title: string;
+      slug: string;
+      basePrice: number;
+      totalStock: number;
+      productType: string;
+      status: string;
+      updatedAt: string;
+    }>;
+    const targetProd = prodList[0];
+    expect(targetProd?.updatedAt).toBeTruthy();
+
+    const firstPatch = await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: {
+        title: targetProd.title,
+        slug: targetProd.slug,
+        basePrice: targetProd.basePrice + 1000,
+        totalStock: targetProd.totalStock,
+        productType: targetProd.productType,
+        status: targetProd.status,
+        ifUpdatedAt: targetProd.updatedAt,
+      },
+    });
+    expect(firstPatch.ok()).toBeTruthy();
+    const firstUpdated = (await firstPatch.json()) as { updatedAt: string };
+
+    // Re-submit using the now-stale original timestamp (real concurrent tab conflict)
+    const stalePatch = await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: {
+        title: `${targetProd.title} (stale)`,
+        slug: targetProd.slug,
+        basePrice: targetProd.basePrice,
+        totalStock: targetProd.totalStock,
+        productType: targetProd.productType,
+        status: targetProd.status,
+        ifUpdatedAt: targetProd.updatedAt,
+      },
+    });
+    expect(stalePatch.status()).toBe(409);
+    const conflictBody = await stalePatch.json();
+    expect(conflictBody.code).toBe('VERSION_CONFLICT');
+
+    // Restore original price using fresh timestamp
+    await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: {
+        title: targetProd.title,
+        slug: targetProd.slug,
+        basePrice: targetProd.basePrice,
+        totalStock: targetProd.totalStock,
+        productType: targetProd.productType,
+        status: targetProd.status,
+        ifUpdatedAt: firstUpdated.updatedAt,
+      },
+    });
+
+    // Admin UI renders Finance widget, Products & Orders cleanly on Desktop and Mobile
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      const ctx = await browser.newContext({ viewport });
+      const page = await ctx.newPage();
+      const errors: string[] = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+
+      await page.goto(`${WEB_URL}/admin`, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(
+        ({ token, user }) => {
+          localStorage.setItem('charghad_user_v1', JSON.stringify({ user, token }));
+        },
+        { token: adminSession.token, user: adminSession.user },
+      );
+      await page.goto(`${WEB_URL}/admin`, { waitUntil: 'networkidle' });
+      await expect(page.getByText('مرکز مالی و حسابداری').first()).toBeVisible();
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(4);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    }
+  });
+
+  test('T18: Maintenance mode returns 503 for guests and grants access via ?preview= server check + signed HttpOnly cookie', async ({
+    browser,
+    request,
+  }) => {
+    const adminSession = await otpLoginApi(request, ADMIN_PHONE);
+    const previewSecret = 'e2e-preview-secret-77';
+
+    // Enable maintenance mode & set preview secret
+    const resUx = await request.patch(`${API_URL}/admin/settings`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: {
+        key: 'storefrontUx',
+        value: {
+          maintenance: {
+            enabled: true,
+            mode: 'maintenance',
+            theme: 'dark',
+            title: 'به‌روزرسانی موقت چارقد',
+            message: 'تست نگهداری E2E',
+          },
+        },
+      },
+    });
+    expect(resUx.ok()).toBeTruthy();
+
+    const resPriv = await request.patch(`${API_URL}/admin/settings`, {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+      data: { key: 'maintenancePrivate', value: { previewKey: previewSecret } },
+    });
+    expect(resPriv.ok()).toBeTruthy();
+
+    try {
+      // Wait for proxy.ts MAINT_TTL cache (15s) to refresh to enabled
+      await expect
+        .poll(
+          async () => {
+            const guestRes = await request.get(`${WEB_URL}/shop`);
+            return guestRes.status();
+          },
+          { timeout: 25_000, intervals: [1000] },
+        )
+        .toBe(503);
+
+      // Verify ?preview= redirects (stripping query) and sets signed HttpOnly cookie
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await ctx.newPage();
+
+      await page.goto(`${WEB_URL}/shop?preview=${encodeURIComponent(previewSecret)}`, {
+        waitUntil: 'networkidle',
+      });
+      expect(page.url()).not.toContain('preview=');
+      await expect(page.getByText('روسری نخی تابستانی قواره ۱۴۰').first()).toBeVisible();
+
+      const cookies = await ctx.cookies();
+      const previewCookie = cookies.find((c) => c.name === 'charghad_maint_preview');
+      expect(previewCookie).toBeTruthy();
+      expect(previewCookie?.httpOnly).toBe(true);
+      expect(previewCookie?.value).not.toContain(previewSecret);
+
+      // Reload without query still works via signed cookie
+      const reloadRes = await page.reload({ waitUntil: 'networkidle' });
+      expect(reloadRes?.status()).toBe(200);
+      await ctx.close();
+    } finally {
+      await request.patch(`${API_URL}/admin/settings`, {
+        headers: { Authorization: `Bearer ${adminSession.token}` },
+        data: { key: 'storefrontUx', value: { maintenance: { enabled: false } } },
+      });
+    }
+  });
+});

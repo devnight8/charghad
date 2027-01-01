@@ -457,20 +457,23 @@ export function AdminParsikTab({
                 const invoiceNo = isSent ? rawStatus.slice(5) : '';
                 const isPending = rawStatus === 'PENDING' || rawStatus === 'SENDING';
                 const isReview = rawStatus === 'REVIEW_REQUIRED';
+                const isFailed = rawStatus === 'FAILED';
                 const displayAmount =
                   o.totalAmount > 0 ? o.totalAmount : Math.max(0, (o.subtotal ?? 0) + (o.shippingCost ?? 0));
                 const statusLabel = isSent
                   ? `ثبت‌شده · فاکتور ${invoiceNo}`
                   : isReview
                     ? 'نیازمند بررسی فاکتور'
-                    : rawStatus === 'SENDING'
-                      ? 'در حال ارسال…'
-                      : rawStatus === 'PENDING'
-                        ? 'در انتظار ارسال'
-                        : 'خارج از صف ارسال';
+                    : isFailed
+                      ? 'ارسال ناموفق'
+                      : rawStatus === 'SENDING'
+                        ? 'در حال ارسال…'
+                        : rawStatus === 'PENDING'
+                          ? 'در انتظار ارسال'
+                          : 'خارج از صف ارسال';
                 const statusCls = isSent
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : isReview
+                  : isReview || isFailed
                     ? 'border-rose-200 bg-rose-50 text-rose-700'
                     : isPending
                       ? 'border-amber-200 bg-amber-50 text-amber-800'

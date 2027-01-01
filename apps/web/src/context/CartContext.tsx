@@ -26,6 +26,12 @@ export interface AppliedCartCoupon {
   discountAmount: number;
 }
 
+export interface OrderedItemSnapshot {
+  productId: string;
+  variantId?: string;
+  quantity: number;
+}
+
 interface CartContextValue {
   items: CartDrawerItem[];
   isDrawerOpen: boolean;
@@ -39,6 +45,7 @@ interface CartContextValue {
   addItem: (item: Omit<CartDrawerItem, 'key'>) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
+  removeOrderedItems: (snapshot: OrderedItemSnapshot[]) => void;
   clearCart: () => void;
 }
 
@@ -121,8 +128,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const idx = prev.findIndex((i) => i.key === key);
       if (idx >= 0) {
         const next = [...prev];
-        const mergedQty = Math.min(next[idx].maxStock, next[idx].quantity + Math.max(1, incoming.quantity));
-        next[idx] = { ...next[idx], quantity: mergedQty };
+        const freshMaxStock = Math.max(1, incoming.maxStock);
+        const mergedQty = Math.min(freshMaxStock, next[idx].quantity + Math.max(1, incoming.quantity));
+        next[idx] = {
+          ...next[idx],
+          title: incoming.title,
+          imageUrl: incoming.imageUrl ?? next[idx].imageUrl,
+          variantLabel: incoming.variantLabel ?? next[idx].variantLabel,
+          unitPrice: incoming.unitPrice,
+          maxStock: freshMaxStock,
+          quantity: mergedQty,
+        };
         return next;
       }
       return [...prev, { ...incoming, quantity: Math.min(incoming.maxStock, Math.max(1, incoming.quantity)), key }];
@@ -154,10 +170,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     toast.info('کالا از سبد خرید حذف شد');
   };
 
-  const clearCart = () => {
+  // Deduct only the purchased snapshot quantities so newly added items survive payment redirect.
+  const removeOrderedItems = useCallback((snapshot: OrderedItemSnapshot[]) => {
+    if (!Array.isArray(snapshot) || snapshot.length === 0) return;
+    const toRemove = new Map<string, number>();
+    for (const row of snapshot) {
+      const k = `${row.productId}::${row.variantId ?? 'default'}`;
+      toRemove.set(k, (toRemove.get(k) ?? 0) + Math.max(0, Number(row.quantity) || 0));
+    }
+    setItems((prev) =>
+      prev
+        .map((item) => {
+          const orderedQty = toRemove.get(item.key) ?? 0;
+          if (orderedQty <= 0) return item;
+          const remainingQty = item.quantity - orderedQty;
+          return remainingQty > 0 ? { ...item, quantity: remainingQty } : null;
+        })
+        .filter((item): item is CartDrawerItem => item !== null),
+    );
+    setAppliedCoupon(null);
+  }, []);
+
+  const clearCart = useCallback(() => {
     setItems([]);
     setAppliedCoupon(null);
-  };
+  }, []);
 
   const totalQuantity = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
@@ -190,6 +227,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         addItem,
         updateQuantity,
         removeItem,
+        removeOrderedItems,
         clearCart,
       }}
     >

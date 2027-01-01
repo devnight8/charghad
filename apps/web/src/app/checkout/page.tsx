@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -234,7 +234,10 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   const [selectedAddressId, setSelectedAddressId] = useState<string>(
     () => addresses.find((a) => a.isDefault)?.id || addresses[0]?.id || '',
   );
-  const [selectedShipping, setShippingMethod] = useState<ShippingId>('post_pishtaz');
+  const [selectedShipping, setShippingMethod] = useState<ShippingId | ''>('');
+  const submittingRef = useRef(false);
+  const [pendingOrder, setPendingOrder] = useState<{ id: string; orderNumber: string; totalAmount: number; walletUsed: number } | null>(null);
+  const idempRef = useRef<{ sig: string; key: string } | null>(null);
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote: CheckoutQuote } | { key: string; error: string }>();
   const [gateway, setGateway] = useState<'sepehr' | 'card' | 'sandbox' | ''>('');
@@ -275,8 +278,24 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
           return '';
         });
       })
-      .catch(() => setShowSandbox(false))
+      .catch(() => {
+        setShowSandbox(false);
+        toast.error('خطا در دریافت وضعیت درگاه‌های پرداخت.');
+      })
       .finally(() => setOptionsLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('payment') === 'failed') {
+      const r = p.get('reason');
+      toast.error(
+        r === 'cancelled'
+          ? 'پرداخت لغو شد. می‌توانید مجدداً تلاش کنید.'
+          : 'پرداخت انجام نشد یا تأیید نشد. لطفاً دوباره بررسی کنید.',
+      );
+    }
   }, []);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -422,7 +441,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         isShippingRuleAvailable(normalizedShipping[id], netBeforeShipping, customerLocation).available,
       )
     : [];
-  const shippingMethod = availableMethods.includes(selectedShipping)
+  const shippingMethod = selectedShipping && availableMethods.includes(selectedShipping)
     ? selectedShipping
     : normalizedShipping
       ? defaultShippingMethodId(normalizedShipping, availableMethods)
@@ -529,7 +548,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
   };
 
   const handlePlaceOrder = async () => {
-    if (!amounts || submitting || couponSubmitting) return;
+    if (!amounts || submitting || submittingRef.current || couponSubmitting) return;
     const chosenAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
     if (!chosenAddress) {
       toast.error('لطفاً ابتدا یک آدرس در حساب کاربری ثبت کنید');
@@ -543,50 +562,87 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       toast.error('در حال حاضر هیچ درگاه پرداخت فعالی انتخاب نشده است. لطفاً روش پرداخت را بررسی کنید.');
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
 
     try {
-      const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ...checkoutPayload,
-          addressSnapshot: chosenAddress,
+      let order = pendingOrder;
+      let payableAmount = order ? order.totalAmount : amounts.payableAmount;
+      let walletUsed = order ? order.walletUsed : walletDeduction;
+
+      // Reuse existing order if direct-checkout already succeeded and only payment request failed.
+      if (!order) {
+        const intentSig = JSON.stringify({
+          items: checkoutPayload.items,
+          couponCode: checkoutPayload.couponCode || null,
+          addressId: chosenAddress.id,
           shippingMethod,
           useWallet: applyWallet,
-          expectedAmounts: amounts,
-          customerNote: note || undefined,
-        }),
-      });
-      if (orderRes.status === 401) {
-        logout();
-        return;
-      }
+          payableAmount: amounts.payableAmount,
+        });
+        if (!idempRef.current || idempRef.current.sig !== intentSig) {
+          const randKey =
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+          idempRef.current = { sig: intentSig, key: randKey };
+        }
 
-      if (!orderRes.ok) {
-        const err = await orderRes.json().catch(() => ({}));
-        if (orderRes.status === 409) setQuoteAttempt(attempt => attempt + 1);
-        throw new Error(err.message || 'خطا در ثبت سفارش');
-      }
+        const orderRes = await fetch(`${API_BASE}/orders/direct-checkout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'Idempotency-Key': idempRef.current.key,
+          },
+          body: JSON.stringify({
+            ...checkoutPayload,
+            addressSnapshot: chosenAddress,
+            shippingMethod,
+            useWallet: applyWallet,
+            paymentGateway: gateway || 'sepehr',
+            expectedAmounts: amounts,
+            customerNote: note || undefined,
+          }),
+        });
+        if (orderRes.status === 401) {
+          logout();
+          return;
+        }
 
-      const { order, payableAmount, walletUsed } = await orderRes.json();
+        if (!orderRes.ok) {
+          const err = await orderRes.json().catch(() => ({}));
+          if (orderRes.status === 409) {
+            idempRef.current = null;
+            setQuoteAttempt((attempt) => attempt + 1);
+          }
+          throw new Error(err.message || 'خطا در ثبت سفارش');
+        }
+
+        const created = await orderRes.json();
+        order = {
+          id: created.order.id,
+          orderNumber: created.order.orderNumber,
+          totalAmount: created.payableAmount,
+          walletUsed: created.walletUsed,
+        };
+        payableAmount = created.payableAmount;
+        walletUsed = created.walletUsed;
+        setPendingOrder(order);
+      }
 
       // If 100% paid via Wallet Balance
       if (payableAmount === 0) {
         setCompletedRedirect(true);
+        setPendingOrder(null);
+        idempRef.current = null;
         clearCart();
         void refreshProfile();
         toast.success(`سفارش ${order.orderNumber} به‌صورت کامل با کیف پول پرداخت شد!`);
-        router.replace(
-          `/checkout/result?status=success&orderNumber=${encodeURIComponent(order.orderNumber)}&refId=WALLET&amount=${order.subtotal - order.discountAmount + order.shippingCost + walletUsed}`,
-        );
+        router.replace(`/checkout/result?order=${encodeURIComponent(order.orderNumber)}`);
         return;
       }
 
-      // Request payment session from Zarinpal / Zibal / Sandbox
       const payRes = await fetch(`${API_BASE}/payments/request`, {
         method: 'POST',
         headers: {
@@ -616,18 +672,26 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
         return;
       }
       if (payRes.ok && gateway === 'card' && payData.gateway === 'card') {
+        setPendingOrder(null);
+        idempRef.current = null;
         setTransfer(payData);
-        window.scrollTo(0,0);
+        window.scrollTo(0, 0);
         return;
       }
       if (payRes.ok && gateway === 'sandbox' && payData.gateway === 'sandbox' && payData.authority) {
+        try {
+          sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
+        } catch {
+          // ignore storage quota errors
+        }
         setSandbox(payData);
+        submittingRef.current = false;
         setSubmitting(false);
         window.scrollTo(0, 0);
         return;
       }
       if (!payRes.ok || !isSafePaymentRedirect(payData.paymentUrl)) {
-        throw new Error(payData.message || 'خطا در اتصال به درگاه پرداخت');
+        throw new Error(payData.message || 'خطا در اتصال به درگاه پرداخت. سفارش شما ثبت شده است؛ دوباره روی پرداخت کلیک کنید.');
       }
       try {
         sessionStorage.setItem('payment:' + order.orderNumber, JSON.stringify(items));
@@ -639,6 +703,7 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'خطا در ارتباط با سرور پرداخت';
       toast.error(msg);
+      submittingRef.current = false;
       setSubmitting(false);
       return;
     }
@@ -656,20 +721,18 @@ function CheckoutDetails({ token, addresses, setAddresses }: {
       if (response.status === 401) return logout();
       if (!response.ok) throw new Error();
       const result = await response.json();
-      const params = new URLSearchParams({
-        gateway: 'sandbox', status: result.ok ? 'success' : 'failed',
-        orderNumber: sandbox.orderNumber, amount: String(sandbox.amount),
-      });
+      const params = new URLSearchParams({ order: sandbox.orderNumber });
       if (result.ok) {
-        params.set('refId', result.refId);
         setCompletedRedirect(true);
-        clearCart();
+        setPendingOrder(null);
+        idempRef.current = null;
       } else {
-        params.set('reason', result.reason || 'پرداخت آزمایشی ناموفق بود.');
+        params.set('reason', 'verify_failed');
       }
       router.replace(`/checkout/result?${params}`);
     } catch {
       toast.error('نتیجه پرداخت دریافت نشد. دوباره تلاش کنید.');
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

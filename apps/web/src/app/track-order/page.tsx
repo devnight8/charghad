@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Copy, ExternalLink, Package, Search, Truck } from 'lucide-react';
+import { Copy, ExternalLink, Package, Search, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { useCart } from '@/context/CartContext';
 import { clientApiUrl } from '@/lib/client-api-url';
 import { formatToman } from '@/lib/catalog';
 
@@ -14,6 +13,8 @@ interface TrackedOrder {
   trackingCode: string | null;
   shippingMethod: string | null;
   totalAmount: number;
+  walletUsed?: number;
+  paidFullyByWallet?: boolean;
   itemCount: number;
   createdAt: string;
   updatedAt: string;
@@ -31,9 +32,6 @@ const toEnglishDigits = (v: string) =>
   v.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
 
 export default function TrackOrderPage() {
-  const { clearCart } = useCart();
-  const clearedRef = useRef(false);
-  const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,26 +41,9 @@ export default function TrackOrderPage() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const orderParam = params.get('order')?.trim() || '';
-    const paymentParam = params.get('payment')?.trim().toLowerCase() || '';
     if (orderParam) {
       setOrderNumber(orderParam);
     }
-    if (paymentParam === 'success' && !clearedRef.current && orderParam) {
-      // Only clear cart when checkout marker matches this order OR authenticated API confirms PAID
-      try {
-        const marker = sessionStorage.getItem('payment:' + orderParam);
-        if (marker) {
-          clearedRef.current = true;
-          sessionStorage.removeItem('payment:' + orderParam);
-          clearCart();
-          setPaymentSuccessOrder(orderParam);
-          toast.success('پرداخت با موفقیت انجام شد و سبد خرید شما خالی شد.');
-        }
-      } catch {
-        // ignore storage errors
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -113,18 +94,6 @@ export default function TrackOrderPage() {
             بدون نیاز به ورود، با شماره سفارش و شماره موبایل ثبت‌شده وضعیت بسته خود را ببینید
           </p>
         </div>
-
-        {paymentSuccessOrder && (
-          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            <div className="text-xs leading-6">
-              <p className="font-black">پرداخت شما با موفقیت انجام شد!</p>
-              <p className="mt-0.5 text-emerald-800">
-                سفارش شماره <b dir="ltr" className="font-mono">{paymentSuccessOrder}</b> ثبت شد و سبد خرید شما خالی گردید.
-              </p>
-            </div>
-          </div>
-        )}
 
         <form
           onSubmit={handleSubmit}
@@ -177,7 +146,10 @@ export default function TrackOrderPage() {
               <div className="text-left">
                 <p className="text-xs text-stone-500">تعداد اقلام / مبلغ</p>
                 <p className="text-sm font-extrabold text-brand">
-                  {order.itemCount.toLocaleString('fa-IR')} کالا · {formatToman(order.totalAmount)} تومان
+                  {order.itemCount.toLocaleString('fa-IR')} کالا ·{' '}
+                  {order.paidFullyByWallet
+                    ? `${formatToman(order.walletUsed || 0)} تومان (کیف پول)`
+                    : `${formatToman(order.totalAmount + (order.walletUsed || 0))} تومان`}
                 </p>
               </div>
             </div>

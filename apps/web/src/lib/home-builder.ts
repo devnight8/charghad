@@ -256,7 +256,7 @@ export function resolveHomeBuilder(raw?: unknown): HomeBuilderConfig {
   }
 
   if (src.texts && typeof src.texts === 'object') {
-    const t = src.texts as Record<string, unknown>;
+    const t = src.texts as unknown as Record<string, unknown>;
     (Object.keys(base.texts) as Array<keyof HomeBuilderTexts>).forEach((k) => {
       if (typeof t[k] === 'string') {
         base.texts[k] = cleanText(t[k], k === 'magazineText' ? 400 : 180);

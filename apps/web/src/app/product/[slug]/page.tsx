@@ -8,7 +8,7 @@ import { fetchLiveProductResult } from '@/lib/api';
 import { productOfferSummary } from '@/lib/product-pricing';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo } from '@/lib/site-seo';
-import { fetchProductDirectory } from '@/lib/product-directory';
+import { fetchCanonicalDirectory } from '@/lib/product-directory';
 import { getSiblingProducts, resolveCanonicalSettings, resolveProductCanonical } from '@/lib/product-canonicals';
 import { buildSeoDescription, buildSeoTitle, formatTitleWithGlobalTemplate, resolveSeoTemplates } from '@/lib/seo-templates';
 import { ProductDetailView } from '@/components/shop/ProductDetailView';
@@ -56,7 +56,7 @@ export async function generateMetadata({
   const [productResult, seo, directory] = await Promise.all([
     loadProduct(decodedSlug),
     fetchSiteSeo(),
-    fetchProductDirectory(),
+    fetchCanonicalDirectory(),
   ]);
   if (productResult.status !== 'found') {
     return { title: 'محصول یافت نشد', robots: { index: false, follow: false } };
@@ -128,7 +128,7 @@ export default async function ProductPage({
       fetchMagazineArticles().catch(() => []),
       new Promise<Awaited<ReturnType<typeof fetchMagazineArticles>>>((resolve) => setTimeout(() => resolve([]), 1500)),
     ]),
-    fetchProductDirectory(),
+    fetchCanonicalDirectory(),
   ]);
 
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);

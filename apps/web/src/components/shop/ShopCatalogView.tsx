@@ -22,7 +22,13 @@ import {
   formatToman,
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
-import { fetchCatalogProducts, fetchLiveProducts } from '@/lib/api';
+import { fetchCatalogProductsPage } from '@/lib/api';
+import {
+  SERVER_CATALOG_CHUNK_LIMIT,
+  computeServerCatalogPage,
+  sliceCatalogVisibleItems,
+  type ServerCatalogMeta,
+} from '@/lib/catalog-pagination';
 import { effectiveProductPrice } from '@/lib/product-pricing';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
@@ -72,6 +78,7 @@ export function ShopCatalogView({
   initialLength?: string;
 }) {
   const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>(initialProducts ?? []);
+  const [serverMeta, setServerMeta] = useState<ServerCatalogMeta | null>(null);
   const [productStatus, setProductStatus] = useState<'loading' | 'error' | 'ready'>(initialProducts === null ? 'loading' : 'ready');
   const [retry, setRetry] = useState(0);
   const [selectedLength, setSelectedLength] = useState<string>(initialLength);
@@ -96,6 +103,7 @@ export function ShopCatalogView({
   const [expandedAttrGroups, setExpandedAttrGroups] = useState<Record<string, boolean>>({});
   const [attrSearches, setAttrSearches] = useState<Record<string, string>>({});
   const urlHydratedRef = useRef(false);
+  const skipNextFilterResetRef = useRef(false);
   const prevFilterKeyRef = useRef<string | null>(null);
 
   // Hydrate catalog filters, sort, and page from URL query string so back-navigation restores exact view.
@@ -104,17 +112,34 @@ export function ShopCatalogView({
     urlHydratedRef.current = true;
     const sp = new URLSearchParams(window.location.search);
     const qSort = sp.get('sort');
+    let hydratedFilterChanged = false;
     if (qSort && ['newest', 'price_asc', 'price_desc', 'popular', 'rating'].includes(qSort)) {
       setSort(qSort);
+      if (qSort !== 'newest') hydratedFilterChanged = true;
     }
-    if (sp.get('available') === '1' || sp.get('available') === 'true') setAvailable(true);
-    if (sp.get('special') === '1' || sp.get('specialOffer') === 'true') setOnlySpecial(true);
+    if (sp.get('available') === '1' || sp.get('available') === 'true') {
+      setAvailable(true);
+      hydratedFilterChanged = true;
+    }
+    if (sp.get('special') === '1' || sp.get('specialOffer') === 'true') {
+      setOnlySpecial(true);
+      hydratedFilterChanged = true;
+    }
     const qMin = Number(sp.get('minPrice'));
-    if (sp.has('minPrice') && Number.isFinite(qMin) && qMin > 0) setPriceMin(qMin);
+    if (sp.has('minPrice') && Number.isFinite(qMin) && qMin > 0) {
+      setPriceMin(qMin);
+      hydratedFilterChanged = true;
+    }
     const qMax = Number(sp.get('maxPrice'));
-    if (sp.has('maxPrice') && Number.isFinite(qMax) && qMax > 0) setPriceMax(qMax);
+    if (sp.has('maxPrice') && Number.isFinite(qMax) && qMax > 0) {
+      setPriceMax(qMax);
+      hydratedFilterChanged = true;
+    }
     const qDim = sp.get('dimension');
-    if (qDim) setSelectedDimension(qDim);
+    if (qDim) {
+      setSelectedDimension(qDim);
+      hydratedFilterChanged = true;
+    }
     const attrs: Record<string, string> = {};
     if (initialLength) attrs['length-type'] = initialLength;
     sp.forEach((value, key) => {
@@ -122,12 +147,16 @@ export function ShopCatalogView({
         const slug = key.slice(5);
         attrs[slug] = value;
         if (slug === 'length-type') setSelectedLength(value);
+        hydratedFilterChanged = true;
       }
     });
     if (Object.keys(attrs).length > 0) setSelectedAttrs(attrs);
     const qPage = Number(sp.get('page'));
     if (sp.has('page') && Number.isFinite(qPage) && qPage >= 1) {
       setCurrentPage(Math.floor(qPage));
+    }
+    if (hydratedFilterChanged) {
+      skipNextFilterResetRef.current = true;
     }
   }, [initialLength]);
 
@@ -392,6 +421,10 @@ export function ShopCatalogView({
     }
     if (prevFilterKeyRef.current !== filterResetKey) {
       prevFilterKeyRef.current = filterResetKey;
+      if (skipNextFilterResetRef.current) {
+        skipNextFilterResetRef.current = false;
+        return;
+      }
       setCurrentPage(1);
     }
   }, [filterResetKey]);
@@ -425,6 +458,11 @@ export function ShopCatalogView({
     }
   }, [sort, currentPage, available, onlySpecial, initialSpecialOffer, priceMin, priceMax, selectedDimension, selectedAttrs, initialLength]);
 
+  const requestedServerPage = useMemo(
+    () => computeServerCatalogPage(currentPage, productsPerPage, SERVER_CATALOG_CHUNK_LIMIT).serverPage,
+    [currentPage, productsPerPage],
+  );
+
   useEffect(() => {
     let cancelled = false;
     const timeout = window.setTimeout(async () => {
@@ -441,27 +479,35 @@ export function ShopCatalogView({
         maxPrice: priceMax !== null ? priceMax : undefined,
         attrs: Object.keys(selectedAttrs).length > 0 ? selectedAttrs : undefined,
         sort,
-        limit: 100,
+        page: requestedServerPage,
+        limit: SERVER_CATALOG_CHUNK_LIMIT,
       };
-      const filtered = category || tag
-        ? await fetchCatalogProducts(query, AbortSignal.timeout?.(12000))
-        : await fetchLiveProducts(query);
+      const pageRes = await fetchCatalogProductsPage(query, AbortSignal.timeout?.(12000));
       if (cancelled) return;
-      if (filtered === null) {
+      if (pageRes === null) {
         setProductStatus('error');
         return;
       }
       setProductStatus('ready');
-      setCatalogProducts(filtered);
+      setCatalogProducts(pageRes.items);
+      setServerMeta(pageRes.meta);
     }, 120);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, onlySpecial, available, priceMin, priceMax, selectedAttrs, sort, retry]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, onlySpecial, available, priceMin, priceMax, selectedAttrs, sort, requestedServerPage, retry]);
+
+  const isServerChunkPaged = Boolean(
+    serverMeta && serverMeta.total > catalogProducts.length && serverMeta.limit >= productsPerPage,
+  );
 
   const products = useMemo(() => {
+    // When catalog exceeds 1 server chunk (>96 matching items), preserve server-side sort & filter order.
+    if (isServerChunkPaged) {
+      return catalogProducts;
+    }
     let list = [...catalogProducts];
     if (onlySpecial) {
       list = list.filter((p) => p.isSpecialOffer);
@@ -519,19 +565,41 @@ export function ShopCatalogView({
       });
     }
     if (sort === 'price_desc') list.sort((a, b) => effectiveProductPrice(b) - effectiveProductPrice(a));
-    if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
+    if (sort === 'popular') {
+      list.sort(
+        (a, b) =>
+          (b.soldCount ?? 0) - (a.soldCount ?? 0) ||
+          b.ratingCount - a.ratingCount,
+      );
+    }
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
     return list.filter((product) => !available || product.totalStock > 0);
-  }, [available, selectedAttrs, catalogProducts, category?.slug, tag?.slug, initialSearch, hasPriceFilter, priceMin, priceMax, onlySpecial, sort]);
-  const emptyCategory = (category || tag) && catalogProducts.length === 0 && !initialSearch && !onlySpecial
+  }, [isServerChunkPaged, available, selectedAttrs, catalogProducts, initialSearch, hasPriceFilter, priceMin, priceMax, onlySpecial, sort]);
+  const emptyCategory = (category || tag) && catalogProducts.length === 0 && (!serverMeta || serverMeta.total === 0) && !initialSearch && !onlySpecial
     && !selectedLength && !selectedDimension && !hasPriceFilter;
-  const totalPages = Math.max(1, Math.ceil(products.length / productsPerPage));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const visibleProducts = products.slice(
-    (safeCurrentPage - 1) * productsPerPage,
-    safeCurrentPage * productsPerPage,
-  );
+  const {
+    totalItems: totalCatalogCount,
+    totalPages,
+    safeCurrentPage,
+    visibleItems: visibleProducts,
+  } = sliceCatalogVisibleItems(products, currentPage, productsPerPage, isServerChunkPaged ? serverMeta : null, SERVER_CATALOG_CHUNK_LIMIT);
+  const paginationTokens = useMemo<Array<number | 'ellipsis'>>(() => {
+    if (totalPages <= 9) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+    const pages = new Set<number>([1, totalPages]);
+    for (let p = safeCurrentPage - 2; p <= safeCurrentPage + 2; p++) {
+      if (p >= 1 && p <= totalPages) pages.add(p);
+    }
+    const sorted = Array.from(pages).sort((a, b) => a - b);
+    const out: Array<number | 'ellipsis'> = [];
+    sorted.forEach((p, idx) => {
+      if (idx > 0 && p - sorted[idx - 1] > 1) out.push('ellipsis');
+      out.push(p);
+    });
+    return out;
+  }, [totalPages, safeCurrentPage]);
 
   const resetFilters = () => {
     setSelectedAttrs({});
@@ -1124,7 +1192,7 @@ export function ShopCatalogView({
                 </button>
                 <span className="whitespace-nowrap text-xs text-ink-muted">
                   <strong className="text-sm font-black text-ink-heading">
-                    {products.length.toLocaleString('fa-IR')}
+                    {totalCatalogCount.toLocaleString('fa-IR')}
                   </strong>{' '}
                   محصول
                 </span>
@@ -1249,22 +1317,28 @@ export function ShopCatalogView({
                 <ChevronRight className="h-4 w-4" />
                 قبلی
               </button>
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
-                <button
-                  key={page}
-                  type="button"
-                  onClick={() => setCurrentPage(page)}
-                  aria-label={`صفحه ${page.toLocaleString('fa-IR')}`}
-                  aria-current={safeCurrentPage === page ? 'page' : undefined}
-                  className={`h-10 min-w-10 rounded-xl border px-3 text-xs font-bold transition ${
-                    safeCurrentPage === page
-                      ? 'border-brand bg-brand text-white'
-                      : 'border-line-light bg-white text-ink-heading hover:border-brand/40 hover:text-brand'
-                  }`}
-                >
-                  {page.toLocaleString('fa-IR')}
-                </button>
-              ))}
+              {paginationTokens.map((tok, idx) =>
+                tok === 'ellipsis' ? (
+                  <span key={`e-${idx}`} className="px-1 text-xs font-bold text-ink-muted">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={tok}
+                    type="button"
+                    onClick={() => setCurrentPage(tok)}
+                    aria-label={`صفحه ${tok.toLocaleString('fa-IR')}`}
+                    aria-current={safeCurrentPage === tok ? 'page' : undefined}
+                    className={`h-10 min-w-10 rounded-xl border px-3 text-xs font-bold transition ${
+                      safeCurrentPage === tok
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-line-light bg-white text-ink-heading hover:border-brand/40 hover:text-brand'
+                    }`}
+                  >
+                    {tok.toLocaleString('fa-IR')}
+                  </button>
+                ),
+              )}
               <button
                 type="button"
                 onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}

@@ -301,11 +301,21 @@ export async function fetchLiveProducts(
 }
 
 // An empty catalog is a valid result. Keep it distinct from a failed request.
-export async function fetchCatalogProducts(
+export interface CatalogProductsPageResult {
+  items: StoreProduct[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export async function fetchCatalogProductsPage(
   params?: ProductQuery,
   signal?: AbortSignal,
   revalidate?: number,
-): Promise<StoreProduct[] | null> {
+): Promise<CatalogProductsPageResult | null> {
   try {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
@@ -325,18 +335,40 @@ export async function fetchCatalogProducts(
     }
     if (params?.sort) qs.set('sort', params.sort);
     if (params?.page && params.page > 1) qs.set('page', String(params.page));
-    qs.set('limit', String(params?.limit || 100));
+    const requestedLimit = params?.limit || 100;
+    qs.set('limit', String(requestedLimit));
 
-    const result = await readStorefront<{ items: ApiProductRaw[] }>('products', '/products?' + qs, {
+    const result = await readStorefront<{
+      items: ApiProductRaw[];
+      meta?: { total?: number; page?: number; limit?: number; totalPages?: number };
+    }>('products', '/products?' + qs, {
       signal,
       budgetMs: 4000,
       revalidate,
     });
     if (!result.ok || !Array.isArray(result.data?.items)) return null;
-    return result.data.items.map(mapApiProduct);
+    const mapped = result.data.items.map(mapApiProduct);
+    const metaRaw = result.data.meta;
+    const limit = Math.max(1, Number(metaRaw?.limit ?? requestedLimit));
+    const total = Math.max(mapped.length, Number(metaRaw?.total ?? mapped.length));
+    const page = Math.max(1, Number(metaRaw?.page ?? params?.page ?? 1));
+    const totalPages = Math.max(1, Number(metaRaw?.totalPages ?? Math.ceil(total / limit)));
+    return {
+      items: mapped,
+      meta: { total, page, limit, totalPages },
+    };
   } catch {
     return null;
   }
+}
+
+export async function fetchCatalogProducts(
+  params?: ProductQuery,
+  signal?: AbortSignal,
+  revalidate?: number,
+): Promise<StoreProduct[] | null> {
+  const res = await fetchCatalogProductsPage(params, signal, revalidate);
+  return res ? res.items : null;
 }
 
 export interface StoreTag {

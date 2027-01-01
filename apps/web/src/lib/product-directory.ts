@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { readStorefront } from './storefront-read';
 
 export interface ProductDirectoryItem {
   id?: string;
@@ -98,4 +99,40 @@ export const fetchProductDirectory = cache(async (): Promise<ProductDirectoryIte
   } catch {
     return [];
   }
+});
+
+/**
+ * Lightweight single-request canonical & sibling directory used by /product/[slug] SSR
+ * instead of paging the full multi-page /products endpoint on every request (T22).
+ */
+export const fetchCanonicalDirectory = cache(async (): Promise<ProductDirectoryItem[]> => {
+  try {
+    const res = await readStorefront<{ items?: RawProductRow[] }>(
+      'canonical-index',
+      '/products/canonical-index',
+      { revalidate: 300, budgetMs: 4000 },
+    );
+    if (res.ok && Array.isArray(res.data?.items)) {
+      return res.data.items
+        .filter((item): item is RawProductRow & { slug: string } => typeof item?.slug === 'string' && item.slug.trim() !== '')
+        .map((item) => {
+          const slug = item.slug.trim();
+          return {
+            id: item.id,
+            slug,
+            title: typeof item.title === 'string' ? item.title.trim() : slug,
+            status: item.status ?? 'PUBLISHED',
+            basePrice: typeof item.basePrice === 'number' ? item.basePrice : 0,
+            totalStock: typeof item.totalStock === 'number' ? item.totalStock : 0,
+            imageUrl: item.imageUrl ?? null,
+          };
+        });
+    }
+    if (!res.ok && res.status === 404) {
+      return await fetchProductDirectory();
+    }
+  } catch {
+    // Graceful empty fallback if index unavailable
+  }
+  return [];
 });

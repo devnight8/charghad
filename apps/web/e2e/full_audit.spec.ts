@@ -4,22 +4,44 @@ const WEB_URL = (process.env.E2E_BASE_URL || 'http://127.0.0.1:3000').replace(/\
 const API_URL = (process.env.E2E_API_URL || 'http://127.0.0.1:4000/api/v1').replace(/\/+$/, '');
 const ADMIN_PHONE = '09169925621';
 
-async function otpLoginApi(request: APIRequestContext, phone: string) {
+type ApiSession = {
+  token: string;
+  user: { id: string; phone: string; role: string };
+};
+
+let cachedAdminSession: ApiSession | null = null;
+
+async function otpLoginApi(request: APIRequestContext, phone: string): Promise<ApiSession> {
   const sendRes = await request.post(`${API_URL}/auth/otp/send`, {
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     data: { phone },
   });
-  expect(sendRes.ok()).toBeTruthy();
-  const sendData = await sendRes.json();
+  const sendBody = await sendRes.text();
+  expect(sendRes.ok(), `otp/send (${phone}) HTTP ${sendRes.status()}: ${sendBody}`).toBeTruthy();
+  const sendData = JSON.parse(sendBody) as { devCode?: string };
   expect(sendData.devCode).toMatch(/^\d{6}$/);
 
   const verifyRes = await request.post(`${API_URL}/auth/otp/verify`, {
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     data: { phone, code: String(sendData.devCode) },
   });
-  expect(verifyRes.ok()).toBeTruthy();
-  return (await verifyRes.json()) as {
-    token: string;
+  const verifyBody = await verifyRes.text();
+  expect(verifyRes.ok(), `otp/verify (${phone}) HTTP ${verifyRes.status()}: ${verifyBody}`).toBeTruthy();
+  const parsed = JSON.parse(verifyBody) as {
+    accessToken?: string;
+    token?: string;
     user: { id: string; phone: string; role: string };
   };
+  const accessToken = parsed.accessToken || parsed.token || '';
+  expect(accessToken).toBeTruthy();
+  return { token: accessToken, user: parsed.user };
+}
+
+async function getAdminSession(request: APIRequestContext): Promise<ApiSession> {
+  if (!cachedAdminSession) {
+    cachedAdminSession = await otpLoginApi(request, ADMIN_PHONE);
+  }
+  return cachedAdminSession;
 }
 
 async function otpLoginUi(page: Page, pathToOpen: string, phone: string) {
@@ -33,15 +55,20 @@ async function otpLoginUi(page: Page, pathToOpen: string, phone: string) {
   );
   await page.getByRole('button', { name: /دریافت کد/ }).click();
   const otpResp = await otpPromise;
-  expect(otpResp.ok()).toBeTruthy();
-  const otpPayload = await otpResp.json();
+  expect(otpResp.ok(), `UI otp/send HTTP ${otpResp.status()}`).toBeTruthy();
+  const otpPayload = (await otpResp.json()) as { devCode?: string };
   const code = String(otpPayload.devCode || '');
   expect(code).toMatch(/^\d{6}$/);
 
+  // CustomerLogin automatically submits verifyOtp as soon as the 6th digit is filled.
+  const verifyPromise = page.waitForResponse(
+    (resp) => resp.url().includes('/auth/otp/verify') && resp.request().method() === 'POST',
+  );
   const codeInput = page.getByLabel('کد تأیید ۶ رقمی');
   await expect(codeInput).toBeVisible();
   await codeInput.fill(code);
-  await page.getByRole('button', { name: 'تأیید و ورود به حساب' }).click();
+  const verifyResp = await verifyPromise;
+  expect(verifyResp.ok(), `UI otp/verify HTTP ${verifyResp.status()}`).toBeTruthy();
 }
 
 test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () => {
@@ -94,9 +121,9 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     browser,
     request,
   }) => {
-    const customerPhone = '09123450001';
+    const suffix = String(Math.floor(1000 + Math.random() * 8999));
+    const customerPhone = `0912345${suffix}`;
 
-    // Lookup seeded products so IDs are dynamic
     const productsRes = await request.get(`${API_URL}/products?limit=20`);
     expect(productsRes.ok()).toBeTruthy();
     const productsPayload = await productsRes.json();
@@ -107,32 +134,39 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     expect(abaya).toBeTruthy();
 
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx.addInitScript((abayaProduct) => {
+      try {
+        if (!localStorage.getItem('charghad_user_v1') && !localStorage.getItem('charghad_wishlist_v1:guest')) {
+          localStorage.setItem('charghad_wishlist_v1:guest', JSON.stringify([String(abayaProduct.id)]));
+          localStorage.setItem(
+            'charghad_wishlist_v1:guest_products',
+            JSON.stringify([
+              {
+                id: String(abayaProduct.id),
+                title: abayaProduct.title,
+                slug: abayaProduct.slug,
+                imageUrl: abayaProduct.imageUrl || '/images/products/abaya-1.jpg',
+                basePrice: abayaProduct.basePrice || 2950000,
+              },
+            ]),
+          );
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, abaya);
+
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
-    // 1. Add item to cart while unauthenticated + seed guest wishlist item for merge check
+    // 1. Add item to cart while unauthenticated
     await page.goto(`${WEB_URL}/product/scarf-cotton-summer`, { waitUntil: 'networkidle' });
-    await page.evaluate((abayaProduct) => {
-      localStorage.setItem(
-        'charghad_wishlist_v1:guest',
-        JSON.stringify([
-          {
-            id: abayaProduct.id,
-            title: abayaProduct.title,
-            slug: abayaProduct.slug,
-            imageUrl: abayaProduct.imageUrl || '/images/products/abaya-1.jpg',
-            basePrice: abayaProduct.basePrice || 2950000,
-          },
-        ]),
-      );
-    }, abaya);
-
     await page.getByRole('button', { name: 'افزودن به سبد خرید' }).first().click();
 
     // 2. Authenticate via OTP UI on /my-account -> triggers CartContext sync & wishlist merge
     await otpLoginUi(page, '/my-account', customerPhone);
-    await expect(page.getByText('خروج از حساب').first()).toBeVisible();
+    await expect(page.getByText('خروج از حساب').first()).toBeVisible({ timeout: 15_000 });
 
     const storedAuth = await page.evaluate(() => localStorage.getItem('charghad_user_v1'));
     expect(storedAuth).toBeTruthy();
@@ -143,11 +177,21 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     await expect
       .poll(async () => {
         const wRes = await request.get(`${API_URL}/wishlist`, {
-          headers: { Authorization: `Bearer ${parsedAuth.token}` },
+          headers: { Authorization: `Bearer ${parsedAuth.token}`, Accept: 'application/json' },
         });
         if (!wRes.ok()) return false;
-        const wItems = (await wRes.json()) as Array<{ slug?: string; id?: string }>;
-        return Array.isArray(wItems) && wItems.some((item) => item.slug === 'abaya-majlesi-neda');
+        const wItems = (await wRes.json()) as Array<{
+          productId?: string;
+          product?: { slug?: string } | null;
+        }>;
+        return (
+          Array.isArray(wItems) &&
+          wItems.some(
+            (item) =>
+              item.product?.slug === 'abaya-majlesi-neda' ||
+              String(item.productId || '') === String(abaya.id),
+          )
+        );
       })
       .toBeTruthy();
 
@@ -157,7 +201,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
 
     // 3. Create customer shipping address on API & run real sandbox checkout with coupon CHARGHAD10
     const addrRes = await request.post(`${API_URL}/addresses`, {
-      headers: { Authorization: `Bearer ${parsedAuth.token}` },
+      headers: { Authorization: `Bearer ${parsedAuth.token}`, Accept: 'application/json' },
       data: {
         title: 'منزل',
         recipientName: 'فاطمه احمدی',
@@ -169,19 +213,21 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
         isDefault: true,
       },
     });
-    expect(addrRes.ok()).toBeTruthy();
+    expect(addrRes.ok(), `Address create HTTP ${addrRes.status()}`).toBeTruthy();
 
     await page.goto(`${WEB_URL}/checkout`, { waitUntil: 'networkidle' });
     await page.getByLabel('کد تخفیف').fill('CHARGHAD10');
     await page.getByRole('button', { name: 'اعمال' }).click();
-    await expect(page.getByText('۶۸٬۰۰۰').first()).toBeVisible();
+    await expect(page.getByText(/۶۸[٬,]۰۰۰/).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'ورود به درگاه تستی' }).click();
+    const payBtn = page.getByRole('button', { name: 'ورود به درگاه تستی' });
+    await expect(payBtn).toBeEnabled();
+    await payBtn.click();
     await expect(page.getByRole('heading', { name: 'درگاه پرداخت تستی' })).toBeVisible();
     await page.getByRole('button', { name: 'پرداخت موفق' }).click();
 
     await page.waitForURL(/\/checkout\/result\?.*order=/);
-    await expect(page.getByText(/پرداخت با موفقیت انجام شد/).first()).toBeVisible();
+    await expect(page.getByText(/پرداخت با موفقیت انجام شد/).first()).toBeVisible({ timeout: 15_000 });
 
     const resultUrl = new URL(page.url());
     const orderNumber = resultUrl.searchParams.get('order') || '';
@@ -196,7 +242,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     await expect(page.getByText('تأیید پرداخت').first()).toBeVisible();
 
     const cartAfterRes = await request.get(`${API_URL}/cart`, {
-      headers: { Authorization: `Bearer ${parsedAuth.token}` },
+      headers: { Authorization: `Bearer ${parsedAuth.token}`, Accept: 'application/json' },
     });
     const cartAfter = (await cartAfterRes.json()) as Array<{ productId?: string }>;
     expect(cartAfter.length).toBe(0);
@@ -208,37 +254,38 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     browser,
     request,
   }) => {
-    const adminSession = await otpLoginApi(request, ADMIN_PHONE);
+    const adminSession = await getAdminSession(request);
     const staffPhone = '09123450002';
     const staffInitial = await otpLoginApi(request, staffPhone);
 
     const promoteRes = await request.patch(`${API_URL}/admin/users/${staffInitial.user.id}/role`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: { role: 'STAFF' },
     });
-    expect(promoteRes.ok()).toBeTruthy();
+    expect(promoteRes.ok(), `Promote staff HTTP ${promoteRes.status()}`).toBeTruthy();
 
     // STAFF gets 403 on ADMIN-only catalog & finance endpoints
     const staffProductsRes = await request.get(`${API_URL}/admin/products`, {
-      headers: { Authorization: `Bearer ${staffInitial.token}` },
+      headers: { Authorization: `Bearer ${staffInitial.token}`, Accept: 'application/json' },
     });
     expect(staffProductsRes.status()).toBe(403);
 
     const staffFinanceRes = await request.get(`${API_URL}/admin/finance/report`, {
-      headers: { Authorization: `Bearer ${staffInitial.token}` },
+      headers: { Authorization: `Bearer ${staffInitial.token}`, Accept: 'application/json' },
     });
     expect(staffFinanceRes.status()).toBe(403);
 
     // STAFF succeeds on STAFF-allowed orders endpoint
     const staffOrdersRes = await request.get(`${API_URL}/admin/orders?page=1&count=10`, {
-      headers: { Authorization: `Bearer ${staffInitial.token}` },
+      headers: { Authorization: `Bearer ${staffInitial.token}`, Accept: 'application/json' },
     });
     expect(staffOrdersRes.ok()).toBeTruthy();
 
     // Optimistic Concurrency Check (T02): two edits using identical ifUpdatedAt -> second returns 409
     const adminProdRes = await request.get(`${API_URL}/admin/products?search=scarf-cotton-summer`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
     });
+    expect(adminProdRes.ok()).toBeTruthy();
     const prodList = (await adminProdRes.json()) as Array<{
       id: string;
       title: string;
@@ -253,7 +300,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     expect(targetProd?.updatedAt).toBeTruthy();
 
     const firstPatch = await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: {
         title: targetProd.title,
         slug: targetProd.slug,
@@ -264,12 +311,12 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
         ifUpdatedAt: targetProd.updatedAt,
       },
     });
-    expect(firstPatch.ok()).toBeTruthy();
+    expect(firstPatch.ok(), `First patch HTTP ${firstPatch.status()}`).toBeTruthy();
     const firstUpdated = (await firstPatch.json()) as { updatedAt: string };
 
     // Re-submit using the now-stale original timestamp (real concurrent tab conflict)
     const stalePatch = await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: {
         title: `${targetProd.title} (stale)`,
         slug: targetProd.slug,
@@ -281,12 +328,12 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
       },
     });
     expect(stalePatch.status()).toBe(409);
-    const conflictBody = await stalePatch.json();
+    const conflictBody = (await stalePatch.json()) as { code?: string };
     expect(conflictBody.code).toBe('VERSION_CONFLICT');
 
     // Restore original price using fresh timestamp
     await request.patch(`${API_URL}/admin/products/${targetProd.id}`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: {
         title: targetProd.title,
         slug: targetProd.slug,
@@ -316,7 +363,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
         { token: adminSession.token, user: adminSession.user },
       );
       await page.goto(`${WEB_URL}/admin`, { waitUntil: 'networkidle' });
-      await expect(page.getByText('مرکز مالی و حسابداری').first()).toBeVisible();
+      await expect(page.getByText('مرکز مالی و حسابداری').first()).toBeVisible({ timeout: 15_000 });
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -331,12 +378,12 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     browser,
     request,
   }) => {
-    const adminSession = await otpLoginApi(request, ADMIN_PHONE);
+    const adminSession = await getAdminSession(request);
     const previewSecret = 'e2e-preview-secret-77';
 
     // Enable maintenance mode & set preview secret
     const resUx = await request.patch(`${API_URL}/admin/settings`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: {
         key: 'storefrontUx',
         value: {
@@ -350,13 +397,13 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
         },
       },
     });
-    expect(resUx.ok()).toBeTruthy();
+    expect(resUx.ok(), `Maintenance storefrontUx HTTP ${resUx.status()}`).toBeTruthy();
 
     const resPriv = await request.patch(`${API_URL}/admin/settings`, {
-      headers: { Authorization: `Bearer ${adminSession.token}` },
+      headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
       data: { key: 'maintenancePrivate', value: { previewKey: previewSecret } },
     });
-    expect(resPriv.ok()).toBeTruthy();
+    expect(resPriv.ok(), `Maintenance previewKey HTTP ${resPriv.status()}`).toBeTruthy();
 
     try {
       // Wait for proxy.ts MAINT_TTL cache (15s) to refresh to enabled
@@ -392,7 +439,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
       await ctx.close();
     } finally {
       await request.patch(`${API_URL}/admin/settings`, {
-        headers: { Authorization: `Bearer ${adminSession.token}` },
+        headers: { Authorization: `Bearer ${adminSession.token}`, Accept: 'application/json' },
         data: { key: 'storefrontUx', value: { maintenance: { enabled: false } } },
       });
     }

@@ -22,7 +22,7 @@ import { useSiteConfig } from '@/context/SiteConfigContext';
 import { PreviewGitHubLink } from '@/components/admin/PreviewGitHubLink';
 
 const preview = process.env.NEXT_PUBLIC_PREVIEW === 'true';
-const managerPhone = '09169925621';
+const managerPhone = process.env.NEXT_PUBLIC_PREVIEW_ADMIN_PHONE || '';
 
 /** Convert Persian/Arabic-Indic digits to Latin and normalize +98/0098/9xxxxxxxxx → 09xxxxxxxxx */
 function normalizeIranMobile(raw: string): string {
@@ -178,7 +178,7 @@ export function CustomerLogin({
       phoneInputRef.current?.focus();
       return;
     }
-    if (managerOnly && number !== managerPhone) {
+    if (managerOnly && managerPhone && number !== managerPhone) {
       toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
       return;
     }
@@ -286,7 +286,7 @@ export function CustomerLogin({
       phoneInputRef.current?.focus();
       return;
     }
-    if (managerOnly && number !== managerPhone) {
+    if (managerOnly && managerPhone && number !== managerPhone) {
       toast.error('برای ورود به پنل، شمارهٔ مدیر را وارد کنید.');
       return;
     }

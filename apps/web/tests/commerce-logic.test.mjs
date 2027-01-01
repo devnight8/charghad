@@ -6,6 +6,10 @@ import {
   shippingFee,
   shippingSettings,
 } from '../../../packages/shared/src/shipping.ts';
+import {
+  effectiveProductPrice,
+  productOfferSummary,
+} from '../src/lib/product-pricing.ts';
 
 const baseConfig = () =>
   shippingSettings({
@@ -79,4 +83,48 @@ test('freeFrom === 0 makes non-collect shipping free and net never goes negative
   assert.equal(shippingFee(cfg.post_pishtaz, 0), 0);
   const res = checkoutAmounts(500_000, 700_000, cfg.post_pishtaz, 0);
   assert.equal(res.payableAmount, 0);
+});
+
+test('T22: effectiveProductPrice uses cheapest in-stock variant over cheaper out-of-stock variant', () => {
+  const product = {
+    basePrice: 500_000,
+    totalStock: 3,
+    variants: [
+      { id: 'v1', price: 500_000, stock: 0 },
+      { id: 'v2', price: 850_000, stock: 2 },
+      { id: 'v3', price: 950_000, stock: 1 },
+    ],
+  };
+  assert.equal(effectiveProductPrice(product), 850_000);
+
+  const summary = productOfferSummary(product);
+  assert.equal(summary.isAggregate, true);
+  assert.equal(summary.lowPrice, 850_000);
+  assert.equal(summary.highPrice, 950_000);
+  assert.equal(summary.offerCount, 2);
+  assert.equal(summary.inStock, true);
+});
+
+test('productOfferSummary falls back to single Offer when prices match or no variants exist', () => {
+  const simple = { basePrice: 1_200_000, totalStock: 5, variants: [] };
+  assert.equal(effectiveProductPrice(simple), 1_200_000);
+  const summary = productOfferSummary(simple);
+  assert.equal(summary.isAggregate, false);
+  assert.equal(summary.lowPrice, 1_200_000);
+  assert.equal(summary.inStock, true);
+
+  const allOos = {
+    basePrice: 600_000,
+    totalStock: 0,
+    variants: [
+      { id: 'v1', price: 600_000, stock: 0 },
+      { id: 'v2', price: 700_000, stock: 0 },
+    ],
+  };
+  assert.equal(effectiveProductPrice(allOos), 600_000);
+  const oosSummary = productOfferSummary(allOos);
+  assert.equal(oosSummary.inStock, false);
+  assert.equal(oosSummary.isAggregate, true);
+  assert.equal(oosSummary.lowPrice, 600_000);
+  assert.equal(oosSummary.highPrice, 700_000);
 });

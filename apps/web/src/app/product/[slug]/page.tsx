@@ -2,8 +2,10 @@ import { cache } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { BookOpen, ChevronLeft, GitBranch } from 'lucide-react';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { fetchLiveProductBySlug } from '@/lib/api';
+import { fetchLiveProductResult } from '@/lib/api';
+import { productOfferSummary } from '@/lib/product-pricing';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo } from '@/lib/site-seo';
 import { fetchProductDirectory } from '@/lib/product-directory';
@@ -13,8 +15,9 @@ import { ProductDetailView } from '@/components/shop/ProductDetailView';
 import { ProductDetailLoader } from '@/components/shop/ProductDetailLoader';
 import { StorefrontEditLink } from '@/components/admin/StorefrontEditLink';
 
-const loadProduct = cache(fetchLiveProductBySlug);
+const loadProduct = cache(fetchLiveProductResult);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
+const ADMIN_BYPASS_COOKIE = 'charghad_admin_bypass';
 
 export const revalidate = 60;
 
@@ -48,14 +51,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const decodedSlug = safeDecodeSlug(slug);
-  const [product, seo, directory] = await Promise.all([
+  const [productResult, seo, directory] = await Promise.all([
     loadProduct(decodedSlug),
     fetchSiteSeo(),
     fetchProductDirectory(),
   ]);
-  if (!product) {
+  if (productResult.status !== 'found') {
     return { title: 'محصول یافت نشد', robots: { index: false, follow: false } };
   }
+  const product = productResult.product;
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);
   const resolvedCanonical = resolveProductCanonical(product.slug, directory, canonicalSettings, SITE_URL);
   const templates = resolveSeoTemplates(seo.templates);
@@ -101,16 +105,23 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = safeDecodeSlug(slug);
-  const [product, allArticles, seo, directory] = await Promise.all([
+  const [productResult, allArticles, seo, directory] = await Promise.all([
     loadProduct(decodedSlug),
     fetchMagazineArticles().catch(() => []),
     fetchSiteSeo(),
     fetchProductDirectory(),
   ]);
 
-  if (!product) {
+  if (productResult.status !== 'found') {
+    if (productResult.status === 'missing') {
+      const hasAdminCookie = Boolean((await cookies()).get(ADMIN_BYPASS_COOKIE)?.value);
+      if (!hasAdminCookie) {
+        notFound();
+      }
+    }
     return <ProductDetailLoader slug={decodedSlug} />;
   }
+  const product = productResult.product;
 
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);
   const siblingGroup = getSiblingProducts(product.slug, directory, canonicalSettings);
@@ -127,8 +138,9 @@ export default async function ProductPage({
   });
   const relatedArticles = (matchedArticles.length >= 2 ? matchedArticles : allArticles).slice(0, 3);
 
+  const videoUploadDate = product.updatedAt || product.createdAt || null;
   const productVideoSchema =
-    product.videoUrl && product.videoUrl.trim()
+    product.videoUrl && product.videoUrl.trim() && videoUploadDate
       ? {
           '@context': 'https://schema.org',
           '@type': 'VideoObject',
@@ -140,11 +152,46 @@ export default async function ProductPage({
           contentUrl: /^https?:\/\//i.test(product.videoUrl)
             ? product.videoUrl
             : `${SITE_URL}${product.videoUrl.startsWith('/') ? '' : '/'}${product.videoUrl}`,
-          uploadDate: '2026-12-01T00:00:00+03:30',
+          uploadDate: videoUploadDate,
         }
       : null;
 
-  // Product + Offer + AggregateRating JSON-LD Schema for Google Rich Snippets
+  // Product + Offer/AggregateOffer + AggregateRating JSON-LD Schema for Google Rich Snippets
+  const offerSummary = productOfferSummary(product);
+  const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const availability = offerSummary.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+  const sharedOfferFields = {
+    url: `${SITE_URL}/product/${product.slug}`,
+    priceCurrency: 'IRR',
+    availability,
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'IR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    },
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingDestination: {
+        '@type': 'DefinedRegion',
+        addressCountry: 'IR',
+      },
+      deliveryTime: {
+        '@type': 'ShippingDeliveryTime',
+        handlingTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 1,
+          maxValue: 2,
+          unitCode: 'DAY',
+        },
+        transitTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 2,
+          maxValue: 5,
+          unitCode: 'DAY',
+        },
+      },
+    },
+  };
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -156,45 +203,21 @@ export default async function ProductPage({
       '@type': 'Brand',
       name: 'حجاب‌سرای چارقد',
     },
-    offers: {
-      '@type': 'Offer',
-      url: `${SITE_URL}/product/${product.slug}`,
-      priceCurrency: 'IRR',
-      ...(product.basePrice > 0 ? { price: product.basePrice * 10 } : {}),
-      priceValidUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-      availability:
-        product.totalStock > 0 && product.basePrice > 0
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'IR',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
-      },
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingDestination: {
-          '@type': 'DefinedRegion',
-          addressCountry: 'IR',
+    offers: offerSummary.isAggregate
+      ? {
+          '@type': 'AggregateOffer',
+          ...sharedOfferFields,
+          lowPrice: offerSummary.lowPrice * 10,
+          highPrice: offerSummary.highPrice * 10,
+          offerCount: offerSummary.offerCount,
+        }
+      : {
+          '@type': 'Offer',
+          ...sharedOfferFields,
+          ...(offerSummary.lowPrice > 0 ? { price: offerSummary.lowPrice * 10 } : {}),
+          priceValidUntil,
+          itemCondition: 'https://schema.org/NewCondition',
         },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          handlingTime: {
-            '@type': 'QuantitativeValue',
-            minValue: 1,
-            maxValue: 2,
-            unitCode: 'DAY',
-          },
-          transitTime: {
-            '@type': 'QuantitativeValue',
-            minValue: 2,
-            maxValue: 5,
-            unitCode: 'DAY',
-          },
-        },
-      },
-    },
     ...(product.ratingCount > 0
       ? {
           aggregateRating: {
@@ -226,26 +249,6 @@ export default async function ProductPage({
     ],
   };
 
-  const faqItems: Array<{ question: string; answer: string }> = [
-    {
-      question: `آیا ${product.title} ضمانت اصالت پارچه و دوخت دارد؟`,
-      answer: 'بله، تمامی محصولات حجاب‌سرای چارقد با ضمانت اصالت پارچه، دوخت مزونی دقیق و کنترل کیفیت قبل از ارسال ارائه می‌شوند.',
-    },
-    {
-      question: 'قبل از ثبت سفارش چطور قد و سایز مناسب را انتخاب کنم؟',
-      answer: 'می‌توانید از جدول راهنمای سایز داخل صفحه محصول یا مشاوره رایگان پشتیبانی پیش از نهایی کردن سفارش استفاده کنید.',
-    },
-  ];
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqItems.map((f) => ({
-      '@type': 'Question',
-      name: f.question,
-      acceptedAnswer: { '@type': 'Answer', text: f.answer },
-    })),
-  };
-
   return (
     <>
       <StorefrontEditLink kind="product" slug={product.slug} />
@@ -256,10 +259,6 @@ export default async function ProductPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
       {productVideoSchema && (
         <script

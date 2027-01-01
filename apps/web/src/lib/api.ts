@@ -43,6 +43,8 @@ export interface ApiProductRaw {
     helpfulNo: number;
     createdAt: string;
   }[];
+  createdAt?: string | null;
+  updatedAt?: string | null;
   variants?: {
     id: string;
     sku: string;
@@ -120,6 +122,8 @@ export function mapApiProduct(raw: ApiProductRaw): StoreProduct {
     sizeGuideRows: Array.isArray(raw.sizeGuide?.tableJson)
       ? raw.sizeGuide.tableJson
       : fallbackMatch?.sizeGuideRows,
+    createdAt: raw.createdAt || null,
+    updatedAt: raw.updatedAt || null,
     reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
     variants:
       raw.variants?.map((v) => ({
@@ -247,12 +251,13 @@ export function fetchMenuChildren(slug: string) {
 }
 
 export async function fetchHomeCategories(): Promise<StoreCategory[]> {
+  const isProd = process.env.NODE_ENV === 'production';
   try {
     type CategoryImage = { slug: string; imageUrl?: string | null };
     const result = await readStorefront<Array<CategoryImage & { children?: CategoryImage[] }>>(
       'category-index', '/categories', { revalidate: 60 },
     );
-    if (!result.ok) return FALLBACK_CATEGORIES;
+    if (!result.ok) return isProd ? [] : FALLBACK_CATEGORIES;
     const categories = result.data;
     const bySlug = new Map(categories.flatMap((category) => [category, ...(category.children ?? [])])
       .map((category) => [category.slug, category]));
@@ -261,7 +266,7 @@ export async function fetchHomeCategories(): Promise<StoreCategory[]> {
       return live ? { ...category, imageUrl: live.imageUrl ?? category.imageUrl } : category;
     });
   } catch {
-    return FALLBACK_CATEGORIES;
+    return isProd ? [] : FALLBACK_CATEGORIES;
   }
 }
 
@@ -365,16 +370,34 @@ export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
   }
 }
 
-export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
+export type ProductResult =
+  | { status: 'found'; product: StoreProduct }
+  | { status: 'missing' }
+  | { status: 'unavailable' };
+
+export async function fetchLiveProductResult(slug: string): Promise<ProductResult> {
   const isProd = process.env.NODE_ENV === 'production';
   try {
     const result = await readStorefront<ApiProductRaw>('product', '/products/' + encodeURIComponent(slug), {
       revalidate: 60,
     });
-    if (result.ok && result.data?.id) return mapApiProduct(result.data);
-    if (!result.ok && result.status === 404) return undefined;
+    if (result.ok && result.data?.id) {
+      return { status: 'found', product: mapApiProduct(result.data) };
+    }
+    if (!result.ok && (result.missing || result.status === 404)) {
+      return { status: 'missing' };
+    }
   } catch {
     // fallback only outside production
   }
-  return isProd ? undefined : FALLBACK_PRODUCTS.find((p) => p.slug === slug);
+  if (!isProd) {
+    const fallback = FALLBACK_PRODUCTS.find((p) => p.slug === slug);
+    if (fallback) return { status: 'found', product: fallback };
+  }
+  return { status: 'unavailable' };
+}
+
+export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
+  const res = await fetchLiveProductResult(slug);
+  return res.status === 'found' ? res.product : undefined;
 }

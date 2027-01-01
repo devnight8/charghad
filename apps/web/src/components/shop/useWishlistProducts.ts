@@ -5,13 +5,26 @@ import { useAuth } from '@/context/AuthContext';
 import { clientApiUrl } from '@/lib/client-api-url';
 import { FALLBACK_PRODUCTS } from '@/lib/catalog';
 
-type LiveProduct = { id: string; slug: string; title: string; basePrice: number; images: { url: string }[] };
+type LiveProduct = {
+  id: string;
+  slug: string;
+  title: string;
+  basePrice: number;
+  compareAtPrice?: number | null;
+  discountPercent?: number | null;
+  totalStock?: number;
+  images: { url: string }[];
+};
+
+const ALLOW_FALLBACK = process.env.NODE_ENV !== 'production';
 
 export function useWishlistProducts(enabled = true) {
   const { wishlistIds, wishlistProducts, isLoading } = useAuth();
   const saved = wishlistIds.map(id => ({
     id,
-    snapshot: wishlistProducts.find(item => item.id === id) ?? FALLBACK_PRODUCTS.find(item => item.id === id),
+    snapshot:
+      wishlistProducts.find(item => item.id === id)
+      ?? (ALLOW_FALLBACK ? FALLBACK_PRODUCTS.find(item => item.id === id) : undefined),
   }));
   const batches: string[] = [];
   for (let offset = 0; offset < saved.length; offset += 40) {
@@ -53,6 +66,9 @@ export function useWishlistProducts(enabled = true) {
       slug: live?.slug,
       imageUrl: live?.images?.[0]?.url ?? snapshot?.imageUrl,
       basePrice: live?.basePrice,
+      compareAtPrice: live?.compareAtPrice ?? null,
+      discountPercent: live?.discountPercent ?? null,
+      totalStock: live?.totalStock,
     };
   });
   const loading = isLoading || Boolean(enabled && queryKey && !current);

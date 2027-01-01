@@ -2523,23 +2523,32 @@ export function AdminSiteSettingsTab({
       toast.error('عنوان ویدیو را وارد کنید.');
       return;
     }
-    const res = await fetch(`${apiBase}/admin/videos`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({
-        title: vidTitle,
-        customerName: vidCustomer,
-        city: vidCity,
-        quote: vidQuote,
-        videoUrl: vidUrl,
-        posterUrl: vidPoster,
-        duration: vidDuration,
-        productTitle: vidProductTitle,
-        productSlug: vidProductSlug,
-        rating: vidRating,
-      }),
-    });
-    if (res.ok) {
+    if (!vidUrl.trim()) {
+      toast.error('آدرس ویدیو را وارد کنید.');
+      return;
+    }
+    try {
+      const res = await fetch(`${apiBase}/admin/videos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          title: vidTitle,
+          customerName: vidCustomer,
+          city: vidCity,
+          quote: vidQuote,
+          videoUrl: vidUrl,
+          posterUrl: vidPoster,
+          duration: vidDuration,
+          productTitle: vidProductTitle,
+          productSlug: vidProductSlug,
+          rating: vidRating,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err?.message || 'ذخیره ویدیو انجام نشد.');
+        return;
+      }
       toast.success('ویدیو تجربه خریدار جدید اضافه شد.');
       setVidTitle('');
       setVidCustomer('');
@@ -2551,6 +2560,8 @@ export function AdminSiteSettingsTab({
       setVidRating(5);
       onRefresh();
       window.dispatchEvent(new Event('site-config:refresh'));
+    } catch {
+      toast.error('خطای ارتباط با سرور در ثبت ویدیو.');
     }
   };
 

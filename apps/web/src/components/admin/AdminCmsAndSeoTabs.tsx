@@ -2507,6 +2507,7 @@ export function AdminSiteSettingsTab({
         }),
       });
       if (!res.ok) throw new Error();
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('site-config:refresh'));
       toast.success('تنظیمات عمومی و تماس فروشگاه ذخیره شد.');
       onRefresh();
     } catch {

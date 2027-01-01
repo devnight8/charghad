@@ -29,7 +29,7 @@ export function ContactUsClient({ content }: { content: PageContent<'contact-us'
     setSubmitting(true);
     try {
       const signedIn = Boolean(token && !token.startsWith('dev-jwt-'));
-      const response = await fetch(`${API_BASE}${signedIn ? '/account/tickets' : '/contact'}`, {
+      const response = await fetch(`${API_BASE}${signedIn ? '/tickets' : '/contact'}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

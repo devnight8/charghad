@@ -32,7 +32,7 @@ export default function CartPage() {
   const { general, ux } = useSiteConfig();
   const defaultId = defaultShippingMethodId(general.shipping) ?? 'post_pishtaz';
   const rule = general.shipping[defaultId];
-  const shippingCost = items.length && rule ? shippingFee(rule, subtotal - discountAmount) : 0;
+  const shippingCost = items.length && rule ? shippingFee(rule, Math.max(0, subtotal - discountAmount)) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
   useEffect(() => {

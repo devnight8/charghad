@@ -6,7 +6,9 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { toast } from 'sonner';
 
-const api=(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1')+'/club';
+import { clientApiUrl } from '@/lib/client-api-url';
+
+const api = `${clientApiUrl}/club`;
 
 export function Club({ points }: { points: number }) {
   const { token } = useAuth();

@@ -70,19 +70,23 @@ function mapArticle(post: PublicMagazineArticle): MagazineArticle {
 }
 
 export async function fetchMagazineArticles(): Promise<MagazineArticle[]> {
+  const isProd = process.env.NODE_ENV === 'production';
   try {
     const result = await readStorefront<PublicMagazineArticle[]>('articles', '/site-config/articles', { revalidate: 300 });
-    return result.ok ? result.data.map(mapArticle) : MAGAZINE_ARTICLES;
+    return result.ok ? result.data.map(mapArticle) : isProd ? [] : MAGAZINE_ARTICLES;
   } catch {
-    return MAGAZINE_ARTICLES;
+    return isProd ? [] : MAGAZINE_ARTICLES;
   }
 }
 
 export const fetchMagazineArticle = cache(async function fetchMagazineArticle(slug: string): Promise<MagazineArticle | undefined> {
-  const fallback = getArticleBySlug(slug);
+  const isProd = process.env.NODE_ENV === 'production';
+  const fallback = isProd ? undefined : getArticleBySlug(slug);
   try {
     const result = await readStorefront<PublicMagazineArticle>('article', '/site-config/articles/' + encodeURIComponent(slug), { revalidate: 300 });
-    if (!result.ok) return fallback ?? (result.status === 404 ? undefined : undefined);
+    if (!result.ok) {
+      return result.status === 404 ? undefined : fallback;
+    }
     return mapArticle(result.data);
   } catch {
     return fallback;

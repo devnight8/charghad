@@ -273,17 +273,20 @@ type ProductQuery = {
   specialOffer?: boolean;
   length?: string;
   dimension?: string;
+  minPrice?: number;
   maxPrice?: number;
   sort?: string;
+  page?: number;
   limit?: number;
 };
 
 export async function fetchLiveProducts(
   params?: ProductQuery,
-  fallback: StoreProduct[] = FALLBACK_PRODUCTS,
+  fallback?: StoreProduct[],
   revalidate?: number,
 ) {
-  return (await fetchCatalogProducts(params, undefined, revalidate)) ?? fallback;
+  const safeFallback = fallback ?? (process.env.NODE_ENV === 'production' ? [] : FALLBACK_PRODUCTS);
+  return (await fetchCatalogProducts(params, undefined, revalidate)) ?? safeFallback;
 }
 
 // An empty catalog is a valid result. Keep it distinct from a failed request.
@@ -301,9 +304,11 @@ export async function fetchCatalogProducts(
     if (params?.specialOffer) qs.set('specialOffer', 'true');
     if (params?.length) qs.set('length', params.length);
     if (params?.dimension) qs.set('dimension', params.dimension);
-    if (params?.maxPrice) qs.set('maxPrice', String(params.maxPrice));
+    if (params?.minPrice !== undefined) qs.set('minPrice', String(params.minPrice));
+    if (params?.maxPrice !== undefined) qs.set('maxPrice', String(params.maxPrice));
     if (params?.sort) qs.set('sort', params.sort);
-    qs.set('limit', String(params?.limit || 48));
+    if (params?.page && params.page > 1) qs.set('page', String(params.page));
+    qs.set('limit', String(params?.limit || 100));
 
     const result = await readStorefront<{ items: ApiProductRaw[] }>('products', '/products?' + qs, {
       signal,
@@ -361,13 +366,15 @@ export async function fetchLiveTagBySlug(slug: string): Promise<TagResult> {
 }
 
 export async function fetchLiveProductBySlug(slug: string): Promise<StoreProduct | undefined> {
+  const isProd = process.env.NODE_ENV === 'production';
   try {
     const result = await readStorefront<ApiProductRaw>('product', '/products/' + encodeURIComponent(slug), {
       revalidate: 60,
     });
     if (result.ok && result.data?.id) return mapApiProduct(result.data);
+    if (!result.ok && result.status === 404) return undefined;
   } catch {
-    // fallback below
+    // fallback only outside production
   }
-  return FALLBACK_PRODUCTS.find((p) => p.slug === slug);
+  return isProd ? undefined : FALLBACK_PRODUCTS.find((p) => p.slug === slug);
 }

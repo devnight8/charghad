@@ -428,14 +428,9 @@ export function AdminSepehrPayTab({
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-stone-700">واحد مبلغ سفارش در سایت</label>
-            <CustomSelect
-              value={sepehr.unit}
-              onChange={(val) => setSepehr((p) => ({ ...p, unit: val === 'rial' ? 'rial' : 'toman' }))}
-              options={[
-                { value: 'toman', label: 'تومان (تبدیل خودکار × ۱۰ به ریال برای شاپرک)' },
-                { value: 'rial', label: 'ریال (بدون تبدیل)' },
-              ]}
-            />
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[11px] font-bold text-emerald-900">
+              تومان — تبدیل خودکار × ۱۰ به ریال در مرز درگاه شاپرک (برای جلوگیری از خطای ۱۰برابری، این مورد قفل است).
+            </div>
           </div>
 
           <div className="md:col-span-2">

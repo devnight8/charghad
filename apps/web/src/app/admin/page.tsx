@@ -255,6 +255,9 @@ interface AnalyticsData {
 
 interface AdminOrder extends PrintableOrder {
   status: string;
+  walletUsed?: number;
+  refundedAmount?: number;
+  paidFullyByWallet?: boolean;
   customerNote?: string | null;
   accountingSyncStatus?: string;
 }
@@ -1075,9 +1078,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             setProducts(val);
             const req = pendingEdit.current;
             if (req?.kind === 'product') {
-              pendingEdit.current = null;
               const found = val.find((item) => item.slug === req.slug || item.id === req.slug);
-              if (found) setEditingProd(found);
+              if (found) {
+                pendingEdit.current = null;
+                setEditingProd(found);
+              }
             }
           },
         ],
@@ -1103,9 +1108,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             setCategoriesList(val);
             const req = pendingEdit.current;
             if (req?.kind === 'category') {
-              pendingEdit.current = null;
-              const found = val.find((item) => item.slug === req.slug);
-              if (found) setCategoryToOpen(found);
+              const found = val.find((item) => item.slug === req.slug || item.id === req.slug);
+              if (found) {
+                pendingEdit.current = null;
+                setCategoryToOpen(found);
+              }
             }
           },
         ],
@@ -1127,9 +1134,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
             setBlogPosts(val);
             const req = pendingEdit.current;
             if (req?.kind === 'article') {
-              pendingEdit.current = null;
-              const found = val.find((item) => item.slug === req.slug);
-              if (found) setArticleToOpen(found);
+              const found = val.find((item) => item.slug === req.slug || item.id === req.slug);
+              if (found) {
+                pendingEdit.current = null;
+                setArticleToOpen(found);
+              }
             }
           },
         ],
@@ -1154,7 +1163,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       // Always fetch uncached sections (settings is NEVER hydrated from stale IndexedDB so live DB always wins)
       void loadSections(initial);
       // Stale-While-Revalidate: silently refresh live operational queues & catalog right away without blocking UI
-      const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'attributes', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects']);
+      const liveSet = new Set(['orders', 'stats', 'products', 'variants', 'attributes', 'returns', 'tickets', 'reviews', 'settings', 'auditLogs', 'redirects', 'categories', 'posts']);
       const liveToRevalidate = initial.filter((key) => liveSet.has(key) && loadedSectionsRef.current.has(key));
       if (liveToRevalidate.length > 0) {
         void loadSections(liveToRevalidate, { force: true, silent: true });
@@ -3795,17 +3804,18 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     0,
                                   );
                                   const base = (order.subtotal ?? 0) > 0 ? (order.subtotal ?? 0) : itemsTotal;
-                                  const computedTotal = Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
-                                  const displayTotal = order.totalAmount > 0 ? order.totalAmount : (computedTotal > 0 ? computedTotal : itemsTotal);
+                                  const walletUsed = Math.max(0, Number(order.walletUsed ?? 0));
+                                  const gatewayTotal = Math.max(0, Number(order.totalAmount ?? 0));
                                   const isWalletPaid =
-                                    order.status === 'PAID' &&
-                                    order.totalAmount === 0 &&
-                                    displayTotal > 0 &&
-                                    (order.discountAmount ?? 0) < base;
+                                    Boolean(order.paidFullyByWallet) ||
+                                    (walletUsed > 0 && gatewayTotal === 0 && ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status));
                                   const isFullDiscount =
-                                    order.totalAmount === 0 &&
+                                    !isWalletPaid &&
+                                    gatewayTotal === 0 &&
+                                    walletUsed === 0 &&
                                     base > 0 &&
                                     (order.discountAmount ?? 0) >= base;
+                                  const displayTotal = gatewayTotal + walletUsed > 0 ? gatewayTotal + walletUsed : Math.max(0, base - (order.discountAmount ?? 0) + (order.shippingCost ?? 0));
                                   return (
                                     <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-black text-[var(--brand-primary)]">
                                       {isWalletPaid && (

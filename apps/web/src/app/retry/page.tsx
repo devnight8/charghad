@@ -55,14 +55,8 @@ export default function Retry() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'درگاه در دسترس نیست');
       if (authority) {
-        const query = new URLSearchParams({
-          orderNumber: order.orderNumber,
-          gateway: 'sandbox',
-          status: data.ok ? 'success' : 'failed',
-          amount: String(order.totalAmount),
-          refId: data.refId || '',
-          reason: data.reason || '',
-        });
+        const query = new URLSearchParams({ order: order.orderNumber });
+        if (!data.ok) query.set('reason', 'verify_failed');
         location.replace('/checkout/result?' + query);
         return;
       }

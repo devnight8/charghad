@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'fix/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  web:
+    name: Web (typecheck, unit tests, build)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      SERVER_API_URL: http://127.0.0.1:9/api/v1
+      NEXT_PUBLIC_API_URL: https://api-v2.charghadhejab.com/api/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace=@charghad/shared
+      - name: Run web unit tests
+        run: node --experimental-strip-types --test apps/web/tests/*.test.mjs
+      - name: Typecheck web
+        run: npm run lint --workspace=@charghad/web
+      - name: Build web
+        run: npm run build --workspace=@charghad/web

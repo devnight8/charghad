@@ -10,7 +10,8 @@ import { useSiteConfig } from '@/context/SiteConfigContext';
 import { fetchLiveProducts } from '@/lib/api';
 import { formatToman, StoreProduct } from '@/lib/catalog';
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(/\/+$/, '');
+import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
+import { defaultShippingMethodId } from '@charghad/shared';
 
 export function CartDrawer() {
   const {
@@ -69,14 +70,17 @@ export function CartDrawer() {
     }
   };
 
+  const defaultShipId = defaultShippingMethodId(general.shipping);
+  const defaultShipRule = defaultShipId ? general.shipping?.[defaultShipId] : undefined;
   const activeFreeFrom =
-    general.shipping?.post_pishtaz?.enabled && general.shipping.post_pishtaz.freeFrom !== null
-      ? general.shipping.post_pishtaz.freeFrom
+    defaultShipRule && !defaultShipRule.collect && defaultShipRule.freeFrom !== null
+      ? defaultShipRule.freeFrom
       : Object.values(general.shipping || {}).find((r) => r?.enabled && !r.collect && r.freeFrom !== null)?.freeFrom ??
         2_000_000;
+  const netAfterCoupon = Math.max(0, subtotal - (appliedCoupon?.discountAmount || 0));
   const freeFrom = activeFreeFrom;
-  const remaining = Math.max(0, freeFrom - subtotal);
-  const progress = freeFrom > 0 ? Math.min(100, Math.round((subtotal / freeFrom) * 100)) : 100;
+  const remaining = Math.max(0, freeFrom - netAfterCoupon);
+  const progress = freeFrom > 0 ? Math.min(100, Math.round((netAfterCoupon / freeFrom) * 100)) : 100;
 
   useEffect(() => {
     if (!isDrawerOpen || items.length === 0 || remaining <= 0) return;

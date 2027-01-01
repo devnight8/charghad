@@ -28,8 +28,7 @@ const nextConfig: NextConfig = {
       { source: '/mag/chador-size-guide', destination: '/mag/black-chador-models-size-guide', permanent: true },
       { source: '/mag/wedding-hijab-trends-1405', destination: '/mag/best-black-chador-fabric', permanent: true },
       // Legacy WooCommerce / WordPress redirects (preserve Google SEO equity)
-      { source: '/product-category/:slug', destination: '/:slug', permanent: true },
-      { source: '/product-category/:parent/:slug', destination: '/:slug', permanent: true },
+      // Note: /product-category/* and /category/* are handled in proxy.ts (301 to live English slugs or 410 Gone)
       { source: '/cart-2', destination: '/cart', permanent: true },
       { source: '/checkout-2', destination: '/checkout', permanent: true },
       { source: '/my-account-2', destination: '/my-account', permanent: true },
@@ -71,6 +70,14 @@ const nextConfig: NextConfig = {
       {
         source: '/fonts/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/robots.txt',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/sitemap.xml',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600' }],
       },
     ];
   },

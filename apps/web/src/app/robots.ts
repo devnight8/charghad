@@ -55,6 +55,8 @@ function parseRobotsTxt(raw: string): { groups: RobotRuleGroup[]; sitemap?: stri
   return { groups, sitemap };
 }
 
+export const revalidate = 3600;
+
 export default async function robots(): Promise<MetadataRoute.Robots> {
   if (process.env.NEXT_PUBLIC_PREVIEW === 'true') {
     return { rules: { userAgent: '*', disallow: '/' } };

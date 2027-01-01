@@ -193,6 +193,95 @@ function goneResponse() {
   });
 }
 
+function handleLegacyWooCommerce(pathname: string, searchParams: URLSearchParams, requestUrl: string): NextResponse | null {
+  let decodedPath = pathname;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    decodedPath = pathname;
+  }
+
+  // Normalize trailing slash (except root)
+  const cleanPath = decodedPath.length > 1 ? decodedPath.replace(/\/+$/, '') : decodedPath;
+
+  // Check if URL is legacy WooCommerce category or WordPress blog category
+  const isProductCategory = cleanPath === '/product-category' || cleanPath.startsWith('/product-category/');
+  const isWpCategory = cleanPath === '/category' || cleanPath.startsWith('/category/');
+
+  // Single retired Persian product slug spotted in GSC 404 report
+  if (cleanPath === '/product/مانتو') {
+    return NextResponse.redirect(new URL('/abaya-manteau', requestUrl), 301);
+  }
+
+  if (isWpCategory) {
+    return goneResponse();
+  }
+
+  if (!isProductCategory) {
+    return null;
+  }
+
+  // Any WooCommerce faceted filter/sort/layout parameter combination -> 410 Gone
+  // (Prevents Googlebot from re-crawling 1,800+ spammy filter URLs reported as 404/5xx/Duplicate)
+  for (const key of searchParams.keys()) {
+    if (
+      key === 'min_price' ||
+      key === 'max_price' ||
+      key === 'orderby' ||
+      key === 'per_page' ||
+      key === 'per_row' ||
+      key === 'shop_view' ||
+      key === 'stock_status' ||
+      key === 'add-to-cart' ||
+      key.startsWith('filter_') ||
+      key.startsWith('query_type_')
+    ) {
+      return goneResponse();
+    }
+  }
+
+  // Map clean legacy /product-category/... slugs to live populated English categories (301)
+  const segments = cleanPath
+    .slice('/product-category'.length)
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length === 0) {
+    return NextResponse.redirect(new URL('/shop', requestUrl), 301);
+  }
+
+  const LEGACY_CAT_MAP: Record<string, string> = {
+    'چادر-مشکی': '/black-chador',
+    'چادر-مشکی-مجلسی': '/black-chador',
+    'چادر-مشکی-چادر-مشکی': '/black-chador',
+    'چادر-مشکی-سنتی-و-مدلدار': '/black-chador',
+    'چادر-مشکی-مدل-دار': '/black-chador',
+    'چادر-مشکی-کودک-و-نوجوان': '/black-chador',
+    'چادر': '/chador',
+    'چادر-رنگی-سنتی-و-مدلدار': '/chador',
+    'مانتو-عبایی': '/abaya-manteau',
+    'مانتو': '/abaya-manteau',
+    'کت-تک': '/blazer',
+    'کت-و-شلوار': '/women-style',
+    'کت': '/women-style',
+    'chador': '/chador',
+    'black-chador': '/black-chador',
+    'abaya-manteau': '/abaya-manteau',
+    'women-style': '/women-style',
+    'blazer': '/blazer',
+  };
+
+  const leaf = segments[segments.length - 1];
+  const dest = LEGACY_CAT_MAP[leaf];
+  if (dest) {
+    return NextResponse.redirect(new URL(dest, requestUrl), 301);
+  }
+
+  // Retired or non-existent legacy categories -> 410 Gone (stops crawl-budget waste)
+  return goneResponse();
+}
+
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname, searchParams } = request.nextUrl;
 
@@ -279,6 +368,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       }
     }
   }
+
+  // 1.5 Legacy WooCommerce / WordPress 410 & 301 cleanup (0ms, zero API calls)
+  const legacyRes = handleLegacyWooCommerce(pathname, searchParams, request.url);
+  if (legacyRes) return legacyRes;
 
   // 2. Dynamic SEO redirects (301/302/307/308/410)
   const map = await getRedirectMap(event);

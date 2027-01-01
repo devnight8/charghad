@@ -47,11 +47,15 @@ function collectPopulatedFromFlat(rows: LiveCategoryNode[]): string[] {
   return Array.from(keep);
 }
 
-// Always generate on request (underlying fetches remain cached via revalidate: 300)
-// so a fast offline Docker build can never bake an empty sitemap.
+// Always generate on request (never bake an empty sitemap during offline Docker build),
+// backed by a 10-minute in-memory SWR cache so Googlebot gets instant responses even if api-v2 blips.
 export const dynamic = 'force-dynamic';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+const SITEMAP_CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedSitemap: { items: MetadataRoute.Sitemap; ts: number } | null = null;
+let inflightSitemap: Promise<MetadataRoute.Sitemap> | null = null;
+
+async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const seo = await fetchSiteSeo();
   if (isSiteNoIndex(seo)) return [];
   const canonicalSettings = resolveCanonicalSettings(seo.canonical);
@@ -126,4 +130,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   return [...staticRoutes, ...categoryRoutes, ...tagRoutes, ...productRoutes, ...articleRoutes];
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = Date.now();
+  if (cachedSitemap && now - cachedSitemap.ts < SITEMAP_CACHE_TTL_MS) {
+    return cachedSitemap.items;
+  }
+  const run = () => {
+    if (!inflightSitemap) {
+      inflightSitemap = buildSitemap()
+        .then((items) => {
+          cachedSitemap = { items, ts: Date.now() };
+          return items;
+        })
+        .finally(() => {
+          inflightSitemap = null;
+        });
+    }
+    return inflightSitemap;
+  };
+  if (cachedSitemap) {
+    // Return stale good sitemap immediately while refreshing in background
+    void run().catch(() => {});
+    return cachedSitemap.items;
+  }
+  return run();
 }

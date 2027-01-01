@@ -628,6 +628,54 @@ export function AdminUxSettingsTab({ settings, settingsStatus = 'ready', apiBase
         </div>
       </section>
 
+      {/* Mobile Product Card Columns (1 vs 2) */}
+      <section className={uxSubTab === 'product' ? 'space-y-4 rounded-2xl border border-stone-200 bg-white p-5' : 'hidden'}>
+        <div>
+          <h3 className="text-sm font-black text-stone-900">تعداد ستون کارت محصول در موبایل</h3>
+          <p className="mt-1 text-xs text-stone-500">
+            برای صفحه فروشگاه، دسته‌بندی‌ها، برچسب‌ها و کاروسل‌های صفحه اول روی گوشی‌های موبایل اعمال می‌شود.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {([
+            {
+              id: 2 as const,
+              title: '۲ ستونه کنار هم (پیشنهادی)',
+              desc: 'مقایسه سریع‌تر دو مدل چادر/مانتو کنار هم، اسکرول کمتر و نرخ کلیک بالاتر روی موبایل.',
+            },
+            {
+              id: 1 as const,
+              title: '۱ ستونه تمام‌عرض',
+              desc: 'تصویر بزرگ‌تر برای هر محصول (مناسب تست A/B یا کمپین‌های خاص).',
+            },
+          ]).map((opt) => {
+            const active = form.mobileCardColumns === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, mobileCardColumns: opt.id }))}
+                className={`flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-4 text-right transition ${
+                  active
+                    ? 'border-[var(--brand-primary)] bg-pink-50/40 ring-2 ring-pink-500/15'
+                    : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-stone-900">{opt.title}</span>
+                  {active && (
+                    <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] leading-relaxed text-stone-500">{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 5.5 Print Sender, Address Validation, Magazine Shoppable Cards & SEO Targets */}
       <section className={uxSubTab === 'product' ? 'grid grid-cols-1 gap-6 lg:grid-cols-2' : 'hidden'}>
         <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">

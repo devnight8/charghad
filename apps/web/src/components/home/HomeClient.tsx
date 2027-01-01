@@ -641,7 +641,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                 {newProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="flex w-[calc((100%-12px)/2)] shrink-0 snap-start sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-60px)/4)]"
+                    className={`flex shrink-0 snap-start sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-60px)/4)] ${
+                      ux.mobileCardColumns === 1 ? 'w-full' : 'w-[calc((100%-12px)/2)]'
+                    }`}
                   >
                     <div className="h-full w-full">
                       <ProductCard product={product} />
@@ -917,7 +919,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                   <div
                     key={product.id}
                     className={`${
-                      specialProducts.length === 1 ? 'w-full' : 'w-[calc(50%-6px)]'
+                      specialProducts.length === 1 || ux.mobileCardColumns === 1
+                        ? 'w-full'
+                        : 'w-[calc(50%-6px)]'
                     } flex shrink-0 snap-start sm:w-auto sm:shrink`}
                   >
                     <div className="h-full w-full">

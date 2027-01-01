@@ -19,11 +19,13 @@ export interface HomeProductTab {
 export type LoadingStyle = 'bar' | 'brand' | 'skeleton';
 export type CheckoutAuthMode = 'modal' | 'redirect';
 export type VariantStockDisplayMode = 'grouped' | 'minimal';
+export type MobileCardColumns = 1 | 2;
 
 export interface StorefrontUxSettings {
   loadingStyle: LoadingStyle;
   checkoutAuthMode: CheckoutAuthMode;
   variantStockDisplayMode: VariantStockDisplayMode;
+  mobileCardColumns: MobileCardColumns;
   homeProductTabs: HomeProductTab[];
   homeProductsEmptyText: string;
   popularSearchTerms: string[];
@@ -111,6 +113,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   loadingStyle: 'bar',
   checkoutAuthMode: 'modal',
   variantStockDisplayMode: 'grouped',
+  mobileCardColumns: 2,
   homeProductTabs: [
     { id: 'all', label: 'همه', categorySlug: '', enabled: true },
     { id: 'chador', label: 'چادر', categorySlug: 'chador', enabled: true },
@@ -201,6 +204,7 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
       src.checkoutAuthMode === 'redirect' ? 'redirect' : 'modal',
     variantStockDisplayMode:
       src.variantStockDisplayMode === 'minimal' ? 'minimal' : 'grouped',
+    mobileCardColumns: src.mobileCardColumns === 1 ? 1 : 2,
     homeProductTabs: homeProductTabs.length > 0 ? homeProductTabs : DEFAULT_UX_SETTINGS.homeProductTabs,
     homeProductsEmptyText:
       typeof src.homeProductsEmptyText === 'string' && src.homeProductsEmptyText.trim()

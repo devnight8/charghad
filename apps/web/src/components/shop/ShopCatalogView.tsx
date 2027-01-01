@@ -916,7 +916,11 @@ export function ShopCatalogView({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+            <div
+              className={`grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3 ${
+                ux.mobileCardColumns === 1 ? 'grid-cols-1' : 'grid-cols-2'
+              }`}
+            >
               {visibleProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

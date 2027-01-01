@@ -99,6 +99,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
   const canQuickAddSimple =
     product.variants.length === 0 && product.totalStock > 0 && product.basePrice > 0;
   const canQuickAddSingle = !isMultiDim && inStockVariants.length > 0;
+  const needsMobileVariantChoice = !isMultiDim && inStockVariants.length > 1;
   const canQuickAdd = canQuickAddSingle || canQuickAddSimple;
   const hasAnyInStock = inStockVariants.length > 0 || canQuickAddSimple;
 
@@ -325,8 +326,8 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                   {showFromPrefix && (
                     <span className="ml-1 text-[10px] font-semibold text-stone-500 sm:text-[11px]">از</span>
                   )}
-                  {formatToman(displayPrice)}{' '}
-                  <span className="text-[10px] font-normal text-stone-500 sm:text-[11px]">تومان</span>
+                  {formatToman(displayPrice)}
+                  <span className="ms-1 text-[10px] font-normal text-stone-500 sm:text-[11px]">تومان</span>
                 </span>
                 {product.compareAtPrice && product.compareAtPrice > displayPrice && (
                   <span className="text-[10px] text-stone-400 line-through tabular-nums sm:text-[11px]">
@@ -346,30 +347,42 @@ export function ProductCard({ product }: { product: StoreProduct }) {
 
         {/* Uniform-height CTA */}
         {canQuickAdd ? (
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            type="button"
-            onClick={handleQuickAdd}
-            className={`mt-2.5 flex h-9 w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-bold transition sm:mt-3 sm:h-10 sm:gap-1.5 sm:px-3 sm:text-xs ${
-              justAdded
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#1C1917] text-white hover:bg-brand'
-            }`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">اضافه شد</span>
-                <span className="hidden sm:inline">به سبد خرید اضافه شد</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">افزودن به سبد</span>
-                <span className="hidden sm:inline">افزودن سریع به سبد خرید</span>
-              </>
+          <>
+            {needsMobileVariantChoice && (
+              <Link
+                href={`/product/${product.slug}`}
+                className="mt-2.5 flex h-9 w-full items-center justify-center whitespace-nowrap rounded-lg bg-[#1C1917] px-2 text-[11px] font-bold text-white transition hover:bg-brand sm:mt-3 sm:h-10 sm:px-3 sm:text-xs lg:hidden"
+              >
+                {isHeightPrimary ? 'انتخاب قد' : 'انتخاب مدل'}
+              </Link>
             )}
-          </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              onClick={handleQuickAdd}
+              className={`mt-2.5 h-9 w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-bold transition sm:mt-3 sm:h-10 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                needsMobileVariantChoice ? 'hidden lg:flex' : 'flex'
+              } ${
+                justAdded
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#1C1917] text-white hover:bg-brand'
+              }`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span className="sm:hidden">اضافه شد</span>
+                  <span className="hidden sm:inline">به سبد خرید اضافه شد</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                  <span className="sm:hidden">افزودن به سبد</span>
+                  <span className="hidden sm:inline">افزودن سریع به سبد خرید</span>
+                </>
+              )}
+            </motion.button>
+          </>
         ) : isMultiDim && hasAnyInStock ? (
           <Link
             href={`/product/${product.slug}`}

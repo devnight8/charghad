@@ -19,7 +19,9 @@ const loadProduct = cache(fetchLiveProductResult);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://charghadhejab.com';
 const ADMIN_BYPASS_COOKIE = 'charghad_admin_bypass';
 
-export const revalidate = 60;
+// Dynamic rendering allows conditional cookies() check for admin draft preview while
+// readStorefront() still caches published product API responses for 60 seconds.
+export const dynamic = 'force-dynamic';
 
 export async function generateStaticParams() {
   return [];

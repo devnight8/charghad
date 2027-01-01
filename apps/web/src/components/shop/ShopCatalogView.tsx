@@ -75,7 +75,8 @@ export function ShopCatalogView({
   const [retry, setRetry] = useState(0);
   const [selectedLength, setSelectedLength] = useState<string>(initialLength);
   const [selectedDimension, setSelectedDimension] = useState<string>('');
-  const [maxPrice, setMaxPrice] = useState<number>(100000000);
+  const [priceMin, setPriceMin] = useState<number | null>(null);
+  const [priceMax, setPriceMax] = useState<number | null>(null);
   const [sort, setSort] = useState<string>('newest');
   const [onlySpecial, setOnlySpecial] = useState<boolean>(initialSpecialOffer);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -205,11 +206,121 @@ export function ShopCatalogView({
     setCurrentPage(1);
   };
 
+  // Dynamic price bounds computed from the current page's unfiltered baseline products
+  const priceBounds = useMemo(() => {
+    const positivePrices = scopedProducts
+      .map((p) => p.basePrice)
+      .filter((price) => Number.isFinite(price) && price > 0);
+    if (positivePrices.length === 0) {
+      return {
+        min: 0,
+        max: 0,
+        step: 500_000,
+        hasRange: false,
+        zeroPriceCount: scopedProducts.length,
+      };
+    }
+    const rawMin = Math.min(...positivePrices);
+    const rawMax = Math.max(...positivePrices);
+    const span = rawMax - rawMin;
+    let step = 500_000;
+    if (span <= 2_000_000) step = 100_000;
+    else if (span <= 6_000_000) step = 250_000;
+    else if (span <= 25_000_000) step = 500_000;
+    else step = 1_000_000;
+
+    const min = Math.floor(rawMin / step) * step;
+    const max = Math.ceil(rawMax / step) * step;
+    const zeroPriceCount = scopedProducts.length - positivePrices.length;
+
+    return {
+      min,
+      max,
+      step,
+      hasRange: positivePrices.length >= 2 && max > min,
+      zeroPriceCount,
+    };
+  }, [scopedProducts]);
+
+  const effectiveMinPrice = priceBounds.hasRange
+    ? priceMin !== null
+      ? Math.max(priceBounds.min, Math.min(priceMin, priceBounds.max))
+      : priceBounds.min
+    : 0;
+  const effectiveMaxPrice = priceBounds.hasRange
+    ? priceMax !== null
+      ? Math.min(priceBounds.max, Math.max(priceMax, priceBounds.min))
+      : priceBounds.max
+    : 0;
+
+  const hasPriceFilter = priceMin !== null || priceMax !== null;
+
+  const pricePresets = useMemo(() => {
+    if (!priceBounds.hasRange) return [];
+    const span = priceBounds.max - priceBounds.min;
+    if (span < 1_500_000) return [];
+    const roundUnit = span >= 4_000_000 ? 1_000_000 : priceBounds.step;
+    const t1 = Math.round((priceBounds.min + span / 3) / roundUnit) * roundUnit;
+    const t2 = Math.round((priceBounds.min + (span * 2) / 3) / roundUnit) * roundUnit;
+    if (t1 <= priceBounds.min || t2 >= priceBounds.max || t1 >= t2) return [];
+
+    const fmtVal = (val: number) => {
+      const m = val / 1_000_000;
+      if (m >= 1) {
+        return m.toLocaleString('fa-IR', { maximumFractionDigits: Number.isInteger(m) ? 0 : 1 });
+      }
+      return `${Math.round(val / 1000).toLocaleString('fa-IR')} هزار`;
+    };
+    const unitFor = (val: number) => (val >= 1_000_000 ? ' میلیون' : '');
+
+    return [
+      { id: 'low', label: `تا ${fmtVal(t1)}${unitFor(t1)}`, min: null as number | null, max: t1 as number | null },
+      {
+        id: 'mid',
+        label:
+          unitFor(t1) === unitFor(t2)
+            ? `${fmtVal(t1)} تا ${fmtVal(t2)}${unitFor(t2)}`
+            : `${fmtVal(t1)}${unitFor(t1)} تا ${fmtVal(t2)}${unitFor(t2)}`,
+        min: t1 as number | null,
+        max: t2 as number | null,
+      },
+      { id: 'high', label: `بالای ${fmtVal(t2)}${unitFor(t2)}`, min: t2 as number | null, max: null as number | null },
+    ];
+  }, [priceBounds]);
+
+  const activePriceLabel = !hasPriceFilter
+    ? null
+    : priceMin !== null && priceMax !== null
+      ? `${formatToman(priceMin)} تا ${formatToman(priceMax)} تومان`
+      : priceMax !== null
+        ? `تا ${formatToman(priceMax)} تومان`
+        : `از ${formatToman(priceMin as number)} تومان`;
+
+  const handleMinPriceChange = (raw: number) => {
+    if (!priceBounds.hasRange) return;
+    const clamped = Math.max(priceBounds.min, Math.min(raw, effectiveMaxPrice - priceBounds.step));
+    setPriceMin(clamped <= priceBounds.min ? null : clamped);
+  };
+
+  const handleMaxPriceChange = (raw: number) => {
+    if (!priceBounds.hasRange) return;
+    const clamped = Math.min(priceBounds.max, Math.max(raw, effectiveMinPrice + priceBounds.step));
+    setPriceMax(clamped >= priceBounds.max ? null : clamped);
+  };
+
+  const priceSpan = Math.max(1, priceBounds.max - priceBounds.min);
+  const minThumbPercent = priceBounds.hasRange
+    ? Math.max(0, Math.min(100, ((effectiveMinPrice - priceBounds.min) / priceSpan) * 100))
+    : 0;
+  const maxThumbPercent = priceBounds.hasRange
+    ? Math.max(0, Math.min(100, ((effectiveMaxPrice - priceBounds.min) / priceSpan) * 100))
+    : 100;
+
   const activeFilterCount =
     Object.keys(selectedAttrs).length +
     Number(available) +
     Number(Boolean(onlySpecial)) +
-    Number(maxPrice < 100000000);
+    Number(hasPriceFilter);
 
   useEffect(() => {
     // 12 divides evenly by both 2 columns (mobile/tablet) and 3 columns (desktop) — zero orphan cards.
@@ -224,7 +335,7 @@ export function ShopCatalogView({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, priceMin, priceMax, onlySpecial, sort]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -240,7 +351,6 @@ export function ShopCatalogView({
         specialOffer: onlySpecial,
         length: selectedLength,
         dimension: selectedDimension,
-        maxPrice,
         sort,
         limit: 48,
       };
@@ -260,7 +370,7 @@ export function ShopCatalogView({
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, maxPrice, onlySpecial, sort, retry]);
+  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, onlySpecial, sort, retry]);
 
   const products = useMemo(() => {
     let list = [...catalogProducts];
@@ -305,7 +415,14 @@ export function ShopCatalogView({
         }),
       );
     }
-    list = list.filter((p) => p.basePrice <= maxPrice);
+    if (hasPriceFilter) {
+      list = list.filter((p) => {
+        if (p.basePrice <= 0) return false;
+        if (priceMin !== null && p.basePrice < priceMin) return false;
+        if (priceMax !== null && p.basePrice > priceMax) return false;
+        return true;
+      });
+    }
 
     if (sort === 'price_asc') {
       list.sort((a, b) => {
@@ -319,9 +436,9 @@ export function ShopCatalogView({
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 
     return list.filter((product) => !available || product.totalStock > 0);
-  }, [available, selectedAttrs, catalogProducts, category?.slug, tag?.slug, initialSearch, maxPrice, onlySpecial, sort]);
+  }, [available, selectedAttrs, catalogProducts, category?.slug, tag?.slug, initialSearch, hasPriceFilter, priceMin, priceMax, onlySpecial, sort]);
   const emptyCategory = (category || tag) && catalogProducts.length === 0 && !initialSearch && !onlySpecial
-    && !selectedLength && !selectedDimension && maxPrice === 100000000;
+    && !selectedLength && !selectedDimension && !hasPriceFilter;
   const totalPages = Math.max(1, Math.ceil(products.length / productsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const visibleProducts = products.slice(
@@ -335,7 +452,8 @@ export function ShopCatalogView({
     setCurrentPage(1);
     setSelectedLength('');
     setSelectedDimension('');
-    setMaxPrice(100000000);
+    setPriceMin(null);
+    setPriceMax(null);
     setOnlySpecial(false);
     setSort('newest');
     setAttrSearches({});
@@ -520,26 +638,125 @@ export function ShopCatalogView({
               </label>
             </div>
 
-            <section className="border-t border-line-light pt-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-ink-heading">بازه قیمت</h3>
-                <span className="text-[10px] text-ink-muted">تومان</span>
-              </div>
-              <input
-                type="range"
-                min={1000000}
-                max={100000000}
-                step={500000}
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value))}
-                aria-label="حداکثر قیمت محصولات"
-                className="h-1.5 w-full cursor-pointer accent-brand"
-              />
-              <div className="mt-2 flex items-center justify-between text-[11px]">
-                <span className="text-ink-muted">تا سقف</span>
-                <span className="font-extrabold tabular-nums text-brand">{formatToman(maxPrice)}</span>
-              </div>
-            </section>
+            {priceBounds.hasRange && (
+              <section className="border-t border-line-light pt-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-ink-heading">بازه قیمت</h3>
+                  <div className="flex items-center gap-2">
+                    {hasPriceFilter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPriceMin(null);
+                          setPriceMax(null);
+                        }}
+                        className="cursor-pointer text-[10px] font-bold text-brand hover:underline"
+                      >
+                        بازنشانی
+                      </button>
+                    )}
+                    <span className="text-[10px] text-ink-muted">تومان</span>
+                  </div>
+                </div>
+
+                {/* Selected From / To summary boxes */}
+                <div className="mb-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-line-light bg-surface/60 px-2.5 py-1.5">
+                    <span className="block text-[9px] text-ink-muted">از</span>
+                    <span className="block text-[11px] font-extrabold tabular-nums text-ink-heading">
+                      {formatToman(effectiveMinPrice)}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-line-light bg-surface/60 px-2.5 py-1.5">
+                    <span className="block text-[9px] text-ink-muted">تا</span>
+                    <span className="block text-[11px] font-extrabold tabular-nums text-brand">
+                      {formatToman(effectiveMaxPrice)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Dual-thumb RTL range slider */}
+                <div dir="rtl" className="relative h-6 w-full select-none">
+                  <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-stone-200" />
+                  <div
+                    className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand transition-[left,right] duration-75"
+                    style={{
+                      right: `${minThumbPercent}%`,
+                      left: `${100 - maxThumbPercent}%`,
+                    }}
+                  />
+                  <input
+                    type="range"
+                    min={priceBounds.min}
+                    max={priceBounds.max}
+                    step={priceBounds.step}
+                    value={effectiveMinPrice}
+                    onChange={(e) => handleMinPriceChange(Number(e.target.value))}
+                    aria-label="حداقل قیمت محصولات"
+                    aria-valuetext={`${formatToman(effectiveMinPrice)} تومان`}
+                    className={`pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent focus:outline-none [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brand [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-sm [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brand [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&:focus-visible::-webkit-slider-thumb]:ring-2 [&:focus-visible::-webkit-slider-thumb]:ring-brand/40 ${
+                      minThumbPercent > 85 ? 'z-30' : 'z-20'
+                    }`}
+                  />
+                  <input
+                    type="range"
+                    min={priceBounds.min}
+                    max={priceBounds.max}
+                    step={priceBounds.step}
+                    value={effectiveMaxPrice}
+                    onChange={(e) => handleMaxPriceChange(Number(e.target.value))}
+                    aria-label="حداکثر قیمت محصولات"
+                    aria-valuetext={`${formatToman(effectiveMaxPrice)} تومان`}
+                    className={`pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent focus:outline-none [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brand [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-sm [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brand [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&:focus-visible::-webkit-slider-thumb]:ring-2 [&:focus-visible::-webkit-slider-thumb]:ring-brand/40 ${
+                      minThumbPercent > 85 ? 'z-20' : 'z-30'
+                    }`}
+                  />
+                </div>
+
+                {/* Bounds scale labels */}
+                <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-ink-muted">
+                  <span>{formatToman(priceBounds.min)}</span>
+                  <span>{formatToman(priceBounds.max)}</span>
+                </div>
+
+                {/* Quick dynamic preset chips */}
+                {pricePresets.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {pricePresets.map((preset) => {
+                      const isActive = priceMin === preset.min && priceMax === preset.max;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            if (isActive) {
+                              setPriceMin(null);
+                              setPriceMax(null);
+                            } else {
+                              setPriceMin(preset.min);
+                              setPriceMax(preset.max);
+                            }
+                          }}
+                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                            isActive
+                              ? 'bg-brand text-white shadow-xs'
+                              : 'border border-line-light bg-surface/70 text-ink-body hover:border-brand/40 hover:text-brand'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {hasPriceFilter && priceBounds.zeroPriceCount > 0 && (
+                  <p className="mt-2.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-800">
+                    {priceBounds.zeroPriceCount.toLocaleString('fa-IR')} محصول بدون قیمت ثبت‌شده در این فیلتر نمایش داده نمی‌شود.
+                  </p>
+                )}
+              </section>
+            )}
 
             {/* Dynamic Active Attribute Filters (scoped to current /shop or /[category] products) */}
             {dynamicFilters.map((group) => {
@@ -852,13 +1069,16 @@ export function ShopCatalogView({
                   <X className="h-3 w-3" />
                 </button>
               )}
-              {maxPrice < 100000000 && (
+              {activePriceLabel && (
                 <button
                   type="button"
-                  onClick={() => setMaxPrice(100000000)}
+                  onClick={() => {
+                    setPriceMin(null);
+                    setPriceMax(null);
+                  }}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 font-bold text-ink-heading ring-1 ring-line-light hover:text-brand"
                 >
-                  <span>تا {formatToman(maxPrice)}</span>
+                  <span>{activePriceLabel}</span>
                   <X className="h-3 w-3" />
                 </button>
               )}

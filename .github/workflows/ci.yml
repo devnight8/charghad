@@ -127,7 +127,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --legacy-peer-deps @playwright/test
           npx playwright install --with-deps chromium
-          npx --workspace=@charghad/web playwright test --config=apps/web/playwright.config.ts
+          npx playwright test --config=apps/web/playwright.config.ts
 
       - name: Upload Playwright diagnostics on failure
         if: failure()

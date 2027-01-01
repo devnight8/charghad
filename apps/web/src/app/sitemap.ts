@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { FALLBACK_CATEGORIES } from '@/lib/catalog';
-import { fetchLiveCategoryTree, fetchLiveTags, type LiveCategoryNode } from '@/lib/api';
+import { fetchAllCategoriesWithCounts, fetchLiveCategoryTree, fetchLiveTags, type LiveCategoryNode } from '@/lib/api';
 import { fetchMagazineArticles } from '@/lib/magazine-api';
 import { fetchSiteSeo, isSiteNoIndex } from '@/lib/site-seo';
 import { fetchProductDirectory } from '@/lib/product-directory';
@@ -27,22 +27,24 @@ function hasAnyCountField(nodes: LiveCategoryNode[]): boolean {
   return false;
 }
 
-function collectPopulatedCategorySlugs(nodes: LiveCategoryNode[], out: Set<string>): boolean {
-  let any = false;
-  for (const n of nodes) {
-    const childHas =
-      Array.isArray(n.children) && n.children.length > 0
-        ? collectPopulatedCategorySlugs(n.children, out)
-        : false;
-    const selfHas = (n._count?.products ?? 0) > 0;
-    if (selfHas || childHas) {
-      if (n.slug && !n.seoNoIndex) {
-        out.add(n.slug);
+function collectPopulatedFromFlat(rows: LiveCategoryNode[]): string[] {
+  const byId = new Map<string, LiveCategoryNode>();
+  for (const r of rows) {
+    if (r.id && r.isActive !== false) byId.set(String(r.id), r);
+  }
+  const keep = new Set<string>();
+  for (const r of byId.values()) {
+    if ((r._count?.products ?? 0) > 0) {
+      let cur: LiveCategoryNode | undefined = r;
+      const seen = new Set<string>();
+      while (cur && !seen.has(String(cur.id))) {
+        seen.add(String(cur.id));
+        if (cur.slug && !cur.seoNoIndex) keep.add(cur.slug);
+        cur = cur.parentId ? byId.get(String(cur.parentId)) : undefined;
       }
-      any = true;
     }
   }
-  return any;
+  return Array.from(keep);
 }
 
 // Always generate on request (underlying fetches remain cached via revalidate: 300)
@@ -65,17 +67,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/refund-returns`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
   ];
 
-  const liveTree = await fetchLiveCategoryTree().catch(() => null);
+  const [flatCats, liveTree] = await Promise.all([
+    fetchAllCategoriesWithCounts().catch(() => null),
+    fetchLiveCategoryTree().catch(() => null),
+  ]);
   let categorySlugs: string[] = [];
-  if (liveTree && liveTree.length > 0) {
-    if (hasAnyCountField(liveTree)) {
-      const populated = new Set<string>();
-      collectPopulatedCategorySlugs(liveTree, populated);
-      // Fail-safe: only filter down if at least one populated category was detected
-      categorySlugs = populated.size > 0 ? Array.from(populated) : Array.from(new Set(flattenCategories(liveTree)));
-    } else {
-      categorySlugs = Array.from(new Set(flattenCategories(liveTree)));
-    }
+  if (flatCats && flatCats.length > 0 && hasAnyCountField(flatCats)) {
+    categorySlugs = collectPopulatedFromFlat(flatCats);
+  } else if (liveTree && liveTree.length > 0) {
+    categorySlugs = Array.from(new Set(flattenCategories(liveTree)));
   } else {
     categorySlugs = Array.from(new Set(FALLBACK_CATEGORIES.map((c) => c.slug)));
   }

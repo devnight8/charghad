@@ -207,6 +207,10 @@ async function requestCategories(suffix: string): Promise<LiveCategoryNode[] | n
   return Array.isArray(rows) ? rows : null;
 }
 
+export async function fetchAllCategoriesWithCounts(): Promise<LiveCategoryNode[] | null> {
+  return requestCategories('?featured=true');
+}
+
 export async function fetchLiveCategoryTree(): Promise<LiveCategoryNode[] | null> {
   // Laravel lists only immediate children. The featured index also contains
   // branches below the roots. Use it for enrichment, never to decide visibility.

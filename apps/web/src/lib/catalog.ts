@@ -173,6 +173,8 @@ export interface StoreProduct {
   title: string;
   slug: string;
   sku?: string | null;
+  accountingCode?: string | null;
+  productType?: 'SIMPLE' | 'VARIABLE';
   imageUrl: string;
   videoUrl?: string | null;
   gallery?: string[];

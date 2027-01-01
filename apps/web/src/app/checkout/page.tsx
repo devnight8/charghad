@@ -38,7 +38,26 @@ import {
 import { clientApiUrl as API_BASE } from '@/lib/client-api-url';
 import { formatToman } from '@/lib/catalog';
 
-type CheckoutQuote = { subtotal: number; discountAmount: number; shipping: ShippingSettings; walletBalance: number };
+type CheckoutQuoteItem = {
+  productId: string;
+  variantId?: string | null;
+  slug: string;
+  title: string;
+  variantLabel?: string | null;
+  imageUrl?: string | null;
+  unitPrice: number;
+  availableStock?: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+type CheckoutQuote = {
+  items?: CheckoutQuoteItem[];
+  subtotal: number;
+  discountAmount: number;
+  shipping: ShippingSettings;
+  walletBalance: number;
+};
 
 export default function CheckoutPage() {
   const router = useRouter();

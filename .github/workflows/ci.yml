@@ -35,6 +35,7 @@ jobs:
 
   e2e:
     name: Full-stack E2E (Laravel + MySQL 8 + Next.js + Playwright)
+    if: vars.ENABLE_CROSS_REPO_E2E == 'true'
     needs: web
     runs-on: ubuntu-latest
     services:

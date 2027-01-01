@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  Code2,
   Copy,
   Database,
   Download,
@@ -21,10 +22,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AdminApiDocsPanel } from '@/components/admin/AdminApiDocsPanel';
 import { AdminDbAndBackupPanel } from '@/components/admin/AdminDbAndBackupPanel';
 import { AdminSubTabs, useAdminSubTab } from '@/components/admin/AdminSubTabs';
 
-const SYSTEM_SUB_TABS = ['health', 'backup', 'loyalty', 'sms-logs'] as const;
+const SYSTEM_SUB_TABS = ['health', 'backup', 'loyalty', 'sms-logs', 'api-docs'] as const;
 type SubTab = (typeof SYSTEM_SUB_TABS)[number];
 
 interface LoyaltyConfig {
@@ -408,6 +410,7 @@ export function AdminGrowthSystemTab({
             badgeTone: loyalty.cashbackEnabled ? 'emerald' : 'neutral',
           },
           { id: 'sms-logs', label: 'لاگ و Retry پیامک', icon: MessageSquareWarning },
+          { id: 'api-docs', label: 'مستندات API (Swagger)', icon: Code2 },
         ]}
       />
 
@@ -1006,6 +1009,15 @@ export function AdminGrowthSystemTab({
           token={token}
           isAdmin={isAdmin}
           onAfterChange={() => void fetchHealth()}
+        />
+      )}
+
+      {/* AUTHENTICATED SWAGGER / OPENAPI 3.1 DOCS */}
+      {subTab === 'api-docs' && (
+        <AdminApiDocsPanel
+          apiBase={apiBase}
+          token={token}
+          isAdmin={isAdmin}
         />
       )}
     </div>

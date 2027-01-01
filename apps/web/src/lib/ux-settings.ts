@@ -1,3 +1,5 @@
+import { DEFAULT_HOME_BUILDER, resolveHomeBuilder, type HomeBuilderConfig } from './home-builder';
+
 export interface ChadorModelRow {
   name: string;
   sleeve: string;
@@ -58,6 +60,8 @@ export interface StorefrontUxSettings {
   seoMinArticleWords: number;
   // Cart & Checkout Mini Trust Strip Labels
   checkoutTrustBadges: [string, string, string];
+  // Homepage Builder Config (stored inside storefrontUx so zero DB migration is needed)
+  homeBuilder: HomeBuilderConfig;
 }
 
 export const DEFAULT_CHADOR_MODELS: ChadorModelRow[] = [
@@ -145,6 +149,7 @@ export const DEFAULT_UX_SETTINGS: StorefrontUxSettings = {
   seoMinProductWords: 180,
   seoMinArticleWords: 300,
   checkoutTrustBadges: ['پرداخت امن', 'اصالت کالا', 'ارسال سریع'],
+  homeBuilder: DEFAULT_HOME_BUILDER,
 };
 
 export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
@@ -231,5 +236,6 @@ export function resolveUxSettings(raw?: unknown): StorefrontUxSettings {
             String(src.checkoutTrustBadges[2] || DEFAULT_UX_SETTINGS.checkoutTrustBadges[2]),
           ]
         : DEFAULT_UX_SETTINGS.checkoutTrustBadges,
+    homeBuilder: resolveHomeBuilder(src.homeBuilder),
   };
 }

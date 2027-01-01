@@ -22,6 +22,7 @@ import {
   FolderTree,
   Globe,
   History,
+  Home,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
@@ -115,6 +116,7 @@ import type { SmsPatternItem } from '@/components/admin/AdminSmsSettingsTab';
 import { AdminParsikTab } from '@/components/admin/AdminParsikTab';
 import { AdminSepehrPayTab } from '@/components/admin/AdminSepehrPayTab';
 import { AdminHomeCategoriesTab } from '@/components/admin/AdminHomeCategoriesTab';
+import { AdminHomeBuilderTab } from '@/components/admin/AdminHomeBuilderTab';
 import { AdminThemeTab } from '@/components/admin/AdminThemeTab';
 import { AdminVirtualTryOnTab } from '@/components/admin/AdminVirtualTryOnTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
@@ -165,6 +167,7 @@ type AdminTab =
   | 'site-settings'
   | 'videos'
   | 'banners'
+  | 'home-builder'
   | 'home-categories'
   | 'theme-colors'
   | 'virtual-try-on'
@@ -203,6 +206,7 @@ const ALL_ADMIN_TABS: readonly AdminTab[] = [
   'site-settings',
   'videos',
   'banners',
+  'home-builder',
   'home-categories',
   'theme-colors',
   'virtual-try-on',
@@ -538,6 +542,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       'header-settings': 'appearance',
       'footer-settings': 'appearance',
       banners: 'appearance',
+      'home-builder': 'appearance',
       'home-categories': 'appearance',
       'theme-colors': 'appearance',
       'page-content': 'appearance',
@@ -580,6 +585,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         ['uxTab', 'ux-settings'],
         ['footerTab', 'footer-settings'],
         ['sysTab', 'growth-system'],
+        ['hbTab', 'home-builder'],
       ];
       for (const [param, ownerTab] of subTabOwners) {
         if (activeTab !== ownerTab && url.searchParams.has(param)) {
@@ -739,6 +745,8 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         return ['coupons'];
       case 'banners':
         return ['banners'];
+      case 'home-builder':
+        return ['settings', 'banners', 'categories', 'orders', 'redirects', 'auditLogs'];
       case 'home-categories':
         return ['settings', 'categories'];
       case 'magazine-cms':
@@ -2168,10 +2176,9 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       title: 'ظاهر و ویترین سایت',
       icon: <Palette className="h-4 w-4" />,
       items: [
+        { id: 'home-builder', label: 'صفحه اول سایت', keywords: 'خانه لندینگ سکشن چیدمان رنگ فونت سایز تایمر بنر دسته‌بندی', icon: <Home className="h-4 w-4" /> },
         { id: 'header-settings', label: 'سربرگ و منوها', keywords: 'هدر نوار بالا مگامنو مگا منو', icon: <Menu className="h-4 w-4" /> },
         { id: 'footer-settings', label: 'فوتر و پانوشت', keywords: 'شبکه اجتماعی اینستاگرام اینماد', icon: <PanelBottom className="h-4 w-4" /> },
-        { id: 'banners', label: 'بنرهای صفحه اصلی', keywords: 'اسلایدر هیرو', icon: <ImageIcon className="h-4 w-4" /> },
-        { id: 'home-categories', label: 'دسته‌بندی‌های صفحه اصلی', keywords: 'استایل حجاب کارت لینک تصویر چیدمان', icon: <LayoutGrid className="h-4 w-4" /> },
         { id: 'theme-colors', label: 'رنگ‌بندی و فونت سایت', keywords: 'تم رنگ اصلی primary secondary tailwind پالت فونت سایز تایپوگرافی', icon: <Palette className="h-4 w-4" /> },
         { id: 'page-content', label: 'متن صفحات سایت', keywords: 'درباره ما تماس قوانین', icon: <FileText className="h-4 w-4" /> },
       ],
@@ -4694,6 +4701,22 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                   </div>
                 )}
 
+                {activeTab === 'home-builder' && token && (
+                  <AdminHomeBuilderTab
+                    settings={siteSettings}
+                    settingsStatus={settingsStatus}
+                    apiBase={API_BASE}
+                    token={token}
+                    canDelete={!previewContentOnly}
+                    banners={banners}
+                    redirects={redirects}
+                    auditLogs={auditLogs}
+                    orders={orders}
+                    categories={categoriesList}
+                    onRefresh={fetchAll}
+                  />
+                )}
+
                 {activeTab === 'home-categories' && token && (
                   <AdminHomeCategoriesTab
                     settings={siteSettings}
@@ -4838,7 +4861,13 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                     token={token}
                     isAdmin={user?.role === 'ADMIN'}
                     onRefresh={fetchAll}
-                    onOpenHomeCategories={() => setActiveTab('home-categories')}
+                    onOpenHomeCategories={() => {
+                      const url = new URL(window.location.href);
+                      url.searchParams.set('tab', 'home-builder');
+                      url.searchParams.set('hbTab', 'categories');
+                      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+                      setActiveTab('home-builder');
+                    }}
                   />
                 )}
                 {activeTab === 'auth-settings' && token && (

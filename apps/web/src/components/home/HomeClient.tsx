@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -30,6 +30,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { MagazineArticle } from '@/data/magazine';
 import type { PageContent } from '@/lib/page-content';
 import type { HomeCatalog } from '@/lib/home-catalog';
+import type { HomeSectionId } from '@/lib/home-builder';
 import {
   LUXURY_EASE,
   Reveal,
@@ -114,12 +115,77 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
   }));
   const [secondsLeft, setSecondsLeft] = useState(6 * 3600 + 24 * 60 + 59);
 
+  const hb = ux.homeBuilder;
+  const txt = (key: keyof typeof hb.texts, fallback: string) =>
+    hb.texts[key]?.trim() || fallback;
+  const spacingClass =
+    hb.sectionSpacing === 'compact'
+      ? 'space-y-8 py-4'
+      : hb.sectionSpacing === 'relaxed'
+        ? 'space-y-20 py-8'
+        : 'space-y-14 py-6';
+  const getTitleStyle = (secId: HomeSectionId, extra?: CSSProperties): CSSProperties | undefined => {
+    const st = hb.styles[secId];
+    const color = st?.titleColor || hb.globalTitleColor || undefined;
+    const fontSize = st?.titleSizePx ?? hb.globalTitleSizePx ?? undefined;
+    const merged: CSSProperties = {
+      ...(color ? { color } : {}),
+      ...(fontSize ? { fontSize: `${fontSize}px` } : {}),
+      ...(extra || {}),
+    };
+    return Object.keys(merged).length > 0 ? merged : undefined;
+  };
+  const getTextStyle = (secId: HomeSectionId, extra?: CSSProperties): CSSProperties | undefined => {
+    const st = hb.styles[secId];
+    const color = st?.textColor || hb.globalTextColor || undefined;
+    const fontSize = st?.subtitleSizePx ?? undefined;
+    const merged: CSSProperties = {
+      ...(color ? { color } : {}),
+      ...(fontSize ? { fontSize: `${fontSize}px` } : {}),
+      ...(extra || {}),
+    };
+    return Object.keys(merged).length > 0 ? merged : undefined;
+  };
+  const getSectionBoxStyle = (secId: HomeSectionId): CSSProperties | undefined => {
+    const st = hb.styles[secId];
+    if (!st?.bgColor) return undefined;
+    if (st.bgColorEnd) {
+      return { background: `linear-gradient(135deg, ${st.bgColor}, ${st.bgColorEnd})` };
+    }
+    return { backgroundColor: st.bgColor };
+  };
+
   useEffect(() => {
+    const computeInitialSeconds = () => {
+      if (!hb.offersTimerEnabled) return 0;
+      if (hb.offersTimerMode === 'fixed' && hb.offersTimerEndAt) {
+        const target = Date.parse(hb.offersTimerEndAt);
+        if (Number.isFinite(target)) {
+          return Math.max(0, Math.floor((target - Date.now()) / 1000));
+        }
+      }
+      return Math.max(1, hb.offersTimerRollingHours || 6) * 3600;
+    };
+    setSecondsLeft(computeInitialSeconds());
+    if (!hb.offersTimerEnabled) return;
     const countdown = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 6 * 3600));
+      if (hb.offersTimerMode === 'fixed' && hb.offersTimerEndAt) {
+        const target = Date.parse(hb.offersTimerEndAt);
+        if (Number.isFinite(target)) {
+          setSecondsLeft(Math.max(0, Math.floor((target - Date.now()) / 1000)));
+          return;
+        }
+      }
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : Math.max(1, hb.offersTimerRollingHours || 6) * 3600));
     }, 1000);
     return () => clearInterval(countdown);
-  }, []);
+  }, [hb.offersTimerEnabled, hb.offersTimerMode, hb.offersTimerEndAt, hb.offersTimerRollingHours]);
+
+  useEffect(() => {
+    if (!hb.showHealthy99Tab && offerTab === 'healthy99') {
+      setOfferTab('special');
+    }
+  }, [hb.showHealthy99Tab, offerTab]);
 
   useEffect(() => {
     if (!productTabs.some((tab) => tab.id === newTab)) {
@@ -167,7 +233,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
   const seconds = String(secondsLeft % 60).padStart(2, '0');
 
   const activeProductTab = productTabs.find((tab) => tab.id === newTab) || productTabs[0];
-  const newProducts = tabProducts[newTab] || [];
+  const newProducts = (tabProducts[newTab] || []).slice(0, hb.productsLimit);
 
   const getNewSliderStep = (el: HTMLDivElement) => {
     const gap = parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap || '20') || 20;
@@ -282,36 +348,47 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
         mobileImageUrl: null,
       }));
 
-  return (
-    <div className="space-y-14 py-6">
-      {/* 1. Embla Carousel Fade Hero Slider */}
-      <EmblaHeroSlider />
-
-      {/* 2. Value Proposition Strip (4 cards) */}
+  const sectionMap: Record<HomeSectionId, () => ReactNode> = {
+    hero: () => <EmblaHeroSlider />,
+    valueProps: () => (
       <section className="store-container">
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           {VALUE_PROPS.map((item) => {
             const Icon = item.icon;
+            const vpStyle = hb.styles.valueProps;
             return (
               <div
                 key={item.title}
+                style={vpStyle?.bgColor ? { backgroundColor: vpStyle.bgColor } : undefined}
                 className="flex flex-col items-center gap-2 rounded-xl bg-surface p-3 text-center transition hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 sm:text-right"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm sm:h-11 sm:w-11">
+                <div
+                  style={vpStyle?.accentColor ? { color: vpStyle.accentColor } : undefined}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm sm:h-11 sm:w-11"
+                >
                   <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xs font-bold leading-5 text-ink-heading sm:text-sm">{content[item.title]}</h2>
-                  <p className="mt-0.5 text-[11px] font-semibold leading-4 text-[var(--brand-primary-hover)] sm:mt-0 sm:text-xs">{content[item.text]}</p>
+                  <h2
+                    style={getTitleStyle('valueProps')}
+                    className="text-xs font-bold leading-5 text-ink-heading sm:text-sm"
+                  >
+                    {txt(item.title, content[item.title])}
+                  </h2>
+                  <p
+                    style={getTextStyle('valueProps')}
+                    className="mt-0.5 text-[11px] font-semibold leading-4 text-[var(--brand-primary-hover)] sm:mt-0 sm:text-xs"
+                  >
+                    {txt(item.text, content[item.text])}
+                  </p>
                 </div>
               </div>
             );
           })}
         </div>
       </section>
-
-      {/* 3. Featured Categories Grid (Customizable via Admin > دسته‌بندی‌های صفحه اصلی) */}
-      {(() => {
+    ),
+    categories: () => {
         const customActive = homeCategories.items.filter((it) => it.isActive);
         const cards = customActive.length > 0
           ? customActive.map((it) => ({
@@ -368,7 +445,10 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-bold text-[#A16207]" style={homeCategories.labelFontSize ? { fontSize: `${homeCategories.labelFontSize}px` } : undefined}>{secLabel}</span>
-                <h2 className="mt-1 text-2xl font-black text-ink-heading" style={homeCategories.titleFontSize ? { fontSize: `${homeCategories.titleFontSize}px` } : undefined}>
+                <h2
+                  className="mt-1 text-2xl font-black text-ink-heading"
+                  style={getTitleStyle('categories', homeCategories.titleFontSize ? { fontSize: `${homeCategories.titleFontSize}px` } : undefined)}
+                >
                   {secTitle}
                 </h2>
               </div>
@@ -463,12 +543,14 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             </div>
           </section>
         );
-      })()}
-
-      {/* 4. New Products Section with Tabs (چادر / مانتو / روسری) */}
-      <section className="store-container">
+      },
+    newProducts: () => (
+      <>
+      <section className="store-container" style={getSectionBoxStyle('newProducts')}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-xl font-extrabold text-ink-heading">{content.productsTitle}</h2>
+          <h2 className="text-xl font-extrabold text-ink-heading" style={getTitleStyle('newProducts')}>
+            {txt('productsTitle', content.productsTitle)}
+          </h2>
 
           <div className="flex flex-wrap items-center gap-2">
             {productTabs.map((tab) => (
@@ -609,11 +691,12 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
       </section>
 
       {/* 4.5 Smart Size Finder (Classic Charghad Theme) */}
-      <div id="smart-size-finder">
+      <div id="smart-size-finder" className="mt-10">
         <SmartSizeFinder variant="classic" copy={content} />
       </div>
-
-      {/* 5. Promo Banner Row 1 (2 Columns) */}
+      </>
+    ),
+    promo2Col: () => (
       <section className="store-container">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {promoRow1.map((banner) => (
@@ -644,11 +727,9 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           ))}
         </div>
       </section>
-
-      {/* 6. Video Testimonials (Shoppable Reels) */}
-      <VideoTestimonialsSection variant="classic" copy={content} />
-
-      {/* 7. Promo Banner Row 2 (3 Columns) */}
+    ),
+    videos: () => <VideoTestimonialsSection variant="classic" copy={content} />,
+    promo3Col: () => (
       <section className="store-container">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {promoRow2.map((banner) => (
@@ -677,11 +758,14 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           ))}
         </div>
       </section>
-
-      {/* 8. Upgraded Flash-Deal Special Products Strip */}
+    ),
+    specialOffers: () => (
       <section className="store-container">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[var(--brand-primary)] via-[var(--brand-primary-hover)] to-[#7a0645] p-6 shadow-[0_28px_65px_-20px_rgba(228,9,127,0.45)] md:p-10">
+          <div
+            style={getSectionBoxStyle('specialOffers')}
+            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[var(--brand-primary)] via-[var(--brand-primary-hover)] to-[#7a0645] p-6 shadow-[0_28px_65px_-20px_rgba(228,9,127,0.45)] md:p-10"
+          >
             {/* Ambient Glow Orbs */}
             <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
             <div className="pointer-events-none absolute -right-20 -bottom-24 h-72 w-72 rounded-full bg-pink-300/20 blur-3xl" />
@@ -690,15 +774,16 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-[11px] font-bold backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                  <span>{content.offersLabel}</span>
+                  <span style={getTextStyle('specialOffers')}>{txt('offersLabel', content.offersLabel)}</span>
                 </span>
-                <h2 className="text-2xl font-black md:text-3xl">
-                  {content.offersTitle}
+                <h2 className="text-2xl font-black md:text-3xl" style={getTitleStyle('specialOffers')}>
+                  {txt('offersTitle', content.offersTitle)}
                 </h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 {/* Live Countdown Timer */}
+                {hb.offersTimerEnabled && (
                 <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-black/25 px-4 py-2 backdrop-blur-md">
                   <span className="text-[11px] font-medium text-white/85">زمان باقی‌مانده:</span>
                   <div dir="ltr" className="flex items-center gap-1 text-sm font-black tracking-wider text-white">
@@ -706,20 +791,28 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     <span>:</span>
                     <span className="rounded-lg bg-white/20 px-2 py-0.5">{minutes}</span>
                     <span>:</span>
-                    <span className="rounded-lg bg-white px-2 py-0.5 text-brand">{seconds}</span>
+                    <span
+                      style={hb.styles.specialOffers?.accentColor ? { color: hb.styles.specialOffers.accentColor } : undefined}
+                      className="rounded-lg bg-white px-2 py-0.5 text-brand"
+                    >
+                      {seconds}
+                    </span>
                   </div>
                 </div>
+                )}
 
                 <Link
                   href={offerTab === 'special' ? '/shop?specialOffer=true' : '/healthy-99'}
+                  style={hb.styles.specialOffers?.accentColor ? { color: hb.styles.specialOffers.accentColor } : undefined}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-brand shadow-md transition hover:bg-pink-50"
                 >
-                  <span>{content.offersLink}</span>
+                  <span>{txt('offersLink', content.offersLink)}</span>
                   <ChevronLeft className="h-4 w-4" />
                 </Link>
               </div>
             </div>
 
+            {hb.showHealthy99Tab && (
             <div className="relative mb-6 flex flex-wrap items-center justify-center gap-2.5" role="tablist" aria-label="تب‌های محصولات شگفت‌انگیز">
               <button
                 type="button"
@@ -732,7 +825,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     : 'bg-white/95 text-brand hover:bg-white'
                 }`}
               >
-                محصولات ویژه
+                {txt('offersSpecialTab', 'محصولات ویژه')}
               </button>
               <button
                 type="button"
@@ -745,10 +838,11 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                     : 'bg-white/95 text-brand hover:bg-white'
                 }`}
               >
-                محصولات ۹۹ درصد سالم
+                {txt('offersHealthy99Tab', 'محصولات ۹۹ درصد سالم')}
                 {healthy99Products.length > 0 ? ` (${healthy99Products.length.toLocaleString('fa-IR')})` : ''}
               </button>
             </div>
+            )}
 
             {offerTab === 'healthy99' && loadingHealthy99 && healthy99Products.length === 0 ? (
               <div className="rounded-2xl border border-white/20 bg-white/10 px-6 py-12 text-center text-sm font-bold text-white/90 backdrop-blur-xs">
@@ -861,22 +955,31 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
           </div>
         </Reveal>
       </section>
-
-      {/* 9. Blog / Magazine Carousel (مجله چارقد) */}
-      {articles.length > 0 && <section className="store-container">
+    ),
+    magazine: () =>
+      articles.length > 0 ? (
+      <section className="store-container" style={getSectionBoxStyle('magazine')}>
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-extrabold text-ink-heading">{content.magazineTitle}</h2>
-            <p className="mt-1 whitespace-pre-line text-xs text-stone-600">{content.magazineText}</p>
+            <h2 className="text-xl font-extrabold text-ink-heading" style={getTitleStyle('magazine')}>
+              {txt('magazineTitle', content.magazineTitle)}
+            </h2>
+            <p className="mt-1 whitespace-pre-line text-xs text-stone-600" style={getTextStyle('magazine')}>
+              {txt('magazineText', content.magazineText)}
+            </p>
           </div>
-          <Link href="/mag" className="flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
-            <span>{content.magazineLink}</span>
+          <Link
+            href="/mag"
+            style={hb.styles.magazine?.accentColor ? { color: hb.styles.magazine.accentColor } : undefined}
+            className="flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+          >
+            <span>{txt('magazineLink', content.magazineLink)}</span>
             <ChevronLeft className="h-4 w-4" />
           </Link>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {articles.map((post) => (
+          {articles.slice(0, hb.magazineLimit).map((post) => (
             <article
               key={post.slug}
               className="group flex flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
@@ -915,7 +1018,18 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
             </article>
           ))}
         </div>
-      </section>}
+      </section>
+      ) : null,
+  };
+
+  return (
+    <div className={spacingClass}>
+      {!hb.enabled.hero && <h1 className="sr-only">حجاب‌سرای چارقد</h1>}
+      {hb.order.map((secId) =>
+        hb.enabled[secId] ? (
+          <div key={secId}>{sectionMap[secId]()}</div>
+        ) : null,
+      )}
     </div>
   );
 }

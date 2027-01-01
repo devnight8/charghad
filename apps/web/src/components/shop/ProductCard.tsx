@@ -215,6 +215,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                         key={val.label}
                         href={href}
                         title={`انتخاب سایز برای ${primaryDim.name} ${val.label}`}
+                        aria-label={`انتخاب سایز برای ${product.title} ${primaryDim.name} ${val.label}`}
                         className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
                           !val.inStock
                             ? 'bg-stone-100 text-stone-400 line-through'
@@ -235,6 +236,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                     <Link
                       href={`/product/${product.slug}`}
                       title="مشاهده همه قد و سایزها"
+                      aria-label={`مشاهده همه قد و سایزهای ${product.title}`}
                       className="flex shrink-0 items-center justify-center rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-black text-brand transition hover:bg-brand hover:text-white"
                     >
                       +{remainingMultiCount.toLocaleString('fa-IR')}
@@ -286,6 +288,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                     <Link
                       href={`/product/${product.slug}`}
                       title="مشاهده همه گزینه‌ها"
+                      aria-label={`مشاهده همه گزینه‌های ${product.title}`}
                       className="flex shrink-0 items-center justify-center rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-black text-brand transition hover:bg-brand hover:text-white"
                     >
                       +{remainingSingleCount.toLocaleString('fa-IR')}
@@ -351,6 +354,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             {needsMobileVariantChoice && (
               <Link
                 href={`/product/${product.slug}`}
+                aria-label={`${isHeightPrimary ? 'انتخاب قد' : 'انتخاب مدل'} ${product.title}`}
                 className="mt-2.5 flex h-9 w-full items-center justify-center whitespace-nowrap rounded-lg bg-[#1C1917] px-2 text-[11px] font-bold text-white transition hover:bg-brand sm:mt-3 sm:h-10 sm:px-3 sm:text-xs lg:hidden"
               >
                 {isHeightPrimary ? 'انتخاب قد' : 'انتخاب مدل'}
@@ -386,6 +390,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         ) : isMultiDim && hasAnyInStock ? (
           <Link
             href={`/product/${product.slug}`}
+            aria-label={`انتخاب قد و سایز ${product.title}`}
             className="mt-2.5 flex h-9 w-full items-center justify-center whitespace-nowrap rounded-lg bg-[#1C1917] px-2 text-[11px] font-bold text-white transition hover:bg-brand sm:mt-3 sm:h-10 sm:px-3 sm:text-xs"
           >
             <span className="sm:hidden">انتخاب سایز</span>

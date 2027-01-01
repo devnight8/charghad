@@ -169,19 +169,23 @@ export function EmblaHeroSlider() {
 
         {/* Bottom Controls & Animated Progress Pills */}
         <div className="absolute inset-x-6 bottom-5 z-10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center">
             {slides.map((s, idx) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => emblaApi?.scrollTo(idx)}
                 aria-label={`اسلاید ${idx + 1}`}
-                className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
-                  selectedIndex === idx
-                    ? 'w-10 bg-[var(--brand-primary)]'
-                    : 'w-2.5 bg-white/50 hover:bg-white/80'
-                }`}
-              />
+                className="group flex h-6 min-w-6 cursor-pointer items-center justify-center px-1"
+              >
+                <span
+                  className={`block h-2 rounded-full transition-all duration-300 ${
+                    selectedIndex === idx
+                      ? 'w-10 bg-[var(--brand-primary)]'
+                      : 'w-2.5 bg-white/50 group-hover:bg-white/80'
+                  }`}
+                />
+              </button>
             ))}
           </div>
 

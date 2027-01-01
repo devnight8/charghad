@@ -485,7 +485,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                         {card.imageUrl && (
                           <img
                             src={optimizedMediaUrl(card.imageUrl, media.cardThumbWidth, media.enabled)}
-                            alt={card.title}
+                            alt={`مدل‌های ${card.title}`}
                             width={300}
                             height={300}
                             className={imgFitClass}
@@ -517,7 +517,7 @@ export function HomeClient({ articles, content, catalog }: { articles: MagazineA
                       {card.imageUrl && (
                         <img
                           src={optimizedMediaUrl(card.imageUrl, media.cardThumbWidth, media.enabled)}
-                          alt={card.title}
+                          alt={`مدل‌های ${card.title}`}
                           width={300}
                           height={300}
                           className={imgFitClass}

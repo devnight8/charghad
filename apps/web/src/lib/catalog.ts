@@ -199,6 +199,8 @@ export interface StoreProduct {
   reviews?: ProductReviewItem[];
   sizeGuideTitle?: string;
   sizeGuideRows?: { height: string; size: string }[];
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export const FALLBACK_CATEGORIES: StoreCategory[] = [

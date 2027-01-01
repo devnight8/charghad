@@ -43,51 +43,6 @@ const VALUE_PROPS = [
   { title: 'shippingTitle', text: 'shippingText', icon: Truck },
 ] as const;
 
-const V1_HERO_SLIDES = [
-  {
-    id: 1,
-    badge: 'کالکشن پاییز و زمستان ۱۴۰۵',
-    title: 'حجاب‌سرای چارقد',
-    highlight: 'زیبایی و وقار در یک انتخاب خاص',
-    subtitle: 'بیش از ۱۰۰۰ مدل چادر، عبا، شال و روسری با دوخت مزونی و تضمین اصالت پارچه.',
-    ctaText: 'مشاهده کالکشن جدید',
-    ctaHref: '/shop',
-    secondaryText: 'کالکشن چادر',
-    secondaryHref: '/chador',
-    imageUrl: '/images/wp-migrated/03-4.webp',
-    chipTitle: 'تضمین اصالت پارچه',
-    chipSub: 'کرپ الیزه، کن‌کن ژاپنی و ابریشم',
-  },
-  {
-    id: 2,
-    badge: 'پرفروش‌ترین‌های چادر مشکی',
-    title: 'چادرهای مجلسی و روزمره',
-    highlight: 'مشکی پرکلاغی با ریزش بی‌نقص',
-    subtitle: 'قدبندی دقیق از ۱۵۰ تا ۱۷۵ سانتی‌متر به همراه ضمانت اصالت پارچه و دوخت مزونی.',
-    ctaText: 'خرید چادر مشکی',
-    ctaHref: '/chador',
-    secondaryText: 'راهنمای قدبندی',
-    secondaryHref: '/shop',
-    imageUrl: '/images/categories/chador-1.webp',
-    chipTitle: 'قدبندی دقیق ۱۵۰ تا ۱۷۵',
-    chipSub: 'دوخت اختصاصی مزون چارقد',
-  },
-  {
-    id: 3,
-    badge: 'جدیدترین عباهای مزونی',
-    title: 'مانتو و عباهای جده',
-    highlight: 'طراحی آزاد، سبک و چهارفصل',
-    subtitle: 'مدل‌های شیک و پرطرفدار لعیا، رز بارانی و احلام با خرجکار ظریف دست‌دوز.',
-    ctaText: 'مشاهده عبا و مانتو',
-    ctaHref: '/abaya-manteau',
-    secondaryText: 'عبا جده مدل لعیا',
-    secondaryHref: '/product/aba-jeddah-laya-georgette',
-    imageUrl: '/images/categories/abaya-manteau-1.webp',
-    chipTitle: 'ارسال سریع سراسری',
-    chipSub: 'رایگان برای سفارش بالای ۲ میلیون',
-  },
-];
-
 export function HomeClient({ articles, content, catalog }: { articles: MagazineArticle[]; content: PageContent<'home'>; catalog: HomeCatalog }) {
   const { banners, ux, homeCategories, media } = useSiteConfig();
   const { user } = useAuth();

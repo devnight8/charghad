@@ -332,11 +332,16 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                   {formatToman(displayPrice)}
                   <span className="ms-1 text-[10px] font-normal text-stone-500 sm:text-[11px]">تومان</span>
                 </span>
-                {product.compareAtPrice && product.compareAtPrice > displayPrice && (
-                  <span className="text-[10px] text-stone-400 line-through tabular-nums sm:text-[11px]">
-                    {formatToman(product.compareAtPrice)}
-                  </span>
-                )}
+                {(() => {
+                  const effectiveCompare = isMultiDim
+                    ? product.compareAtPrice
+                    : (selectedVariant?.compareAtPrice ?? product.compareAtPrice);
+                  return effectiveCompare && effectiveCompare > displayPrice ? (
+                    <span className="text-[10px] text-stone-400 line-through tabular-nums sm:text-[11px]">
+                      {formatToman(effectiveCompare)}
+                    </span>
+                  ) : null;
+                })()}
               </div>
             ) : (
               <span className="inline-flex rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -23,6 +23,7 @@ import {
 } from '@/lib/catalog';
 import { ProductCard } from './ProductCard';
 import { fetchCatalogProducts, fetchLiveProducts } from '@/lib/api';
+import { effectiveProductPrice } from '@/lib/product-pricing';
 import { CustomSelect } from '@/components/admin/CustomSelect';
 
 interface DynamicFilterOption {
@@ -94,6 +95,41 @@ export function ShopCatalogView({
   const [collapsedAttrGroups, setCollapsedAttrGroups] = useState<Record<string, boolean>>({});
   const [expandedAttrGroups, setExpandedAttrGroups] = useState<Record<string, boolean>>({});
   const [attrSearches, setAttrSearches] = useState<Record<string, string>>({});
+  const urlHydratedRef = useRef(false);
+  const prevFilterKeyRef = useRef<string | null>(null);
+
+  // Hydrate catalog filters, sort, and page from URL query string so back-navigation restores exact view.
+  useEffect(() => {
+    if (typeof window === 'undefined' || urlHydratedRef.current) return;
+    urlHydratedRef.current = true;
+    const sp = new URLSearchParams(window.location.search);
+    const qSort = sp.get('sort');
+    if (qSort && ['newest', 'price_asc', 'price_desc', 'popular', 'rating'].includes(qSort)) {
+      setSort(qSort);
+    }
+    if (sp.get('available') === '1' || sp.get('available') === 'true') setAvailable(true);
+    if (sp.get('special') === '1' || sp.get('specialOffer') === 'true') setOnlySpecial(true);
+    const qMin = Number(sp.get('minPrice'));
+    if (sp.has('minPrice') && Number.isFinite(qMin) && qMin > 0) setPriceMin(qMin);
+    const qMax = Number(sp.get('maxPrice'));
+    if (sp.has('maxPrice') && Number.isFinite(qMax) && qMax > 0) setPriceMax(qMax);
+    const qDim = sp.get('dimension');
+    if (qDim) setSelectedDimension(qDim);
+    const attrs: Record<string, string> = {};
+    if (initialLength) attrs['length-type'] = initialLength;
+    sp.forEach((value, key) => {
+      if (key.startsWith('attr_') && value) {
+        const slug = key.slice(5);
+        attrs[slug] = value;
+        if (slug === 'length-type') setSelectedLength(value);
+      }
+    });
+    if (Object.keys(attrs).length > 0) setSelectedAttrs(attrs);
+    const qPage = Number(sp.get('page'));
+    if (sp.has('page') && Number.isFinite(qPage) && qPage >= 1) {
+      setCurrentPage(Math.floor(qPage));
+    }
+  }, [initialLength]);
 
   // Scoped products for computing available filters on the current page (/shop or /[category])
   const scopedProducts = useMemo(() => {
@@ -206,10 +242,10 @@ export function ShopCatalogView({
     setCurrentPage(1);
   };
 
-  // Dynamic price bounds computed from the current page's unfiltered baseline products
+  // Dynamic price bounds computed from the effective purchasable price of baseline products (T22)
   const priceBounds = useMemo(() => {
     const positivePrices = scopedProducts
-      .map((p) => p.basePrice)
+      .map((p) => effectiveProductPrice(p))
       .filter((price) => Number.isFinite(price) && price > 0);
     if (positivePrices.length === 0) {
       return {
@@ -333,13 +369,64 @@ export function ShopCatalogView({
     return () => window.removeEventListener('resize', updateProductsPerPage);
   }, []);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, priceMin, priceMax, onlySpecial, sort]);
+  const filterResetKey = useMemo(
+    () =>
+      JSON.stringify([
+        category?.slug ?? '',
+        tag?.slug ?? '',
+        initialSearch,
+        selectedLength,
+        selectedDimension,
+        priceMin,
+        priceMax,
+        onlySpecial,
+        available,
+        sort,
+        Object.entries(selectedAttrs).sort(([a], [b]) => a.localeCompare(b)),
+      ]),
+    [category?.slug, tag?.slug, initialSearch, selectedLength, selectedDimension, priceMin, priceMax, onlySpecial, available, sort, selectedAttrs],
+  );
 
   useEffect(() => {
-    setCurrentPage(1);
-  }, [productsPerPage]);
+    if (!urlHydratedRef.current) return;
+    if (prevFilterKeyRef.current === null) {
+      prevFilterKeyRef.current = filterResetKey;
+      return;
+    }
+    if (prevFilterKeyRef.current !== filterResetKey) {
+      prevFilterKeyRef.current = filterResetKey;
+      setCurrentPage(1);
+    }
+  }, [filterResetKey]);
+
+  // Keep URL query parameters synchronized with active filters, sort, and pagination without adding history noise.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !urlHydratedRef.current) return;
+    const sp = new URLSearchParams(window.location.search);
+    const managedKeys = ['sort', 'page', 'available', 'special', 'minPrice', 'maxPrice', 'dimension'];
+    managedKeys.forEach((k) => sp.delete(k));
+    Array.from(sp.keys()).forEach((k) => {
+      if (k.startsWith('attr_')) sp.delete(k);
+    });
+    if (sort && sort !== 'newest') sp.set('sort', sort);
+    if (currentPage > 1) sp.set('page', String(currentPage));
+    if (available) sp.set('available', '1');
+    if (onlySpecial && !initialSpecialOffer) sp.set('special', '1');
+    if (priceMin !== null && priceMin > 0) sp.set('minPrice', String(priceMin));
+    if (priceMax !== null && priceMax > 0) sp.set('maxPrice', String(priceMax));
+    if (selectedDimension) sp.set('dimension', selectedDimension);
+    Object.entries(selectedAttrs).forEach(([slug, val]) => {
+      if (val && !(slug === 'length-type' && val === initialLength)) {
+        sp.set(`attr_${slug}`, val);
+      }
+    });
+    const nextSearch = sp.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    const currUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [sort, currentPage, available, onlySpecial, initialSpecialOffer, priceMin, priceMax, selectedDimension, selectedAttrs, initialLength]);
 
   useEffect(() => {
     let cancelled = false;
@@ -418,21 +505,22 @@ export function ShopCatalogView({
     }
     if (hasPriceFilter) {
       list = list.filter((p) => {
-        if (p.basePrice <= 0) return false;
-        if (priceMin !== null && p.basePrice < priceMin) return false;
-        if (priceMax !== null && p.basePrice > priceMax) return false;
+        const price = effectiveProductPrice(p);
+        if (price <= 0) return false;
+        if (priceMin !== null && price < priceMin) return false;
+        if (priceMax !== null && price > priceMax) return false;
         return true;
       });
     }
 
     if (sort === 'price_asc') {
       list.sort((a, b) => {
-        const pa = a.basePrice > 0 ? a.basePrice : Number.POSITIVE_INFINITY;
-        const pb = b.basePrice > 0 ? b.basePrice : Number.POSITIVE_INFINITY;
-        return pa - pb;
+        const pa = effectiveProductPrice(a);
+        const pb = effectiveProductPrice(b);
+        return (pa > 0 ? pa : Number.POSITIVE_INFINITY) - (pb > 0 ? pb : Number.POSITIVE_INFINITY);
       });
     }
-    if (sort === 'price_desc') list.sort((a, b) => b.basePrice - a.basePrice);
+    if (sort === 'price_desc') list.sort((a, b) => effectiveProductPrice(b) - effectiveProductPrice(a));
     if (sort === 'popular') list.sort((a, b) => b.ratingCount - a.ratingCount);
     if (sort === 'rating') list.sort((a, b) => b.ratingAvg - a.ratingAvg);
 

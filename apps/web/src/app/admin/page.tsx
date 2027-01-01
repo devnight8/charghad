@@ -299,8 +299,11 @@ interface AdminCoupon {
   minOrderAmount?: number | null;
   maxDiscount?: number | null;
   usageLimit?: number | null;
+  perUserLimit?: number | null;
   usedCount: number;
   isActive: boolean;
+  startsAt?: string | null;
+  expiresAt?: string | null;
 }
 
 type AdminProduct = AdminProductEditorData;
@@ -697,6 +700,11 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
   // New Coupon
   const [expiry, setExpiry] = useState('');
+  const [couponStartsAt, setCouponStartsAt] = useState('');
+  const [couponMinOrder, setCouponMinOrder] = useState('');
+  const [couponMaxDiscount, setCouponMaxDiscount] = useState('');
+  const [couponUsageLimit, setCouponUsageLimit] = useState('');
+  const [couponPerUserLimit, setCouponPerUserLimit] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponType, setCouponType] = useState<'PERCENT' | 'FIXED'>('PERCENT');
   const [couponValue, setCouponValue] = useState('15');
@@ -1673,6 +1681,15 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
       }
       expiresAtIso = parsed.toISOString();
     }
+    let startsAtIso: string | undefined;
+    if (couponStartsAt) {
+      const parsedStart = new Date(couponStartsAt);
+      if (Number.isNaN(parsedStart.getTime())) {
+        toast.error('تاریخ شروع واردشده معتبر نیست.');
+        return;
+      }
+      startsAtIso = parsedStart.toISOString();
+    }
     const res = await fetch(`${API_BASE}/admin/coupons`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -1680,16 +1697,47 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
         code: couponCode.trim().toUpperCase(),
         type: couponType,
         value: Number(couponValue) || 10,
+        minOrderAmount: couponMinOrder ? Math.max(0, Number(couponMinOrder)) : undefined,
+        maxDiscount: couponMaxDiscount ? Math.max(0, Number(couponMaxDiscount)) : undefined,
+        usageLimit: couponUsageLimit ? Math.max(1, Number(couponUsageLimit)) : undefined,
+        perUserLimit: couponPerUserLimit ? Math.max(1, Number(couponPerUserLimit)) : undefined,
+        startsAt: startsAtIso,
         expiresAt: expiresAtIso,
       }),
     });
     if (res.ok) {
       toast.success('کد تخفیف جدید ساخته شد.');
       setExpiry('');
+      setCouponStartsAt('');
+      setCouponMinOrder('');
+      setCouponMaxDiscount('');
+      setCouponUsageLimit('');
+      setCouponPerUserLimit('');
       setCouponCode('');
       fetchAll();
     } else {
-      toast.error('کد تخفیف تکراری یا نامعتبر است.');
+      const err = await res.json().catch(() => null);
+      toast.error(typeof err?.message === 'string' ? err.message : 'کد تخفیف تکراری یا نامعتبر است.');
+    }
+  };
+
+  const handleToggleCouponActive = async (c: AdminCoupon) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/coupons/${encodeURIComponent(c.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isActive: !c.isActive }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(typeof err?.message === 'string' ? err.message : 'تغییر وضعیت کد تخفیف انجام نشد.');
+        return;
+      }
+      toast.success(!c.isActive ? `کد ${c.code} فعال شد.` : `کد ${c.code} غیرفعال شد.`);
+      fetchAll();
+    } catch {
+      toast.error('خطای ارتباط با سرور.');
     }
   };
 
@@ -4667,6 +4715,16 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                         />
                       </label>
                       <label className="block min-w-0 space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">شروع (اختیاری)</span>
+                        <input
+                          type="datetime-local"
+                          dir="ltr"
+                          value={couponStartsAt}
+                          onChange={(event) => setCouponStartsAt(event.target.value)}
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
                         <span className="block text-[11px] font-bold text-stone-600">انقضا (اختیاری)</span>
                         <input
                           type="datetime-local"
@@ -4674,6 +4732,50 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                           value={expiry}
                           onChange={(event) => setExpiry(event.target.value)}
                           className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white sm:text-xs"
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">حداقل خرید (تومان)</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={couponMinOrder}
+                          onChange={(e) => setCouponMinOrder(e.target.value)}
+                          placeholder="اختیاری"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right sm:text-xs"
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">سقف تخفیف (تومان)</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={couponMaxDiscount}
+                          onChange={(e) => setCouponMaxDiscount(e.target.value)}
+                          placeholder="اختیاری"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right sm:text-xs"
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">سقف کل مصرف</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={couponUsageLimit}
+                          onChange={(e) => setCouponUsageLimit(e.target.value)}
+                          placeholder="نامحدود"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right sm:text-xs"
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className="block text-[11px] font-bold text-stone-600">سقف هر مشتری</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          value={couponPerUserLimit}
+                          onChange={(e) => setCouponPerUserLimit(e.target.value)}
+                          placeholder="نامحدود"
+                          className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-base outline-none focus:border-[var(--brand-primary)] focus:bg-white placeholder:text-right sm:text-xs"
                         />
                       </label>
                       <button
@@ -4686,24 +4788,42 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {coupons.map((c) => (
-                        <div key={c.id} className="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-4 shadow-2xs sm:p-5">
-                          <div className="absolute inset-y-0 right-0 w-1.5 bg-[var(--brand-primary)]" />
-                          <div className="flex items-center justify-between gap-2">
+                        <div key={c.id} className={`relative overflow-hidden rounded-3xl border bg-white p-4 shadow-2xs sm:p-5 ${c.isActive ? 'border-stone-200/80' : 'border-stone-200 opacity-65'}`}>
+                          <div className={`absolute inset-y-0 right-0 w-1.5 ${c.isActive ? 'bg-[var(--brand-primary)]' : 'bg-stone-300'}`} />
+                          <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="break-all font-mono text-base font-black tracking-wider text-[var(--brand-primary)]">{c.code}</div>
                               <div className="mt-1 text-xs font-semibold text-stone-600">
                                 {c.type === 'PERCENT' ? `${c.value}% تخفیف` : `${formatPrice(c.value)} تومان`}
+                                {c.maxDiscount ? ` (سقف ${formatPrice(c.maxDiscount)})` : ''}
                               </div>
-                              <div className="mt-1 text-[11px] text-stone-400">{c.usedCount} بار استفاده شده</div>
+                              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-stone-400">
+                                <span>{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''} مصرف</span>
+                                {c.perUserLimit ? <span>· سقف کاربر: {c.perUserLimit}</span> : null}
+                                {c.minOrderAmount ? <span>· حداقل: {formatPrice(c.minOrderAmount)}</span> : null}
+                              </div>
                             </div>
-                            <button
-                              type="button"
-                              aria-label={`حذف کد ${c.code}`}
-                              onClick={() => handleDeleteCoupon(c.id)}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCouponActive(c)}
+                                className={`cursor-pointer rounded-xl px-2.5 py-2 text-[10px] font-bold transition ${
+                                  c.isActive
+                                    ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                                }`}
+                              >
+                                {c.isActive ? 'فعال' : 'غیرفعال'}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`حذف کد ${c.code}`}
+                                onClick={() => handleDeleteCoupon(c.id)}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       ))}

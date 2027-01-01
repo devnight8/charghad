@@ -105,6 +105,9 @@ const ADDR_KEY = 'charghad_addresses_v1';
 const ORDERS_KEY = 'charghad_orders_v1';
 type SavedProduct = Pick<import('@/lib/catalog').StoreProduct, 'id' | 'title' | 'slug' | 'imageUrl' | 'basePrice'>;
 const WISHLIST_KEY = 'charghad_wishlist_v1';
+const wishlistKeyFor = (userId?: string | null) => `${WISHLIST_KEY}:${userId || 'guest'}`;
+const isRealToken = (tok: string | null | undefined): tok is string => Boolean(tok && !tok.startsWith('dev-jwt-'));
+const PREVIEW_ENABLED = process.env.NEXT_PUBLIC_PREVIEW === 'true';
 
 const DEFAULT_ADDRESSES: UserAddress[] = [
   {
@@ -125,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const profileRevision = useRef(0);
   const activeToken = useRef<string | null>(null);
+  const syncedWishlistToken = useRef<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [addresses, setAddresses] = useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [orders, setOrders] = useState<LocalOrder[]>([]);
@@ -157,10 +161,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (savedAddr) setAddresses(JSON.parse(savedAddr));
       const savedOrders = localStorage.getItem(ORDERS_KEY);
       if (savedOrders) setOrders(JSON.parse(savedOrders));
-      const savedWish = localStorage.getItem(WISHLIST_KEY);
-      if (savedWish) setWishlistIds(JSON.parse(savedWish));
-      const products = localStorage.getItem(WISHLIST_KEY + '_products');
-      if (products) setWishlistProducts(JSON.parse(products));
+      const savedUser = localStorage.getItem(USER_KEY);
+      const session = savedUser ? JSON.parse(savedUser) : null;
+      const uid: string | null = session?.user?.id ?? null;
+      const wKey = wishlistKeyFor(uid);
+      const savedWish = localStorage.getItem(wKey) ?? (!uid ? localStorage.getItem(WISHLIST_KEY) : null);
+      if (savedWish) {
+        const parsed = JSON.parse(savedWish);
+        if (Array.isArray(parsed)) setWishlistIds(parsed.map(String));
+      }
+      const products = localStorage.getItem(wKey + '_products') ?? (!uid ? localStorage.getItem(WISHLIST_KEY + '_products') : null);
+      if (products) {
+        const parsedProducts = JSON.parse(products);
+        if (Array.isArray(parsedProducts)) setWishlistProducts(parsedProducts);
+      }
     } catch {
       // Ignore storage read errors
     } finally {
@@ -207,6 +221,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     return () => { active = false; };
   }, [token, persistUser]);
+
+  // Sync authenticated user's wishlist with Laravel and merge guest items once without bleeding across accounts.
+  useEffect(() => {
+    if (!isRealToken(token) || !user?.id) {
+      syncedWishlistToken.current = null;
+      return;
+    }
+    if (syncedWishlistToken.current === token) return;
+    syncedWishlistToken.current = token;
+    const sessionToken = token;
+    const userKey = wishlistKeyFor(user.id);
+    let active = true;
+
+    const syncWishlist = async () => {
+      try {
+        const headers = { Authorization: `Bearer ${sessionToken}`, Accept: 'application/json' };
+        const res = await fetch(`${API_URL}/wishlist`, { headers, cache: 'no-store' });
+        if (!res.ok || !active || activeToken.current !== sessionToken) return;
+        const rows = (await res.json()) as Array<{
+          productId: string;
+          product?: { id?: string; title?: string; slug?: string; basePrice?: number; images?: { url: string }[] } | null;
+        }>;
+        const serverList = Array.isArray(rows) ? rows : [];
+        const serverIds = serverList.map((r) => String(r.productId));
+
+        // Merge any guest wishlist items saved before login, then clear guest storage so they never bleed to another account.
+        let guestIds: string[] = [];
+        try {
+          const rawGuest = localStorage.getItem(wishlistKeyFor(null)) ?? localStorage.getItem(WISHLIST_KEY);
+          if (rawGuest) {
+            const parsed = JSON.parse(rawGuest);
+            if (Array.isArray(parsed)) guestIds = parsed.map(String).filter((id) => /^\d+$/.test(id));
+          }
+          localStorage.removeItem(wishlistKeyFor(null));
+          localStorage.removeItem(wishlistKeyFor(null) + '_products');
+          localStorage.removeItem(WISHLIST_KEY);
+          localStorage.removeItem(WISHLIST_KEY + '_products');
+        } catch {
+          // ignore storage errors
+        }
+
+        const missingOnServer = guestIds.filter((id) => !serverIds.includes(id));
+        if (missingOnServer.length > 0) {
+          await Promise.all(
+            missingOnServer.map((id) =>
+              fetch(`${API_URL}/wishlist/${encodeURIComponent(id)}`, { method: 'POST', headers }).catch(() => null),
+            ),
+          );
+          if (!active || activeToken.current !== sessionToken) return;
+          const refreshed = await fetch(`${API_URL}/wishlist`, { headers, cache: 'no-store' });
+          if (refreshed.ok) {
+            const refreshedRows = (await refreshed.json()) as typeof serverList;
+            if (Array.isArray(refreshedRows)) {
+              const ids = refreshedRows.map((r) => String(r.productId));
+              const mapped: SavedProduct[] = refreshedRows
+                .filter((r) => r.product && r.product.id)
+                .map((r) => ({
+                  id: String(r.product!.id),
+                  title: r.product!.title || 'محصول',
+                  slug: r.product!.slug || '',
+                  imageUrl: r.product!.images?.[0]?.url || '',
+                  basePrice: Number(r.product!.basePrice) || 0,
+                }));
+              setWishlistIds(ids);
+              setWishlistProducts(mapped);
+              try {
+                localStorage.setItem(userKey, JSON.stringify(ids));
+                localStorage.setItem(userKey + '_products', JSON.stringify(mapped));
+              } catch {
+                // ignore
+              }
+              return;
+            }
+          }
+        }
+
+        const mapped: SavedProduct[] = serverList
+          .filter((r) => r.product && r.product.id)
+          .map((r) => ({
+            id: String(r.product!.id),
+            title: r.product!.title || 'محصول',
+            slug: r.product!.slug || '',
+            imageUrl: r.product!.images?.[0]?.url || '',
+            basePrice: Number(r.product!.basePrice) || 0,
+          }));
+        setWishlistIds(serverIds);
+        setWishlistProducts(mapped);
+        try {
+          localStorage.setItem(userKey, JSON.stringify(serverIds));
+          localStorage.setItem(userKey + '_products', JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
+      } catch {
+        // Keep local cache when temporarily offline
+      }
+    };
+
+    void syncWishlist();
+    return () => { active = false; };
+  }, [token, user?.id]);
 
   function isCurrentSession(sessionToken: string | null) {
     if (!sessionToken || activeToken.current !== sessionToken) return false;
@@ -367,6 +482,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const requestPreviewOtp = async (action: 'send' | 'verify', body: { phone: string; code?: string }) => {
+    if (!PREVIEW_ENABLED) return undefined;
     try {
       const res = await fetch(`${API_URL}/auth/preview-otp/${action}`, {
         method: 'POST',
@@ -399,6 +515,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const finishPreviewGitHubLogin = useCallback(async () => {
+    if (!PREVIEW_ENABLED) return false;
     try {
       const response = await fetch(`${API_URL}/auth/preview-github/session`, { method: 'POST' });
       if (!response.ok) return false;
@@ -541,26 +658,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWishlist = (productId: string, title?: string, product?: SavedProduct) => {
     const exists = wishlistIds.includes(productId);
+    const prevIds = wishlistIds;
+    const prevProducts = wishlistProducts;
     const next = exists ? wishlistIds.filter(id => id !== productId) : [productId, ...wishlistIds];
     const products = wishlistProducts.filter(item => item.id !== productId);
     if (!exists && product) {
       const { id, title: name, slug, imageUrl, basePrice } = product;
       products.unshift({ id, title: name, slug, imageUrl, basePrice });
     }
+    const wKey = wishlistKeyFor(user?.id);
     setWishlistIds(next);
     setWishlistProducts(products);
     try {
-      localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
-      localStorage.setItem(WISHLIST_KEY + '_products', JSON.stringify(products));
+      localStorage.setItem(wKey, JSON.stringify(next));
+      localStorage.setItem(wKey + '_products', JSON.stringify(products));
     } catch {
       toast.error('ذخیره دائمی در این مرورگر ممکن نیست');
       return;
+    }
+    if (isRealToken(token) && /^\d+$/.test(productId)) {
+      const sessionToken = token;
+      void fetch(`${API_URL}/wishlist/${encodeURIComponent(productId)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${sessionToken}`, Accept: 'application/json' },
+      })
+        .then((res) => {
+          if (!res.ok && activeToken.current === sessionToken) {
+            setWishlistIds(prevIds);
+            setWishlistProducts(prevProducts);
+            try {
+              localStorage.setItem(wKey, JSON.stringify(prevIds));
+              localStorage.setItem(wKey + '_products', JSON.stringify(prevProducts));
+            } catch {
+              // ignore
+            }
+            toast.error('ذخیره علاقه‌مندی روی سرور انجام نشد.');
+          }
+        })
+        .catch(() => {
+          // Keep optimistic local state when temporarily offline
+        });
     }
     toast.success(exists ? 'از علاقه‌مندی‌ها حذف شد' : `«${title || 'محصول'}» به علاقه‌مندی‌ها اضافه شد`);
   };
 
   const logout = useCallback(() => {
     const currentToken = token;
+    const currentUserId = user?.id;
     if (currentToken && !currentToken.startsWith('dev-jwt-')) {
       void fetch(`${API_URL}/auth/logout`, {
         method: 'POST',
@@ -569,6 +713,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     void fetch('/api/admin-preview-cookie', { method: 'DELETE' }).catch(() => {});
     void clearAdminCacheDb();
+    syncedWishlistToken.current = null;
     persistUser(null, null);
     setAddresses([]);
     setOrders([]);
@@ -580,6 +725,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(ORDERS_KEY);
       localStorage.removeItem(WISHLIST_KEY);
       localStorage.removeItem(WISHLIST_KEY + '_products');
+      localStorage.removeItem(wishlistKeyFor(null));
+      localStorage.removeItem(wishlistKeyFor(null) + '_products');
+      if (currentUserId) {
+        localStorage.removeItem(wishlistKeyFor(currentUserId));
+        localStorage.removeItem(wishlistKeyFor(currentUserId) + '_products');
+      }
       localStorage.removeItem('charghad_cart_v1');
       localStorage.removeItem('charghad_cart_coupon_v1');
       sessionStorage.removeItem('charghad_checkout_addresses_v1');
@@ -588,7 +739,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
     toast.info('از حساب کاربری خارج شدید');
-  }, [persistUser, token]);
+  }, [persistUser, token, user?.id]);
 
   const updateAddress = async (id: string, addr: Omit<UserAddress, 'id'>): Promise<UserAddress | null> => {
     let updated: UserAddress = { ...addr, id };

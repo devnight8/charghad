@@ -86,6 +86,28 @@ export function Finance({
   const [costs, setCosts] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState('');
   const [activePanel, setActivePanel] = useState<'transactions' | 'card' | 'profit'>('transactions');
+  const [inquiringId, setInquiringId] = useState<string | null>(null);
+
+  const handleInquirePayment = async (paymentId: string) => {
+    if (!admin || !token || inquiringId) return;
+    setInquiringId(paymentId);
+    try {
+      const res = await fetch(`${api}/admin/payments/${encodeURIComponent(paymentId)}/inquire`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data?.message || 'استعلام تراکنش انجام نشد.');
+        return;
+      }
+      toast.success(data?.message || 'استعلام تراکنش انجام شد.');
+    } catch {
+      toast.error('خطای ارتباط در استعلام تراکنش.');
+    } finally {
+      setInquiringId(null);
+    }
+  };
 
   useEffect(() => {
     if (!admin || !token) return;
@@ -343,7 +365,19 @@ export function Finance({
                           </span>
                         </td>
                         <td className="px-3.5 py-3 font-mono text-[11px] text-stone-600">
-                          <bdi dir="ltr">{payment.refId || '—'}</bdi>
+                          <div className="flex items-center gap-2">
+                            <bdi dir="ltr">{payment.refId || '—'}</bdi>
+                            {admin && payment.id && payment.gateway === 'sepehr' && ['PENDING', 'PENDING_VERIFY'].includes(payment.status) && (
+                              <button
+                                type="button"
+                                disabled={inquiringId === payment.id}
+                                onClick={() => handleInquirePayment(payment.id!)}
+                                className="cursor-pointer rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 font-sans text-[10px] font-bold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+                              >
+                                {inquiringId === payment.id ? 'در حال استعلام…' : 'استعلام سپهر'}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

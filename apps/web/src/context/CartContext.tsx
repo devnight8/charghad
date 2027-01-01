@@ -2,9 +2,12 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
+import { clientApiUrl as API_URL } from '@/lib/client-api-url';
 
 export interface CartDrawerItem {
   key: string;
+  serverItemId?: string;
   productId: string;
   slug: string;
   title: string;
@@ -15,6 +18,47 @@ export interface CartDrawerItem {
   quantity: number;
   maxStock: number;
 }
+
+interface ServerCartItem {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  variantLabel: string | null;
+  quantity: number;
+  unitPrice: number;
+  availableStock: number;
+  product: {
+    id: string;
+    title: string;
+    slug: string;
+    basePrice: number;
+    images?: { url: string }[];
+  };
+}
+
+function mapServerCartItems(rawItems: ServerCartItem[]): CartDrawerItem[] {
+  return rawItems
+    .filter((row) => row && row.product)
+    .map((row) => {
+      const variantId = row.variantId ? String(row.variantId) : undefined;
+      const productId = String(row.productId);
+      return {
+        key: `${productId}::${variantId ?? 'default'}`,
+        serverItemId: String(row.id),
+        productId,
+        slug: row.product.slug,
+        title: row.product.title,
+        imageUrl: row.product.images?.[0]?.url,
+        variantId,
+        variantLabel: row.variantLabel || undefined,
+        unitPrice: Number(row.unitPrice) || 0,
+        quantity: Math.max(1, Number(row.quantity) || 1),
+        maxStock: Math.max(0, Number(row.availableStock) || 0),
+      };
+    });
+}
+
+const isRealToken = (tok: string | null | undefined): tok is string => Boolean(tok && !tok.startsWith('dev-jwt-'));
 
 export interface AppliedCartCoupon {
   code: string;
@@ -54,9 +98,21 @@ const STORAGE_KEY = 'charghad_cart_v1';
 const COUPON_STORAGE_KEY = 'charghad_cart_coupon_v1';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { token } = useAuth();
   const [items, setItems] = useState<CartDrawerItem[]>([]);
+  const itemsRef = useRef<CartDrawerItem[]>([]);
+  const activeTokenRef = useRef<string | null>(null);
+  const syncedTokenRef = useRef<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    activeTokenRef.current = token;
+  }, [token]);
 
   const cancelAutoClose = useCallback(() => {
     if (autoCloseTimerRef.current) {
@@ -118,6 +174,78 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [appliedCoupon, storageLoaded]);
 
+  // Merge guest items once on login (never re-adding already-synced items) and refresh live server prices & stock.
+  useEffect(() => {
+    if (!storageLoaded) return;
+    if (!isRealToken(token)) {
+      syncedTokenRef.current = null;
+      return;
+    }
+    if (syncedTokenRef.current === token) return;
+    syncedTokenRef.current = token;
+    const sessionToken = token;
+    const snapshot = [...itemsRef.current];
+    const guestItems = snapshot.filter((it) => !it.serverItemId && /^\d+$/.test(it.productId));
+    let active = true;
+
+    const syncCart = async () => {
+      try {
+        const headers = {
+          Authorization: `Bearer ${sessionToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        };
+        for (const guest of guestItems) {
+          if (!active || activeTokenRef.current !== sessionToken) return;
+          const postRes = await fetch(`${API_URL}/cart/items`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              productId: guest.productId,
+              variantId: guest.variantId ?? null,
+              quantity: guest.quantity,
+            }),
+          }).catch(() => null);
+          if (postRes && !postRes.ok) {
+            const err = (await postRes.json().catch(() => ({}))) as { message?: string };
+            if (err.message) toast.warning(`«${guest.title}»: ${err.message}`);
+          }
+        }
+        if (!active || activeTokenRef.current !== sessionToken) return;
+        const res = await fetch(`${API_URL}/cart`, { headers, cache: 'no-store' });
+        if (!res.ok || !active || activeTokenRef.current !== sessionToken) return;
+        const payload = (await res.json()) as { items?: ServerCartItem[] };
+        if (!Array.isArray(payload.items)) return;
+        const mapped = mapServerCartItems(payload.items);
+
+        let priceChanged = false;
+        let stockChanged = false;
+        for (const serverItem of mapped) {
+          const prev = snapshot.find((s) => s.key === serverItem.key);
+          if (!prev) continue;
+          if (prev.unitPrice > 0 && serverItem.unitPrice > 0 && prev.unitPrice !== serverItem.unitPrice) {
+            priceChanged = true;
+          }
+          if (prev.quantity > serverItem.quantity || serverItem.maxStock < serverItem.quantity) {
+            stockChanged = true;
+          }
+        }
+        if (priceChanged) {
+          toast.warning('قیمت برخی کالاهای سبد خرید مطابق آخرین نرخ فروشگاه به‌روزرسانی شد.');
+        }
+        if (stockChanged) {
+          toast.warning('موجودی برخی کالاهای سبد خرید تغییر کرده است؛ لطفاً قبل از پرداخت بررسی کنید.');
+        }
+        setItems(mapped);
+      } catch {
+        // Keep local cart when temporarily offline
+      }
+    };
+
+    void syncCart();
+    return () => { active = false; };
+  }, [token, storageLoaded]);
+
   const addItem = (incoming: Omit<CartDrawerItem, 'key'>) => {
     if (!Number.isFinite(incoming.maxStock) || incoming.maxStock <= 0) {
       toast.error('این کالا در حال حاضر ناموجود است.');
@@ -143,6 +271,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...incoming, quantity: Math.min(incoming.maxStock, Math.max(1, incoming.quantity)), key }];
     });
+
+    if (isRealToken(token) && /^\d+$/.test(incoming.productId)) {
+      const sessionToken = token;
+      void fetch(`${API_URL}/cart/items`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${sessionToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          productId: incoming.productId,
+          variantId: incoming.variantId ?? null,
+          quantity: Math.max(1, incoming.quantity),
+        }),
+      })
+        .then(async (res) => {
+          if (activeTokenRef.current !== sessionToken) return;
+          if (!res.ok) {
+            const err = (await res.json().catch(() => ({}))) as { message?: string };
+            if (err.message) toast.error(err.message);
+            return;
+          }
+          const payload = (await res.json()) as { items?: ServerCartItem[] };
+          if (Array.isArray(payload.items)) {
+            setItems(mapServerCartItems(payload.items));
+          }
+        })
+        .catch(() => {
+          // Keep optimistic local item while offline
+        });
+    }
+
     cancelAutoClose();
     setIsDrawerOpen(true);
     autoCloseTimerRef.current = setTimeout(() => {
@@ -155,6 +316,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateQuantity = (key: string, quantity: number) => {
+    const target = itemsRef.current.find((i) => i.key === key);
     setItems((prev) => {
       if (quantity <= 0) {
         return prev.filter((i) => i.key !== key);
@@ -163,10 +325,50 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         i.key === key ? { ...i, quantity: Math.min(i.maxStock, quantity) } : i,
       );
     });
+    if (isRealToken(token) && target?.serverItemId) {
+      const sessionToken = token;
+      const clampedQty = quantity <= 0 ? 0 : Math.min(target.maxStock, quantity);
+      void fetch(`${API_URL}/cart/items/${encodeURIComponent(target.serverItemId)}`, {
+        method: clampedQty === 0 ? 'DELETE' : 'PATCH',
+        headers: {
+          Authorization: `Bearer ${sessionToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        ...(clampedQty === 0 ? {} : { body: JSON.stringify({ quantity: clampedQty }) }),
+      })
+        .then(async (res) => {
+          if (activeTokenRef.current !== sessionToken) return;
+          if (!res.ok) {
+            const err = (await res.json().catch(() => ({}))) as { message?: string };
+            if (err.message) toast.error(err.message);
+            return;
+          }
+          const payload = (await res.json()) as { items?: ServerCartItem[] };
+          if (Array.isArray(payload.items)) setItems(mapServerCartItems(payload.items));
+        })
+        .catch(() => {
+          // ignore temporary offline errors
+        });
+    }
   };
 
   const removeItem = (key: string) => {
+    const target = itemsRef.current.find((i) => i.key === key);
     setItems((prev) => prev.filter((i) => i.key !== key));
+    if (isRealToken(token) && target?.serverItemId) {
+      const sessionToken = token;
+      void fetch(`${API_URL}/cart/items/${encodeURIComponent(target.serverItemId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${sessionToken}`, Accept: 'application/json' },
+      })
+        .then(async (res) => {
+          if (activeTokenRef.current !== sessionToken || !res.ok) return;
+          const payload = (await res.json()) as { items?: ServerCartItem[] };
+          if (Array.isArray(payload.items)) setItems(mapServerCartItems(payload.items));
+        })
+        .catch(() => {});
+    }
     toast.info('کالا از سبد خرید حذف شد');
   };
 
@@ -178,6 +380,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const k = `${row.productId}::${row.variantId ?? 'default'}`;
       toRemove.set(k, (toRemove.get(k) ?? 0) + Math.max(0, Number(row.quantity) || 0));
     }
+    const currentSnapshot = itemsRef.current;
     setItems((prev) =>
       prev
         .map((item) => {
@@ -189,17 +392,44 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         .filter((item): item is CartDrawerItem => item !== null),
     );
     setAppliedCoupon(null);
+
+    const sessionToken = activeTokenRef.current;
+    if (isRealToken(sessionToken)) {
+      const headers = {
+        Authorization: `Bearer ${sessionToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      };
+      for (const item of currentSnapshot) {
+        const orderedQty = toRemove.get(item.key) ?? 0;
+        if (orderedQty <= 0 || !item.serverItemId) continue;
+        const remainingQty = Math.max(0, item.quantity - orderedQty);
+        void fetch(`${API_URL}/cart/items/${encodeURIComponent(item.serverItemId)}`, {
+          method: remainingQty === 0 ? 'DELETE' : 'PATCH',
+          headers,
+          ...(remainingQty === 0 ? {} : { body: JSON.stringify({ quantity: remainingQty }) }),
+        }).catch(() => {});
+      }
+    }
   }, []);
 
   const clearCart = useCallback(() => {
     setItems([]);
     setAppliedCoupon(null);
+    const sessionToken = activeTokenRef.current;
+    if (isRealToken(sessionToken)) {
+      void fetch(`${API_URL}/cart`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${sessionToken}`, Accept: 'application/json' },
+      }).catch(() => {});
+    }
   }, []);
 
   // Wipe private cart state immediately when user logs out on a shared browser.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onLogout = () => {
+      syncedTokenRef.current = null;
       setItems([]);
       setAppliedCoupon(null);
     };

@@ -41,7 +41,12 @@ export async function readStorefront<T>(
       if (response.ok) return { ok: true, status, data: await response.json() as T };
       if (status === 404 && response.headers.get('content-type')?.includes('application/json')) {
         const error = await response.json();
-        if (error?.message) return { ok: false, status, missing: true };
+        const missing = resource === 'product'
+          ? error?.code === 'PRODUCT_NOT_FOUND' || error?.message === 'محصول مورد نظر یافت نشد.'
+          : resource === 'article'
+            ? error?.code === 'ARTICLE_NOT_FOUND' || error?.message === 'مقاله یافت نشد.'
+            : Boolean(error?.message);
+        if (missing) return { ok: false, status, missing: true };
       }
       reason = 'http';
       retry = transient.has(status) && !response.headers.has('retry-after');

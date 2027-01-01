@@ -235,6 +235,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             }),
           }).catch(() => null);
           if (!syncRes || !syncRes.ok) {
+            if (active) toast.warning('سبد محلی حفظ شد. برای همگام‌سازی دوباره صفحه را باز کنید.');
             // Transient network/server failure -> keep guest items locally intact instead of overwriting!
             return;
           }
@@ -251,6 +252,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(syncPayload.cart?.items)) {
             const merged = mapServerCartItems(syncPayload.cart.items);
             setItems(merged);
+            if (!merged.length) setAppliedCoupon(null);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
             operation.finish();
             return;
@@ -282,6 +284,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           toast.warning('موجودی برخی کالاهای سبد خرید تغییر کرده است؛ لطفاً قبل از پرداخت بررسی کنید.');
         }
         setItems(mapped);
+        if (!mapped.length) setAppliedCoupon(null);
       } catch {
         // Keep local cart when temporarily offline
       }

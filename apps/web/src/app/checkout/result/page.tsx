@@ -52,7 +52,7 @@ function PaymentResultInner() {
   const reasonCode = (params.get('reason') || '').trim();
   const isPendingHint = params.get('pending') === '1';
   const { token, isLoading: authLoading } = useAuth();
-  const { removeOrderedItems, refreshCart } = useCart();
+  const { removeOrderedItems, refreshCart, setAppliedCoupon } = useCart();
   const clearedRef = useRef(false);
 
   const [state, setState] = useState<'loading' | 'paid' | 'pending' | 'failed' | 'unknown' | 'login_required'>('loading');
@@ -95,7 +95,10 @@ function PaymentResultInner() {
           // Deduct ONLY the purchased snapshot items once server confirms PAID.
           if (!clearedRef.current) {
             clearedRef.current = true;
-            if (data.cartSettled) void refreshCart();
+            if (data.cartSettled) {
+              setAppliedCoupon(null);
+              void refreshCart();
+            }
             try {
               const key = 'payment:' + data.orderNumber;
               const rawSnap = sessionStorage.getItem(key);
@@ -132,7 +135,7 @@ function PaymentResultInner() {
       });
 
     return () => controller.abort();
-  }, [orderNumber, token, authLoading, isPendingHint, reasonCode, removeOrderedItems, refreshCart]);
+  }, [orderNumber, token, authLoading, isPendingHint, reasonCode, removeOrderedItems, refreshCart, setAppliedCoupon]);
 
   const isSandbox =
     order?.paymentGateway === 'sandbox' ||

@@ -247,7 +247,23 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
 
     const payBtn = page.getByRole('button', { name: 'ورود به درگاه تستی' });
     await expect(payBtn).toBeEnabled();
+    // Commit a checkout but drop its HTTP reply. Reload and retry through the UI.
+    let committed = '';
+    await page.route('**/orders/direct-checkout', async route => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      committed = (await response.json()).order.orderNumber;
+      await route.abort('failed');
+    }, {times: 1});
     await payBtn.click();
+    await expect.poll(() => committed).not.toBe('');
+    await expect(payBtn).toBeEnabled();
+    await page.reload({waitUntil:'networkidle'});
+    await expect(page.getByText(committed, {exact:true}).first()).toBeVisible();
+    await expect(payBtn).toBeEnabled();
+    const replay = page.waitForResponse(r => r.url().endsWith('/orders/direct-checkout') && r.request().method() === 'POST');
+    await payBtn.click();
+    expect((await (await replay).json()).idempotentReplay).toBe(true);
     await expect(page.getByRole('heading', { name: 'درگاه پرداخت تستی' })).toBeVisible();
     await page.getByRole('button', { name: 'پرداخت موفق' }).click();
 
@@ -257,6 +273,7 @@ test.describe('Full-stack Storefront & Admin E2E Remediation Suite (T25)', () =>
     const resultUrl = new URL(page.url());
     const orderNumber = resultUrl.searchParams.get('order') || '';
     expect(orderNumber).toBeTruthy();
+    expect(orderNumber).toBe(committed);
 
     // 4. Verify tracking page reflects confirmed order state & cart cleared purchased item
     await page.goto(`${WEB_URL}/track-order?order=${encodeURIComponent(orderNumber)}`, {
@@ -431,6 +448,45 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
       expect(errors).toEqual([]);
       await ctx.close();
     }
+  });
+
+  test('T25: save and reload all page editors and upload then delete an unused image', async ({browser, request}) => {
+    const admin = await getAdminSession(request);
+    const ctx = await browser.newContext({viewport: {width: 1440, height: 900}});
+    await ctx.addInitScript(session => localStorage.setItem('charghad_user_v1', JSON.stringify(session)), admin);
+    const page = await ctx.newPage();
+    const pages = ['صفحهٔ اصلی', 'درباره ما', 'تماس با ما', 'شرایط مرجوعی'];
+    const choose = async (index: number) => {
+      await page.locator('[aria-label="انتخاب صفحه"]').getByRole('button').nth(index).click();
+      return page.locator('input[id^="page-content-"]').first();
+    };
+    await page.goto(WEB_URL + '/admin?tab=page-content', {waitUntil:'networkidle'});
+    for (const [i, label] of pages.entries()) {
+      const field = await choose(i);
+      await field.fill('بررسی ' + label);
+      const saved = page.waitForResponse(r => r.url().endsWith('/admin/settings') && r.request().method() === 'PATCH');
+      await page.getByRole('button', {name:'ذخیرهٔ متن صفحه'}).click();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(page.getByRole('button', {name:'ذخیرهٔ متن صفحه'})).toBeDisabled();
+    }
+    await page.reload({waitUntil:'networkidle'});
+    for (const [i, label] of pages.entries()) {
+      await expect(await choose(i)).toHaveValue('بررسی ' + label);
+    }
+    await page.goto(WEB_URL + '/admin?tab=media', {waitUntil:'networkidle'});
+    const uploaded = page.waitForResponse(r => r.url().endsWith('/media') && r.request().method() === 'POST');
+    const png = await page.screenshot({type:'png', clip:{x:0,y:0,width:32,height:32}});
+    await page.locator('input[type=file]').first().setInputFiles({name:'ci-sample.png',mimeType:'image/png',buffer:png});
+    const response = await uploaded;
+    expect(response.status()).toBe(201);
+    const image = await response.json();
+    const remove = page.getByRole('button', {name:'حذف ' + image.name, exact:true});
+    page.once('dialog', dialog => dialog.accept());
+    const deleted = page.waitForResponse(r => r.url().includes('/media/') && r.request().method() === 'DELETE');
+    await remove.click();
+    expect((await deleted).ok()).toBeTruthy();
+    await expect(remove).toHaveCount(0);
+    await ctx.close();
   });
 
   test('T18: Maintenance mode returns 503 for guests and grants access via ?preview= server check + signed HttpOnly cookie', async ({

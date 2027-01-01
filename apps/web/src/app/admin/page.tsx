@@ -1790,6 +1790,21 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
     });
   };
 
+  const openFreshProduct = async (id: string) => {
+    if (!token) return;
+    try {
+      const res = await fetch(API_BASE + '/admin/products/' + encodeURIComponent(id), {
+        cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error();
+      const product = await res.json() as AdminProduct;
+      if (String(product.id) !== String(id)) throw new Error();
+      setEditingProd(product);
+    } catch {
+      toast.error('دریافت آخرین نسخهٔ محصول انجام نشد. دوباره تلاش کنید.');
+    }
+  };
+
   const handleBulkArchiveOrders = () => {
     if (!token || selectedOrderIds.length === 0) return;
     const toArchive = [...selectedOrderIds];
@@ -3041,13 +3056,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     key={v.id}
                                     type="button"
                                     onClick={() => {
-                                      const target = products.find(
-                                        (p) => (pId && p.id === pId) || (pSlug && p.slug === pSlug),
-                                      );
-                                      if (target) {
-                                        setEditingProd(target);
-                                        return;
-                                      }
+
                                       setActiveTab('products');
                                       const q = pId || pSlug;
                                       if (q && typeof window !== 'undefined') {
@@ -3384,7 +3393,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                 </a>
                                 <button
                                   type="button"
-                                  onClick={() => setEditingProd(p)}
+                                  onClick={() => void openFreshProduct(p.id)}
                                   className="inline-flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-pink-200 bg-pink-50/70 text-[10px] font-bold text-[var(--brand-primary)] transition hover:bg-[var(--brand-primary)] hover:text-white"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
@@ -3567,7 +3576,7 @@ function AdminDashboard({ initialTab, initialEdit }: { initialTab: AdminTab; ini
                                     <div className="group/tip relative">
                                       <button
                                         type="button"
-                                        onClick={() => setEditingProd(p)}
+                                        onClick={() => void openFreshProduct(p.id)}
                                         className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:border-[var(--brand-primary)] hover:bg-pink-50 hover:text-[var(--brand-primary)]"
                                         aria-label={`ویرایش ${p.title}`}
                                       >

@@ -35,6 +35,21 @@ test('do not retry a missing item, forbidden response, rate limit or explicit ba
   }
 });
 
+test('product and article distinguish upstream outages from a confirmed missing slug', async t => {
+  for (const resource of ['product', 'article']) {
+    const read = () => readStorefront(resource, '/test');
+    const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({message:'Bad route'}, {status:404}));
+    assert.equal((await read()).missing, false);
+    mock.mock.mockImplementation(async () => Response.json({code:resource.toUpperCase() + '_NOT_FOUND'}, {status:404}));
+    assert.equal((await read()).missing, true);
+    mock.mock.mockImplementation(async () => new Response(null, {status:503}));
+    assert.equal((await read()).missing, false);
+    mock.mock.mockImplementation(async () => {throw new TypeError('offline')});
+    assert.equal((await read()).missing, false);
+    mock.mock.restore();
+  }
+});
+
 test('an HTML gateway 404 is not a missing category', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response('gateway', { status: 404 }));
   assert.equal((await readStorefront('category', '/categories/example')).missing, false);
